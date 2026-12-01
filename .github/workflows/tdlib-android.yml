@@ -1,0 +1,161 @@
+name: Official TDLib Android and Flutter integration
+
+on:
+  push:
+    paths:
+      - "apps/client/android/**"
+      - "apps/client/pubspec.yaml"
+      - "apps/client/pubspec.lock"
+      - "apps/client/lib/src/telegram/infrastructure/**"
+      - "Docs/TDLIB_ANDROID_BUILD_LOCK.md"
+      - ".github/workflows/tdlib-android.yml"
+  pull_request:
+    paths:
+      - "apps/client/android/**"
+      - "apps/client/pubspec.yaml"
+      - "apps/client/pubspec.lock"
+      - "apps/client/lib/src/telegram/infrastructure/**"
+      - "Docs/TDLIB_ANDROID_BUILD_LOCK.md"
+      - ".github/workflows/tdlib-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tdlib-android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TDLIB_COMMIT: d18edaa2992e9caf2968d44b5fb8bec52ebd1e66
+  ANDROID_NDK_VERSION: 28.2.13676358
+  ANDROID_CMAKE_VERSION: 3.22.1
+  ANDROID_API_LEVEL: "23"
+  TDLIB_ABIS: "arm64-v8a armeabi-v7a x86_64"
+  OPENSSL_VERSION: openssl-3.5.10
+  FLUTTER_VERSION: 3.50.1
+
+jobs:
+  native-and-flutter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout Sanovabase
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Checkout pinned official TDLib source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: tdlib/td
+          ref: ${{ env.TDLIB_COMMIT }}
+          path: .ci/tdlib
+          fetch-depth: 1
+      - name: Verify TDLib source pin
+        run: test "$(git -C .ci/tdlib rev-parse HEAD)" = "$TDLIB_COMMIT"
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            build-essential gperf php-cli perl wget unzip zip zlib1g-dev
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+      - name: Install pinned Android components
+        run: |
+          sdkmanager "platforms;android-34" "platforms;android-35" \
+            "platforms;android-36" "build-tools;35.0.0" \
+            "cmake;${ANDROID_CMAKE_VERSION}" "ndk;${ANDROID_NDK_VERSION}"
+      - name: Cache pinned OpenSSL Android build
+        id: openssl-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .ci/tdlib/example/android/third-party/openssl
+          key: tdlib-openssl-${{ runner.os }}-${{ env.OPENSSL_VERSION }}-ndk-${{ env.ANDROID_NDK_VERSION }}
+      - name: Build pinned OpenSSL for Android
+        if: steps.openssl-cache.outputs.cache-hit != 'true'
+        working-directory: .ci/tdlib/example/android
+        run: |
+          set -o pipefail
+          ./build-openssl.sh "$ANDROID_SDK_ROOT" "$ANDROID_NDK_VERSION" \
+            third-party/openssl "$OPENSSL_VERSION" 2>&1 \
+            | tee openssl-android-build.log
+      - name: Build official TDLib JSON libraries
+        working-directory: .ci/tdlib/example/android
+        run: |
+          set -o pipefail
+          ./build-tdlib.sh "$ANDROID_SDK_ROOT" "$ANDROID_NDK_VERSION" \
+            third-party/openssl c++_static JSON "$ANDROID_API_LEVEL" \
+            "$TDLIB_ABIS" 2>&1 | tee tdlib-android-build.log
+      - name: Validate native ABI libraries and required symbols
+        run: |
+          set -euo pipefail
+          READELF="$ANDROID_SDK_ROOT/ndk/$ANDROID_NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          REPORT=.ci/tdlib/example/android/tdlib/native-validation.txt
+          : > "$REPORT"
+          for ABI in $TDLIB_ABIS; do
+            LIB=".ci/tdlib/example/android/tdlib/libs/$ABI/libtdjson.so"
+            test -s "$LIB"
+            echo "[$ABI]" | tee -a "$REPORT"
+            for SYMBOL in td_create_client_id td_send td_receive td_execute; do
+              "$READELF" --dyn-syms "$LIB" | grep -q " $SYMBOL$"
+              echo "$SYMBOL=present" | tee -a "$REPORT"
+            done
+          done
+      - name: Package TDLib libraries into Flutter Android project
+        run: |
+          rm -rf apps/client/android/app/src/main/jniLibs
+          for ABI in $TDLIB_ABIS; do
+            mkdir -p "apps/client/android/app/src/main/jniLibs/$ABI"
+            cp ".ci/tdlib/example/android/tdlib/libs/$ABI/libtdjson.so" \
+              "apps/client/android/app/src/main/jniLibs/$ABI/libtdjson.so"
+          done
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Resolve locked Flutter dependencies
+        working-directory: apps/client
+        run: flutter pub get --enforce-lockfile
+      - name: Run TDLib Dart contract tests
+        working-directory: apps/client
+        run: flutter test --no-pub test/td_json_request_router_test.dart
+      - name: Build Flutter APK with official TDLib
+        working-directory: apps/client
+        run: |
+          set -o pipefail
+          flutter build apk --debug --no-pub 2>&1 | tee ../../.ci/flutter-tdlib-build.log
+      - name: Verify TDLib libraries are inside APK
+        run: |
+          set -euo pipefail
+          unzip -l apps/client/build/app/outputs/flutter-apk/app-debug.apk \
+            > .ci/apk-contents.txt
+          for ABI in $TDLIB_ABIS; do
+            grep -q "lib/$ABI/libtdjson.so" .ci/apk-contents.txt
+          done
+      - name: Upload official TDLib Android artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: official-tdlib-android-${{ env.TDLIB_COMMIT }}
+          path: |
+            .ci/tdlib/example/android/tdlib/tdlib.zip
+            .ci/tdlib/example/android/tdlib/native-validation.txt
+            .ci/tdlib/example/android/openssl-android-build.log
+            .ci/tdlib/example/android/tdlib-android-build.log
+            .ci/flutter-tdlib-build.log
+            .ci/apk-contents.txt
+            apps/client/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Job summary
+        if: always()
+        run: |
+          echo "Official TDLib Android status — ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "TDLib commit: $TDLIB_COMMIT" >> "$GITHUB_STEP_SUMMARY"
+          echo "NDK: $ANDROID_NDK_VERSION; CMake: $ANDROID_CMAKE_VERSION; OpenSSL: $OPENSSL_VERSION" >> "$GITHUB_STEP_SUMMARY"

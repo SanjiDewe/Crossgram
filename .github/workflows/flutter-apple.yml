@@ -1,0 +1,87 @@
+name: Flutter Apple builds
+
+on:
+  push:
+    paths:
+      - "apps/client/ios/**"
+      - "apps/client/macos/**"
+      - "apps/client/pubspec.yaml"
+      - "apps/client/pubspec.lock"
+      - "apps/client/lib/src/telegram/infrastructure/**"
+      - "apps/client/lib/src/features/voice_translation/infrastructure/**"
+      - ".github/workflows/flutter-apple.yml"
+  pull_request:
+    paths:
+      - "apps/client/ios/**"
+      - "apps/client/macos/**"
+      - "apps/client/pubspec.yaml"
+      - "apps/client/pubspec.lock"
+      - "apps/client/lib/src/telegram/infrastructure/**"
+      - "apps/client/lib/src/features/voice_translation/infrastructure/**"
+      - ".github/workflows/flutter-apple.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-apple-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/client
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Build iOS simulator and macOS debug bundles
+        run: |
+          mkdir -p artifacts
+          set +e
+          set -o pipefail
+          flutter build ios --simulator --debug --no-pub 2>&1 \
+            | tee artifacts/ios-build.log
+          IOS_STATUS=${PIPESTATUS[0]}
+          flutter build macos --debug --no-pub 2>&1 \
+            | tee artifacts/macos-build.log
+          MACOS_STATUS=${PIPESTATUS[0]}
+          echo "iOS simulator exit code: ${IOS_STATUS}" >> "$GITHUB_STEP_SUMMARY"
+          echo "macOS exit code: ${MACOS_STATUS}" >> "$GITHUB_STEP_SUMMARY"
+          if [[ ${IOS_STATUS} -ne 0 || ${MACOS_STATUS} -ne 0 ]]; then
+            exit 1
+          fi
+      - name: Upload iOS simulator app and log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sanovabase-ios-simulator-debug
+          path: |
+            apps/client/build/ios/iphonesimulator/Runner.app/
+            apps/client/artifacts/ios-build.log
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload macOS app and log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sanovabase-macos-debug
+          path: |
+            apps/client/build/macos/Build/Products/Debug/sanovabase_client.app/
+            apps/client/artifacts/macos-build.log
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Job summary
+        if: always()
+        run: echo "Flutter Apple builds status — ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"

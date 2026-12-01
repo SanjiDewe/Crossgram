@@ -1,0 +1,70 @@
+name: Flutter quality
+
+on:
+  push:
+    paths:
+      - "apps/client/lib/**"
+      - "apps/client/test/**"
+      - "apps/client/pubspec.yaml"
+      - "apps/client/pubspec.lock"
+      - "apps/client/analysis_options.yaml"
+      - ".github/workflows/client.yml"
+  pull_request:
+    paths:
+      - "apps/client/lib/**"
+      - "apps/client/test/**"
+      - "apps/client/pubspec.yaml"
+      - "apps/client/pubspec.lock"
+      - "apps/client/analysis_options.yaml"
+      - ".github/workflows/client.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/client
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Verify formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        run: |
+          mkdir -p artifacts
+          set -o pipefail
+          flutter analyze --no-pub 2>&1 | tee artifacts/flutter-analyze.log
+      - name: Test
+        run: |
+          set -o pipefail
+          flutter test --no-pub \
+            --file-reporter json:artifacts/flutter-test.json 2>&1 \
+            | tee artifacts/flutter-test.log
+      - name: Upload Flutter reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: flutter-quality-reports
+          path: apps/client/artifacts/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Job summary
+        if: always()
+        run: echo "Flutter quality status — ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"

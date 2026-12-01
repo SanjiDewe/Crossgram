@@ -1,0 +1,128 @@
+name: Backend and PostgreSQL
+
+on:
+  push:
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "migrations/**"
+      - "alembic.ini"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".python-version"
+      - ".github/workflows/backend.yml"
+  pull_request:
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "migrations/**"
+      - "alembic.ini"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".python-version"
+      - ".github/workflows/backend.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Python quality and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Install uv
+        uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version-file: ".python-version"
+      - name: Install locked dependencies
+        run: uv sync --locked --all-groups
+      - name: Ruff
+        run: uv run ruff check .
+      - name: Mypy strict
+        run: uv run mypy
+      - name: Unit and contract tests
+        run: |
+          mkdir -p artifacts
+          uv run pytest --junitxml=artifacts/pytest-unit.xml
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: backend-unit-test-report
+          path: artifacts/pytest-unit.xml
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Job summary
+        if: always()
+        run: echo "Backend quality status — ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+
+  postgresql:
+    name: PostgreSQL migration and concurrency
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17.11-alpine
+        env:
+          POSTGRES_USER: sanovabase
+          POSTGRES_PASSWORD: ci_password_not_secret
+          POSTGRES_DB: sanovabase
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sanovabase -d sanovabase"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      SANOVABASE_DATABASE_URL: postgresql+psycopg://sanovabase:ci_password_not_secret@127.0.0.1:5432/sanovabase
+      SANOVABASE_RUN_POSTGRES_TESTS: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Install uv
+        uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version-file: ".python-version"
+      - name: Install locked dependencies
+        run: uv sync --locked --all-groups
+      - name: Apply migrations
+        run: uv run alembic upgrade head
+      - name: Verify migration head and schema drift
+        run: |
+          uv run alembic current
+          uv run alembic check
+      - name: PostgreSQL integration tests
+        run: |
+          mkdir -p artifacts
+          uv run pytest tests/test_postgresql_concurrency.py \
+            --junitxml=artifacts/pytest-postgresql.xml
+      - name: Upload PostgreSQL test report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: postgresql-integration-test-report
+          path: artifacts/pytest-postgresql.xml
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Job summary
+        if: always()
+        run: echo "PostgreSQL validation status — ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"

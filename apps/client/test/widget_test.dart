@@ -1,0 +1,262 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sanovabase_client/src/app/sanovabase_app.dart';
+import 'package:sanovabase_client/src/core/security/secure_secret_store.dart';
+import 'package:sanovabase_client/src/features/auth/application/account_unlink_controller.dart';
+import 'package:sanovabase_client/src/features/chat/application/chat_message_reducer.dart';
+import 'package:sanovabase_client/src/features/chat/domain/chat_id.dart';
+import 'package:sanovabase_client/src/features/chat/presentation/chat_list_screen.dart';
+import 'package:sanovabase_client/src/features/chat/presentation/chat_screen.dart';
+import 'package:sanovabase_client/src/features/payment/infrastructure/backend_payment_api.dart';
+import 'package:sanovabase_client/src/features/subscription/infrastructure/backend_subscription_api.dart';
+import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
+
+final class WidgetUnlink implements AccountUnlinkPort {
+  int calls = 0;
+
+  @override
+  Future<AccountUnlinkResult> unlink({required bool confirmed}) async {
+    calls += 1;
+    return const AccountUnlinkResult(
+      backendRevoked: true,
+      telegramDeletion: LocalTelegramDeletionResult(
+        databaseDeleted: true,
+        encryptionKeyDeleted: true,
+        cacheDeleted: true,
+      ),
+      secretDeletion: SecretDeletionResult(
+        deleted: {
+          SecureSecret.devicePrivateKey,
+          SecureSecret.tdlibDatabaseEncryptionKey,
+          SecureSecret.internalAccessToken,
+          SecureSecret.internalRefreshToken,
+        },
+        remaining: {},
+      ),
+    );
+  }
+}
+
+void main() {
+  testWidgets('shows an honest disconnected Telegram state', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const SanovabaseApp());
+
+    expect(find.text('Sanovabase'), findsOneWidget);
+    expect(find.text('Telegram belum terhubung'), findsOneWidget);
+    expect(
+      find.text(
+        'Chat akan dimuat dari TDLib lokal setelah autentikasi tersedia.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+    'renders TDLib projection and translation inside one message bubble',
+    (WidgetTester tester) async {
+      const identity = MessageIdentity(chatId: ChatId(42), messageId: 7001);
+      const message = LocalMessageState(
+        identity: identity,
+        originalText: 'Good morning',
+        isOutgoing: false,
+        delivery: TelegramUpdateDelivery.live,
+        translationPhase: LocalTranslationPhase.translated,
+        translatedText: 'Selamat pagi',
+        translationRequestKey: 'request-7001',
+      );
+      const state = ChatListPresentationState(
+        connectionState: TelegramConnectionState.ready,
+        account: TelegramAccount(userId: 10, displayName: 'Sano User'),
+        threads: [
+          ChatThreadPresentation(
+            summary: TelegramChatSummary(
+              chatId: ChatId(42),
+              title: 'Alice',
+              lastActivityUnixMilliseconds: 1,
+            ),
+            messages: [message],
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        const MaterialApp(home: ChatListScreen(state: state)),
+      );
+
+      expect(find.text('Sano User'), findsOneWidget);
+      expect(find.text('Alice'), findsOneWidget);
+      expect(find.text('AI tidak aktif'), findsOneWidget);
+      await tester.tap(find.text('Alice'));
+      await tester.pumpAndSettle();
+
+      final bubble = find.byKey(const ValueKey<MessageIdentity>(identity));
+      expect(bubble, findsOneWidget);
+      expect(
+        find.descendant(of: bubble, matching: find.text('Good morning')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: bubble, matching: find.text('Selamat pagi')),
+        findsOneWidget,
+      );
+      expect(find.text('Good morning'), findsOneWidget);
+      expect(find.text('Selamat pagi'), findsOneWidget);
+    },
+  );
+
+  testWidgets('shows completed payment while entitlement waits for capacity', (
+    WidgetTester tester,
+  ) async {
+    final state = ChatListPresentationState(
+      connectionState: TelegramConnectionState.ready,
+      account: const TelegramAccount(userId: 10, displayName: 'Sano User'),
+      subscription: SubscriptionOverview(
+        active: null,
+        queued: const [],
+        paidWaitingCapacity: [
+          PaidWaitingCapacitySnapshot(
+            planCode: 'sanovabase_30d',
+            paidAt: DateTime.utc(2026, 11, 30),
+            waitingPosition: 1,
+          ),
+        ],
+        queueCapacity: 3,
+      ),
+      threads: const [],
+    );
+
+    await tester.pumpWidget(MaterialApp(home: ChatListScreen(state: state)));
+
+    expect(
+      find.text('Pembayaran selesai • menunggu kapasitas'),
+      findsOneWidget,
+    );
+    expect(find.text('AI tidak aktif'), findsNothing);
+  });
+
+  testWidgets('connected account exposes confirmed unlink from the app bar', (
+    WidgetTester tester,
+  ) async {
+    final unlink = WidgetUnlink();
+    var completed = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatListScreen(
+          state: const ChatListPresentationState(
+            connectionState: TelegramConnectionState.ready,
+            account: TelegramAccount(userId: 10, displayName: 'Sano User'),
+          ),
+          accountUnlink: unlink,
+          onUnlinked: () => completed = true,
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Putuskan akun'));
+    await tester.pumpAndSettle();
+    expect(find.text('Putuskan akun dari perangkat ini?'), findsOneWidget);
+
+    await tester.tap(find.text('Putuskan dan hapus data lokal'));
+    await tester.pumpAndSettle();
+
+    expect(unlink.calls, 1);
+    expect(completed, isTrue);
+    expect(find.text('Putuskan akun dari perangkat ini?'), findsNothing);
+  });
+
+  testWidgets('connected account can open retained payment history', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatListScreen(
+          state: ChatListPresentationState(
+            connectionState: TelegramConnectionState.ready,
+            account: const TelegramAccount(
+              userId: 10,
+              displayName: 'Sano User',
+            ),
+            paymentHistory: PaymentHistory(
+              serverTime: DateTime.utc(2026, 11, 30),
+              invoiceValiditySeconds: 1800,
+              invoices: const [],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Invoice dan pembayaran'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Invoice dan pembayaran'), findsOneWidget);
+    expect(find.text('Belum ada invoice.'), findsOneWidget);
+  });
+
+  testWidgets(
+    'offline chat remains visible while every send control is disabled',
+    (WidgetTester tester) async {
+      var sendCalls = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ChatScreen(
+            title: 'Offline chat',
+            connectionState: TelegramConnectionState.offline,
+            messages: const [],
+            onSendText: (_) => sendCalls += 1,
+            onTranslateDraft: (_) => sendCalls += 1,
+            onStartVoiceTranslation: () => sendCalls += 1,
+          ),
+        ),
+      );
+
+      expect(find.text('offline'), findsOneWidget);
+      expect(find.text('Belum ada pesan di chat lokal ini.'), findsOneWidget);
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.enabled, isFalse);
+      for (final tooltip in [
+        'Voice Translation',
+        'Terjemahkan sebelum kirim',
+        'Kirim teks',
+      ]) {
+        final buttonFinder = find.ancestor(
+          of: find.byTooltip(tooltip),
+          matching: find.byType(IconButton),
+        );
+        final button = tester.widget<IconButton>(buttonFinder);
+        expect(button.onPressed, isNull);
+      }
+      expect(sendCalls, 0);
+    },
+  );
+
+  testWidgets('online composer routes source text to one selected action', (
+    WidgetTester tester,
+  ) async {
+    final sent = <String>[];
+    final translated = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Alice',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [],
+          onSendText: sent.add,
+          onTranslateDraft: translated.add,
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'Private draft');
+    await tester.tap(find.byTooltip('Terjemahkan sebelum kirim'));
+    await tester.pump();
+
+    expect(translated, ['Private draft']);
+    expect(sent, isEmpty);
+
+    await tester.tap(find.byTooltip('Kirim teks'));
+    await tester.pump();
+    expect(sent, ['Private draft']);
+    expect(translated, hasLength(1));
+  });
+}

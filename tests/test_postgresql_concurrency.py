@@ -1,0 +1,176 @@
+import os
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
+from threading import Barrier
+from uuid import UUID, uuid4
+
+import pytest
+from sqlalchemy import Engine, create_engine, func, select
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, sessionmaker
+
+from sanovabase.core.config import Settings
+from sanovabase.db.base import Base
+from sanovabase.db.models import (
+    DeviceBinding,
+    QuotaBalance,
+    Subscription,
+    UsageReservation,
+    User,
+)
+from sanovabase.subscription.quota_service import InsufficientQuotaError, reserve_quota
+
+
+@pytest.fixture(scope="module")
+def postgres_engine() -> Iterator[Engine]:
+    if os.getenv("SANOVABASE_RUN_POSTGRES_TESTS") != "1":
+        pytest.skip("set SANOVABASE_RUN_POSTGRES_TESTS=1 for PostgreSQL integration tests")
+    database_url = Settings().database_url
+    if not database_url or make_url(database_url).get_backend_name() != "postgresql":
+        pytest.skip("a PostgreSQL SANOVABASE_DATABASE_URL is required")
+
+    schema = f"sanovabase_test_{uuid4().hex}"
+    administration_engine = create_engine(database_url, pool_pre_ping=True)
+    with administration_engine.begin() as connection:
+        connection.exec_driver_sql(f'CREATE SCHEMA "{schema}"')
+    engine = create_engine(
+        database_url,
+        connect_args={"options": f"-csearch_path={schema}"},
+        pool_pre_ping=True,
+    )
+    try:
+        Base.metadata.create_all(engine)
+        yield engine
+    finally:
+        engine.dispose()
+        with administration_engine.begin() as connection:
+            connection.exec_driver_sql(f'DROP SCHEMA "{schema}" CASCADE')
+        administration_engine.dispose()
+
+
+def _factory(engine: Engine) -> sessionmaker[Session]:
+    return sessionmaker(engine, expire_on_commit=False)
+
+
+def _create_user(factory: sessionmaker[Session], *, suffix: str) -> UUID:
+    with factory.begin() as session:
+        user = User(
+            oidc_subject=f"postgres-{suffix}-{uuid4()}",
+            telegram_user_id=uuid4().int % 9_000_000_000 + 1_000_000_000,
+            created_at=datetime.now(UTC),
+        )
+        session.add(user)
+        session.flush()
+        return user.id
+
+
+def test_partial_unique_index_allows_only_one_concurrent_active_device(
+    postgres_engine: Engine,
+) -> None:
+    factory = _factory(postgres_engine)
+    user_id = _create_user(factory, suffix="device")
+    barrier = Barrier(2)
+
+    def insert_device(sequence: int) -> str:
+        with factory() as session:
+            session.add(
+                DeviceBinding(
+                    user_id=user_id,
+                    public_key_thumbprint=f"postgres-device-{uuid4()}",
+                    public_key=bytes([sequence]) * 32,
+                    created_at=datetime.now(UTC),
+                    revoked_at=None,
+                )
+            )
+            barrier.wait(timeout=5)
+            try:
+                session.commit()
+            except IntegrityError:
+                session.rollback()
+                return "rejected"
+            return "committed"
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        outcomes = list(executor.map(insert_device, (1, 2)))
+
+    assert sorted(outcomes) == ["committed", "rejected"]
+    with factory() as session:
+        active_count = session.scalar(
+            select(func.count())
+            .select_from(DeviceBinding)
+            .where(DeviceBinding.user_id == user_id, DeviceBinding.revoked_at.is_(None))
+        )
+    assert active_count == 1
+
+
+def test_row_lock_prevents_concurrent_quota_over_reservation(
+    postgres_engine: Engine,
+) -> None:
+    factory = _factory(postgres_engine)
+    user_id = _create_user(factory, suffix="quota")
+    now = datetime.now(UTC)
+    with factory.begin() as session:
+        subscription = Subscription(
+            user_id=user_id,
+            plan_code="postgres-concurrency",
+            status="active",
+            starts_at=now,
+            ends_at=now + timedelta(days=7),
+            queue_position=None,
+            created_at=now,
+        )
+        session.add(subscription)
+        session.flush()
+        subscription_id = subscription.id
+        session.add(
+            QuotaBalance(
+                subscription_id=subscription_id,
+                kind="text_characters",
+                limit_units=10,
+                consumed_units=0,
+                reserved_units=0,
+                updated_at=now,
+            )
+        )
+
+    barrier = Barrier(2)
+
+    def reserve(sequence: int) -> str:
+        with factory() as session:
+            barrier.wait(timeout=5)
+            try:
+                reserve_quota(
+                    session,
+                    request_key=f"postgres-concurrent-{sequence}-{uuid4()}",
+                    subscription_id=subscription_id,
+                    kind="text_characters",
+                    units=8,
+                    now=datetime.now(UTC),
+                )
+                session.commit()
+            except InsufficientQuotaError:
+                session.rollback()
+                return "insufficient"
+            return "reserved"
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        outcomes = list(executor.map(reserve, (1, 2)))
+
+    assert sorted(outcomes) == ["insufficient", "reserved"]
+    with factory() as session:
+        balance = session.scalar(
+            select(QuotaBalance).where(
+                QuotaBalance.subscription_id == subscription_id,
+                QuotaBalance.kind == "text_characters",
+            )
+        )
+        reservation_count = session.scalar(
+            select(func.count())
+            .select_from(UsageReservation)
+            .where(UsageReservation.subscription_id == subscription_id)
+        )
+    assert balance is not None
+    assert balance.reserved_units == 8
+    assert reservation_count == 1

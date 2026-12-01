@@ -1,0 +1,54 @@
+[project]
+name = "sanovabase-backend"
+version = "0.1.0"
+description = "Backend foundation for Sanovabase Telegram AI Communication"
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+  "alembic>=1.14",
+  "cryptography>=44",
+  "fastapi>=0.115",
+  "httpx>=0.28",
+  "pydantic-settings>=2.6",
+  "pyjwt[crypto]>=2.10",
+  "psycopg[binary]>=3.2",
+  "sqlalchemy>=2.0.36",
+  "uvicorn>=0.32",
+]
+
+[dependency-groups]
+dev = [
+  "mypy>=1.13",
+  "pytest>=8.3",
+  "pytest-asyncio>=0.24",
+  "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sanovabase"]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-config --strict-markers"
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC", "S", "RUF"]
+ignore = ["S101"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+packages = ["sanovabase"]
+
+[tool.uv]
+package = true
