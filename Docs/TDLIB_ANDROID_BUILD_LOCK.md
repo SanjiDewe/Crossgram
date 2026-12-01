@@ -20,6 +20,11 @@ binary is accepted by the workflow.
 - OpenSSL: `openssl-3.5.10`
 - Android STL: `c++_static`
 - Runner: `ubuntu-24.04`
+- Native CMake parallelism: `2` compile jobs per runner. This intentionally
+  trades some compile speed for lower peak memory on standard private-repository
+  runners.
+- Host source-generation build type: `Release`; Android output remains explicitly
+  controlled by the official script's `RelWithDebInfo` setting.
 
 ## Required CI validation
 
