@@ -22,7 +22,7 @@ from sanovabase.payment.contracts import ChainVerificationProvider, InvoiceQuote
 class AuthRuntime:
     session_factory: sessionmaker[Session]
     http: httpx.AsyncClient
-    signing_key: Ed25519PrivateKey
+    signing_key: Ed25519PrivateKey  # gitleaks:allow -- type name, not a credential
     oidc_client_id: str
     oidc_client_secret: str
     allowed_redirect_uris: frozenset[str]

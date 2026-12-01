@@ -6,7 +6,8 @@ import 'package:sanovabase_client/src/core/security/secure_secret_store.dart';
 
 const _accessToken =
     'e30.eyJzaWQiOiIxMjNlNDU2Ny1lODliLTQyZDMtYTQ1Ni00MjY2MTQxNzQwMDAifQ.signature';
-const _deviceKey = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8';
+const _deviceKey =
+    'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8'; // gitleaks:allow
 
 final class SessionMemoryStorage implements SecureStoragePort {
   final values = <String, String>{};

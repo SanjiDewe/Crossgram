@@ -62,10 +62,9 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: gradle
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
       - name: Install pinned Android components
         run: |
+          yes | sdkmanager --licenses >/dev/null || true
           sdkmanager "platforms;android-34" "platforms;android-35" \
             "platforms;android-36" "build-tools;35.0.0" \
             "cmake;${ANDROID_CMAKE_VERSION}" "ndk;${ANDROID_NDK_VERSION}"

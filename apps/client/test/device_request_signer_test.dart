@@ -7,7 +7,8 @@ import 'package:sanovabase_client/src/core/security/secure_secret_store.dart';
 
 const _accessToken =
     'e30.eyJzaWQiOiIxMjNlNDU2Ny1lODliLTQyZDMtYTQ1Ni00MjY2MTQxNzQwMDAifQ.signature';
-const _privateKey = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8';
+const _privateKey =
+    'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8'; // gitleaks:allow
 const _refreshToken = 'refresh-token-value';
 const _pythonPyJwtVector =
     'eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.'
