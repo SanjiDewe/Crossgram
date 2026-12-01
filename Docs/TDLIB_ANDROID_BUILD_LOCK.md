@@ -1,6 +1,6 @@
 # TDLib Android CI Build Lock
 
-Updated: 1 December 2026
+Updated: 2 December 2026
 
 The Android TDLib artifact is built only from Telegram's official
 `tdlib/td` repository on an Ubuntu GitHub-hosted runner. No third-party TDLib
@@ -34,3 +34,25 @@ binary is accepted by the workflow.
 
 The generated libraries, OpenSSL build, source checkout, and APK build outputs
 remain CI artifacts. They are not committed to the Sanovabase repository.
+
+## CI execution model
+
+The native pipeline is deliberately split so a failed compiler invocation does
+not consume all ABI and Flutter build time before producing evidence:
+
+1. OpenSSL is built once by the official upstream script, validated, cached, and
+   uploaded as the shared input for native jobs.
+2. `arm64-v8a` is the fail-fast production gate. A failure prevents the secondary
+   ABI jobs from starting.
+3. After the gate passes, `armeabi-v7a` and `x86_64` build in parallel with
+   independent caches, logs, timeouts, and artifacts.
+4. Flutter tests, APK packaging, and APK-content validation run only after all
+   native libraries pass symbol validation.
+5. Expensive build commands use `continue-on-error` only long enough to preserve
+   logs and partial evidence. A dedicated following step then returns the actual
+   failure status.
+
+The workflow is triggered by changes to Android packaging, the TDLib FFI bridge,
+the locked Flutter dependency files, or the workflow itself. Documentation-only
+changes do not trigger the native build. Manual `workflow_dispatch` remains
+available when an explicit rebuild is required.
