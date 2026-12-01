@@ -7,14 +7,12 @@ on:
       - "apps/client/pubspec.yaml"
       - "apps/client/pubspec.lock"
       - "apps/client/lib/src/telegram/infrastructure/td_json_ffi.dart"
-      - ".github/workflows/tdlib-android.yml"
   pull_request:
     paths:
       - "apps/client/android/**"
       - "apps/client/pubspec.yaml"
       - "apps/client/pubspec.lock"
       - "apps/client/lib/src/telegram/infrastructure/td_json_ffi.dart"
-      - ".github/workflows/tdlib-android.yml"
   workflow_dispatch:
 
 permissions:
@@ -130,9 +128,11 @@ jobs:
     timeout-minutes: 60
     env:
       ABI: arm64-v8a
-      CMAKE_BUILD_TYPE: Release
       CMAKE_BUILD_PARALLEL_LEVEL: "2"
     steps:
+      - name: Checkout Sanovabase build wrapper
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
       - name: Restore TDLib arm64-v8a cache
         id: native-cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -190,9 +190,10 @@ jobs:
         working-directory: .ci/tdlib/example/android
         run: |
           set -o pipefail
-          /usr/bin/time -v ./build-tdlib.sh \
+          /usr/bin/time -v bash \
+            "$GITHUB_WORKSPACE/.github/scripts/build-tdlib-android-abi.sh" \
             "$ANDROID_SDK_ROOT" "$ANDROID_NDK_VERSION" \
-            third-party/openssl c++_static JSON "$ANDROID_API_LEVEL" \
+            third-party/openssl "$ANDROID_API_LEVEL" \
             "$ABI" 2>&1 | tee "tdlib-$ABI-build.log"
 
       - name: Validate arm64-v8a library and symbols
@@ -243,9 +244,11 @@ jobs:
           - x86_64
     env:
       ABI: ${{ matrix.abi }}
-      CMAKE_BUILD_TYPE: Release
       CMAKE_BUILD_PARALLEL_LEVEL: "2"
     steps:
+      - name: Checkout Sanovabase build wrapper
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
       - name: Restore cached TDLib library
         id: native-cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -303,9 +306,10 @@ jobs:
         working-directory: .ci/tdlib/example/android
         run: |
           set -o pipefail
-          /usr/bin/time -v ./build-tdlib.sh \
+          /usr/bin/time -v bash \
+            "$GITHUB_WORKSPACE/.github/scripts/build-tdlib-android-abi.sh" \
             "$ANDROID_SDK_ROOT" "$ANDROID_NDK_VERSION" \
-            third-party/openssl c++_static JSON "$ANDROID_API_LEVEL" \
+            third-party/openssl "$ANDROID_API_LEVEL" \
             "$ABI" 2>&1 | tee "tdlib-$ABI-build.log"
 
       - name: Validate ${{ matrix.abi }} library and symbols

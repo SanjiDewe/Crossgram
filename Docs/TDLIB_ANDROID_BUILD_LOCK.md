@@ -29,8 +29,10 @@ binary is accepted by the workflow.
 ## Required CI validation
 
 1. Checkout must resolve to the exact TDLib commit above.
-2. Build OpenSSL and TDLib through upstream `example/android` scripts without
-   modifying upstream environment checks.
+2. Build OpenSSL through the upstream `example/android` script. Generate TDLib
+   cross-compilation sources through the official `prepare_cross_compiling`
+   CMake target, then build the official Android `tdjson` target with the same
+   pinned toolchain inputs. The upstream environment checker remains unchanged.
 3. Every ABI must contain a non-empty `libtdjson.so`.
 4. Every library must export the four current JSON C API symbols.
 5. Flutter contract tests for request correlation must pass.
@@ -58,6 +60,6 @@ not consume all ABI and Flutter build time before producing evidence:
    failure status.
 
 The workflow is triggered by changes to Android packaging, the TDLib FFI bridge,
-the locked Flutter dependency files, or the workflow itself. Documentation-only
-changes do not trigger the native build. Manual `workflow_dispatch` remains
-available when an explicit rebuild is required.
+or the locked Flutter dependency files. Workflow and documentation-only changes
+do not trigger the native build. Manual `workflow_dispatch` is required to test
+workflow-only changes, preventing an expensive native build on every CI edit.
