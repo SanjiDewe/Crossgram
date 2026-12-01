@@ -59,7 +59,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
-            build-essential perl wget
+            build-essential gperf php-cli perl wget unzip zip zlib1g-dev
 
       - name: Locate hosted Android SDK and install pinned NDK
         if: steps.openssl-cache.outputs.cache-hit != 'true'
