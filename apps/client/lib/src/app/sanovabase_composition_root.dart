@@ -19,6 +19,7 @@ import '../features/translation/application/translation_preferences.dart';
 import '../features/translation/infrastructure/backend_translation_api.dart';
 import '../features/voice_translation/application/voice_translation_controller.dart';
 import '../features/voice_translation/application/voice_translation_ports.dart';
+import '../features/voice_translation/infrastructure/backend_voice_translation_api.dart';
 import '../telegram/application/telegram_client_port.dart';
 import '../telegram/application/telegram_identity_reader.dart';
 
@@ -34,7 +35,7 @@ final class SanovabaseCompositionRoot {
     required TelegramClientPort telegramClient,
     required ExternalAuthorizationLauncher authorizationLauncher,
     required Uri redirectUri,
-    required this.voiceTranslationApi,
+    VoiceTranslationApiPort? voiceTranslationApi,
     SecureStoragePort? secureStorage,
     VoiceRecorderPort? voiceRecorder,
     String defaultTargetLanguage = 'English',
@@ -66,6 +67,20 @@ final class SanovabaseCompositionRoot {
       transport: httpGetTransport,
       signer: signer,
     );
+    final configuredVoiceApi =
+        voiceTranslationApi ??
+        (httpTransport is BinaryHttpTransport
+            ? BackendVoiceTranslationApi(
+                baseUri: backendBaseUri,
+                transport: httpTransport as BinaryHttpTransport,
+                signer: signer,
+              )
+            : null);
+    if (configuredVoiceApi == null) {
+      throw ArgumentError(
+        'voiceTranslationApi or a BinaryHttpTransport is required',
+      );
+    }
     final incoming = IncomingTranslationController(
       preferences: preferences,
       translationApi: translationApi,
@@ -94,6 +109,7 @@ final class SanovabaseCompositionRoot {
       secrets: secrets,
     );
     this.translationApi = translationApi;
+    this.voiceTranslationApi = configuredVoiceApi;
     recorder = voiceRecorder;
   }
 
@@ -101,7 +117,7 @@ final class SanovabaseCompositionRoot {
   final TelegramClientPort telegramClient;
   final TranslationPreferences preferences;
   late final BackendTranslationApi translationApi;
-  final VoiceTranslationApiPort voiceTranslationApi;
+  late final VoiceTranslationApiPort voiceTranslationApi;
   late final VoiceRecorderPort? recorder;
   late final TelegramLoginPresenter loginPresenter;
   late final AccountUnlinkPort accountUnlink;

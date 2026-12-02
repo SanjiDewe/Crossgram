@@ -23,8 +23,16 @@ abstract interface class JsonHttpGetTransport {
   });
 }
 
+abstract interface class BinaryHttpTransport {
+  Future<JsonHttpResponse> postBytes({
+    required Uri uri,
+    required Map<String, String> headers,
+    required List<int> body,
+  });
+}
+
 final class IoJsonHttpTransport
-    implements JsonHttpTransport, JsonHttpGetTransport {
+    implements JsonHttpTransport, JsonHttpGetTransport, BinaryHttpTransport {
   IoJsonHttpTransport({
     Duration connectionTimeout = const Duration(seconds: 15),
     this._responseTimeout = const Duration(seconds: 45),
@@ -45,6 +53,18 @@ final class IoJsonHttpTransport
     headers.forEach(request.headers.set);
     request.headers.contentType = ContentType.json;
     request.write(jsonEncode(body));
+    return _readResponse(await request.close().timeout(_responseTimeout));
+  }
+
+  @override
+  Future<JsonHttpResponse> postBytes({
+    required Uri uri,
+    required Map<String, String> headers,
+    required List<int> body,
+  }) async {
+    final request = await _client.postUrl(uri);
+    headers.forEach(request.headers.set);
+    request.add(body);
     return _readResponse(await request.close().timeout(_responseTimeout));
   }
 
