@@ -1,3 +1,7 @@
+// The private fields intentionally receive public dependency names at the
+// boundary so callers cannot access controller internals.
+// ignore_for_file: prefer_initializing_formals
+
 import '../../chat/domain/chat_id.dart';
 import '../../translation/application/translation_preferences.dart';
 import '../../../telegram/application/telegram_client_port.dart';
@@ -38,12 +42,16 @@ final class VoiceTranslationState {
 final class VoiceTranslationController {
   VoiceTranslationController({
     required this.chatId,
-    required this._recorder,
-    required this._voiceApi,
-    required this._telegramClient,
-    required this._preferences,
-    required this._requestKeyFactory,
-  });
+    required VoiceRecorderPort recorder,
+    required VoiceTranslationApiPort voiceApi,
+    required TelegramClientPort telegramClient,
+    required TranslationPreferences preferences,
+    required String Function() requestKeyFactory,
+  }) : _recorder = recorder,
+       _voiceApi = voiceApi,
+       _telegramClient = telegramClient,
+       _preferences = preferences,
+       _requestKeyFactory = requestKeyFactory;
 
   final ChatId chatId;
   final VoiceRecorderPort _recorder;
