@@ -36,11 +36,15 @@ Detail audit lengkap: `docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-02.md`.
 - `docs/STATUS_2026-11-29.md` — diberi penanda bahwa klaim historisnya harus
   dibaca bersama audit terbaru.
 
-Source dan konfigurasi project tidak diubah. Perubahan source lokal yang sudah
-ada sebelum checkpoint tetap dipertahankan dan tidak disentuh:
+Source dan konfigurasi project tidak diubah pada audit environment sebelumnya.
+Perubahan implementasi yang ditemukan saat verifikasi diff kemudian diamankan
+sebagai commit lokal `90accde`:
 
 - `apps/client/lib/src/features/chat/application/telegram_runtime_controller.dart`
 - `apps/client/test/telegram_runtime_controller_test.dart`
+
+Commit tersebut memperbaiki cleanup subscription ketika `start()` gagal dan
+menambahkan test retry setelah kegagalan. Tidak ada push.
 
 ## 3. Sisa pekerjaan development
 
