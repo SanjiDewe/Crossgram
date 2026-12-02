@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'sanovabase_composition_root.dart';
+import '../core/security/telegram_deep_link_listener.dart';
 import '../features/translation/presentation/preferences_screen.dart';
 
 import 'package:sanovabase_client/src/features/chat/presentation/chat_list_screen.dart';
@@ -8,7 +11,7 @@ import 'package:sanovabase_client/src/features/auth/application/telegram_login_p
 import 'package:sanovabase_client/src/features/auth/presentation/telegram_login_screen.dart';
 import 'package:sanovabase_client/src/features/auth/application/account_unlink_controller.dart';
 
-class SanovabaseApp extends StatelessWidget {
+class SanovabaseApp extends StatefulWidget {
   const SanovabaseApp({
     super.key,
     this.loginPresenter,
@@ -16,6 +19,7 @@ class SanovabaseApp extends StatelessWidget {
     this.onUnlinked,
     this.onOpenSettings,
     this.composition,
+    this.deepLinkListener,
     this.chatState = const ChatListPresentationState.disconnected(),
   });
 
@@ -24,13 +28,32 @@ class SanovabaseApp extends StatelessWidget {
   final VoidCallback? onUnlinked;
   final VoidCallback? onOpenSettings;
   final SanovabaseCompositionRoot? composition;
+  final TelegramDeepLinkListener? deepLinkListener;
   final ChatListPresentationState chatState;
+
+  @override
+  State<SanovabaseApp> createState() => _SanovabaseAppState();
+}
+
+final class _SanovabaseAppState extends State<SanovabaseApp> {
+  @override
+  void initState() {
+    super.initState();
+    widget.deepLinkListener?.start();
+  }
+
+  @override
+  void dispose() {
+    unawaited(widget.deepLinkListener?.stop());
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final composedLoginPresenter =
-        loginPresenter ?? composition?.loginPresenter;
-    final composedAccountUnlink = accountUnlink ?? composition?.accountUnlink;
+        widget.loginPresenter ?? widget.composition?.loginPresenter;
+    final composedAccountUnlink =
+        widget.accountUnlink ?? widget.composition?.accountUnlink;
     return MaterialApp(
       title: 'Sanovabase',
       debugShowCheckedModeBanner: false,
@@ -49,14 +72,14 @@ class SanovabaseApp extends StatelessWidget {
       themeMode: ThemeMode.system,
       home: Builder(
         builder: (context) {
-          final runtime = composition?.runtime;
+          final runtime = widget.composition?.runtime;
           if (runtime == null) {
             return _chatList(
               context,
-              state: chatState,
+              state: widget.chatState,
               loginPresenter: composedLoginPresenter,
               accountUnlink: composedAccountUnlink,
-              onOpenSettings: onOpenSettings,
+              onOpenSettings: widget.onOpenSettings,
             );
           }
           return AnimatedBuilder(
@@ -67,11 +90,11 @@ class SanovabaseApp extends StatelessWidget {
               loginPresenter: composedLoginPresenter,
               accountUnlink: composedAccountUnlink,
               onOpenSettings:
-                  onOpenSettings ??
+                  widget.onOpenSettings ??
                   () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => PreferencesScreen(
-                        preferences: composition!.preferences,
+                        preferences: widget.composition!.preferences,
                         subscription: runtime.presentationState.subscription,
                         onRefreshSubscription: runtime.refreshSubscription,
                       ),
@@ -94,7 +117,7 @@ class SanovabaseApp extends StatelessWidget {
     state: state,
     accountUnlink: accountUnlink,
     onOpenSettings: onOpenSettings,
-    onUnlinked: onUnlinked,
+    onUnlinked: widget.onUnlinked,
     onReconnect: loginPresenter == null
         ? null
         : () => Navigator.of(context).push(
