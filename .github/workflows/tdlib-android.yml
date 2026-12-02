@@ -24,7 +24,10 @@ permissions:
 
 concurrency:
   group: tdlib-android-${{ github.ref }}
-  cancel-in-progress: true
+  # A push/manual run must finish so an external cancellation cannot masquerade
+  # as a native build failure. PR runs may still cancel superseded revisions to
+  # avoid spending runner time on stale review commits.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   TDLIB_COMMIT: d18edaa2992e9caf2968d44b5fb8bec52ebd1e66
