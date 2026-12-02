@@ -37,6 +37,9 @@ GitHub; perubahan terbaru tetap belum dipush sesuai instruksi Owner.
   upstream `prepare_cross_compiling` tetap digunakan tanpa full host rebuild,
   ccache dipin berdasarkan toolchain inputs, timeout internal/job diberi buffer,
   dan telemetry resource disimpan sebagai artefak.
+- Trigger TDLib diperbaiki pada commit lokal `5424692` agar perubahan
+  `.github/scripts/build-tdlib-android-abi.sh` menjalankan workflow secara
+  otomatis pada push atau pull request.
 
 ## 2. File yang berubah
 
@@ -69,7 +72,7 @@ Kelompok file utama yang sudah tercatat dalam commit lokal:
 
 - Build APK lokal tambahan dihentikan terkontrol ketika investigasi TDLib CI
   dimulai; hasil itu bukan PASS dan bukan bukti kegagalan source.
-- Commit lokal terbaru adalah `f297f36`; branch lokal `main` berada 8 commit di
+- Commit lokal terbaru adalah `5424692`; branch lokal `main` berada 10 commit di
   depan `origin/main`. Tidak ada push dari sesi ini.
 - Perbaikan pipeline menunggu satu eksekusi CI baru agar timeout, ccache, dan
   telemetry dapat diverifikasi pada runner Ubuntu.
