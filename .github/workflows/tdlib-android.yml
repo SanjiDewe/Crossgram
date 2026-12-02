@@ -7,6 +7,7 @@ on:
       - "apps/client/pubspec.yaml"
       - "apps/client/pubspec.lock"
       - "apps/client/lib/src/telegram/infrastructure/td_json_ffi.dart"
+      - ".github/scripts/build-tdlib-android-abi.sh"
       - ".github/tdlib-ci-trigger"
   pull_request:
     paths:
@@ -14,6 +15,7 @@ on:
       - "apps/client/pubspec.yaml"
       - "apps/client/pubspec.lock"
       - "apps/client/lib/src/telegram/infrastructure/td_json_ffi.dart"
+      - ".github/scripts/build-tdlib-android-abi.sh"
       - ".github/tdlib-ci-trigger"
   workflow_dispatch:
 
