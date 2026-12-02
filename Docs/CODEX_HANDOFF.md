@@ -1,174 +1,108 @@
 # Codex Handoff Checkpoint
 
-Tanggal checkpoint: 2026-12-02 (Asia/Jakarta)
+Tanggal: 2026-12-02 (Asia/Jakarta)
 
-Checkpoint ini mencatat bukti yang sudah tersedia pada akhir sesi. Status `PASS`
-hanya digunakan apabila perintah sudah selesai dengan exit code berhasil atau
-hasil test eksplisit tersedia. Repository lokal sudah memiliki commit dan remote
-GitHub; perubahan terbaru tetap belum dipush sesuai instruksi Owner.
+Checkpoint ini menggantikan klaim environment lama yang masih menyebut Visual
+Studio C++ belum tersedia. Audit terbaru bersifat read-only terhadap source dan
+toolchain; perubahan sesi ini hanya dokumentasi. Tidak ada push.
 
-## 1. Pekerjaan selesai dan bukti verifikasi
+## 1. Selesai dan bukti
 
-- Fondasi backend Python, migration PostgreSQL, Flutter client, abstraksi provider,
-  entitlement/payment state, dan bridge TDLib Dart FFI sudah tersedia di worktree.
-- Keputusan pembayaran dipertahankan: payment tetap `COMPLETE`, entitlement masuk
-  `paid_waiting_capacity`, lalu dipromosikan otomatis ketika slot tersedia.
-- Flutter SDK tetap lokal dan tidak masuk Git. `.gitignore` mencakup `.tools/` dan
-  `git check-ignore` sebelumnya membuktikan Flutter/TDLib lokal diabaikan.
-- Credential PostgreSQL project sudah tervalidasi. Migration `0001` sampai `0008`
-  terpasang, head aktual `20261201_0008`, dan `alembic check` sebelumnya bersih.
-- Integrasi Alibaba tidak di-hardcode ke core. Translation dan STT menggunakan
-  konfigurasi/provider abstraction; live translation (`Hello` -> `Halo`) dan live
-  STT dengan `qwen-audio-3.1-asr-flash` sudah berhasil pada sesi sebelumnya.
-- Official TDLib source tersedia lokal di `.tools/tdlib-src` dan dipin pada commit
-  `d18edaa2992e9caf2968d44b5fb8bec52ebd1e66`. Source lokal ini diabaikan Git.
-- Tujuh workflow GitHub Actions sudah disiapkan dan divalidasi dengan official
-  `actionlint` v1.7.12 (exit code 0, tanpa diagnostic): backend/PostgreSQL, Flutter
-  quality, Android, Windows, Apple, official TDLib Android, dan secret scan.
-- Akses repository private `SanjiDewe/TG-Translator` sudah terautentikasi ulang.
-  `git ls-remote https://github.com/SanjiDewe/TG-Translator.git` selesai dengan
-  exit code 0 dan tanpa ref, sesuai kondisi repository remote yang masih kosong.
-- Dependency `ffi 2.2.0` tetap dipertahankan.
-- Native TDLib CI postmortem sudah dilakukan berdasarkan GitHub run #8 dan log
-  run #7. Bottleneck terbukti berasal dari konfigurasi host generation yang
-  mengaktifkan `TD_GENERATE_SOURCE_FILES=ON`, sehingga target generation masuk
-  ke `ALL` dan membangun 612 target sebelum cross-build Android.
-- Wrapper dan workflow TDLib diperbaiki pada commit lokal `f297f36`: target
-  upstream `prepare_cross_compiling` tetap digunakan tanpa full host rebuild,
-  ccache dipin berdasarkan toolchain inputs, timeout internal/job diberi buffer,
-  dan telemetry resource disimpan sebagai artefak.
-- Trigger TDLib diperbaiki pada commit lokal `5424692` agar perubahan
-  `.github/scripts/build-tdlib-android-abi.sh` menjalankan workflow secara
-  otomatis pada push atau pull request.
+- Backend, migration PostgreSQL, provider abstraction, payment/entitlement,
+  Flutter application layer, dan test foundation tersedia.
+- Aturan produk tetap: payment `COMPLETE`, entitlement
+  `paid_waiting_capacity`, lalu promosi otomatis saat slot tersedia.
+- Concrete `TelegramClientPort` dan `TelegramAuthorizationPort` ada di
+  `apps/client/lib/src/telegram/infrastructure/td_json_telegram_client.dart`.
+  Authorization, event receiver, chat loader, sender, identity, dan safe-send
+  reconciliation ditangani oleh adapter tersebut.
+- TDLib FFI binding dan request router memakai current JSON C API serta diuji
+  dengan fake native port/adapter tests.
+- Provider dipilih melalui composition/configuration boundary; tidak ada
+  hardcode Alibaba pada core/client composition root.
+- Visual Studio 17.14.45, MSVC v143, Windows SDK 10.0.26100.0, CMake, dan ATL
+  terdeteksi. `flutter doctor -v` mengenali Visual Studio; configure-only CMake
+  Windows x64 exit 0.
+- Flutter lokal `.tools` tetap di-ignore Git. Tidak ada credential, build
+  output, `.tools`, APK, DLL, SO, atau artifact native yang tracked.
 
-## 2. File yang berubah
+Detail audit lengkap: `docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-02.md`.
 
-Kelompok file utama yang sudah tercatat dalam commit lokal:
+## 2. File yang berubah pada checkpoint ini
 
-- Konfigurasi root: `.editorconfig`, `.env.example`, `.gitignore`,
-  `.python-version`, `README.md`, `alembic.ini`, `pyproject.toml`, `uv.lock`.
-- Backend dan database: `src/`, `migrations/`, dan `tests/`, termasuk
-  `tests/test_postgresql_concurrency.py`.
-- Flutter client: `apps/client/`, termasuk platform Android/iOS/macOS/Windows,
-  secure storage, authentication, payment/subscription, translation, voice
-  recorder, TDLib FFI, serta test Flutter.
-- TDLib Dart integration utama:
-  `apps/client/lib/src/telegram/infrastructure/td_json_ffi.dart`,
-  `apps/client/lib/src/telegram/infrastructure/td_json_request_router.dart`, dan
-  `apps/client/test/td_json_request_router_test.dart`.
-- CI:
-  `.github/workflows/backend.yml`, `.github/workflows/client.yml`,
-  `.github/workflows/flutter-android.yml`,
-  `.github/workflows/flutter-windows.yml`,
-  `.github/workflows/flutter-apple.yml`,
-  `.github/workflows/tdlib-android.yml`, dan
-  `.github/workflows/security.yml`.
-- Dokumentasi penting: `Docs/TDLIB_ANDROID_BUILD_LOCK.md`,
-  `Docs/STATUS_2026-11-29.md`, dan file checkpoint ini.
-- CI TDLib terbaru: `.github/scripts/build-tdlib-android-abi.sh`,
-  `.github/workflows/tdlib-android.yml`, dan `Docs/TDLIB_ANDROID_BUILD_LOCK.md`.
+- `docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-02.md` — laporan audit dan
+  daftar sisa implementasi.
+- `docs/CODEX_HANDOFF.md` — checkpoint terbaru.
+- `docs/STATUS_2026-11-29.md` — diberi penanda bahwa klaim historisnya harus
+  dibaca bersama audit terbaru.
 
-## 3. Pekerjaan sedang berlangsung
+Source dan konfigurasi project tidak diubah. Perubahan source lokal yang sudah
+ada sebelum checkpoint tetap dipertahankan dan tidak disentuh:
 
-- Build APK lokal tambahan dihentikan terkontrol ketika investigasi TDLib CI
-  dimulai; hasil itu bukan PASS dan bukan bukti kegagalan source.
-- Commit lokal terbaru adalah `5424692`; branch lokal `main` berada 10 commit di
-  depan `origin/main`. Tidak ada push dari sesi ini.
-- Perbaikan pipeline menunggu satu eksekusi CI baru agar timeout, ccache, dan
-  telemetry dapat diverifikasi pada runner Ubuntu.
+- `apps/client/lib/src/features/chat/application/telegram_runtime_controller.dart`
+- `apps/client/test/telegram_runtime_controller_test.dart`
 
-## 4. Blocker yang belum terselesaikan
+## 3. Sisa pekerjaan development
 
-- Identity repository sudah diverifikasi dari profil GitHub terautentikasi dan
-  disetel secara lokal menjadi `SanjiDewe <founder@sanova.fyi>`. Nilai Git global
-  lama `kimmey165` tidak digunakan untuk commit repository ini.
-- Windows desktop build memerlukan Visual Studio 2022 dengan workload
-  **Desktop development with C++**, Windows SDK, CMake/MSVC, dan **C++ ATL**.
-- Official TDLib Android tidak dapat dibangun lokal pada host ini: upstream checker
-  menolak `OSTYPE=cygwin`, dan dependency `gperf`, `make`, serta `php` tidak
-  tersedia. Sesuai keputusan Owner, jangan modifikasi checker, jangan gunakan
-  binary pihak ketiga, dan jangan meminta WSL2/Docker lokal; build dipindahkan ke
-  Ubuntu GitHub Actions.
-- Run TDLib Android terbaru (#8, `46775265932`) dibatalkan setelah sekitar 65
-  menit pada ARM64; log job yang dibatalkan tidak tersedia melalui GitHub API.
-  Run #7 menyediakan log pembanding dan mengonfirmasi tahap `tdjson_private.a`.
-  Angka CPU/RAM run #8 belum dapat dibuktikan; pipeline baru menambahkan telemetry
-  untuk run berikutnya.
-- Build iOS/macOS memerlukan runner macOS dan Xcode. Signing, Keychain entitlement,
-  serta runtime pada perangkat Apple nyata belum tervalidasi.
-- Runtime Android fisik/emulator belum tervalidasi walaupun APK sebelumnya berhasil
-  dibangun.
-- TDLib native binary belum dibuktikan dapat diload; login Telegram, send/receive,
-  dan native integration end-to-end masih menunggu CI/native artifact dan runtime.
-- Telegram OIDC live, crypto chain/payment provider production, dan Admin Bot live
-  belum memiliki bukti end-to-end.
-- Jika repository berada di GitHub Organization, Gitleaks Action v3 mungkin
-  memerlukan license sesuai kebijakan action tersebut.
+1. Build/pin/package official TDLib native artifacts dan validasi symbol untuk
+   Windows, Android, Darwin, dan iOS sesuai target packaging.
+2. Wire native TDLib/authorization launcher/recorder ke executable bootstrap
+   final; composition root dan contracts sudah siap menerima implementasi.
+3. Tambahkan integration tests yang benar-benar memuat TDLib untuk auth, live
+   updates, chat load, send, reconciliation, dan `getMe` identity match.
+4. Lengkapi adapter production boundary untuk OIDC callback, payment quote/
+   chain/discovery, dan Admin Bot setelah konfigurasi external tersedia.
+5. Perluas PostgreSQL concurrency integration untuk payment idempotency,
+   expiry, dan paid-capacity promotion.
 
-## 5. Tes yang sudah dijalankan
+## 4. Blocker aktual
 
-- Backend full gate: Ruff PASS, mypy PASS pada 48 source files, pytest
-  `190 passed, 2 skipped` dalam 43,37 detik. Dua skip adalah PostgreSQL opt-in
-  tests, bukan kegagalan.
-- PostgreSQL concurrency integration (run terpisah dengan database nyata):
-  `2 passed`; single-active-device dan quota row locking terbukti. Temporary schema
-  dibersihkan dan `temporary_schema_count=0`.
-- Alembic: upgrade migration `0001`-`0008`, current head `20261201_0008`, dan
-  `alembic check` bersih pada validasi sebelumnya.
-- Flutter dependency/quality: locked pub get berhasil, format memeriksa 60 file
-  dengan 0 perubahan, dan `flutter analyze` selesai tanpa issue.
-- Flutter full test terbaru: `109` test selesai dan output eksplisit
-  `All tests passed!`.
-- GitHub Actions static validation sebelumnya: `actionlint` v1.7.12 exit code 0
-  tanpa output. Perubahan pipeline terbaru diparse sebagai YAML lokal; belum
-  diverifikasi oleh actionlint pada host sesi ini.
-- Android APK build sebelumnya: PASS, artifact
-  `apps/client/build/app/outputs/flutter-apk/app-debug.apk`, ukuran 198.930.367
-  byte, SHA-256
-  `9B8317835D06F84247F2D6705FC9F52D89D2717605073DE3DE9CEFE186C215E4`.
-  Ini bukan pengganti hasil final build yang masih berjalan.
-- Alibaba provider smoke test sebelumnya: translation live dan STT live PASS.
-- GitHub private repo read/auth check: Git Credential Manager berhasil membaca
-  metadata run dan job secara read-only.
+- Blocker development yang nyata: library native TDLib resmi belum ditemukan di
+  package Flutter. `FfiTdJsonNativePort` membutuhkan `tdjson.dll`,
+  `libtdjson.so`, atau `libtdjson.dylib`; tanpa library tersebut runtime native
+  belum bisa dibuktikan.
+- Tidak ada lagi blocker Visual Studio C++ berdasarkan audit aktual.
+- Ketiadaan device Apple/Android atau belum dilakukan E2E bukan blocker
+  implementasi development; itu gate E2E/release.
+- Flutter PATH warning bukan blocker SDK lokal, tetapi perlu dirapikan sebelum
+  mengandalkan perintah `flutter` tanpa path absolut.
 
-## 6. Tes yang belum dijalankan
+## 5. Tes/verifikasi yang dijalankan
 
-- Final Android rebuild tambahan source terkini tidak selesai dan dihentikan setelah
-  Gradle tidak memberi output lanjutan; ini bukan hasil PASS/FAIL codebase.
-- Commit `f297f36` belum dijalankan di GitHub karena belum dipush.
-- Official TDLib Android native build dan pemeriksaan symbol `libtdjson.so` belum
-  dijalankan; hanya workflow-nya yang sudah dipersiapkan.
-- Flutter Windows, iOS simulator, dan macOS build belum dijalankan.
-- APK hasil CI yang berisi `libtdjson.so` per ABI belum dibuat/diinspeksi.
-- Runtime Android pada perangkat/emulator, microphone capture nyata, dan TDLib
-  load/login/send/receive belum dijalankan.
-- Runtime iOS/macOS pada perangkat Apple dan secure-storage/Keychain native belum
-  dijalankan.
-- PostgreSQL concurrency yang lebih luas untuk payment idempotency,
-  subscription expiry, dan paid-capacity promotion belum dijalankan sebagai test
-  database nyata.
-- Telegram OIDC, payment chain/provider, dan Admin Bot end-to-end live belum diuji.
+- `F:\Telegram Core\.tools\flutter\bin\flutter.bat analyze --no-pub` — PASS,
+  `No issues found`.
+- Test adapter TDLib, router, port, dan runtime controller tersedia dan telah
+  dijalankan pada checkpoint lokal sebelumnya; hasil eksplisit terakhir untuk
+  perubahan runtime controller: PASS.
+- `flutter doctor -v` — Visual Studio Windows development PASS; warning hanya
+  PATH SDK.
+- CMake configure-only `apps/client/windows`, generator Visual Studio 17 2022
+  x64 — PASS, tanpa compile/full build.
+- `git diff --check` dan pemeriksaan tracked artifact/credential dilakukan
+  sebelum commit.
 
-## 7. Satu langkah berikutnya yang paling penting
+## 6. Belum dijalankan / belum terbukti
 
-Owner melakukan push commit lokal terbaru setelah review, lalu menjalankan satu
-workflow TDLib Android. Periksa bahwa host generation tidak lagi membangun 612
-target, ARM64 melewati gate, dan artefak berisi build log serta resource log.
+- Full runtime load TDLib, login Telegram, live event, send, dan reconciliation
+  dengan library native sebenarnya.
+- Native TDLib artifacts belum dipaketkan ke Flutter target.
+- Full Windows compile/package pada audit ini; configure-only saja.
+- iOS/macOS device/E2E dan hosted Apple validation.
+- Production OIDC/payment-chain/Admin-Bot external flow.
 
-## 8. Perintah untuk melanjutkan
+## 7. Langkah berikutnya
 
-Jalankan dari PowerShell pada `F:\Telegram Core`:
+Sediakan dan validasi artefak native TDLib resmi yang dipin, lalu lakukan
+packaging Flutter dan integration test yang memuat library nyata.
+
+## 8. Perintah melanjutkan
 
 ```powershell
-# Periksa checkpoint lokal tanpa mengubah remote.
+Set-Location 'F:\Telegram Core'
 git status --short --branch
 git log -3 --oneline
-git show --stat --oneline f297f36
-
-# Setelah Owner menyetujui dan ingin memverifikasi di GitHub:
-git push origin main
+Get-Content docs\DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-02.md
 ```
 
-Catatan: jangan force-push. Jangan menjalankan push dari sesi ini tanpa instruksi
-Owner. Setelah push, verifikasi satu run pada runner yang sesuai dan laporkan
-kegagalan berdasarkan log aktual.
+Checkpoint ini diamankan sebagai commit lokal. Jangan push tanpa instruksi
+Owner.
