@@ -31,6 +31,7 @@ env:
   ANDROID_API_LEVEL: "23"
   OPENSSL_VERSION: openssl-3.5.10
   FLUTTER_VERSION: 3.50.1
+  NATIVE_BUILD_TIMEOUT_MINUTES: "110"
 
 jobs:
   openssl:
@@ -127,7 +128,7 @@ jobs:
     name: Build TDLib arm64-v8a gate
     needs: openssl
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 130
     env:
       ABI: arm64-v8a
       CMAKE_BUILD_PARALLEL_LEVEL: "2"
@@ -156,7 +157,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
-            build-essential gperf php-cli perl wget unzip zip zlib1g-dev
+            build-essential ccache gperf php-cli perl wget unzip zip zlib1g-dev
 
       - name: Set up Java
         if: steps.native-cache.outputs.cache-hit != 'true'
@@ -178,6 +179,23 @@ jobs:
           "$SDKMANAGER" "cmake;${ANDROID_CMAKE_VERSION}" \
             "ndk;${ANDROID_NDK_VERSION}"
 
+      - name: Configure compiler cache
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/.ci/ccache"
+          echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ci/ccache" >> "$GITHUB_ENV"
+          ccache --max-size=2G
+
+      - name: Restore compiler cache
+        id: ccache-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .ci/ccache
+          key: tdlib-ccache-v2-${{ env.TDLIB_COMMIT }}-arm64-v8a-api-${{ env.ANDROID_API_LEVEL }}-ndk-${{ env.ANDROID_NDK_VERSION }}-cmake-${{ env.ANDROID_CMAKE_VERSION }}-${{ env.OPENSSL_VERSION }}
+          restore-keys: |
+            tdlib-ccache-v2-${{ env.TDLIB_COMMIT }}-arm64-v8a-
+
       - name: Download pinned OpenSSL
         if: steps.native-cache.outputs.cache-hit != 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -192,11 +210,23 @@ jobs:
         working-directory: .ci/tdlib/example/android
         run: |
           set -o pipefail
-          /usr/bin/time -v bash \
+          RESOURCE_LOG="tdlib-$ABI-resource.log" \
+          timeout --foreground --signal=TERM --kill-after=5m \
+            "${NATIVE_BUILD_TIMEOUT_MINUTES}m" /usr/bin/time -v bash \
             "$GITHUB_WORKSPACE/.github/scripts/build-tdlib-android-abi.sh" \
             "$ANDROID_SDK_ROOT" "$ANDROID_NDK_VERSION" \
-            third-party/openssl "$ANDROID_API_LEVEL" \
-            "$ABI" 2>&1 | tee "tdlib-$ABI-build.log"
+            third-party/openssl "$ANDROID_API_LEVEL" "$ABI" 2>&1 \
+            | tee "tdlib-$ABI-build.log"
+
+      - name: Save compiler cache
+        if: >-
+          always() &&
+          steps.native-cache.outputs.cache-hit != 'true' &&
+          steps.ccache-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .ci/ccache
+          key: tdlib-ccache-v2-${{ env.TDLIB_COMMIT }}-arm64-v8a-api-${{ env.ANDROID_API_LEVEL }}-ndk-${{ env.ANDROID_NDK_VERSION }}-cmake-${{ env.ANDROID_CMAKE_VERSION }}-${{ env.OPENSSL_VERSION }}
 
       - name: Validate arm64-v8a library and symbols
         id: validate-native
@@ -218,6 +248,7 @@ jobs:
           path: |
             .ci/tdlib/example/android/tdlib/libs/arm64-v8a/libtdjson.so
             .ci/tdlib/example/android/tdlib-arm64-v8a-build.log
+            .ci/tdlib/example/android/tdlib-arm64-v8a-resource.log
           if-no-files-found: warn
           retention-days: 14
           compression-level: 6
@@ -236,7 +267,7 @@ jobs:
       - openssl
       - arm64
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 130
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -272,7 +303,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
-            build-essential gperf php-cli perl wget unzip zip zlib1g-dev
+            build-essential ccache gperf php-cli perl wget unzip zip zlib1g-dev
 
       - name: Set up Java
         if: steps.native-cache.outputs.cache-hit != 'true'
@@ -294,6 +325,23 @@ jobs:
           "$SDKMANAGER" "cmake;${ANDROID_CMAKE_VERSION}" \
             "ndk;${ANDROID_NDK_VERSION}"
 
+      - name: Configure compiler cache
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/.ci/ccache"
+          echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ci/ccache" >> "$GITHUB_ENV"
+          ccache --max-size=2G
+
+      - name: Restore compiler cache
+        id: ccache-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .ci/ccache
+          key: tdlib-ccache-v2-${{ env.TDLIB_COMMIT }}-${{ matrix.abi }}-api-${{ env.ANDROID_API_LEVEL }}-ndk-${{ env.ANDROID_NDK_VERSION }}-cmake-${{ env.ANDROID_CMAKE_VERSION }}-${{ env.OPENSSL_VERSION }}
+          restore-keys: |
+            tdlib-ccache-v2-${{ env.TDLIB_COMMIT }}-${{ matrix.abi }}-
+
       - name: Download pinned OpenSSL
         if: steps.native-cache.outputs.cache-hit != 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -308,11 +356,23 @@ jobs:
         working-directory: .ci/tdlib/example/android
         run: |
           set -o pipefail
-          /usr/bin/time -v bash \
+          RESOURCE_LOG="tdlib-$ABI-resource.log" \
+          timeout --foreground --signal=TERM --kill-after=5m \
+            "${NATIVE_BUILD_TIMEOUT_MINUTES}m" /usr/bin/time -v bash \
             "$GITHUB_WORKSPACE/.github/scripts/build-tdlib-android-abi.sh" \
             "$ANDROID_SDK_ROOT" "$ANDROID_NDK_VERSION" \
-            third-party/openssl "$ANDROID_API_LEVEL" \
-            "$ABI" 2>&1 | tee "tdlib-$ABI-build.log"
+            third-party/openssl "$ANDROID_API_LEVEL" "$ABI" 2>&1 \
+            | tee "tdlib-$ABI-build.log"
+
+      - name: Save compiler cache
+        if: >-
+          always() &&
+          steps.native-cache.outputs.cache-hit != 'true' &&
+          steps.ccache-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .ci/ccache
+          key: tdlib-ccache-v2-${{ env.TDLIB_COMMIT }}-${{ matrix.abi }}-api-${{ env.ANDROID_API_LEVEL }}-ndk-${{ env.ANDROID_NDK_VERSION }}-cmake-${{ env.ANDROID_CMAKE_VERSION }}-${{ env.OPENSSL_VERSION }}
 
       - name: Validate ${{ matrix.abi }} library and symbols
         id: validate-native
@@ -334,6 +394,7 @@ jobs:
           path: |
             .ci/tdlib/example/android/tdlib/libs/${{ matrix.abi }}/libtdjson.so
             .ci/tdlib/example/android/tdlib-${{ matrix.abi }}-build.log
+            .ci/tdlib/example/android/tdlib-${{ matrix.abi }}-resource.log
           if-no-files-found: warn
           retention-days: 14
           compression-level: 6

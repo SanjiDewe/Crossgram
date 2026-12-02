@@ -25,6 +25,9 @@ binary is accepted by the workflow.
   runners.
 - Host source-generation build type: `Release`; Android output remains explicitly
   controlled by the official script's `RelWithDebInfo` setting.
+- Native build command timeout: `110` minutes, with a `130` minute job timeout.
+  The separate buffer allows validation and artifact upload to run after an
+  internal timeout instead of losing evidence to a runner-level cancellation.
 
 ## Required CI validation
 
@@ -32,7 +35,10 @@ binary is accepted by the workflow.
 2. Build OpenSSL through the upstream `example/android` script. Generate TDLib
    cross-compilation sources through the official `prepare_cross_compiling`
    CMake target, then build the official Android `tdjson` target with the same
-   pinned toolchain inputs. The upstream environment checker remains unchanged.
+   pinned toolchain inputs. The wrapper must not enable
+   `TD_GENERATE_SOURCE_FILES` for the host configure: upstream makes that
+   option add the generation target to `ALL`, which causes an unnecessary full
+   host TDLib build. The upstream environment checker remains unchanged.
 3. Every ABI must contain a non-empty `libtdjson.so`.
 4. Every library must export the four current JSON C API symbols.
 5. Flutter contract tests for request correlation must pass.
@@ -49,15 +55,21 @@ not consume all ABI and Flutter build time before producing evidence:
 
 1. OpenSSL is built once by the official upstream script, validated, cached, and
    uploaded as the shared input for native jobs.
-2. `arm64-v8a` is the fail-fast production gate. A failure prevents the secondary
+2. Compiler outputs use a pinned-input ccache key per ABI. A cache hit can skip
+   repeated compilation after an interrupted attempt; it does not replace the
+   official source or native validation.
+3. `arm64-v8a` is the fail-fast production gate. A failure prevents the secondary
    ABI jobs from starting.
-3. After the gate passes, `armeabi-v7a` and `x86_64` build in parallel with
+4. After the gate passes, `armeabi-v7a` and `x86_64` build in parallel with
    independent caches, logs, timeouts, and artifacts.
-4. Flutter tests, APK packaging, and APK-content validation run only after all
+5. Flutter tests, APK packaging, and APK-content validation run only after all
    native libraries pass symbol validation.
-5. Expensive build commands use `continue-on-error` only long enough to preserve
+6. Expensive build commands use `continue-on-error` only long enough to preserve
    logs and partial evidence. A dedicated following step then returns the actual
    failure status.
+7. Native jobs record periodic CPU, memory, disk, process, and ccache evidence
+   beside the build log so future slow-build investigations do not depend on a
+   runner log that may be unavailable after cancellation.
 
 The workflow is triggered by changes to Android packaging, the TDLib FFI bridge,
 or the locked Flutter dependency files. Workflow and documentation-only changes
