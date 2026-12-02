@@ -37,6 +37,8 @@ Future<SafeTelegramSendResult> sendTextWithReconciliation({
     }
   } on TelegramSendOutcomeUnknown {
     // The adapter could have submitted the message. Reconcile; never resend.
+  } on TelegramSendRejected {
+    // TDLib authoritatively rejected the attempt. Reconcile without resending.
   }
   return reconcileTextSend(
     telegramClient: telegramClient,

@@ -3,18 +3,38 @@ import '../domain/telegram_models.dart';
 
 final class TelegramClientConfiguration {
   const TelegramClientConfiguration({
+    required this.apiId,
+    required this.apiHash,
     required this.databaseDirectory,
     required this.filesDirectory,
     required this.databaseEncryptionKey,
+    required this.systemLanguageCode,
+    required this.deviceModel,
+    required this.systemVersion,
+    required this.applicationVersion,
+    this.useTestDc = false,
   });
 
+  final int apiId;
+  final String apiHash;
   final String databaseDirectory;
   final String filesDirectory;
   final List<int> databaseEncryptionKey;
+  final String systemLanguageCode;
+  final String deviceModel;
+  final String systemVersion;
+  final String applicationVersion;
+  final bool useTestDc;
 }
 
 final class TelegramSendOutcomeUnknown implements Exception {
   const TelegramSendOutcomeUnknown();
+}
+
+final class TelegramSendRejected implements Exception {
+  const TelegramSendRejected(this.code);
+
+  final int code;
 }
 
 abstract interface class TelegramClientPort {
