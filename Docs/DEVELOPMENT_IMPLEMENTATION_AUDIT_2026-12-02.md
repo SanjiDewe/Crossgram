@@ -82,8 +82,10 @@ integration, bukan blocker Visual Studio atau desain `TelegramClientPort`.
   berhasil.
 - Flutter/Dart lokal: `.tools/flutter` tersedia; versi yang diverifikasi
   Flutter 3.50.1 dan Dart 3.14.0.
-- PostgreSQL/migration: sebelumnya terhubung dan berada di migration head tanpa
-  drift menurut bukti checkpoint.
+- PostgreSQL package/service terpasang, tetapi service lokal
+  `postgresql-x64-17` saat verifikasi terbaru berstatus `Stopped` dan tidak ada
+  listener port 5432. Ini blocker aktual untuk integration test database lokal,
+  bukan blocker unit implementation.
 - Android/iOS/macOS device availability: E2E/release gate, bukan blocker
   implementasi development sesuai keputusan Owner.
 - Warning Flutter PATH yang menunjuk SDK lain: hygiene environment, tidak
@@ -104,6 +106,9 @@ integration, bukan blocker Visual Studio atau desain `TelegramClientPort`.
 - Full Flutter suite terbaru: 149 test PASS.
 - Backend pytest: 190 PASS, 2 PostgreSQL integration test SKIPPED karena gate
   `SANOVABASE_RUN_POSTGRES_TESTS` tidak diaktifkan pada command tersebut.
+- Saat gate PostgreSQL diaktifkan, dua test gagal pada setup karena database
+  lokal tidak dapat dihubungi. Test harness kemudian diperketat dengan timeout
+  5 detik dan error tersanitasi agar connection parameter tidak bocor ke log.
 - Secret/artifact check Git menunjukkan tidak ada `.tools`, build output, APK,
   DLL, SO, atau credential file yang tracked. Artefak lokal tetap ignored atau
   berada di luar repository.

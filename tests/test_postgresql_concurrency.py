@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy import Engine, create_engine, func, select
 from sqlalchemy.engine import make_url
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
 from sanovabase.core.config import Settings
@@ -32,12 +32,25 @@ def postgres_engine() -> Iterator[Engine]:
         pytest.skip("a PostgreSQL SANOVABASE_DATABASE_URL is required")
 
     schema = f"sanovabase_test_{uuid4().hex}"
-    administration_engine = create_engine(database_url, pool_pre_ping=True)
-    with administration_engine.begin() as connection:
-        connection.exec_driver_sql(f'CREATE SCHEMA "{schema}"')
+    administration_engine = create_engine(
+        database_url,
+        pool_pre_ping=True,
+        connect_args={"connect_timeout": 5},
+    )
+    try:
+        with administration_engine.begin() as connection:
+            connection.exec_driver_sql(f'CREATE SCHEMA "{schema}"')
+    except OperationalError:
+        administration_engine.dispose()
+        raise RuntimeError(
+            "PostgreSQL integration database is unavailable"
+        ) from None
     engine = create_engine(
         database_url,
-        connect_args={"options": f"-csearch_path={schema}"},
+        connect_args={
+            "connect_timeout": 5,
+            "options": f"-csearch_path={schema}",
+        },
         pool_pre_ping=True,
     )
     try:

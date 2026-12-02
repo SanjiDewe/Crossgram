@@ -60,6 +60,12 @@ browser/deep-link/TDLib/recorder belum di-wire telah diperbarui.
   RPC/indexer/provider, fee, dan finality. Core tetap provider-neutral.
 - OIDC dan Admin Bot memerlukan registration, token/secret, webhook HTTPS, dan
   validasi live production. Generic adapter dan contract tests sudah ada.
+- PostgreSQL 17 terpasang, tetapi service `postgresql-x64-17` berstatus `Stopped`
+  dan tidak ada listener port 5432. Dua integration test database tidak dapat
+  masuk setup sampai service dijalankan. Codex tidak mengubah service sistem.
+- Traceback pertama sebelum sanitasi sempat menampilkan credential database dari
+  environment lokal. Jangan salin nilainya ke repo/log; rotasi credential lokal
+  tersebut sebelum dipakai kembali.
 - Ketiadaan perangkat Android/iOS/macOS dan belum adanya device E2E bukan blocker
   implementasi development; itu gate integrasi/release terpisah.
 
@@ -69,12 +75,15 @@ browser/deep-link/TDLib/recorder belum di-wire telah diperbarui.
 - Full Flutter suite terbaru — 149 PASS, termasuk hydration failure, payment
   metadata, new-chat discovery, per-chat isolation, persistence, dan cancellation.
 - Backend `pytest -q` — 190 PASS, 2 SKIPPED.
-- Dua skip tersebut adalah PostgreSQL integration tests yang mensyaratkan
-  `SANOVABASE_RUN_POSTGRES_TESTS=1`.
+- Ketika `SANOVABASE_RUN_POSTGRES_TESTS=1` diaktifkan, 2 ERROR pada setup karena
+  PostgreSQL lokal tidak dapat dihubungi. Harness kini fail dalam sekitar 5 detik
+  dengan error tersanitasi dan tidak mencetak parameter koneksi.
+- Ruff untuk test PostgreSQL — PASS. Mypy — PASS, 48 source files.
 
 ## 6. Test belum dijalankan / belum terbukti
 
 - Native TDLib load/login/live update/send/reconciliation dengan library resmi.
+- Dua PostgreSQL concurrency integration tests setelah service lokal aktif.
 - Live Telegram OIDC, chain/payment provider, dan Admin Bot webhook/delivery.
 - Device/package E2E Android, Windows, iOS, dan macOS.
 
