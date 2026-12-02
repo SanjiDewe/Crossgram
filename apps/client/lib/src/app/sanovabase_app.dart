@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'sanovabase_composition_root.dart';
+import '../features/translation/presentation/preferences_screen.dart';
 
 import 'package:sanovabase_client/src/features/chat/presentation/chat_list_screen.dart';
 import 'package:sanovabase_client/src/features/auth/application/telegram_login_presenter.dart';
@@ -13,6 +14,7 @@ class SanovabaseApp extends StatelessWidget {
     this.loginPresenter,
     this.accountUnlink,
     this.onUnlinked,
+    this.onOpenSettings,
     this.composition,
     this.chatState = const ChatListPresentationState.disconnected(),
   });
@@ -20,6 +22,7 @@ class SanovabaseApp extends StatelessWidget {
   final TelegramLoginPresenter? loginPresenter;
   final AccountUnlinkPort? accountUnlink;
   final VoidCallback? onUnlinked;
+  final VoidCallback? onOpenSettings;
   final SanovabaseCompositionRoot? composition;
   final ChatListPresentationState chatState;
 
@@ -53,6 +56,7 @@ class SanovabaseApp extends StatelessWidget {
               state: chatState,
               loginPresenter: composedLoginPresenter,
               accountUnlink: composedAccountUnlink,
+              onOpenSettings: onOpenSettings,
             );
           }
           return AnimatedBuilder(
@@ -62,6 +66,17 @@ class SanovabaseApp extends StatelessWidget {
               state: runtime.presentationState,
               loginPresenter: composedLoginPresenter,
               accountUnlink: composedAccountUnlink,
+              onOpenSettings:
+                  onOpenSettings ??
+                  () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PreferencesScreen(
+                        preferences: composition!.preferences,
+                        subscription: runtime.presentationState.subscription,
+                        onRefreshSubscription: runtime.refreshSubscription,
+                      ),
+                    ),
+                  ),
             ),
           );
         },
@@ -74,9 +89,11 @@ class SanovabaseApp extends StatelessWidget {
     required ChatListPresentationState state,
     required TelegramLoginPresenter? loginPresenter,
     required AccountUnlinkPort? accountUnlink,
+    required VoidCallback? onOpenSettings,
   }) => ChatListScreen(
     state: state,
     accountUnlink: accountUnlink,
+    onOpenSettings: onOpenSettings,
     onUnlinked: onUnlinked,
     onReconnect: loginPresenter == null
         ? null
