@@ -64,8 +64,17 @@ final class TelegramRuntimeController extends ChangeNotifier {
     if (_started) {
       return;
     }
-    _updatesSubscription = _telegramClient.updates.listen(_onUpdate);
-    await _telegramClient.start(configuration);
+    final subscription = _telegramClient.updates.listen(_onUpdate);
+    _updatesSubscription = subscription;
+    try {
+      await _telegramClient.start(configuration);
+    } on Object {
+      await subscription.cancel();
+      if (identical(_updatesSubscription, subscription)) {
+        _updatesSubscription = null;
+      }
+      rethrow;
+    }
     _started = true;
     _connectionState = TelegramConnectionState.connecting;
     notifyListeners();
