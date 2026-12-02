@@ -1,11 +1,10 @@
 import 'package:sanovabase_client/src/features/chat/domain/chat_id.dart';
 import 'package:sanovabase_client/src/features/translation/domain/chat_translation_settings.dart';
 
-/// In-memory application state for translation preferences.
+/// Mutable application state for global and per-chat translation preferences.
 ///
-/// Persistence is delegated to a later secure local-storage adapter. The keys
-/// and behavior here enforce the approved global/per-chat boundary without
-/// pretending persistence already exists.
+/// Persistence is handled by the infrastructure repository so this domain
+/// state remains independent from the storage implementation.
 final class TranslationPreferences {
   TranslationPreferences({required String defaultTargetLanguage})
     : _defaultTargetLanguage = _requireLanguage(defaultTargetLanguage);
@@ -13,6 +12,16 @@ final class TranslationPreferences {
   String _defaultTargetLanguage;
   bool _sendDirectly = false;
   final Map<ChatId, ChatTranslationSettings> _chatOverrides = {};
+
+  factory TranslationPreferences.fromSnapshot(
+    TranslationPreferencesSnapshot snapshot,
+  ) {
+    final preferences = TranslationPreferences(
+      defaultTargetLanguage: snapshot.defaultTargetLanguage,
+    )..setSendDirectly(snapshot.sendDirectly);
+    preferences._chatOverrides.addAll(snapshot.chatOverrides);
+    return preferences;
+  }
 
   String get defaultTargetLanguage => _defaultTargetLanguage;
 
@@ -47,6 +56,14 @@ final class TranslationPreferences {
     _chatOverrides.remove(chatId);
   }
 
+  TranslationPreferencesSnapshot snapshot() => TranslationPreferencesSnapshot(
+    defaultTargetLanguage: _defaultTargetLanguage,
+    sendDirectly: _sendDirectly,
+    chatOverrides: Map<ChatId, ChatTranslationSettings>.unmodifiable(
+      _chatOverrides,
+    ),
+  );
+
   static String _requireLanguage(String value) {
     final normalized = value.trim();
     if (normalized.isEmpty) {
@@ -54,4 +71,16 @@ final class TranslationPreferences {
     }
     return normalized;
   }
+}
+
+final class TranslationPreferencesSnapshot {
+  const TranslationPreferencesSnapshot({
+    required this.defaultTargetLanguage,
+    required this.sendDirectly,
+    required this.chatOverrides,
+  });
+
+  final String defaultTargetLanguage;
+  final bool sendDirectly;
+  final Map<ChatId, ChatTranslationSettings> chatOverrides;
 }

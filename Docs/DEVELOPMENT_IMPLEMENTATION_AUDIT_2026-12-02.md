@@ -1,9 +1,7 @@
 # Development Implementation Audit — 2026-12-02
 
-Status: read-only audit completed; documentation checkpoint covers the audited
-state. The later diff verification separately committed the already-existing
-Telegram runtime cleanup/test as local commit `90accde`; no CI, dependency, or
-environment change was made.
+Status: diperbarui setelah implementation checkpoint lokal. Tidak ada push dan
+tidak ada perubahan CI/environment pada checkpoint ini.
 
 ## Kesimpulan
 
@@ -29,6 +27,14 @@ perangkat/release yang terpisah.
   entitlement `paid_waiting_capacity`, dan maintenance/promotion tersedia.
 - Flutter secure storage, authentication coordinator, translation/voice state,
   subscription/payment UI, chat projection, dan runtime controller tersedia.
+- Entrypoint nyata mem-bootstrap konfigurasi, secure TDLib key, direktori TDLib,
+  concrete client/authorization, deep link, recorder, backend transport, dan UI
+  runtime. Disconnected demo bukan lagi entrypoint default.
+- UI chat menghubungkan plain send, translation preview/edit/direct send,
+  incoming manual/auto translation, cancellation, voice-to-text send, per-chat
+  preferences, backend OIDC login, subscription, dan payment history.
+- Global/per-chat translation preferences dipersistensikan melalui secure
+  storage dengan envelope tervalidasi dan write read-back verification.
 - `TelegramClientPort` memiliki implementasi concrete di
   `apps/client/lib/src/telegram/infrastructure/td_json_telegram_client.dart`.
 - TDLib request routing dan correlation, authorization-state mapping, event
@@ -44,19 +50,16 @@ perangkat/release yang terpisah.
    artefak Darwin/iOS yang sesuai, serta packaging/symbol validation. Source
    Dart sudah memanggil nama library tersebut, tetapi artefak TDLib tidak
    ditemukan di bawah source/package Flutter saat audit.
-2. Wire `TdJsonTelegramClient` dan authorization launcher/recorder nyata ke
-   application bootstrap produksi. Composition root sudah siap menerima
-   dependency, namun wiring native runtime final belum terbukti pada executable
-   yang memuat TDLib.
-3. Lengkapi contract/integration tests untuk lifecycle native TDLib yang belum
+2. Lengkapi contract/integration tests untuk lifecycle native TDLib yang belum
    dapat dibuktikan tanpa library: authorization nyata, chat update live,
    send/reconciliation terhadap server, dan account identity match.
-4. Lengkapi adapter produksi yang memang masih berupa boundary: Telegram OIDC
-   registration/callback, payment quote/wallet/chain verification/discovery,
-   dan Admin Bot transport. Core state machine dan mock/contract tests sudah
-   tersedia; konfigurasi external production bukan alasan untuk mengubah
-   arsitektur.
-5. Perluas integration test PostgreSQL nyata untuk payment idempotency,
+3. Lengkapi adapter eksternal payment quote/wallet/chain verification/discovery
+   setelah Owner menetapkan pasangan aktif, wallet, price source, RPC/indexer,
+   dan aturan finality. Core state machine tetap provider-neutral dan sudah diuji.
+4. Registrasikan OIDC/webhook/secret production dan validasi live Admin Bot.
+   Adapter generic dan contract tests sudah ada; ini konfigurasi external,
+   bukan alasan meng-hardcode provider.
+5. Jalankan/perluas integration test PostgreSQL nyata untuk payment idempotency,
    subscription expiry, dan promotion `paid_waiting_capacity` di bawah
    concurrency. Ini adalah coverage development, bukan device E2E.
 6. Setelah artefak native tersedia, lakukan build/package validation pada
@@ -97,13 +100,17 @@ integration, bukan blocker Visual Studio atau desain `TelegramClientPort`.
 - Configure-only CMake pada `apps/client/windows` exit 0, memilih MSVC x64 dan
   Windows SDK 10.0.26100.0. Tidak ada compile/full build yang diklaim dari
   pemeriksaan ini.
-- `flutter analyze --no-pub` exit 0 pada audit ini.
+- `flutter analyze --no-pub` exit 0 setelah implementation checkpoint.
+- Full Flutter suite terbaru: 149 test PASS.
+- Backend pytest: 190 PASS, 2 PostgreSQL integration test SKIPPED karena gate
+  `SANOVABASE_RUN_POSTGRES_TESTS` tidak diaktifkan pada command tersebut.
 - Secret/artifact check Git menunjukkan tidak ada `.tools`, build output, APK,
   DLL, SO, atau credential file yang tracked. Artefak lokal tetap ignored atau
   berada di luar repository.
 
 ## Next step paling penting
 
-Sediakan artefak TDLib resmi yang dipin dan validasi symbol/package layout untuk
-platform target, lalu hubungkan hasilnya ke packaging Flutter. Setelah itu baru
-jalankan integration test native yang menggunakan library sebenarnya.
+Pertahankan implementasi lokal yang sudah terhubung, lalu sediakan artefak TDLib
+resmi yang dipin untuk validasi symbol/package layout dan integration test native.
+Untuk payment production, keputusan konfigurasi Owner tetap diperlukan sebelum
+adapter eksternal dapat diaktifkan dengan aman.

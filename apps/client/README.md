@@ -9,9 +9,18 @@ Device Key dan DPoP, secure storage, subscription overview, translation,
 Voice Translation orchestration, state chat lokal, serta Unlink/Revoke yang
 membedakan revocation backend dari penghapusan TDLib lokal.
 
-Entrypoint default tetap menampilkan state jujur "Telegram belum terhubung"
-sampai adapter browser/deep-link dan TDLib native dikomposisikan. Jangan mengganti
-state tersebut dengan data contoh seolah integrasi produksi sudah aktif.
+Entrypoint default sekarang memvalidasi konfigurasi `dart-define`, memuat atau
+membuat kunci enkripsi TDLib dari secure storage, membuat direktori TDLib lokal,
+dan mengomposisikan adapter TDLib, browser/deep-link, recorder, backend, serta UI
+runtime. Jika library TDLib resmi belum dipaketkan atau konfigurasi wajib belum
+ada, aplikasi berhenti pada error aman; aplikasi tidak menampilkan data contoh.
+
+Konfigurasi runtime wajib diberikan tanpa hardcode provider:
+
+- `SANOVABASE_TELEGRAM_API_ID`
+- `SANOVABASE_TELEGRAM_API_HASH`
+- `SANOVABASE_BACKEND_URL` (HTTPS untuk production; HTTP hanya loopback saat development)
+- `SANOVABASE_REDIRECT_URL` bila callback bukan `sanovabase://auth/callback`
 
 Verifikasi Dart yang didukung pada host saat ini:
 

@@ -7,6 +7,7 @@ import '../core/security/telegram_deep_link_listener.dart';
 import '../features/translation/presentation/preferences_screen.dart';
 
 import 'package:sanovabase_client/src/features/chat/presentation/chat_list_screen.dart';
+import 'package:sanovabase_client/src/features/chat/presentation/composed_chat_screen.dart';
 import 'package:sanovabase_client/src/features/auth/application/telegram_login_presenter.dart';
 import 'package:sanovabase_client/src/features/auth/presentation/telegram_login_screen.dart';
 import 'package:sanovabase_client/src/features/auth/application/account_unlink_controller.dart';
@@ -79,6 +80,13 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
               state: widget.chatState,
               loginPresenter: composedLoginPresenter,
               accountUnlink: composedAccountUnlink,
+              onConnectBackend: composedLoginPresenter == null
+                  ? null
+                  : () => _openLogin(
+                      context,
+                      composedLoginPresenter,
+                      onAuthenticated: null,
+                    ),
               onOpenSettings: widget.onOpenSettings,
             );
           }
@@ -89,6 +97,20 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
               state: runtime.presentationState,
               loginPresenter: composedLoginPresenter,
               accountUnlink: composedAccountUnlink,
+              onConnectBackend: composedLoginPresenter == null
+                  ? null
+                  : () => _openLogin(
+                      context,
+                      composedLoginPresenter,
+                      onAuthenticated: () async {
+                        try {
+                          await runtime.refreshBackendMetadata();
+                        } on Object {
+                          // The connected shell remains available and exposes
+                          // explicit refresh controls for transient failures.
+                        }
+                      },
+                    ),
               onOpenSettings:
                   widget.onOpenSettings ??
                   () => Navigator.of(context).push(
@@ -97,6 +119,7 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
                         preferences: widget.composition!.preferences,
                         subscription: runtime.presentationState.subscription,
                         onRefreshSubscription: runtime.refreshSubscription,
+                        onSave: widget.composition!.persistPreferences,
                       ),
                     ),
                   ),
@@ -112,18 +135,38 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
     required ChatListPresentationState state,
     required TelegramLoginPresenter? loginPresenter,
     required AccountUnlinkPort? accountUnlink,
+    required VoidCallback? onConnectBackend,
     required VoidCallback? onOpenSettings,
   }) => ChatListScreen(
     state: state,
     accountUnlink: accountUnlink,
+    onConnectBackend: onConnectBackend,
     onOpenSettings: onOpenSettings,
     onUnlinked: widget.onUnlinked,
+    chatBuilder: widget.composition == null
+        ? null
+        : (context, thread) => ComposedChatScreen(
+            initialThread: thread,
+            composition: widget.composition!,
+            runtime: widget.composition!.runtime,
+          ),
     onReconnect: loginPresenter == null
         ? null
-        : () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => TelegramLoginScreen(presenter: loginPresenter),
-            ),
-          ),
+        : () => _openLogin(context, loginPresenter, onAuthenticated: null),
   );
+
+  void _openLogin(
+    BuildContext context,
+    TelegramLoginPresenter presenter, {
+    required Future<void> Function()? onAuthenticated,
+  }) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TelegramLoginScreen(
+          presenter: presenter,
+          onAuthenticated: onAuthenticated,
+        ),
+      ),
+    );
+  }
 }

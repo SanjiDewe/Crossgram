@@ -13,6 +13,9 @@ class ChatScreen extends StatefulWidget {
     this.onTranslateDraft,
     this.onTranslateMessage,
     this.onStartVoiceTranslation,
+    this.onOpenSettings,
+    this.operationInProgress = false,
+    this.onCancelOperation,
   });
 
   final String title;
@@ -22,6 +25,9 @@ class ChatScreen extends StatefulWidget {
   final ValueChanged<String>? onTranslateDraft;
   final ValueChanged<LocalMessageState>? onTranslateMessage;
   final VoidCallback? onStartVoiceTranslation;
+  final VoidCallback? onOpenSettings;
+  final bool operationInProgress;
+  final VoidCallback? onCancelOperation;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -51,6 +57,14 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           ],
         ),
+        actions: [
+          if (widget.onOpenSettings != null)
+            IconButton(
+              onPressed: widget.onOpenSettings,
+              tooltip: 'Pengaturan chat',
+              icon: const Icon(Icons.settings_outlined),
+            ),
+        ],
       ),
       body: Column(
         children: [
@@ -79,6 +93,18 @@ class _ChatScreenState extends State<ChatScreen> {
                     },
                   ),
           ),
+          if (widget.operationInProgress) ...[
+            const LinearProgressIndicator(),
+            if (widget.onCancelOperation != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: widget.onCancelOperation,
+                  icon: const Icon(Icons.close),
+                  label: const Text('Batalkan operasi'),
+                ),
+              ),
+          ],
           _Composer(
             controller: _draftController,
             canSend: canSend,

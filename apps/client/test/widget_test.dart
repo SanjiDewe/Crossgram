@@ -54,6 +54,66 @@ void main() {
   });
 
   testWidgets(
+    'ready connection waits safely for the TDLib account projection',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: ChatListScreen(
+            state: ChatListPresentationState(
+              connectionState: TelegramConnectionState.ready,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Memuat akun dan chat Telegram lokal…'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('connected account can start backend account linking', (
+    WidgetTester tester,
+  ) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatListScreen(
+          state: const ChatListPresentationState(
+            connectionState: TelegramConnectionState.ready,
+            account: TelegramAccount(userId: 10, displayName: 'Sano User'),
+          ),
+          onConnectBackend: () => calls += 1,
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Hubungkan layanan Sanovabase'));
+
+    expect(calls, 1);
+  });
+
+  testWidgets('active translation exposes an explicit cancellation action', (
+    WidgetTester tester,
+  ) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Alice',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [],
+          operationInProgress: true,
+          onCancelOperation: () => calls += 1,
+        ),
+      ),
+    );
+
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    await tester.tap(find.text('Batalkan operasi'));
+    expect(calls, 1);
+  });
+
+  testWidgets(
     'renders TDLib projection and translation inside one message bubble',
     (WidgetTester tester) async {
       const identity = MessageIdentity(chatId: ChatId(42), messageId: 7001);

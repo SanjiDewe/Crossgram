@@ -1,0 +1,100 @@
+import 'dart:convert';
+
+import '../../../core/security/secure_secret_store.dart';
+import '../../chat/domain/chat_id.dart';
+import '../application/translation_preferences.dart';
+import '../domain/chat_translation_settings.dart';
+
+final class TranslationPreferencesRepository {
+  TranslationPreferencesRepository(this._storage);
+
+  static const _storageKey = 'sanovabase.translation_preferences.v1';
+  static const _maximumOverrides = 1000;
+  final SecureStoragePort _storage;
+
+  Future<TranslationPreferences> load({
+    required String defaultTargetLanguage,
+  }) async {
+    final encoded = await _storage.read(_storageKey);
+    if (encoded == null) {
+      return TranslationPreferences(
+        defaultTargetLanguage: defaultTargetLanguage,
+      );
+    }
+    try {
+      final decoded = jsonDecode(encoded);
+      if (decoded is! Map<String, dynamic> || decoded['version'] != 1) {
+        throw const FormatException('invalid preferences envelope');
+      }
+      final language = decoded['default_target_language'];
+      final sendDirectly = decoded['send_directly'];
+      final overrides = decoded['chat_overrides'];
+      if (language is! String ||
+          language.trim().isEmpty ||
+          sendDirectly is! bool ||
+          overrides is! Map<String, dynamic> ||
+          overrides.length > _maximumOverrides) {
+        throw const FormatException('invalid preferences fields');
+      }
+      final parsedOverrides = <ChatId, ChatTranslationSettings>{};
+      for (final entry in overrides.entries) {
+        final chatId = int.tryParse(entry.key);
+        final value = entry.value;
+        if (chatId == null ||
+            value is! Map<String, dynamic> ||
+            value['target_language'] is! String ||
+            (value['target_language'] as String).trim().isEmpty ||
+            value['auto_translate_incoming'] is! bool) {
+          throw const FormatException('invalid chat preference');
+        }
+        parsedOverrides[ChatId(chatId)] = ChatTranslationSettings(
+          targetLanguage: value['target_language'] as String,
+          autoTranslateIncoming: value['auto_translate_incoming'] as bool,
+        );
+      }
+      return TranslationPreferences.fromSnapshot(
+        TranslationPreferencesSnapshot(
+          defaultTargetLanguage: language,
+          sendDirectly: sendDirectly,
+          chatOverrides: parsedOverrides,
+        ),
+      );
+    } on FormatException {
+      throw const TranslationPreferencesStorageException('preferences_corrupt');
+    }
+  }
+
+  Future<void> save(TranslationPreferences preferences) async {
+    final snapshot = preferences.snapshot();
+    if (snapshot.chatOverrides.length > _maximumOverrides) {
+      throw const TranslationPreferencesStorageException(
+        'too_many_chat_overrides',
+      );
+    }
+    final overrides = <String, Object?>{};
+    for (final entry in snapshot.chatOverrides.entries) {
+      overrides[entry.key.value.toString()] = {
+        'target_language': entry.value.targetLanguage,
+        'auto_translate_incoming': entry.value.autoTranslateIncoming,
+      };
+    }
+    final encoded = jsonEncode({
+      'version': 1,
+      'default_target_language': snapshot.defaultTargetLanguage,
+      'send_directly': snapshot.sendDirectly,
+      'chat_overrides': overrides,
+    });
+    await _storage.write(_storageKey, encoded);
+    if (await _storage.read(_storageKey) != encoded) {
+      throw const TranslationPreferencesStorageException(
+        'preferences_write_failed',
+      );
+    }
+  }
+}
+
+final class TranslationPreferencesStorageException implements Exception {
+  const TranslationPreferencesStorageException(this.code);
+
+  final String code;
+}

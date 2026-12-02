@@ -5,8 +5,8 @@
 
 ## 1. Kondisi repository aktual
 
-- Git telah diinisialisasi pada branch `main`; belum ada commit karena Owner belum
-  meminta commit/push.
+- Git telah diinisialisasi pada branch `main`; checkpoint implementation disimpan
+  sebagai commit lokal dan tidak dipush tanpa instruksi Owner.
 - Python 3.14 backend memiliki lockfile, CI, FastAPI shell, metadata schema,
   Alembic migration, OIDC/device/token services, quota ledger, dan AI provider
   contracts dengan automated tests.
@@ -17,10 +17,11 @@
   coordinator sudah tersedia. Refresh rotation dan logout client juga sudah
   tersedia. Unlink/Revoke backend-first mencabut device/token family, lalu Flutter
   menghapus TDLib state dan seluruh secret setelah konfirmasi eksplisit serta
-  melaporkan kegagalan parsial. Native browser/deep-link dan TDLib adapter belum dibuat.
+  melaporkan kegagalan parsial. Browser/deep-link, concrete TDLib adapter,
+  authorization UI, recorder, dan runtime bootstrap sudah dikomposisikan.
 - Flutter SDK tetap lokal di `.tools/` dan diabaikan Git.
 - Android SDK dan Windows Developer Mode sudah tersedia; APK debug berhasil
-  dibangun. Visual Studio C++/ATL belum tersedia. Apple build tetap memerlukan
+  dibangun. Visual Studio C++/ATL sudah terverifikasi. Apple build tetap memerlukan
   macOS/Xcode/hosted Mac serta perangkat nyata.
 - Alibaba translation dan STT sudah diuji live melalui adapter aktual. Telegram
   OIDC dan payment network belum diklaim tervalidasi.
@@ -160,9 +161,11 @@ origin, dan safe error metadata. Device-key signer Ed25519 menghasilkan proof JW
 yang kompatibel byte-for-byte dengan Python/PyJWT backend. Device enrollment
 client membuat key, menandatangani challenge backend, dan menyimpan key/token
 secara fail-closed. PKCE coordinator membuat verifier/challenge, memvalidasi state,
-redirect, expiry, denial, dan callback replay. Native browser/deep-link adapter,
-integrasi UI, dan TDLib native masih belum tersedia; kontrak `live` vs
-`synchronized` wajib dipenuhi adapter native. Kontrak send kini membedakan hasil
+redirect, expiry, denial, dan callback replay. Browser/deep-link adapter,
+authorization UI, secure TDLib key bootstrap, runtime composition, dan integrasi
+chat UI kini tersedia. Library TDLib resmi tetap harus dipaketkan per platform
+agar executable dapat memuat symbol native. Kontrak `live` vs `synchronized`
+dipenuhi adapter. Kontrak send kini membedakan hasil
 `sent`, `confirmedNotSent`, dan `unknown`; text/voice tidak melakukan blind resend
 dan merekonsiliasi chat + idempotency key lebih dulu. Adapter TDLib native wajib
 mengimplementasikan lookup tersebut sebelum integration gate dinyatakan lulus.
@@ -187,13 +190,14 @@ controller dengan limit global/per-user, queue berbatas, timeout, dan fairness;
 angka produksi serta koordinasi deployment multi-process tetap harus divalidasi
 melalui load test/provider limits.
 
-Flutter presentation kini state-driven: default app tetap disconnected sampai
-adapter autentikasi/TDLib nyata tersedia, sementara injected local projection
+Flutter presentation kini state-driven: default app mem-bootstrap adapter nyata
+dan fail-closed bila konfigurasi/library native tidak tersedia. Local projection
 menampilkan chat list, connection state, subscription badge, dan message bubbles.
 Original+translation berada pada satu bubble/message identity; offline mode
-menonaktifkan MIC, translation, dan send controls. Presentation callback sudah
-memisahkan send biasa, translate-before-send, manual incoming translation, dan
-Voice Translation, tetapi belum di-wire ke native TDLib/recorder pada app default.
+menonaktifkan MIC, translation, dan send controls. Presentation menghubungkan
+send biasa, translate-before-send, manual incoming translation, cancellation,
+Voice Translation, per-chat preferences, backend login, subscription, dan
+payment history ke composition root default.
 
 ### Phase 4 — business dan operations
 

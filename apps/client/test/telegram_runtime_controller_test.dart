@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sanovabase_client/src/features/chat/application/chat_message_reducer.dart';
 import 'package:sanovabase_client/src/features/chat/application/telegram_runtime_controller.dart';
 import 'package:sanovabase_client/src/features/chat/domain/chat_id.dart';
+import 'package:sanovabase_client/src/features/payment/infrastructure/backend_payment_api.dart';
 import 'package:sanovabase_client/src/features/translation/application/incoming_translation_controller.dart';
 import 'package:sanovabase_client/src/features/translation/application/translation_api_port.dart';
 import 'package:sanovabase_client/src/features/translation/application/translation_preferences.dart';
@@ -64,6 +65,60 @@ final class FailingStartTelegramClient implements TelegramClientPort {
       );
 }
 
+final class RuntimeTelegramClient implements TelegramClientPort {
+  final updatesController = StreamController<TelegramUpdate>.broadcast();
+  List<TelegramChatSummary> summaries = const [
+    TelegramChatSummary(
+      chatId: ChatId(9),
+      title: 'Chat',
+      lastActivityUnixMilliseconds: 1,
+    ),
+  ];
+
+  @override
+  Stream<TelegramUpdate> get updates => updatesController.stream;
+
+  @override
+  Future<void> start(TelegramClientConfiguration configuration) async {}
+
+  @override
+  Future<TelegramAccount> getMe() async =>
+      const TelegramAccount(userId: 7, displayName: 'Runtime User');
+
+  @override
+  Future<List<TelegramChatSummary>> loadPrivateChats({
+    required int limit,
+  }) async => summaries;
+
+  @override
+  Future<TelegramSendReceipt> sendText({
+    required ChatId chatId,
+    required String text,
+    required String idempotencyKey,
+  }) async => TelegramSendReceipt(
+    chatId: chatId,
+    messageId: 1,
+    idempotencyKey: idempotencyKey,
+  );
+
+  @override
+  Future<TelegramSendReconciliation> reconcileTextSend({
+    required ChatId chatId,
+    required String idempotencyKey,
+  }) async => const TelegramSendReconciliation.unknown();
+
+  @override
+  Future<void> close() => updatesController.close();
+
+  @override
+  Future<LocalTelegramDeletionResult> destroyLocalSession() async =>
+      const LocalTelegramDeletionResult(
+        databaseDeleted: true,
+        encryptionKeyDeleted: true,
+        cacheDeleted: true,
+      );
+}
+
 final class NoopTranslationApi implements TranslationApiPort {
   @override
   Future<void> cancel({required String requestKey}) async {}
@@ -79,6 +134,24 @@ final class NoopTranslationApi implements TranslationApiPort {
     translatedText: sourceText,
     sourceCharacters: sourceText.length,
   );
+}
+
+final class DelayedTranslationApi implements TranslationApiPort {
+  final result = Completer<TranslationApiResult>();
+  int cancelCalls = 0;
+
+  @override
+  Future<void> cancel({required String requestKey}) async {
+    cancelCalls += 1;
+  }
+
+  @override
+  Future<TranslationApiResult> translate({
+    required String requestKey,
+    required ChatId chatId,
+    required String sourceText,
+    required String targetLanguage,
+  }) => result.future;
 }
 
 TelegramClientConfiguration configuration() => TelegramClientConfiguration(
@@ -130,4 +203,237 @@ void main() {
 
     await runtime.close();
   });
+
+  test('manual translation refreshes the runtime thread projection', () async {
+    final client = RuntimeTelegramClient();
+    final preferences = TranslationPreferences(
+      defaultTargetLanguage: 'Indonesian',
+    );
+    final messages = ChatMessageReducer();
+    final incoming = IncomingTranslationController(
+      preferences: preferences,
+      translationApi: NoopTranslationApi(),
+      messages: messages,
+      requestKeyFactory: () => 'manual-translation',
+    );
+    final runtime = TelegramRuntimeController(
+      telegramClient: client,
+      incomingTranslation: incoming,
+      messages: messages,
+      preferences: preferences,
+    );
+
+    await runtime.start(configuration());
+    client.updatesController.add(
+      const TelegramConnectionUpdate(TelegramConnectionState.ready),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    client.updatesController.add(
+      const TelegramMessageUpdate(
+        chatId: ChatId(9),
+        messageId: 11,
+        text: 'hello',
+        isOutgoing: false,
+        delivery: TelegramUpdateDelivery.live,
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    await runtime.translateMessage(chatId: const ChatId(9), messageId: 11);
+
+    expect(
+      runtime.presentationState.threads.single.messages.single.translatedText,
+      'hello',
+    );
+    await runtime.close();
+  });
+
+  test(
+    'backend failure never hides a hydrated TDLib account or chats',
+    () async {
+      final client = RuntimeTelegramClient();
+      final preferences = TranslationPreferences(
+        defaultTargetLanguage: 'Indonesian',
+      );
+      final messages = ChatMessageReducer();
+      final runtime = TelegramRuntimeController(
+        telegramClient: client,
+        incomingTranslation: IncomingTranslationController(
+          preferences: preferences,
+          translationApi: NoopTranslationApi(),
+          messages: messages,
+          requestKeyFactory: () => 'hydrate-failure',
+        ),
+        messages: messages,
+        preferences: preferences,
+        subscriptionLoader: () async => throw StateError('not authenticated'),
+      );
+
+      await runtime.start(configuration());
+      client.updatesController.add(
+        const TelegramConnectionUpdate(TelegramConnectionState.ready),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(runtime.presentationState.account?.userId, 7);
+      expect(
+        runtime.presentationState.threads.single.summary.chatId,
+        const ChatId(9),
+      );
+      expect(runtime.presentationState.subscription, isNull);
+      await runtime.close();
+    },
+  );
+
+  test(
+    'backend metadata loaders retain independent successful results',
+    () async {
+      final client = RuntimeTelegramClient();
+      final preferences = TranslationPreferences(
+        defaultTargetLanguage: 'English',
+      );
+      final messages = ChatMessageReducer();
+      final history = PaymentHistory(
+        serverTime: DateTime.utc(2026, 12, 2),
+        invoiceValiditySeconds: 1800,
+        invoices: const [],
+      );
+      final runtime = TelegramRuntimeController(
+        telegramClient: client,
+        incomingTranslation: IncomingTranslationController(
+          preferences: preferences,
+          translationApi: NoopTranslationApi(),
+          messages: messages,
+          requestKeyFactory: () => 'metadata-load',
+        ),
+        messages: messages,
+        preferences: preferences,
+        subscriptionLoader: () async => throw StateError('subscription failed'),
+        paymentHistoryLoader: () async => history,
+      );
+
+      await expectLater(runtime.refreshBackendMetadata(), throwsStateError);
+
+      expect(runtime.presentationState.subscription, isNull);
+      expect(runtime.presentationState.paymentHistory, same(history));
+      await runtime.close();
+    },
+  );
+
+  test(
+    'discovers a new private chat when its first live message arrives',
+    () async {
+      final client = RuntimeTelegramClient();
+      final preferences = TranslationPreferences(
+        defaultTargetLanguage: 'English',
+      );
+      final messages = ChatMessageReducer();
+      final runtime = TelegramRuntimeController(
+        telegramClient: client,
+        incomingTranslation: IncomingTranslationController(
+          preferences: preferences,
+          translationApi: NoopTranslationApi(),
+          messages: messages,
+          requestKeyFactory: () => 'new-chat',
+        ),
+        messages: messages,
+        preferences: preferences,
+      );
+
+      await runtime.start(configuration());
+      client.updatesController.add(
+        const TelegramConnectionUpdate(TelegramConnectionState.ready),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      client.summaries = [
+        ...client.summaries,
+        const TelegramChatSummary(
+          chatId: ChatId(10),
+          title: 'New private chat',
+          lastActivityUnixMilliseconds: 2,
+        ),
+      ];
+
+      client.updatesController.add(
+        const TelegramMessageUpdate(
+          chatId: ChatId(10),
+          messageId: 1,
+          text: 'hello',
+          isOutgoing: false,
+          delivery: TelegramUpdateDelivery.live,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      final thread = runtime.presentationState.threads.singleWhere(
+        (item) => item.summary.chatId == const ChatId(10),
+      );
+      expect(thread.summary.title, 'New private chat');
+      expect(thread.messages.single.originalText, 'hello');
+      await runtime.close();
+    },
+  );
+
+  test(
+    'cancels an in-flight message translation in the runtime projection',
+    () async {
+      final client = RuntimeTelegramClient();
+      final preferences = TranslationPreferences(
+        defaultTargetLanguage: 'English',
+      );
+      final messages = ChatMessageReducer();
+      final api = DelayedTranslationApi();
+      final runtime = TelegramRuntimeController(
+        telegramClient: client,
+        incomingTranslation: IncomingTranslationController(
+          preferences: preferences,
+          translationApi: api,
+          messages: messages,
+          requestKeyFactory: () => 'cancel-message',
+        ),
+        messages: messages,
+        preferences: preferences,
+      );
+
+      await runtime.start(configuration());
+      client.updatesController.add(
+        const TelegramConnectionUpdate(TelegramConnectionState.ready),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      client.updatesController.add(
+        const TelegramMessageUpdate(
+          chatId: ChatId(9),
+          messageId: 12,
+          text: 'cancel me',
+          isOutgoing: false,
+          delivery: TelegramUpdateDelivery.live,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      final pending = runtime.translateMessage(
+        chatId: const ChatId(9),
+        messageId: 12,
+      );
+      await Future<void>.delayed(Duration.zero);
+      await runtime.cancelMessageTranslation(
+        chatId: const ChatId(9),
+        messageId: 12,
+      );
+      api.result.complete(
+        const TranslationApiResult(
+          requestKey: 'cancel-message',
+          translatedText: 'late result',
+          sourceCharacters: 9,
+        ),
+      );
+      await pending;
+
+      final message = runtime.presentationState.threads.single.messages.single;
+      expect(message.translationPhase, LocalTranslationPhase.cancelled);
+      expect(message.translatedText, isNull);
+      expect(api.cancelCalls, 1);
+      await runtime.close();
+    },
+  );
 }

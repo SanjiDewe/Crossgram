@@ -2,102 +2,87 @@
 
 Tanggal: 2026-12-02 (Asia/Jakarta)
 
-Checkpoint ini menggantikan klaim environment lama yang masih menyebut Visual
-Studio C++ belum tersedia. Audit terbaru bersifat read-only terhadap source dan
-toolchain; perubahan sesi ini hanya dokumentasi. Tidak ada push.
+Checkpoint ini mencatat implementation development lokal terbaru. Tidak ada
+push; checkpoint hanya boleh diamankan dengan commit lokal.
 
-## 1. Selesai dan bukti
+## 1. Pekerjaan selesai dan bukti
 
-- Backend, migration PostgreSQL, provider abstraction, payment/entitlement,
-  Flutter application layer, dan test foundation tersedia.
-- Aturan produk tetap: payment `COMPLETE`, entitlement
-  `paid_waiting_capacity`, lalu promosi otomatis saat slot tersedia.
-- Concrete `TelegramClientPort` dan `TelegramAuthorizationPort` ada di
-  `apps/client/lib/src/telegram/infrastructure/td_json_telegram_client.dart`.
-  Authorization, event receiver, chat loader, sender, identity, dan safe-send
-  reconciliation ditangani oleh adapter tersebut.
-- TDLib FFI binding dan request router memakai current JSON C API serta diuji
-  dengan fake native port/adapter tests.
-- Provider dipilih melalui composition/configuration boundary; tidak ada
-  hardcode Alibaba pada core/client composition root.
-- Visual Studio 17.14.45, MSVC v143, Windows SDK 10.0.26100.0, CMake, dan ATL
-  terdeteksi. `flutter doctor -v` mengenali Visual Studio; configure-only CMake
-  Windows x64 exit 0.
-- Flutter lokal `.tools` tetap di-ignore Git. Tidak ada credential, build
-  output, `.tools`, APK, DLL, SO, atau artifact native yang tracked.
+- Backend, migration PostgreSQL, provider-neutral AI boundary, payment state
+  machine, entitlement `paid_waiting_capacity`, maintenance/promotion, dan Admin
+  Bot core tersedia.
+- Concrete `TdJsonTelegramClient` menangani TDLib authorization, event receiver,
+  private-chat loading, identity, sender, dan safe-send reconciliation.
+- Entrypoint default mengomposisikan runtime nyata dari konfigurasi `dart-define`:
+  secure TDLib encryption key, application-support directories, TDLib client,
+  authorization UI, browser/deep-link, recorder, backend transport, dan app UI.
+- Chat UI menghubungkan plain send, outgoing preview/edit/direct send, incoming
+  manual/auto translation, cancellation, Voice Translation text-only send,
+  per-chat settings, backend OIDC login, subscription, dan payment history.
+- Preferences global/per-chat dipersistensikan melalui secure storage dengan
+  validasi envelope dan write read-back verification.
+- Runtime tetap mempublikasikan akun/chat TDLib ketika backend metadata gagal,
+  aman saat connection `ready` mendahului account hydration, dan menemukan
+  private chat baru dari live message.
+- Provider tidak di-hardcode ke Alibaba pada core/client composition. Adapter
+  Alibaba tetap dipilih melalui konfigurasi backend.
+- Flutter SDK `.tools` tetap lokal dan ignored. Tidak ada push.
 
-Detail audit lengkap: `docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-02.md`.
+## 2. File berubah
 
-## 2. File yang berubah pada checkpoint ini
+Periksa commit lokal terbaru dengan `git show --stat --oneline HEAD`. Kelompok
+perubahan checkpoint ini:
 
-- `docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-02.md` — laporan audit dan
-  daftar sisa implementasi.
-- `docs/CODEX_HANDOFF.md` — checkpoint terbaru.
-- `docs/STATUS_2026-11-29.md` — diberi penanda bahwa klaim historisnya harus
-  dibaca bersama audit terbaru.
+- `apps/client/lib/src/app/` — runtime configuration/bootstrap/host/composition.
+- `apps/client/lib/src/features/auth/` — TDLib authorization dan backend-login
+  lifecycle.
+- `apps/client/lib/src/features/chat/` — composed chat, runtime hydration,
+  discovery, send/translation/voice/cancel wiring.
+- `apps/client/lib/src/features/translation/` — secure preferences persistence
+  dan per-chat isolation fix.
+- `apps/client/lib/src/telegram/infrastructure/` — TDLib encryption key manager.
+- `apps/client/test/` — test configuration/bootstrap/auth/key/preferences/runtime/UI.
+- `apps/client/pubspec.yaml` dan lock — direct `path_provider` dependency.
+- Dokumentasi audit, roadmap, README client, dan handoff ini.
 
-Source dan konfigurasi project tidak diubah pada audit environment sebelumnya.
-Perubahan implementasi yang ditemukan saat verifikasi diff kemudian diamankan
-sebagai commit lokal `90accde`:
+## 3. Pekerjaan sedang berlangsung / status terakhir
 
-- `apps/client/lib/src/features/chat/application/telegram_runtime_controller.dart`
-- `apps/client/test/telegram_runtime_controller_test.dart`
-
-Commit tersebut memperbaiki cleanup subscription ketika `start()` gagal dan
-menambahkan test retry setelah kegagalan. Tidak ada push.
-
-## 3. Sisa pekerjaan development
-
-1. Build/pin/package official TDLib native artifacts dan validasi symbol untuk
-   Windows, Android, Darwin, dan iOS sesuai target packaging.
-2. Wire native TDLib/authorization launcher/recorder ke executable bootstrap
-   final; composition root dan contracts sudah siap menerima implementasi.
-3. Tambahkan integration tests yang benar-benar memuat TDLib untuk auth, live
-   updates, chat load, send, reconciliation, dan `getMe` identity match.
-4. Lengkapi adapter production boundary untuk OIDC callback, payment quote/
-   chain/discovery, dan Admin Bot setelah konfigurasi external tersedia.
-5. Perluas PostgreSQL concurrency integration untuk payment idempotency,
-   expiry, dan paid-capacity promotion.
+Implementation client yang dapat diselesaikan tanpa native binary sudah
+terhubung dan targeted tests terakhir PASS. Dokumentasi lama yang menyebut
+browser/deep-link/TDLib/recorder belum di-wire telah diperbarui.
 
 ## 4. Blocker aktual
 
-- Blocker development yang nyata: library native TDLib resmi belum ditemukan di
-  package Flutter. `FfiTdJsonNativePort` membutuhkan `tdjson.dll`,
-  `libtdjson.so`, atau `libtdjson.dylib`; tanpa library tersebut runtime native
-  belum bisa dibuktikan.
-- Tidak ada lagi blocker Visual Studio C++ berdasarkan audit aktual.
-- Ketiadaan device Apple/Android atau belum dilakukan E2E bukan blocker
-  implementasi development; itu gate E2E/release.
-- Flutter PATH warning bukan blocker SDK lokal, tetapi perlu dirapikan sebelum
-  mengandalkan perintah `flutter` tanpa path absolut.
+- Library official TDLib belum tersedia pada package Flutter sebagai
+  `tdjson.dll`, `libtdjson.so`, atau artefak Darwin/iOS. Akibatnya runtime native
+  nyata belum dapat dimuat dan diuji end-to-end dari executable.
+- Adapter payment production belum boleh diaktifkan tanpa keputusan/config Owner:
+  pasangan network/asset aktif, wallet penerima, token contract, price source,
+  RPC/indexer/provider, fee, dan finality. Core tetap provider-neutral.
+- OIDC dan Admin Bot memerlukan registration, token/secret, webhook HTTPS, dan
+  validasi live production. Generic adapter dan contract tests sudah ada.
+- Ketiadaan perangkat Android/iOS/macOS dan belum adanya device E2E bukan blocker
+  implementasi development; itu gate integrasi/release terpisah.
 
-## 5. Tes/verifikasi yang dijalankan
+## 5. Test yang sudah dijalankan
 
-- `F:\Telegram Core\.tools\flutter\bin\flutter.bat analyze --no-pub` — PASS,
-  `No issues found`.
-- Test adapter TDLib, router, port, dan runtime controller tersedia dan telah
-  dijalankan pada checkpoint lokal sebelumnya; hasil eksplisit terakhir untuk
-  perubahan runtime controller: PASS.
-- `flutter doctor -v` — Visual Studio Windows development PASS; warning hanya
-  PATH SDK.
-- CMake configure-only `apps/client/windows`, generator Visual Studio 17 2022
-  x64 — PASS, tanpa compile/full build.
-- `git diff --check` dan pemeriksaan tracked artifact/credential dilakukan
-  sebelum commit.
+- `flutter analyze --no-pub` — PASS, `No issues found` setelah perubahan terbaru.
+- Full Flutter suite terbaru — 149 PASS, termasuk hydration failure, payment
+  metadata, new-chat discovery, per-chat isolation, persistence, dan cancellation.
+- Backend `pytest -q` — 190 PASS, 2 SKIPPED.
+- Dua skip tersebut adalah PostgreSQL integration tests yang mensyaratkan
+  `SANOVABASE_RUN_POSTGRES_TESTS=1`.
 
-## 6. Belum dijalankan / belum terbukti
+## 6. Test belum dijalankan / belum terbukti
 
-- Full runtime load TDLib, login Telegram, live event, send, dan reconciliation
-  dengan library native sebenarnya.
-- Native TDLib artifacts belum dipaketkan ke Flutter target.
-- Full Windows compile/package pada audit ini; configure-only saja.
-- iOS/macOS device/E2E dan hosted Apple validation.
-- Production OIDC/payment-chain/Admin-Bot external flow.
+- Native TDLib load/login/live update/send/reconciliation dengan library resmi.
+- Live Telegram OIDC, chain/payment provider, dan Admin Bot webhook/delivery.
+- Device/package E2E Android, Windows, iOS, dan macOS.
 
-## 7. Langkah berikutnya
+## 7. Langkah berikutnya paling penting
 
-Sediakan dan validasi artefak native TDLib resmi yang dipin, lalu lakukan
-packaging Flutter dan integration test yang memuat library nyata.
+Jalankan secret/artifact scan, lalu buat commit lokal. Sesudah checkpoint aman,
+lanjutkan gap development non-external yang masih dapat dibuktikan tanpa
+native/device E2E.
 
 ## 8. Perintah melanjutkan
 
@@ -105,8 +90,11 @@ packaging Flutter dan integration test yang memuat library nyata.
 Set-Location 'F:\Telegram Core'
 git status --short --branch
 git log -3 --oneline
-Get-Content docs\DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-02.md
+& '.\.tools\flutter\bin\flutter.bat' --version
+Push-Location 'apps/client'
+& '..\..\.tools\flutter\bin\flutter.bat' analyze --no-pub
+& '..\..\.tools\flutter\bin\flutter.bat' test --no-pub
+Pop-Location
 ```
 
-Checkpoint ini diamankan sebagai commit lokal. Jangan push tanpa instruksi
-Owner.
+Jangan push tanpa instruksi Owner.

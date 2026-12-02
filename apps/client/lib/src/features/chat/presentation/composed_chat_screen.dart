@@ -1,0 +1,331 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/sanovabase_composition_root.dart';
+import '../../../telegram/application/telegram_send_reconciliation.dart';
+import '../../translation/application/outgoing_translation_controller.dart';
+import '../../translation/presentation/preferences_screen.dart';
+import '../../voice_translation/application/voice_translation_controller.dart';
+import '../application/chat_message_reducer.dart';
+import '../application/telegram_runtime_controller.dart';
+import '../domain/chat_id.dart';
+import 'chat_list_screen.dart';
+import 'chat_screen.dart';
+
+class ComposedChatScreen extends StatefulWidget {
+  const ComposedChatScreen({
+    super.key,
+    required this.initialThread,
+    required this.composition,
+    required this.runtime,
+  });
+
+  final ChatThreadPresentation initialThread;
+  final SanovabaseCompositionRoot composition;
+  final TelegramRuntimeController runtime;
+
+  @override
+  State<ComposedChatScreen> createState() => _ComposedChatScreenState();
+}
+
+final class _ComposedChatScreenState extends State<ComposedChatScreen> {
+  late final ChatId _chatId = widget.initialThread.summary.chatId;
+  late final OutgoingTranslationController _outgoing = widget.composition
+      .outgoingFor(_chatId);
+  late final VoiceTranslationController _voice = widget.composition.voiceFor(
+    _chatId,
+  );
+  bool _operationInProgress = false;
+  Future<void> Function()? _cancelOperation;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: widget.runtime,
+    builder: (context, _) {
+      final state = widget.runtime.presentationState;
+      final thread = _findThread(state) ?? widget.initialThread;
+      return ChatScreen(
+        title: thread.summary.title,
+        connectionState: state.connectionState,
+        messages: thread.messages,
+        onSendText: _operationInProgress
+            ? null
+            : (text) => unawaited(_sendPlainText(text)),
+        onTranslateDraft: _operationInProgress
+            ? null
+            : (text) => unawaited(_translateDraft(text)),
+        onTranslateMessage: _operationInProgress
+            ? null
+            : (message) => unawaited(_translateMessage(message)),
+        onStartVoiceTranslation: _operationInProgress
+            ? null
+            : () => unawaited(_startVoiceTranslation()),
+        onOpenSettings: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => PreferencesScreen(
+              preferences: widget.composition.preferences,
+              chatId: _chatId,
+              subscription: state.subscription,
+              onRefreshSubscription: widget.runtime.refreshSubscription,
+              onSave: widget.composition.persistPreferences,
+            ),
+          ),
+        ),
+        operationInProgress: _operationInProgress,
+        onCancelOperation: _cancelOperation == null
+            ? null
+            : () => unawaited(_cancelActiveOperation()),
+      );
+    },
+  );
+
+  ChatThreadPresentation? _findThread(ChatListPresentationState state) {
+    for (final thread in state.threads) {
+      if (thread.summary.chatId == _chatId) {
+        return thread;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _sendPlainText(String text) async {
+    await _runOperation(() async {
+      final result = await widget.composition.sendPlainText(
+        chatId: _chatId,
+        text: text,
+      );
+      _showSendResult(result.status);
+    }, cancel: _outgoing.cancel);
+  }
+
+  Future<void> _translateDraft(String text) async {
+    await _runOperation(() async {
+      await _outgoing.translate(text);
+      if (!mounted) return;
+      final state = _outgoing.state;
+      if (state.phase == OutgoingTranslationPhase.preview &&
+          state.previewText != null) {
+        final edited = await _editPreview(
+          title: 'Preview terjemahan',
+          source: state.sourceText,
+          initialValue: state.previewText!,
+        );
+        if (edited == null || !mounted) return;
+        _outgoing.editPreview(edited);
+        await _outgoing.sendPreview();
+      }
+      if (!mounted) return;
+      _showOutgoingState(_outgoing.state);
+    });
+  }
+
+  Future<void> _translateMessage(LocalMessageState message) async {
+    await _runOperation(
+      () => widget.runtime.translateMessage(
+        chatId: message.identity.chatId,
+        messageId: message.identity.messageId,
+      ),
+      cancel: () => widget.runtime.cancelMessageTranslation(
+        chatId: message.identity.chatId,
+        messageId: message.identity.messageId,
+      ),
+    );
+  }
+
+  Future<void> _startVoiceTranslation() async {
+    await _runOperation(() async {
+      await _voice.pressMic();
+      if (!mounted) return;
+      if (_voice.state.phase != VoiceTranslationPhase.recording) {
+        _showSafeMessage('Mikrofon tidak dapat dimulai.');
+        return;
+      }
+      final shouldProcess = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Voice Translation'),
+          content: const Text(
+            'Perekaman aktif. Audio hanya berada di memori hingga diproses.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Batalkan'),
+            ),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              icon: const Icon(Icons.stop),
+              label: const Text('Selesai merekam'),
+            ),
+          ],
+        ),
+      );
+      if (shouldProcess != true) {
+        await _voice.cancel();
+        return;
+      }
+      await _voice.releaseMic();
+      if (!mounted) return;
+      final state = _voice.state;
+      if (state.phase != VoiceTranslationPhase.preview ||
+          state.translatedText == null) {
+        _showSafeMessage('Voice Translation belum berhasil diproses.');
+        return;
+      }
+      final edited = await _editPreview(
+        title: 'Preview Voice Translation',
+        source: state.transcript,
+        initialValue: state.translatedText!,
+      );
+      if (edited == null || !mounted) return;
+      _voice.editTranslation(edited);
+      await _voice.sendTranslation();
+      if (!mounted) return;
+      _showVoiceState(_voice.state);
+    }, cancel: _voice.cancel);
+  }
+
+  Future<String?> _editPreview({
+    required String title,
+    required String? source,
+    required String initialValue,
+  }) async {
+    final controller = TextEditingController(text: initialValue);
+    try {
+      return await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(title),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (source != null) ...[
+                  Text(source),
+                  const Divider(height: 24),
+                ],
+                TextField(
+                  controller: controller,
+                  minLines: 2,
+                  maxLines: 8,
+                  decoration: const InputDecoration(
+                    labelText: 'Teks yang akan dikirim',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final value = controller.text;
+                if (value.trim().isNotEmpty) {
+                  Navigator.of(dialogContext).pop(value);
+                }
+              },
+              child: const Text('Kirim'),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      controller.dispose();
+    }
+  }
+
+  Future<void> _runOperation(
+    Future<void> Function() operation, {
+    Future<void> Function()? cancel,
+  }) async {
+    if (_operationInProgress) return;
+    setState(() {
+      _operationInProgress = true;
+      _cancelOperation = cancel;
+    });
+    try {
+      await operation();
+    } on Object {
+      if (mounted) {
+        _showSafeMessage('Operasi gagal dengan aman. Silakan coba kembali.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _operationInProgress = false;
+          _cancelOperation = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _cancelActiveOperation() async {
+    final cancel = _cancelOperation;
+    if (cancel == null) return;
+    setState(() => _cancelOperation = null);
+    try {
+      await cancel();
+    } on Object {
+      if (mounted) {
+        _showSafeMessage('Pembatalan belum dapat dikonfirmasi.');
+      }
+    }
+  }
+
+  void _showSendResult(SafeTelegramSendStatus status) {
+    switch (status) {
+      case SafeTelegramSendStatus.sent:
+        _showSafeMessage('Pesan terkirim.');
+      case SafeTelegramSendStatus.confirmedNotSent:
+        _showSafeMessage('Telegram memastikan pesan belum terkirim.');
+      case SafeTelegramSendStatus.unknown:
+        _showSafeMessage(
+          'Status pengiriman belum pasti. Pesan tidak dikirim ulang otomatis.',
+        );
+    }
+  }
+
+  void _showOutgoingState(OutgoingTranslationState state) {
+    switch (state.phase) {
+      case OutgoingTranslationPhase.sent:
+        _showSafeMessage('Terjemahan terkirim.');
+      case OutgoingTranslationPhase.sendUncertain:
+        _showSafeMessage(
+          'Status pengiriman belum pasti. Jangan kirim ulang sebelum rekonsiliasi.',
+        );
+      case OutgoingTranslationPhase.failed:
+        _showSafeMessage('Terjemahan belum berhasil.');
+      default:
+        break;
+    }
+  }
+
+  void _showVoiceState(VoiceTranslationState state) {
+    switch (state.phase) {
+      case VoiceTranslationPhase.sent:
+        _showSafeMessage('Voice Translation dikirim sebagai teks.');
+      case VoiceTranslationPhase.sendUncertain:
+        _showSafeMessage(
+          'Status pengiriman belum pasti. Tidak dilakukan pengiriman ulang.',
+        );
+      case VoiceTranslationPhase.failed:
+        _showSafeMessage('Voice Translation belum berhasil dikirim.');
+      default:
+        break;
+    }
+  }
+
+  void _showSafeMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+}

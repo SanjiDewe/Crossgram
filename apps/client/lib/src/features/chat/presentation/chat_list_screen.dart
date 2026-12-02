@@ -44,27 +44,41 @@ class ChatListScreen extends StatelessWidget {
     super.key,
     this.state = const ChatListPresentationState.disconnected(),
     this.onReconnect,
+    this.onConnectBackend,
     this.onOpenSettings,
     this.accountUnlink,
     this.onUnlinked,
+    this.chatBuilder,
   });
 
   final ChatListPresentationState state;
   final VoidCallback? onReconnect;
+  final VoidCallback? onConnectBackend;
   final VoidCallback? onOpenSettings;
   final AccountUnlinkPort? accountUnlink;
   final VoidCallback? onUnlinked;
+  final Widget Function(BuildContext context, ChatThreadPresentation thread)?
+  chatBuilder;
 
   @override
   Widget build(BuildContext context) {
+    final accountUnavailable = state.account == null;
     final isDisconnected =
-        state.account == null &&
+        accountUnavailable &&
         (state.connectionState == TelegramConnectionState.closed ||
             state.connectionState == TelegramConnectionState.offline);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Sanovabase'),
         actions: [
+          if (state.account != null &&
+              state.subscription == null &&
+              onConnectBackend != null)
+            IconButton(
+              onPressed: onConnectBackend,
+              tooltip: 'Hubungkan layanan Sanovabase',
+              icon: const Icon(Icons.cloud_off_outlined),
+            ),
           if (state.account != null && state.paymentHistory != null)
             IconButton(
               onPressed: () => Navigator.of(context).push(
@@ -91,7 +105,9 @@ class ChatListScreen extends StatelessWidget {
       ),
       body: isDisconnected
           ? _DisconnectedState(onReconnect: onReconnect)
-          : _ConnectedChatList(state: state),
+          : accountUnavailable
+          ? const _LoadingAccountState()
+          : _ConnectedChatList(state: state, chatBuilder: chatBuilder),
     );
   }
 
@@ -102,6 +118,22 @@ class ChatListScreen extends StatelessWidget {
     );
     if (result?.isComplete ?? false) onUnlinked?.call();
   }
+}
+
+class _LoadingAccountState extends StatelessWidget {
+  const _LoadingAccountState();
+
+  @override
+  Widget build(BuildContext context) => const Center(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CircularProgressIndicator(),
+        SizedBox(height: 16),
+        Text('Memuat akun dan chat Telegram lokal…'),
+      ],
+    ),
+  );
 }
 
 class _DisconnectedState extends StatelessWidget {
@@ -141,9 +173,11 @@ class _DisconnectedState extends StatelessWidget {
 }
 
 class _ConnectedChatList extends StatelessWidget {
-  const _ConnectedChatList({required this.state});
+  const _ConnectedChatList({required this.state, this.chatBuilder});
 
   final ChatListPresentationState state;
+  final Widget Function(BuildContext context, ChatThreadPresentation thread)?
+  chatBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -192,11 +226,13 @@ class _ConnectedChatList extends StatelessWidget {
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => ChatScreen(
-                            title: thread.summary.title,
-                            connectionState: state.connectionState,
-                            messages: thread.messages,
-                          ),
+                          builder: (context) =>
+                              chatBuilder?.call(context, thread) ??
+                              ChatScreen(
+                                title: thread.summary.title,
+                                connectionState: state.connectionState,
+                                messages: thread.messages,
+                              ),
                         ),
                       ),
                     );

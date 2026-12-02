@@ -1,5 +1,8 @@
 import 'dart:math';
 
+// Public dependency names intentionally initialize private ownership fields.
+// ignore_for_file: prefer_initializing_formals
+
 import '../core/network/json_http_transport.dart';
 import '../core/security/backend_auth_api.dart';
 import '../core/security/backend_session_api.dart';
@@ -12,16 +15,19 @@ import '../features/auth/application/telegram_login_presenter.dart';
 import '../features/chat/application/telegram_runtime_controller.dart';
 import '../features/chat/application/chat_message_reducer.dart';
 import '../features/chat/domain/chat_id.dart';
+import '../features/payment/infrastructure/backend_payment_api.dart';
 import '../features/subscription/infrastructure/backend_subscription_api.dart';
 import '../features/translation/application/incoming_translation_controller.dart';
 import '../features/translation/application/outgoing_translation_controller.dart';
 import '../features/translation/application/translation_preferences.dart';
 import '../features/translation/infrastructure/backend_translation_api.dart';
+import '../features/translation/infrastructure/translation_preferences_repository.dart';
 import '../features/voice_translation/application/voice_translation_controller.dart';
 import '../features/voice_translation/application/voice_translation_ports.dart';
 import '../features/voice_translation/infrastructure/backend_voice_translation_api.dart';
 import '../telegram/application/telegram_client_port.dart';
 import '../telegram/application/telegram_identity_reader.dart';
+import '../telegram/application/telegram_send_reconciliation.dart';
 
 /// Creates one coherent graph of application services for a process.
 ///
@@ -39,11 +45,14 @@ final class SanovabaseCompositionRoot {
     SecureStoragePort? secureStorage,
     VoiceRecorderPort? voiceRecorder,
     String defaultTargetLanguage = 'English',
+    TranslationPreferences? preferences,
+    TranslationPreferencesRepository? preferencesRepository,
   }) : secrets = SecureSecretStore(secureStorage ?? FlutterSecureStoragePort()),
        telegramClient = telegramClient,
-       preferences = TranslationPreferences(
-         defaultTargetLanguage: defaultTargetLanguage,
-       ) {
+       preferences =
+           preferences ??
+           TranslationPreferences(defaultTargetLanguage: defaultTargetLanguage),
+       _preferencesRepository = preferencesRepository {
     final signer = DeviceRequestSigner(secrets: secrets);
     final auth = BackendAuthApi(
       baseUri: backendBaseUri,
@@ -67,6 +76,11 @@ final class SanovabaseCompositionRoot {
       transport: httpGetTransport,
       signer: signer,
     );
+    final payments = BackendPaymentApi(
+      baseUri: backendBaseUri,
+      transport: httpGetTransport,
+      signer: signer,
+    );
     final configuredVoiceApi =
         voiceTranslationApi ??
         (httpTransport is BinaryHttpTransport
@@ -81,18 +95,19 @@ final class SanovabaseCompositionRoot {
         'voiceTranslationApi or a BinaryHttpTransport is required',
       );
     }
-    final incoming = IncomingTranslationController(
-      preferences: preferences,
+    incomingTranslation = IncomingTranslationController(
+      preferences: this.preferences,
       translationApi: translationApi,
       messages: _messageReducer,
       requestKeyFactory: _requestKey,
     );
     runtime = TelegramRuntimeController(
       telegramClient: telegramClient,
-      incomingTranslation: incoming,
+      incomingTranslation: incomingTranslation,
       messages: _messageReducer,
-      preferences: preferences,
+      preferences: this.preferences,
       subscriptionLoader: subscriptions.fetchOverview,
+      paymentHistoryLoader: payments.fetchHistory,
     );
     loginPresenter = TelegramLoginPresenter(
       TelegramLoginCoordinator(
@@ -116,12 +131,14 @@ final class SanovabaseCompositionRoot {
   final SecureSecretStore secrets;
   final TelegramClientPort telegramClient;
   final TranslationPreferences preferences;
+  final TranslationPreferencesRepository? _preferencesRepository;
   late final BackendTranslationApi translationApi;
   late final VoiceTranslationApiPort voiceTranslationApi;
   late final VoiceRecorderPort? recorder;
   late final TelegramLoginPresenter loginPresenter;
   late final AccountUnlinkPort accountUnlink;
   late final TelegramRuntimeController runtime;
+  late final IncomingTranslationController incomingTranslation;
   final _messageReducer = ChatMessageReducer();
 
   OutgoingTranslationController outgoingFor(ChatId chatId) =>
@@ -146,6 +163,29 @@ final class SanovabaseCompositionRoot {
       preferences: preferences,
       requestKeyFactory: _requestKey,
     );
+  }
+
+  Future<SafeTelegramSendResult> sendPlainText({
+    required ChatId chatId,
+    required String text,
+  }) {
+    final normalized = text.trim();
+    if (normalized.isEmpty) {
+      throw ArgumentError.value(text, 'text', 'must not be blank');
+    }
+    return sendTextWithReconciliation(
+      telegramClient: telegramClient,
+      chatId: chatId,
+      text: text,
+      idempotencyKey: _requestKey(),
+    );
+  }
+
+  Future<void> persistPreferences() async {
+    final repository = _preferencesRepository;
+    if (repository != null) {
+      await repository.save(preferences);
+    }
   }
 
   static String _requestKey() {

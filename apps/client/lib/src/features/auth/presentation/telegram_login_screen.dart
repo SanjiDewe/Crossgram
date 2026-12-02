@@ -1,18 +1,27 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/security/telegram_login_coordinator.dart';
 import '../application/telegram_login_presenter.dart';
 
 class TelegramLoginScreen extends StatefulWidget {
-  const TelegramLoginScreen({super.key, required this.presenter});
+  const TelegramLoginScreen({
+    super.key,
+    required this.presenter,
+    this.onAuthenticated,
+  });
 
   final TelegramLoginPresenter presenter;
+  final Future<void> Function()? onAuthenticated;
 
   @override
   State<TelegramLoginScreen> createState() => _TelegramLoginScreenState();
 }
 
 class _TelegramLoginScreenState extends State<TelegramLoginScreen> {
+  bool _handledAuthentication = false;
+
   @override
   void initState() {
     super.initState();
@@ -34,7 +43,27 @@ class _TelegramLoginScreenState extends State<TelegramLoginScreen> {
     super.dispose();
   }
 
-  void _changed() => setState(() {});
+  void _changed() {
+    if (!mounted) return;
+    setState(() {});
+    if (widget.presenter.state.phase == TelegramLoginPhase.authenticated &&
+        !_handledAuthentication) {
+      _handledAuthentication = true;
+      unawaited(_finishAuthentication());
+    }
+  }
+
+  Future<void> _finishAuthentication() async {
+    try {
+      await widget.onAuthenticated?.call();
+    } on Object {
+      // Login already succeeded. Backend metadata can be retried from the
+      // connected shell without misreporting authentication as failed.
+    }
+    if (mounted && Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

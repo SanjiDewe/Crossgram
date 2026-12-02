@@ -11,12 +11,14 @@ final class PreferencesScreen extends StatefulWidget {
     this.chatId,
     this.subscription,
     this.onRefreshSubscription,
+    this.onSave,
   });
 
   final TranslationPreferences preferences;
   final ChatId? chatId;
   final SubscriptionOverview? subscription;
   final Future<void> Function()? onRefreshSubscription;
+  final Future<void> Function()? onSave;
 
   @override
   State<PreferencesScreen> createState() => _PreferencesScreenState();
@@ -27,17 +29,21 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   late bool _sendDirectly;
   late bool _autoTranslateIncoming;
   bool _refreshing = false;
+  bool _saving = false;
 
   @override
   void initState() {
     super.initState();
+    final chatId = widget.chatId;
     _languageController = TextEditingController(
-      text: widget.preferences.defaultTargetLanguage,
+      text: chatId == null
+          ? widget.preferences.defaultTargetLanguage
+          : widget.preferences.settingsFor(chatId).targetLanguage,
     );
     _sendDirectly = widget.preferences.sendDirectly;
-    _autoTranslateIncoming = widget.chatId == null
+    _autoTranslateIncoming = chatId == null
         ? false
-        : widget.preferences.settingsFor(widget.chatId!).autoTranslateIncoming;
+        : widget.preferences.settingsFor(chatId).autoTranslateIncoming;
   }
 
   @override
@@ -86,8 +92,8 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
             ),
           const SizedBox(height: 8),
           FilledButton(
-            onPressed: _save,
-            child: const Text('Simpan pengaturan'),
+            onPressed: _saving ? null : _save,
+            child: Text(_saving ? 'Menyimpan…' : 'Simpan pengaturan'),
           ),
           const SizedBox(height: 28),
           Text('Subscription', style: Theme.of(context).textTheme.titleLarge),
@@ -104,7 +110,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     );
   }
 
-  void _save() {
+  Future<void> _save() async {
     final language = _languageController.text.trim();
     if (language.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -112,18 +118,36 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       );
       return;
     }
-    widget.preferences.setDefaultTargetLanguage(language);
-    widget.preferences.setSendDirectly(_sendDirectly);
     final chatId = widget.chatId;
+    if (chatId == null) {
+      widget.preferences.setDefaultTargetLanguage(language);
+    } else {
+      widget.preferences.setChatTargetLanguage(chatId, language);
+    }
+    widget.preferences.setSendDirectly(_sendDirectly);
     if (chatId != null) {
       widget.preferences.setAutoTranslateIncoming(
         chatId,
         _autoTranslateIncoming,
       );
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Pengaturan tersimpan di sesi lokal.')),
-    );
+    setState(() => _saving = true);
+    try {
+      await widget.onSave?.call();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Pengaturan tersimpan secara lokal.')),
+        );
+      }
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Pengaturan belum dapat disimpan.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   Future<void> _refreshSubscription() async {
