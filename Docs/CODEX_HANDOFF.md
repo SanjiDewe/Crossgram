@@ -4,8 +4,8 @@ Tanggal checkpoint: 2026-12-02 (Asia/Jakarta)
 
 Checkpoint ini mencatat bukti yang sudah tersedia pada akhir sesi. Status `PASS`
 hanya digunakan apabila perintah sudah selesai dengan exit code berhasil atau
-hasil test eksplisit tersedia. Repository masih merupakan initial worktree: belum
-ada commit, belum ada remote Git lokal, dan seluruh source project masih untracked.
+hasil test eksplisit tersedia. Repository lokal sudah memiliki commit dan remote
+GitHub; perubahan terbaru tetap belum dipush sesuai instruksi Owner.
 
 ## 1. Pekerjaan selesai dan bukti verifikasi
 
@@ -29,11 +29,18 @@ ada commit, belum ada remote Git lokal, dan seluruh source project masih untrack
   `git ls-remote https://github.com/SanjiDewe/TG-Translator.git` selesai dengan
   exit code 0 dan tanpa ref, sesuai kondisi repository remote yang masih kosong.
 - Dependency `ffi 2.2.0` tetap dipertahankan.
+- Native TDLib CI postmortem sudah dilakukan berdasarkan GitHub run #8 dan log
+  run #7. Bottleneck terbukti berasal dari konfigurasi host generation yang
+  mengaktifkan `TD_GENERATE_SOURCE_FILES=ON`, sehingga target generation masuk
+  ke `ALL` dan membangun 612 target sebelum cross-build Android.
+- Wrapper dan workflow TDLib diperbaiki pada commit lokal `f297f36`: target
+  upstream `prepare_cross_compiling` tetap digunakan tanpa full host rebuild,
+  ccache dipin berdasarkan toolchain inputs, timeout internal/job diberi buffer,
+  dan telemetry resource disimpan sebagai artefak.
 
 ## 2. File yang berubah
 
-Karena ini initial repository, seluruh source project saat ini berstatus untracked,
-bukan diff terhadap commit sebelumnya. Kelompok file utama yang dibuat/diubah:
+Kelompok file utama yang sudah tercatat dalam commit lokal:
 
 - Konfigurasi root: `.editorconfig`, `.env.example`, `.gitignore`,
   `.python-version`, `README.md`, `alembic.ini`, `pyproject.toml`, `uv.lock`.
@@ -55,19 +62,17 @@ bukan diff terhadap commit sebelumnya. Kelompok file utama yang dibuat/diubah:
   `.github/workflows/security.yml`.
 - Dokumentasi penting: `Docs/TDLIB_ANDROID_BUILD_LOCK.md`,
   `Docs/STATUS_2026-11-29.md`, dan file checkpoint ini.
+- CI TDLib terbaru: `.github/scripts/build-tdlib-android-abi.sh`,
+  `.github/workflows/tdlib-android.yml`, dan `Docs/TDLIB_ANDROID_BUILD_LOCK.md`.
 
 ## 3. Pekerjaan sedang berlangsung
 
-- Final local Android rebuild tambahan mencapai Gradle task `assembleDebug`, tetapi
-  tidak menghasilkan output lanjutan atau memperbarui APK setelah beberapa menit.
-  Proses dihentikan terkontrol dan berakhir dengan exit code 1 akibat interupsi;
-  rebuild ini bukan PASS dan bukan bukti kegagalan source.
-- APK dari build lokal sebelumnya tetap tersedia dengan hash yang tercatat di
-  bagian test. Source terkini akan divalidasi ulang oleh workflow Android di CI.
-- Staging sudah dilakukan: 290 file berada di index. `.env`, `.tools`, build output,
-  dan APK tidak masuk index; nilai credential dari `.env` tidak ditemukan di staged
-  content; `git diff --cached --check` lulus setelah whitespace dokumentasi dirapikan.
-- Local commit, penambahan remote, push, dan observasi GitHub Actions belum dilakukan.
+- Build APK lokal tambahan dihentikan terkontrol ketika investigasi TDLib CI
+  dimulai; hasil itu bukan PASS dan bukan bukti kegagalan source.
+- Commit lokal terbaru adalah `f297f36`; branch lokal `main` berada 8 commit di
+  depan `origin/main`. Tidak ada push dari sesi ini.
+- Perbaikan pipeline menunggu satu eksekusi CI baru agar timeout, ccache, dan
+  telemetry dapat diverifikasi pada runner Ubuntu.
 
 ## 4. Blocker yang belum terselesaikan
 
@@ -81,6 +86,11 @@ bukan diff terhadap commit sebelumnya. Kelompok file utama yang dibuat/diubah:
   tersedia. Sesuai keputusan Owner, jangan modifikasi checker, jangan gunakan
   binary pihak ketiga, dan jangan meminta WSL2/Docker lokal; build dipindahkan ke
   Ubuntu GitHub Actions.
+- Run TDLib Android terbaru (#8, `46775265932`) dibatalkan setelah sekitar 65
+  menit pada ARM64; log job yang dibatalkan tidak tersedia melalui GitHub API.
+  Run #7 menyediakan log pembanding dan mengonfirmasi tahap `tdjson_private.a`.
+  Angka CPU/RAM run #8 belum dapat dibuktikan; pipeline baru menambahkan telemetry
+  untuk run berikutnya.
 - Build iOS/macOS memerlukan runner macOS dan Xcode. Signing, Keychain entitlement,
   serta runtime pada perangkat Apple nyata belum tervalidasi.
 - Runtime Android fisik/emulator belum tervalidasi walaupun APK sebelumnya berhasil
@@ -106,21 +116,23 @@ bukan diff terhadap commit sebelumnya. Kelompok file utama yang dibuat/diubah:
   dengan 0 perubahan, dan `flutter analyze` selesai tanpa issue.
 - Flutter full test terbaru: `109` test selesai dan output eksplisit
   `All tests passed!`.
-- GitHub Actions static validation: `actionlint` v1.7.12 exit code 0 tanpa output.
+- GitHub Actions static validation sebelumnya: `actionlint` v1.7.12 exit code 0
+  tanpa output. Perubahan pipeline terbaru diparse sebagai YAML lokal; belum
+  diverifikasi oleh actionlint pada host sesi ini.
 - Android APK build sebelumnya: PASS, artifact
   `apps/client/build/app/outputs/flutter-apk/app-debug.apk`, ukuran 198.930.367
   byte, SHA-256
   `9B8317835D06F84247F2D6705FC9F52D89D2717605073DE3DE9CEFE186C215E4`.
   Ini bukan pengganti hasil final build yang masih berjalan.
 - Alibaba provider smoke test sebelumnya: translation live dan STT live PASS.
-- GitHub private repo read/auth check: `git ls-remote` exit code 0, remote kosong.
+- GitHub private repo read/auth check: Git Credential Manager berhasil membaca
+  metadata run dan job secara read-only.
 
 ## 6. Tes yang belum dijalankan
 
 - Final Android rebuild tambahan source terkini tidak selesai dan dihentikan setelah
-  Gradle tidak memberi output lanjutan; verifikasi build source terkini dialihkan ke
-  workflow Android GitHub Actions.
-- Seluruh GitHub Actions belum dijalankan karena belum ada commit/push.
+  Gradle tidak memberi output lanjutan; ini bukan hasil PASS/FAIL codebase.
+- Commit `f297f36` belum dijalankan di GitHub karena belum dipush.
 - Official TDLib Android native build dan pemeriksaan symbol `libtdjson.so` belum
   dijalankan; hanya workflow-nya yang sudah dipersiapkan.
 - Flutter Windows, iOS simulator, dan macOS build belum dijalankan.
@@ -136,36 +148,24 @@ bukan diff terhadap commit sebelumnya. Kelompok file utama yang dibuat/diubah:
 
 ## 7. Satu langkah berikutnya yang paling penting
 
-Buat initial commit dari index yang sudah diperiksa, tambahkan remote GitHub, push
-ke `main`, lalu observasi hasil GitHub Actions tanpa menganggap workflow PASS sebelum
-run selesai. Gunakan log CI untuk membedakan kegagalan codebase dan environment.
+Owner melakukan push commit lokal terbaru setelah review, lalu menjalankan satu
+workflow TDLib Android. Periksa bahwa host generation tidak lagi membangun 612
+target, ARM64 melewati gate, dan artefak berisi build log serta resource log.
 
 ## 8. Perintah untuk melanjutkan
 
 Jalankan dari PowerShell pada `F:\Telegram Core`:
 
 ```powershell
-# 1. Konfirmasi identity repository yang sudah diverifikasi.
-git config --local --get user.name
-git config --local --get user.email
+# Periksa checkpoint lokal tanpa mengubah remote.
+git status --short --branch
+git log -3 --oneline
+git show --stat --oneline f297f36
 
-# 2. Stage dan periksa initial commit.
-git add --all
-git status --short
-git diff --cached --check
-git diff --cached --stat
-git diff --cached --name-only
-
-# Pastikan secret dan toolchain lokal tidak ikut staged.
-git diff --cached --name-only | Select-String -Pattern '(^|/)(\.env|\.tools)(/|$)'
-
-# 3. Setelah staged secret scan bersih, commit dan hubungkan remote.
-git commit -m 'feat: establish Sanovabase foundation and cross-platform CI'
-git remote add origin https://github.com/SanjiDewe/TG-Translator.git
-git push -u origin main
+# Setelah Owner menyetujui dan ingin memverifikasi di GitHub:
+git push origin main
 ```
 
-Catatan: jangan menjalankan `git remote add origin` dua kali. Periksa dahulu dengan
-`git remote -v`. Jangan force-push. Setelah push, verifikasi setiap GitHub Actions
-run pada runner yang sesuai dan laporkan kegagalan sebagai environment/code blocker
-berdasarkan log aktual.
+Catatan: jangan force-push. Jangan menjalankan push dari sesi ini tanpa instruksi
+Owner. Setelah push, verifikasi satu run pada runner yang sesuai dan laporkan
+kegagalan berdasarkan log aktual.
