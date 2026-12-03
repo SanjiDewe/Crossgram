@@ -436,4 +436,120 @@ void main() {
       await runtime.close();
     },
   );
+
+  test(
+    'removes TDLib-deleted messages from the in-memory projection',
+    () async {
+      final client = RuntimeTelegramClient();
+      final preferences = TranslationPreferences(
+        defaultTargetLanguage: 'English',
+      );
+      final messages = ChatMessageReducer();
+      final runtime = TelegramRuntimeController(
+        telegramClient: client,
+        incomingTranslation: IncomingTranslationController(
+          preferences: preferences,
+          translationApi: NoopTranslationApi(),
+          messages: messages,
+          requestKeyFactory: () => 'delete-update',
+        ),
+        messages: messages,
+        preferences: preferences,
+      );
+
+      await runtime.start(configuration());
+      client.updatesController.add(
+        const TelegramConnectionUpdate(TelegramConnectionState.ready),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      client.updatesController.add(
+        const TelegramMessageUpdate(
+          chatId: ChatId(9),
+          messageId: 91,
+          text: 'remove me',
+          isOutgoing: false,
+          delivery: TelegramUpdateDelivery.live,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(runtime.presentationState.threads.single.messages, hasLength(1));
+
+      client.updatesController.add(
+        const TelegramMessagesDeletedUpdate(
+          chatId: ChatId(9),
+          messageIds: [91],
+          isPermanent: true,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      expect(runtime.presentationState.threads.single.messages, isEmpty);
+      await runtime.close();
+    },
+  );
+
+  test(
+    'rekeys temporary outgoing identity and applies Telegram read status',
+    () async {
+      final client = RuntimeTelegramClient();
+      final preferences = TranslationPreferences(
+        defaultTargetLanguage: 'English',
+      );
+      final messages = ChatMessageReducer();
+      final runtime = TelegramRuntimeController(
+        telegramClient: client,
+        incomingTranslation: IncomingTranslationController(
+          preferences: preferences,
+          translationApi: NoopTranslationApi(),
+          messages: messages,
+          requestKeyFactory: () => 'send-lifecycle',
+        ),
+        messages: messages,
+        preferences: preferences,
+      );
+      await runtime.start(configuration());
+      client.updatesController.add(
+        const TelegramConnectionUpdate(TelegramConnectionState.ready),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      client.updatesController.add(
+        const TelegramMessageUpdate(
+          chatId: ChatId(9),
+          messageId: -5,
+          text: 'outgoing',
+          isOutgoing: true,
+          delivery: TelegramUpdateDelivery.live,
+          status: TelegramMessageStatus.sending,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      client.updatesController.add(
+        const TelegramMessageIdentityChangedUpdate(
+          chatId: ChatId(9),
+          oldMessageId: -5,
+          message: TelegramMessageUpdate(
+            chatId: ChatId(9),
+            messageId: 500,
+            text: 'outgoing',
+            isOutgoing: true,
+            delivery: TelegramUpdateDelivery.live,
+            status: TelegramMessageStatus.sent,
+          ),
+        ),
+      );
+      client.updatesController.add(
+        const TelegramOutgoingReadUpdate(
+          chatId: ChatId(9),
+          lastReadMessageId: 500,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      final projected =
+          runtime.presentationState.threads.single.messages.single;
+      expect(projected.identity.messageId, 500);
+      expect(projected.status, TelegramMessageStatus.read);
+      await runtime.close();
+    },
+  );
 }

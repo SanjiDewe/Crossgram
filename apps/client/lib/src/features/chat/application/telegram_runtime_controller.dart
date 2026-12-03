@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../telegram/application/telegram_chat_history_port.dart';
 import '../../../telegram/application/telegram_client_port.dart';
 import '../../../telegram/domain/telegram_models.dart';
 import '../../payment/infrastructure/backend_payment_api.dart';
@@ -47,6 +48,8 @@ final class TelegramRuntimeController extends ChangeNotifier {
   final ChatMessageReducer _messages;
   final _threads = <ChatId, ChatThreadPresentation>{};
   final _threadLoads = <ChatId>{};
+  final _historyLoads = <ChatId>{};
+  final _historyLoaded = <ChatId>{};
   StreamSubscription<TelegramUpdate>? _updatesSubscription;
 
   TelegramConnectionState _connectionState = TelegramConnectionState.closed;
@@ -161,6 +164,36 @@ final class TelegramRuntimeController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> loadChatHistory(ChatId chatId, {int limit = 100}) async {
+    _ensureUsable();
+    final history = _telegramClient is TelegramChatHistoryPort
+        ? _telegramClient as TelegramChatHistoryPort
+        : null;
+    if (history == null ||
+        _historyLoaded.contains(chatId) ||
+        !_historyLoads.add(chatId)) {
+      return;
+    }
+    try {
+      final messages = await history.loadTextHistory(
+        chatId: chatId,
+        limit: limit,
+      );
+      for (final message in messages) {
+        if (message.chatId != chatId ||
+            message.delivery != TelegramUpdateDelivery.synchronized) {
+          throw StateError('history adapter returned an invalid message');
+        }
+        _messages.apply(message);
+      }
+      _historyLoaded.add(chatId);
+      _refreshThreadMessages(chatId);
+      notifyListeners();
+    } finally {
+      _historyLoads.remove(chatId);
+    }
+  }
+
   Future<void> _hydrate() {
     return _hydrateFuture ??= _hydrateOnce().whenComplete(() {
       _hydrateFuture = null;
@@ -217,6 +250,30 @@ final class TelegramRuntimeController extends ChangeNotifier {
       }
       notifyListeners();
       unawaited(_translateAndNotify(update));
+      return;
+    }
+    if (update is TelegramMessagesDeletedUpdate) {
+      _messages.removeAll(update);
+      _refreshThreadMessages(update.chatId);
+      notifyListeners();
+      return;
+    }
+    if (update is TelegramMessageIdentityChangedUpdate) {
+      _messages.replaceIdentity(update);
+      _refreshThreadMessages(update.chatId);
+      notifyListeners();
+      return;
+    }
+    if (update is TelegramMessageStatusUpdate) {
+      _messages.applyStatus(update);
+      _refreshThreadMessages(update.chatId);
+      notifyListeners();
+      return;
+    }
+    if (update is TelegramOutgoingReadUpdate) {
+      _messages.markOutgoingRead(update);
+      _refreshThreadMessages(update.chatId);
+      notifyListeners();
     }
   }
 

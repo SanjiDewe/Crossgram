@@ -277,6 +277,45 @@ void main() {
   });
 
   test(
+    'loads text history as synchronized messages for the requested chat',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+
+      final historyFuture = harness.client.loadTextHistory(
+        chatId: const ChatId(55),
+        limit: 20,
+      );
+      final history = await harness.requestAt(0, 'getChatHistory');
+      expect(history.body['chat_id'], 55);
+      expect(history.body['from_message_id'], 0);
+      expect(history.body['offset'], 0);
+      expect(history.body['limit'], 20);
+      expect(history.body['only_local'], isFalse);
+      harness.respond(history, {
+        '@type': 'messages',
+        'total_count': 3,
+        'messages': [
+          _textMessage(id: 3, isFromOffline: false),
+          {..._textMessage(id: 2, isFromOffline: false), 'chat_id': 99},
+          _textMessage(id: 1, isFromOffline: true),
+        ],
+      });
+
+      final messages = await historyFuture;
+      expect(messages, hasLength(2));
+      expect(messages.map((message) => message.messageId), [1, 3]);
+      expect(
+        messages.every(
+          (message) => message.delivery == TelegramUpdateDelivery.synchronized,
+        ),
+        isTrue,
+      );
+      await harness.close();
+    },
+  );
+
+  test(
     'send waits for authoritative success and deduplicates by key',
     () async {
       final harness = _Harness();
@@ -331,6 +370,218 @@ void main() {
         ),
         hasLength(1),
       );
+      await harness.close();
+    },
+  );
+
+  test(
+    'reply, edit, delete, and forward use the pinned TDLib JSON contract',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+
+      final replyFuture = harness.client.replyText(
+        chatId: const ChatId(55),
+        replyToMessageId: 70,
+        text: 'reply text',
+        idempotencyKey: 'reply-1',
+      );
+      final reply = await harness.requestAt(0, 'sendMessage');
+      expect(reply.body['reply_to'], {
+        '@type': 'inputMessageReplyToMessage',
+        'message_id': 70,
+        'quote': null,
+        'checklist_task_id': 0,
+        'poll_option_id': '',
+      });
+      final replyOptions = reply.body['options'] as Map<String, dynamic>;
+      harness.respond(reply, {
+        ..._textMessage(id: -71, isFromOffline: false),
+        '@type': 'message',
+        'sending_state': {
+          '@type': 'messageSendingStatePending',
+          'sending_id': replyOptions['sending_id'],
+        },
+      });
+      harness.update({
+        '@type': 'updateMessageSendSucceeded',
+        'old_message_id': -71,
+        'message': {
+          ..._textMessage(id: 701, isFromOffline: false),
+          'sending_state': null,
+        },
+      });
+      expect((await replyFuture).messageId, 701);
+
+      final editFuture = harness.client.editText(
+        chatId: const ChatId(55),
+        messageId: 701,
+        text: 'edited text',
+      );
+      final edit = await harness.requestAt(1, 'editMessageText');
+      expect(edit.body['chat_id'], 55);
+      expect(edit.body['message_id'], 701);
+      final editContent =
+          edit.body['input_message_content'] as Map<String, dynamic>;
+      expect(
+        (editContent['text'] as Map<String, dynamic>)['text'],
+        'edited text',
+      );
+      harness.respond(edit, _textMessage(id: 701, isFromOffline: false));
+      await editFuture;
+
+      final deleteFuture = harness.client.deleteMessage(
+        chatId: const ChatId(55),
+        messageId: 701,
+        revoke: true,
+      );
+      final delete = await harness.requestAt(2, 'deleteMessages');
+      expect(delete.body['message_ids'], [701]);
+      expect(delete.body['revoke'], isTrue);
+      harness.respond(delete, {'@type': 'ok'});
+      await deleteFuture;
+
+      final forwardFuture = harness.client.forwardMessage(
+        fromChatId: const ChatId(55),
+        messageId: 702,
+        toChatId: const ChatId(99),
+      );
+      final forward = await harness.requestAt(3, 'forwardMessages');
+      expect(forward.body['chat_id'], 99);
+      expect(forward.body['from_chat_id'], 55);
+      expect(forward.body['message_ids'], [702]);
+      expect(forward.body['send_copy'], isFalse);
+      harness.respond(forward, {
+        '@type': 'messages',
+        'total_count': 1,
+        'messages': [
+          {..._textMessage(id: 990, isFromOffline: false), 'chat_id': 99},
+        ],
+      });
+      final forwarded = await forwardFuture;
+      expect(forwarded.forwardedMessageId, 990);
+      expect(forwarded.toChatId, const ChatId(99));
+      await harness.close();
+    },
+  );
+
+  test(
+    'edited and deleted TDLib updates preserve one local identity',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      final updates = <TelegramUpdate>[];
+      final subscription = harness.client.updates.listen(updates.add);
+      harness.update({
+        '@type': 'updateConnectionState',
+        'state': {'@type': 'connectionStateReady'},
+      });
+      harness.update({
+        '@type': 'updateNewMessage',
+        'message': _textMessage(id: 80, isFromOffline: false),
+      });
+      harness.update({
+        '@type': 'updateMessageContent',
+        'chat_id': 55,
+        'message_id': 80,
+        'new_content': {
+          '@type': 'messageText',
+          'text': {
+            '@type': 'formattedText',
+            'text': 'edited 80',
+            'entities': <Object?>[],
+          },
+        },
+      });
+      harness.update({
+        '@type': 'updateDeleteMessages',
+        'chat_id': 55,
+        'message_ids': [80],
+        'is_permanent': true,
+        'from_cache': false,
+      });
+      await _waitUntil(
+        () =>
+            updates.whereType<TelegramMessageUpdate>().length == 2 &&
+            updates.whereType<TelegramMessagesDeletedUpdate>().length == 1,
+      );
+
+      final messages = updates.whereType<TelegramMessageUpdate>().toList();
+      expect(messages[0].messageId, messages[1].messageId);
+      expect(messages[1].text, 'edited 80');
+      final deleted = updates.whereType<TelegramMessagesDeletedUpdate>().single;
+      expect(deleted.messageIds, [80]);
+      expect(deleted.isPermanent, isTrue);
+      await subscription.cancel();
+      await harness.close();
+    },
+  );
+
+  test(
+    'send lifecycle emits TDLib-owned identity and read status updates',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      final updates = <TelegramUpdate>[];
+      final subscription = harness.client.updates.listen(updates.add);
+      harness.update({
+        '@type': 'updateConnectionState',
+        'state': {'@type': 'connectionStateReady'},
+      });
+      harness.update({
+        '@type': 'updateNewMessage',
+        'message': {
+          ..._textMessage(id: -90, isFromOffline: false),
+          'is_outgoing': true,
+          'sending_state': {
+            '@type': 'messageSendingStatePending',
+            'sending_id': 44,
+          },
+        },
+      });
+      harness.update({
+        '@type': 'updateMessageSendAcknowledged',
+        'chat_id': 55,
+        'message_id': -90,
+      });
+      harness.update({
+        '@type': 'updateMessageSendSucceeded',
+        'old_message_id': -90,
+        'message': {
+          ..._textMessage(id: 900, isFromOffline: false),
+          'is_outgoing': true,
+          'sending_state': null,
+        },
+      });
+      harness.update({
+        '@type': 'updateChatReadOutbox',
+        'chat_id': 55,
+        'last_read_outbox_message_id': 900,
+      });
+      await _waitUntil(
+        () =>
+            updates.whereType<TelegramMessageIdentityChangedUpdate>().length ==
+                1 &&
+            updates.whereType<TelegramOutgoingReadUpdate>().length == 1,
+      );
+
+      final pending = updates.whereType<TelegramMessageUpdate>().single;
+      expect(pending.messageId, -90);
+      expect(pending.status, TelegramMessageStatus.sending);
+      final replaced = updates
+          .whereType<TelegramMessageIdentityChangedUpdate>()
+          .single;
+      expect(replaced.oldMessageId, -90);
+      expect(replaced.message.messageId, 900);
+      expect(replaced.message.status, TelegramMessageStatus.sent);
+      expect(
+        updates
+            .whereType<TelegramOutgoingReadUpdate>()
+            .single
+            .lastReadMessageId,
+        900,
+      );
+      await subscription.cancel();
       await harness.close();
     },
   );

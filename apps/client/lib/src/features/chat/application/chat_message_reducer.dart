@@ -29,6 +29,7 @@ final class LocalMessageState {
     this.translatedText,
     this.translationRequestKey,
     this.translationError,
+    this.status = TelegramMessageStatus.sent,
   });
 
   final MessageIdentity identity;
@@ -39,6 +40,7 @@ final class LocalMessageState {
   final String? translatedText;
   final String? translationRequestKey;
   final String? translationError;
+  final TelegramMessageStatus status;
 
   LocalMessageState copyWith({
     String? originalText,
@@ -50,6 +52,7 @@ final class LocalMessageState {
     bool clearRequestKey = false,
     String? translationError,
     bool clearError = false,
+    TelegramMessageStatus? status,
   }) {
     return LocalMessageState(
       identity: identity,
@@ -66,6 +69,7 @@ final class LocalMessageState {
       translationError: clearError
           ? null
           : translationError ?? this.translationError,
+      status: status ?? this.status,
     );
   }
 }
@@ -97,6 +101,7 @@ final class ChatMessageReducer {
         originalText: update.text,
         isOutgoing: update.isOutgoing,
         delivery: update.delivery,
+        status: update.status,
       );
       _messages[identity] = inserted;
       return MessageReduction(message: inserted, inserted: true);
@@ -110,6 +115,7 @@ final class ChatMessageReducer {
     final edited = existing.copyWith(
       originalText: update.text,
       delivery: update.delivery,
+      status: update.status,
       translationPhase: LocalTranslationPhase.none,
       clearTranslatedText: true,
       clearRequestKey: true,
@@ -124,5 +130,71 @@ final class ChatMessageReducer {
       throw StateError('message is not present in the local projection');
     }
     _messages[message.identity] = message;
+  }
+
+  void removeAll(TelegramMessagesDeletedUpdate update) {
+    for (final messageId in update.messageIds) {
+      _messages.remove(
+        MessageIdentity(chatId: update.chatId, messageId: messageId),
+      );
+    }
+  }
+
+  void replaceIdentity(TelegramMessageIdentityChangedUpdate update) {
+    final oldIdentity = MessageIdentity(
+      chatId: update.chatId,
+      messageId: update.oldMessageId,
+    );
+    final existing = _messages.remove(oldIdentity);
+    final incoming = update.message;
+    final newIdentity = MessageIdentity(
+      chatId: incoming.chatId,
+      messageId: incoming.messageId,
+    );
+    _messages[newIdentity] = LocalMessageState(
+      identity: newIdentity,
+      originalText: incoming.text,
+      isOutgoing: incoming.isOutgoing,
+      delivery: incoming.delivery,
+      status: incoming.status,
+      translationPhase:
+          existing != null && existing.originalText == incoming.text
+          ? existing.translationPhase
+          : LocalTranslationPhase.none,
+      translatedText: existing?.originalText == incoming.text
+          ? existing?.translatedText
+          : null,
+      translationRequestKey: existing?.originalText == incoming.text
+          ? existing?.translationRequestKey
+          : null,
+      translationError: existing?.originalText == incoming.text
+          ? existing?.translationError
+          : null,
+    );
+  }
+
+  void applyStatus(TelegramMessageStatusUpdate update) {
+    final identity = MessageIdentity(
+      chatId: update.chatId,
+      messageId: update.messageId,
+    );
+    final existing = _messages[identity];
+    if (existing != null) {
+      _messages[identity] = existing.copyWith(status: update.status);
+    }
+  }
+
+  void markOutgoingRead(TelegramOutgoingReadUpdate update) {
+    for (final entry in _messages.entries.toList(growable: false)) {
+      final message = entry.value;
+      if (entry.key.chatId == update.chatId &&
+          message.isOutgoing &&
+          entry.key.messageId > 0 &&
+          entry.key.messageId <= update.lastReadMessageId) {
+        _messages[entry.key] = message.copyWith(
+          status: TelegramMessageStatus.read,
+        );
+      }
+    }
   }
 }

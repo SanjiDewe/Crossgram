@@ -31,6 +31,20 @@ final class TelegramSendReceipt {
   final String idempotencyKey;
 }
 
+final class TelegramForwardReceipt {
+  const TelegramForwardReceipt({
+    required this.fromChatId,
+    required this.sourceMessageId,
+    required this.toChatId,
+    required this.forwardedMessageId,
+  });
+
+  final ChatId fromChatId;
+  final int sourceMessageId;
+  final ChatId toChatId;
+  final int forwardedMessageId;
+}
+
 enum TelegramSendReconciliationStatus { sent, confirmedNotSent, unknown }
 
 final class TelegramSendReconciliation {
@@ -60,6 +74,7 @@ final class TelegramMessageUpdate extends TelegramUpdate {
     required this.text,
     required this.isOutgoing,
     required this.delivery,
+    this.status = TelegramMessageStatus.sent,
   });
 
   final ChatId chatId;
@@ -67,6 +82,55 @@ final class TelegramMessageUpdate extends TelegramUpdate {
   final String text;
   final bool isOutgoing;
   final TelegramUpdateDelivery delivery;
+  final TelegramMessageStatus status;
+}
+
+enum TelegramMessageStatus { sending, sent, failed, read }
+
+final class TelegramMessageIdentityChangedUpdate extends TelegramUpdate {
+  const TelegramMessageIdentityChangedUpdate({
+    required this.chatId,
+    required this.oldMessageId,
+    required this.message,
+  });
+
+  final ChatId chatId;
+  final int oldMessageId;
+  final TelegramMessageUpdate message;
+}
+
+final class TelegramMessageStatusUpdate extends TelegramUpdate {
+  const TelegramMessageStatusUpdate({
+    required this.chatId,
+    required this.messageId,
+    required this.status,
+  });
+
+  final ChatId chatId;
+  final int messageId;
+  final TelegramMessageStatus status;
+}
+
+final class TelegramOutgoingReadUpdate extends TelegramUpdate {
+  const TelegramOutgoingReadUpdate({
+    required this.chatId,
+    required this.lastReadMessageId,
+  });
+
+  final ChatId chatId;
+  final int lastReadMessageId;
+}
+
+final class TelegramMessagesDeletedUpdate extends TelegramUpdate {
+  const TelegramMessagesDeletedUpdate({
+    required this.chatId,
+    required this.messageIds,
+    required this.isPermanent,
+  });
+
+  final ChatId chatId;
+  final List<int> messageIds;
+  final bool isPermanent;
 }
 
 /// Distinguishes a newly delivered update from history/reconnect hydration.

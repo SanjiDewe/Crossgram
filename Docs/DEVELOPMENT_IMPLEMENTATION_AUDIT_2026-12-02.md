@@ -48,8 +48,12 @@ perangkat/release yang terpisah.
 - `TelegramClientPort` memiliki implementasi concrete di
   `apps/client/lib/src/telegram/infrastructure/td_json_telegram_client.dart`.
 - TDLib request routing dan correlation, authorization-state mapping, event
-  receiver, private-chat loading, `getMe`, send confirmation, dan reconciliation
-  sudah memiliki test adapter.
+  receiver, private-chat loading, bounded synchronized history loading, `getMe`,
+  send confirmation, final message identity/status, edit/delete, dan
+  reconciliation sudah memiliki test adapter.
+- Message action boundary untuk reply, edit, delete, forward, dan copy/select
+  tersedia tanpa memasukkan konten ke backend; status bubble berasal dari
+  update TDLib dan tidak dibuat oleh UI.
 - Composition root menerima `TelegramClientPort`, endpoint, credential TDLib,
   dan provider sebagai input; provider tidak di-hardcode ke Alibaba.
 

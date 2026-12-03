@@ -29,6 +29,7 @@ import '../features/voice_translation/application/voice_translation_ports.dart';
 import '../features/voice_translation/infrastructure/backend_voice_translation_api.dart';
 import '../telegram/application/telegram_client_port.dart';
 import '../telegram/application/telegram_identity_reader.dart';
+import '../telegram/application/telegram_message_actions_port.dart';
 import '../telegram/application/telegram_send_reconciliation.dart';
 
 /// Creates one coherent graph of application services for a process.
@@ -194,6 +195,49 @@ final class SanovabaseCompositionRoot {
       chatId: chatId,
       text: text,
       idempotencyKey: _requestKey(),
+    );
+  }
+
+  TelegramMessageActionsPort? get messageActions =>
+      telegramClient is TelegramMessageActionsPort
+      ? telegramClient as TelegramMessageActionsPort
+      : null;
+
+  Future<SafeTelegramSendResult> replyText({
+    required ChatId chatId,
+    required int replyToMessageId,
+    required String text,
+  }) async {
+    final actions = messageActions;
+    if (actions == null) {
+      throw StateError('Telegram message actions are not available');
+    }
+    final normalized = text.trim();
+    if (normalized.isEmpty) {
+      throw ArgumentError.value(text, 'text', 'must not be blank');
+    }
+    final idempotencyKey = _requestKey();
+    try {
+      final receipt = await actions.replyText(
+        chatId: chatId,
+        replyToMessageId: replyToMessageId,
+        text: text,
+        idempotencyKey: idempotencyKey,
+      );
+      if (receipt.chatId == chatId &&
+          receipt.idempotencyKey == idempotencyKey &&
+          receipt.messageId > 0) {
+        return SafeTelegramSendResult.sent(receipt);
+      }
+    } on TelegramSendOutcomeUnknown {
+      // Reconcile the exact sending ID; never resend an uncertain reply.
+    } on TelegramSendRejected {
+      // TDLib rejected the attempt; expose only the reconciled outcome.
+    }
+    return reconcileTextSend(
+      telegramClient: telegramClient,
+      chatId: chatId,
+      idempotencyKey: idempotencyKey,
     );
   }
 

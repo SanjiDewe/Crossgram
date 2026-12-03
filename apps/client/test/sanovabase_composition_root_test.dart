@@ -8,6 +8,8 @@ import 'package:sanovabase_client/src/core/security/telegram_login_coordinator.d
 import 'package:sanovabase_client/src/features/chat/domain/chat_id.dart';
 import 'package:sanovabase_client/src/features/voice_translation/application/voice_translation_ports.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_client_port.dart';
+import 'package:sanovabase_client/src/telegram/application/telegram_message_actions_port.dart';
+import 'package:sanovabase_client/src/telegram/application/telegram_send_reconciliation.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
 
 final class _MemorySecrets implements SecureStoragePort {
@@ -81,10 +83,12 @@ final class _FakeRecorder implements VoiceRecorderPort {
   Future<void> start() async {}
 }
 
-final class _FakeTelegram implements TelegramClientPort {
+final class _FakeTelegram
+    implements TelegramClientPort, TelegramMessageActionsPort {
   final controller = StreamController<TelegramUpdate>.broadcast();
   bool started = false;
   bool closed = false;
+  int? repliedTo;
 
   @override
   Stream<TelegramUpdate> get updates => controller.stream;
@@ -136,6 +140,47 @@ final class _FakeTelegram implements TelegramClientPort {
   );
 
   @override
+  Future<TelegramSendReceipt> replyText({
+    required ChatId chatId,
+    required int replyToMessageId,
+    required String text,
+    required String idempotencyKey,
+  }) async {
+    repliedTo = replyToMessageId;
+    return TelegramSendReceipt(
+      chatId: chatId,
+      messageId: 2,
+      idempotencyKey: idempotencyKey,
+    );
+  }
+
+  @override
+  Future<void> editText({
+    required ChatId chatId,
+    required int messageId,
+    required String text,
+  }) async {}
+
+  @override
+  Future<void> deleteMessage({
+    required ChatId chatId,
+    required int messageId,
+    required bool revoke,
+  }) async {}
+
+  @override
+  Future<TelegramForwardReceipt> forwardMessage({
+    required ChatId fromChatId,
+    required int messageId,
+    required ChatId toChatId,
+  }) async => TelegramForwardReceipt(
+    fromChatId: fromChatId,
+    sourceMessageId: messageId,
+    toChatId: toChatId,
+    forwardedMessageId: 3,
+  );
+
+  @override
   Future<void> start(TelegramClientConfiguration configuration) async {
     started = true;
   }
@@ -161,6 +206,14 @@ void main() {
     expect(root.accountUnlink, isNotNull);
     expect(root.outgoingFor(const ChatId(9)), isNotNull);
     expect(root.voiceFor(const ChatId(9)), isNotNull);
+    expect(root.messageActions, same(telegram));
+    final reply = await root.replyText(
+      chatId: const ChatId(9),
+      replyToMessageId: 11,
+      text: 'reply',
+    );
+    expect(reply.status, SafeTelegramSendStatus.sent);
+    expect(telegram.repliedTo, 11);
     expect(await root.openSupportTelegram(), isTrue);
     expect(await root.openSupportEmail(), isTrue);
     expect(launcher.opened, [

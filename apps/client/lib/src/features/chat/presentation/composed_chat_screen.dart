@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/sanovabase_composition_root.dart';
+import '../../../telegram/application/telegram_message_actions_port.dart';
 import '../../../telegram/application/telegram_send_reconciliation.dart';
 import '../../translation/application/outgoing_translation_controller.dart';
 import '../../translation/presentation/preferences_screen.dart';
@@ -41,6 +42,12 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   Future<void> Function()? _cancelOperation;
 
   @override
+  void initState() {
+    super.initState();
+    unawaited(widget.runtime.loadChatHistory(_chatId));
+  }
+
+  @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: widget.runtime,
     builder: (context, _) {
@@ -59,6 +66,18 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         onTranslateMessage: _operationInProgress
             ? null
             : (message) => unawaited(_translateMessage(message)),
+        onReplyText: _messageActions == null || _operationInProgress
+            ? null
+            : (text, message) => unawaited(_replyText(text, message)),
+        onEditMessage: _messageActions == null || _operationInProgress
+            ? null
+            : (message) => unawaited(_editMessage(message)),
+        onDeleteMessage: _messageActions == null || _operationInProgress
+            ? null
+            : (message) => unawaited(_deleteMessage(message)),
+        onForwardMessage: _messageActions == null || _operationInProgress
+            ? null
+            : (message) => unawaited(_forwardMessage(message)),
         onStartVoiceTranslation: _operationInProgress
             ? null
             : () => unawaited(_startVoiceTranslation()),
@@ -101,6 +120,9 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     return null;
   }
 
+  TelegramMessageActionsPort? get _messageActions =>
+      widget.composition.messageActions;
+
   Future<void> _sendPlainText(String text) async {
     await _runOperation(() async {
       final result = await widget.composition.sendPlainText(
@@ -141,6 +163,105 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       cancel: () => widget.runtime.cancelMessageTranslation(
         chatId: message.identity.chatId,
         messageId: message.identity.messageId,
+      ),
+    );
+  }
+
+  Future<void> _replyText(String text, LocalMessageState message) async {
+    await _runOperation(() async {
+      final result = await widget.composition.replyText(
+        chatId: _chatId,
+        replyToMessageId: message.identity.messageId,
+        text: text,
+      );
+      _showSendResult(result.status);
+    });
+  }
+
+  Future<void> _editMessage(LocalMessageState message) async {
+    final actions = _messageActions;
+    if (actions == null || !message.isOutgoing) return;
+    final edited = await _editPreview(
+      title: 'Edit pesan',
+      source: null,
+      initialValue: message.originalText,
+    );
+    if (edited == null || !mounted || edited == message.originalText) return;
+    await _runOperation(
+      () => actions.editText(
+        chatId: _chatId,
+        messageId: message.identity.messageId,
+        text: edited,
+      ),
+    );
+  }
+
+  Future<void> _deleteMessage(LocalMessageState message) async {
+    final actions = _messageActions;
+    if (actions == null) return;
+    final revoke = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus pesan?'),
+        content: const Text(
+          'Pilih apakah pesan dihapus hanya dari akun ini atau untuk semua pihak jika Telegram mengizinkan.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Hapus untuk saya'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Hapus untuk semua'),
+          ),
+        ],
+      ),
+    );
+    if (revoke == null || !mounted) return;
+    await _runOperation(
+      () => actions.deleteMessage(
+        chatId: _chatId,
+        messageId: message.identity.messageId,
+        revoke: revoke,
+      ),
+    );
+  }
+
+  Future<void> _forwardMessage(LocalMessageState message) async {
+    final actions = _messageActions;
+    if (actions == null) return;
+    final targets = widget.runtime.presentationState.threads
+        .where((item) => item.summary.chatId != _chatId)
+        .toList(growable: false);
+    if (targets.isEmpty) {
+      _showSafeMessage('Belum ada chat tujuan lain yang tersedia.');
+      return;
+    }
+    final target = await showDialog<ChatId>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: const Text('Teruskan ke'),
+        children: [
+          for (final thread in targets)
+            SimpleDialogOption(
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(thread.summary.chatId),
+              child: Text(thread.summary.title),
+            ),
+        ],
+      ),
+    );
+    if (target == null || !mounted) return;
+    await _runOperation(
+      () => actions.forwardMessage(
+        fromChatId: _chatId,
+        messageId: message.identity.messageId,
+        toChatId: target,
       ),
     );
   }

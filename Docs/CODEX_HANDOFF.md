@@ -26,6 +26,12 @@ push; checkpoint hanya boleh diamankan dengan commit lokal.
 - Admin Bot menambah `/help`, `/users`, `/user`, `/invoice`, dan `/audit` untuk
   metadata operasional berbatas. Command tidak menampilkan konten user atau
   secret provider dan tetap Owner-only/private-chat.
+- TDLib message lifecycle kini mempertahankan identitas final dari
+  `updateMessageSendSucceeded`, status sending/sent/failed/read dari update
+  Telegram, edit/delete update, dan proyeksi history synchronized.
+- Concrete TDLib adapter kini menyediakan reply, edit, delete, forward, dan
+  bounded text-history loading; UI menyediakan message actions serta status
+  pesan yang bersumber dari TDLib.
 - Preferences global/per-chat dipersistensikan melalui secure storage dengan
   validasi envelope dan write read-back verification.
 - Runtime tetap mempublikasikan akun/chat TDLib ketika backend metadata gagal,
@@ -54,7 +60,8 @@ Kelompok perubahan checkpoint 2026-12-03 ini:
 
 Implementation internal yang dapat diselesaikan tanpa menebak konfigurasi
 production sudah terhubung. Katalog route payment tetap kosong/fail-closed sampai
-provider production diberikan; native TDLib tetap menunggu artefak resmi.
+provider production diberikan; native TDLib tetap menunggu artefak resmi. Batch
+message/history terakhir sudah diverifikasi dengan analyze dan 20 targeted tests.
 
 ## 4. Blocker aktual
 
@@ -81,6 +88,8 @@ provider production diberikan; native TDLib tetap menunggu artefak resmi.
 - Full Flutter suite terbaru — 154 PASS, termasuk purchase flow, support,
   hydration failure, payment metadata, new-chat discovery, persistence, dan
   cancellation.
+- Targeted Flutter TDLib/runtime/UI verification setelah message/history batch —
+  20 PASS; `flutter analyze --no-pub` PASS.
 - Backend `pytest -q` — 197 PASS, 2 SKIPPED.
 - Ketika `SANOVABASE_RUN_POSTGRES_TESTS=1` diaktifkan, 2 ERROR pada setup karena
   PostgreSQL lokal tidak dapat dihubungi. Harness kini fail dalam sekitar 5 detik

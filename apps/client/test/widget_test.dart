@@ -319,4 +319,95 @@ void main() {
     expect(sent, ['Private draft']);
     expect(translated, hasLength(1));
   });
+
+  testWidgets(
+    'message actions support reply command, copy, edit, forward, and delete',
+    (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(1000, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      const incoming = LocalMessageState(
+        identity: MessageIdentity(chatId: ChatId(42), messageId: 1),
+        originalText: 'Incoming text',
+        isOutgoing: false,
+        delivery: TelegramUpdateDelivery.live,
+      );
+      const outgoing = LocalMessageState(
+        identity: MessageIdentity(chatId: ChatId(42), messageId: 2),
+        originalText: 'Outgoing text',
+        isOutgoing: true,
+        delivery: TelegramUpdateDelivery.live,
+      );
+      final replies = <(String, int)>[];
+      final translated = <int>[];
+      final edited = <int>[];
+      final forwarded = <int>[];
+      final deleted = <int>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ChatScreen(
+            title: 'Actions',
+            connectionState: TelegramConnectionState.ready,
+            messages: const [incoming, outgoing],
+            onSendText: (_) {},
+            onReplyText: (text, message) =>
+                replies.add((text, message.identity.messageId)),
+            onTranslateMessage: (message) =>
+                translated.add(message.identity.messageId),
+            onEditMessage: (message) => edited.add(message.identity.messageId),
+            onForwardMessage: (message) =>
+                forwarded.add(message.identity.messageId),
+            onDeleteMessage: (message) =>
+                deleted.add(message.identity.messageId),
+          ),
+        ),
+      );
+
+      Finder actionButton(LocalMessageState message) => find.descendant(
+        of: find.byKey(ValueKey<MessageIdentity>(message.identity)),
+        matching: find.byType(IconButton),
+      );
+
+      await tester.tap(actionButton(incoming));
+      await tester.pumpAndSettle();
+      expect(find.text('Balas'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Terjemahkan'), findsOneWidget);
+      expect(find.text('Salin'), findsOneWidget);
+      expect(find.text('Edit'), findsNothing);
+      await tester.tap(find.text('Balas'));
+      await tester.pumpAndSettle();
+      expect(find.text('Membalas pesan'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), '/translate');
+      await tester.tap(find.byTooltip('Kirim teks'));
+      await tester.pump();
+      expect(translated, [1]);
+      expect(replies, isEmpty);
+
+      await tester.ensureVisible(actionButton(outgoing));
+      await tester.tap(actionButton(outgoing));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit'), findsOneWidget);
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      expect(edited, [2]);
+
+      await tester.ensureVisible(actionButton(outgoing));
+      await tester.tap(actionButton(outgoing));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Teruskan'));
+      await tester.pumpAndSettle();
+      expect(forwarded, [2]);
+
+      await tester.ensureVisible(actionButton(outgoing));
+      await tester.tap(actionButton(outgoing));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hapus'));
+      await tester.pumpAndSettle();
+      expect(deleted, [2]);
+      expect(
+        find.bySemanticsLabel('Terkirim menurut Telegram'),
+        findsOneWidget,
+      );
+    },
+  );
 }
