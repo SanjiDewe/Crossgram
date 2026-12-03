@@ -2,9 +2,9 @@
 
 Tanggal: 2026-12-03 (Asia/Jakarta)
 
-Checkpoint ini mencatat implementation development lokal terbaru. Checkpoint
-terakhir diamankan dengan commit lokal; push dilakukan hanya setelah verifikasi
-Owner.
+Checkpoint ini mencatat implementasi development dan bukti verifikasi yang ada.
+Owner mengizinkan push setelah pemeriksaan lokal; status CI membedakan hasil
+commit lama dari perubahan yang belum diuji di remote.
 
 ## 1. Pekerjaan selesai dan bukti
 
@@ -44,12 +44,17 @@ Owner.
   private chat baru dari live message.
 - Provider tidak di-hardcode ke Alibaba pada core/client composition. Adapter
   Alibaba tetap dipilih melalui konfigurasi backend.
-- Flutter SDK `.tools` tetap lokal dan ignored. Tidak ada push.
+- Flutter SDK `.tools` tetap lokal dan diabaikan Git; `git ls-files` tidak
+  memuat SDK tersebut.
 - TDLib Windows resmi pada commit pin telah dibangun dengan MSVC x64. CMake
   menerima `SANOVABASE_TDLIB_DIR`, memvalidasi PE x64, export JSON C API,
   dependency OpenSSL/zlib, dan `LoadLibrary`, lalu menyalin runtime ke bundle
   executable Flutter Windows. `sanovabase_client.exe` terbukti memuat
   `tdjson.dll`, OpenSSL, dan zlib dari direktori output.
+- Workflow Android memvalidasi ABI, ELF machine, dependency, export JSON C API,
+  dan payload APK. Workflow Apple memakai macOS/Xcode untuk membangun TDLib
+  resmi dan XCFramework lalu memvalidasi slice serta linking. Perubahan workflow
+  tersebut belum memiliki hasil CI pada commit lokal terbaru.
 
 ## 2. File berubah
 
@@ -75,25 +80,35 @@ Kelompok perubahan checkpoint 2026-12-03 ini:
 
 ## 3. Pekerjaan sedang berlangsung / status terakhir
 
-Implementation internal yang dapat diselesaikan tanpa menebak konfigurasi
-production sudah terhubung. Katalog route payment tetap kosong/fail-closed sampai
-provider production diberikan. Windows native TDLib packaging sudah selesai;
-Android native artifact masih menunggu workflow Ubuntu resmi.
+Windows native TDLib serta bundle Flutter debug telah dibangun dan diuji lokal;
+loader menemukan `tdjson.dll` dan export yang diperlukan. Run Windows terbaru di
+GitHub, [47118272086](https://github.com/SanjiDewe/TG-Translator/actions/runs/47118272086),
+gagal setelah kompilasi TDLib karena workflow pada SHA `db06341` menyalin nama
+tetap `zlib1.dll`, sementara runner menyediakan `libz.dll`. Perbaikan nama DLL
+ada pada commit lokal `a315cee`/`6ff8c2b`, belum diuji oleh run tersebut.
+
+Android dan Apple CI harus dijalankan pada checkpoint terbaru sebelum artefak
+native atau build platform tersebut dinyatakan lulus. Ketiadaan perangkat Apple
+fisik bukan blocker bagi build macOS/Xcode.
 
 ## 4. Blocker aktual
 
-- Android `libtdjson.so` dan artefak Darwin/iOS belum tersedia. Windows
-  `tdjson.dll` sudah tersedia, dipaketkan, dan dimuat oleh executable Windows.
-- Android artifact masih memerlukan eksekusi GitHub Actions Ubuntu; sesi lokal
-  ini tidak memiliki operasi dispatch workflow.
+- Windows `tdjson.dll`, dependency, dan pemuatan oleh executable Flutter
+  terverifikasi lokal. Android `libtdjson.so` dan Apple XCFramework belum
+  terverifikasi dari CI pada commit terbaru.
+- GitHub run Android yang tersedia berasal dari SHA lama `7c84719`; run Windows
+  `47118272086` berasal dari `db06341`. Keduanya tidak menguji perubahan lokal
+  setelah SHA tersebut.
 - Adapter payment production belum boleh diaktifkan tanpa keputusan/config Owner:
   pasangan network/asset aktif, wallet penerima, token contract, price source,
   RPC/indexer/provider, fee, dan finality. Core tetap provider-neutral.
 - OIDC dan Admin Bot memerlukan registration, token/secret, webhook HTTPS, dan
   validasi live production. Generic adapter dan contract tests sudah ada.
 - PostgreSQL 17 service aktif dan concurrency integration test sudah berhasil.
-- Secret scan tracked files tidak menemukan credential nyata. Credential runtime
-  tetap hanya berasal dari environment lokal dan tidak boleh disalin ke repo/log.
+- Scan pola credential lokal pada seluruh tracked text files tidak menemukan
+  kecocokan. Tidak ada binary native/build atau credential file yang tracked;
+  `.env.example` hanya template konfigurasi. GitHub Secret Scan tetap menjadi
+  pemeriksaan tambahan atas commit baru setelah push.
 - Ketiadaan perangkat Android/iOS/macOS dan belum adanya device E2E bukan blocker
   implementasi development; itu gate integrasi/release terpisah.
 
@@ -102,6 +117,15 @@ Android native artifact masih menunggu workflow Ubuntu resmi.
 - `flutter analyze --no-pub` — PASS, `No issues found` setelah perubahan terbaru.
 - Windows TDLib official build — PASS pada commit pin, MSVC x64; export symbol,
   dependency runtime, dan `LoadLibrary` tervalidasi.
+- `flutter build windows --debug --no-pub` — PASS pada checkpoint lokal; output
+  bundle berisi executable, `tdjson.dll`, OpenSSL, dan zlib. Validator native
+  serta Dart FFI smoke check berhasil memuat DLL dari direktori output.
+- Workflow Windows run `47118272086` — FAIL pada commit lama `db06341` saat
+  staging zlib (`libz.dll` tersedia, `zlib1.dll` yang diharapkan tidak ada).
+  Workflow lokal sekarang mengenali kedua nama dan mempertahankan nama asli.
+- Android ABI validator, APK payload validator, Apple XCFramework packager,
+  YAML, dan shell workflow telah melalui pemeriksaan lokal; native CI untuk
+  perubahan terbaru belum berjalan.
 - `flutter build windows --release` dengan `SANOVABASE_TDLIB_DIR` — PASS; bundle
   memuat `sanovabase_client.exe`, `tdjson.dll`, OpenSSL, dan zlib.
 - Process smoke check executable Windows — PASS; proses hidup dan modul
@@ -130,9 +154,10 @@ Android native artifact masih menunggu workflow Ubuntu resmi.
 
 ## 7. Langkah berikutnya paling penting
 
-Jalankan workflow Android TDLib pada Ubuntu GitHub Actions dan sediakan artefak
-`.so` untuk validasi/package Android. Payment production tetap menunggu
-config Owner yang diperlukan.
+Push checkpoint yang telah diverifikasi, lalu pantau workflow Windows, Android,
+dan Apple pada SHA yang sama. Tindak lanjuti hanya kegagalan pada workflow terbaru;
+jangan memakai run sebelum checkpoint sebagai bukti hasil perubahan ini.
+Payment production tetap menunggu konfigurasi Owner yang diperlukan.
 
 ## 8. Perintah melanjutkan
 
@@ -141,8 +166,9 @@ Set-Location 'F:\Telegram Core'
 git status --short --branch
 git log -3 --oneline
 git show --stat --oneline HEAD
-uv run pytest -q
-Push-Location 'apps/client'; & '..\..\.tools\flutter\bin\flutter.bat' analyze --no-pub; Pop-Location
+# Periksa CI untuk SHA terbaru sebelum mengulang build native yang mahal.
+gh run list --branch main --limit 10
 ```
 
-Jangan push tanpa instruksi Owner.
+Owner telah mengizinkan push checkpoint setelah verifikasi lokal. Jangan push
+perubahan lanjutan yang belum diverifikasi.

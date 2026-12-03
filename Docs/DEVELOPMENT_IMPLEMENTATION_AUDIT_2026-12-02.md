@@ -1,7 +1,7 @@
 # Development Implementation Audit — 2026-12-02
 
-Status: diperbarui 2026-12-03 setelah implementation checkpoint lokal. Tidak ada push dan
-tidak ada perubahan CI/environment pada checkpoint ini.
+Status: diperbarui 2026-12-03 setelah implementasi native CI lokal. Perubahan
+terakhir belum diuji oleh GitHub Actions pada SHA checkpoint.
 
 ## Kesimpulan
 
@@ -60,14 +60,12 @@ perangkat/release yang terpisah.
 - Composition root menerima `TelegramClientPort`, endpoint, credential TDLib,
   dan provider sebagai input; provider tidak di-hardcode ke Alibaba.
 
-## Sisa pekerjaan implementasi codebase
+## Sisa pekerjaan implementasi dan verifikasi
 
-1. Sediakan dan integrasikan artefak native TDLib resmi untuk setiap target yang
-   memang akan dijalankan: `tdjson.dll` Windows, `libtdjson.so` Android,
-   artefak Darwin/iOS yang sesuai, serta packaging/symbol validation. Source
-   Dart sudah memanggil nama library tersebut, tetapi artefak TDLib tidak
-   ditemukan di bawah source/package Flutter saat audit.
-2. Lengkapi contract/integration tests untuk lifecycle native TDLib yang belum
+1. Jalankan CI terbaru untuk Windows, Android, dan Apple. Windows native artifact
+   telah dibangun/dimuat lokal; Android ABI/APK dan Apple XCFramework workflows
+   sudah disiapkan tetapi belum terbukti pada SHA checkpoint terbaru.
+2. Lengkapi integration validation untuk lifecycle native TDLib yang belum
    dapat dibuktikan tanpa library: authorization nyata, chat update live,
    send/reconciliation terhadap server, dan account identity match.
 3. Lengkapi adapter eksternal payment quote/wallet/chain verification/discovery
@@ -80,32 +78,44 @@ perangkat/release yang terpisah.
 5. Jalankan/perluas integration test PostgreSQL nyata untuk payment idempotency,
    subscription expiry, dan promotion `paid_waiting_capacity` di bawah
    concurrency. Ini adalah coverage development, bukan device E2E.
-6. Setelah artefak native tersedia, lakukan build/package validation pada
-   environment platform masing-masing dan live runtime validation sebagai gate
-   integrasi/E2E; hasilnya tidak diklaim dari struktur project saja.
+6. Setelah CI menghasilkan artefak Android/Apple, pastikan library masuk ke APK
+   dan app bundle serta simbol dan loader lolos validasi; physical-device E2E
+   dicatat terpisah dan bukan prasyarat menyelesaikan build development.
 
-## Blocker nyata di environment development
+## Status platform dan blocker yang tersisa
 
-### Blocker utama — artefak native TDLib belum tersedia di package client
+### Status native per platform
 
-`FfiTdJsonNativePort` membuka `libtdjson.so`, `tdjson.dll`, atau
-`libtdjson.dylib` sesuai platform. Audit file project tidak menemukan library
-TDLib resmi tersebut di package Flutter. Tanpa artefak itu, adapter concrete
-tidak dapat memuat symbol TDLib pada runtime. Ini blocker packaging/native
-integration, bukan blocker Visual Studio atau desain `TelegramClientPort`.
+- **Windows:** TDLib resmi dibangun dengan MSVC x64, dipaketkan bersama runtime
+  ke Flutter debug bundle, lalu lolos pemeriksaan PE, export JSON C API,
+  dependency, `LoadLibrary`, dan Dart FFI load smoke check. Run GitHub
+  [47118272086](https://github.com/SanjiDewe/TG-Translator/actions/runs/47118272086)
+  memakai SHA lama `db06341` dan gagal setelah TDLib selesai dibangun: workflow
+  mengharapkan `zlib1.dll`, sedangkan runner menyediakan `libz.dll`. Perbaikan
+  nama runtime ada di checkpoint lokal setelah SHA tersebut.
+- **Android:** workflow Ubuntu kini memvalidasi ABI, ELF machine, export, dan
+  library `.so` yang benar-benar dikemas dalam APK. Hasil workflow dari commit
+  terbaru belum tersedia; Android native artifact belum dinyatakan lulus.
+- **iOS/macOS:** workflow macOS/Xcode kini membangun TDLib resmi, menghasilkan
+  XCFramework, memvalidasi slice/linking, dan membangun Flutter untuk simulator
+  iOS, target iOS tanpa signing distribusi, serta macOS. Workflow itu belum
+  berjalan pada commit checkpoint terbaru.
 
-### Bukan blocker development
+Belum tersedianya artefak Android/Apple pada checkpoint ini adalah pekerjaan
+verifikasi build/CI, bukan alasan untuk menunda source implementation. Tidak
+adanya perangkat fisik hanya membatasi E2E perangkat.
+
+### Environment development
 
 - Visual Studio/MSVC/Windows SDK/CMake/ATL: terdeteksi dan configure-only
   berhasil.
 - Flutter/Dart lokal: `.tools/flutter` tersedia; versi yang diverifikasi
   Flutter 3.50.1 dan Dart 3.14.0.
-- PostgreSQL package/service terpasang, tetapi service lokal
-  `postgresql-x64-17` saat verifikasi terbaru berstatus `Stopped` dan tidak ada
-  listener port 5432. Ini blocker aktual untuk integration test database lokal,
-  bukan blocker unit implementation.
-- Android/iOS/macOS device availability: E2E/release gate, bukan blocker
-  implementasi development sesuai keputusan Owner.
+- PostgreSQL 17 lokal telah dinyalakan; `127.0.0.1:5432` menerima koneksi dan
+  dua concurrency integration tests lulus. Payment idempotency dan promotion
+  concurrency yang lebih luas tetap perlu coverage nyata.
+- Android/iOS/macOS device availability: E2E perangkat terpisah, bukan blocker
+  implementasi atau build CI.
 - Warning Flutter PATH yang menunjuk SDK lain: hygiene environment, tidak
   menghalangi SDK lokal `.tools/flutter` yang dipakai audit.
 
@@ -133,7 +143,9 @@ integration, bukan blocker Visual Studio atau desain `TelegramClientPort`.
 
 ## Next step paling penting
 
-Checkpoint-kan perubahan lokal tanpa push. Sisa implementasi yang tidak dapat
-ditutup dari codebase saja adalah adapter/config production payment serta native
-TDLib resmi. Keduanya harus menunggu input/artefak yang tercantum di atas; jangan
-mengganti dengan provider, network, wallet, atau binary yang diasumsikan.
+Jalankan dan evaluasi Windows, Android, serta Apple workflows pada checkpoint
+terbaru. Untuk setiap platform, pastikan native artifact benar-benar masuk ke
+paket aplikasi dan lolos validasi loader/symbol. Jangan menggunakan run sebelum
+checkpoint sebagai bukti. Setelah itu, lanjutkan gap implementasi yang tidak
+memerlukan konfigurasi eksternal. Payment production/OIDC/Admin Bot live tetap
+menunggu credentials dan konfigurasi Owner.

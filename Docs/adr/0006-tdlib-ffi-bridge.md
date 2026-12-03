@@ -1,6 +1,6 @@
 # ADR 0006: TDLib bridge through Dart FFI
 
-- Status: Accepted architecture; Windows TDLib native packaging verified, Android/Apple artifacts pending
+- Status: Accepted architecture; Windows TDLib native packaging verified locally; Android/Apple workflows implemented, latest artifacts pending CI verification
 - Date: 2026-11-29
 
 ## Context
@@ -43,9 +43,14 @@ removed in TDLib 2.0.0. The current process-wide interface is
 - The current Dart port and contract tests do not prove Telegram login, live
   send/receive, or device behavior. Windows compilation, packaging, export
   validation, and process-level native module loading are verified separately.
-- Android SDK/NDK are available, but the official TDLib Android build recipe also
-  requires a Unix build environment plus Bash, CMake, Ninja, PHP, Perl, gperf, and
-  a C++ compiler. This host currently has no WSL distribution or Docker and those
-  build tools are absent on this Windows host. Windows packaging is verified;
-  Android remains pending the Ubuntu CI artifact, and Apple packaging remains
-  blocked by the absence of macOS/Xcode and Apple devices.
+- Windows official TDLib x64 build, Flutter debug packaging, dependency
+  validation, and runtime loading are verified locally. GitHub run
+  [47118272086](https://github.com/SanjiDewe/TG-Translator/actions/runs/47118272086)
+  failed on old commit `db06341`: its workflow hardcoded `zlib1.dll`, while the
+  runner's vcpkg package supplied `libz.dll`. The current local workflow resolves
+  both supported names and preserves the filename imported by `tdjson.dll`.
+- Android source build and APK validation are configured for Ubuntu. Apple source
+  build, XCFramework packaging, simulator build, and macOS build are configured
+  for hosted macOS/Xcode. Neither workflow has validated the latest local
+  checkpoint. Missing physical Apple devices blocks device E2E only, not hosted
+  development builds.
