@@ -22,7 +22,7 @@ perangkat/release yang terpisah.
 
 ## Pekerjaan yang selesai di development
 
-- Backend FastAPI, migration PostgreSQL sampai `20261201_0008`, provider-neutral
+- Backend FastAPI, migration PostgreSQL sampai `20261203_0009`, provider-neutral
   AI boundary, adapter Alibaba yang dipilih melalui konfigurasi, payment,
   entitlement `paid_waiting_capacity`, dan maintenance/promotion tersedia.
 - Flutter secure storage, authentication coordinator, translation/voice state,
@@ -43,6 +43,9 @@ perangkat/release yang terpisah.
   user, subscription/kuota, detail invoice/verifikasi, antrean paid-capacity,
   audit, reconciliation, dan manual activation dua tahap. Semua daftar dibatasi
   dan tidak memuat isi chat, audio, prompt, transkripsi, atau hasil terjemahan.
+- Admin Bot support case metadata-only tersedia untuk membuat, melihat, mengubah
+  status, dan mencatat metadata case; setiap perubahan diaudit tanpa menyimpan
+  konten percakapan.
 - Global/per-chat translation preferences dipersistensikan melalui secure
   storage dengan envelope tervalidasi dan write read-back verification.
 - `TelegramClientPort` memiliki implementasi concrete di

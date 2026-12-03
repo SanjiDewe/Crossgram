@@ -26,6 +26,9 @@ push; checkpoint hanya boleh diamankan dengan commit lokal.
 - Admin Bot menambah `/help`, `/users`, `/user`, `/invoice`, dan `/audit` untuk
   metadata operasional berbatas. Command tidak menampilkan konten user atau
   secret provider dan tetap Owner-only/private-chat.
+- Admin Bot kini memiliki workflow support case metadata-only: `/cases`, `/case`,
+  `/case_new`, `/case_status`, dan `/case_note`, dengan status tersimpan,
+  audit perubahan, dan tanpa penyimpanan isi chat/audio/transkripsi.
 - TDLib message lifecycle kini mempertahankan identitas final dari
   `updateMessageSendSucceeded`, status sending/sent/failed/read dari update
   Telegram, edit/delete update, dan proyeksi history synchronized.
@@ -54,14 +57,19 @@ Kelompok perubahan checkpoint 2026-12-03 ini:
   `features/translation/presentation/` — wiring purchase serta support.
 - `tests/test_payment_api.py`, `tests/test_admin_bot_api.py`, dan test Flutter
   terkait payment/support/composition.
+- `src/sanovabase/db/models.py` dan
+  `migrations/versions/20261203_0009_support_cases.py` — persistence support
+  case metadata.
+- `tests/test_admin_bot_api.py` — test workflow support case dan audit.
 - Audit development, roadmap, dan handoff ini.
 
 ## 3. Pekerjaan sedang berlangsung / status terakhir
 
 Implementation internal yang dapat diselesaikan tanpa menebak konfigurasi
 production sudah terhubung. Katalog route payment tetap kosong/fail-closed sampai
-provider production diberikan; native TDLib tetap menunggu artefak resmi. Batch
-message/history terakhir sudah diverifikasi dengan analyze dan 32 targeted tests.
+provider production diberikan; native TDLib tetap menunggu artefak resmi. Workflow
+support case metadata-only sudah terhubung dan diverifikasi dengan test backend
+terarah.
 
 ## 4. Blocker aktual
 
@@ -95,6 +103,8 @@ message/history terakhir sudah diverifikasi dengan analyze dan 32 targeted tests
   PostgreSQL lokal tidak dapat dihubungi. Harness kini fail dalam sekitar 5 detik
   dengan error tersanitasi dan tidak mencetak parameter koneksi.
 - Ruff pada file backend yang diubah — PASS. Mypy — PASS, 46 source files.
+- `uv run pytest -q tests/test_admin_bot_api.py` — 17 PASS, termasuk workflow
+  support case metadata-only dan audit perubahan.
 
 ## 6. Test belum dijalankan / belum terbukti
 

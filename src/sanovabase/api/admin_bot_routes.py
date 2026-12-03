@@ -38,6 +38,7 @@ from sanovabase.db.models import (
     PaymentVerification,
     QuotaBalance,
     Subscription,
+    SupportCase,
     User,
 )
 from sanovabase.payment.reconciliation_service import reconcile_known_payments
@@ -144,6 +145,11 @@ async def _execute_command(
             "/users — 20 pengguna terbaru\n"
             "/user <telegram_user_id> — metadata akun\n"
             "/invoice <invoice_id> — metadata pembayaran\n"
+            "/cases — daftar support case\n"
+            "/case <case_id> — detail support case\n"
+            "/case_new <telegram_user_id> <category> — buka case\n"
+            "/case_status <case_id> <status> — ubah status case\n"
+            "/case_note <case_id> <note> — catatan operasional\n"
             "/paid_waiting — antrean entitlement berbayar\n"
             "/audit — 20 tindakan admin terbaru\n"
             "/reconcile_known — periksa ulang transaksi dikenal\n"
@@ -334,6 +340,140 @@ async def _execute_command(
                 )
             )
         return "\n".join(lines)
+    if command == "/cases" and len(parts) == 1:
+        with runtime.session_factory() as session:
+            total = session.scalar(select(func.count()).select_from(SupportCase)) or 0
+            cases = session.scalars(
+                select(SupportCase)
+                .order_by(SupportCase.updated_at.desc(), SupportCase.id)
+                .limit(20)
+            ).all()
+            case_users = {
+                user.id: user.telegram_user_id
+                for user in session.scalars(
+                    select(User).where(User.id.in_([item.user_id for item in cases]))
+                )
+            }
+        if not cases:
+            return "Support cases: 0"
+        lines = [f"Support cases: {total} (menampilkan maksimal 20 terbaru)"]
+        lines.extend(
+            f"{item.id} | user {case_users.get(item.user_id, 'unknown')} | "
+            f"{item.category} | {item.status} | updated {_utc_iso(item.updated_at)}"
+            for item in cases
+        )
+        return "\n".join(lines)
+    if command == "/case_new" and len(parts) == 3:
+        telegram_user_id = _telegram_user_id(parts[1])
+        category = parts[2].strip().lower()
+        if telegram_user_id is None:
+            return "Telegram User ID tidak valid."
+        if not category or len(category) > 64:
+            return "Kategori case tidak valid."
+        with runtime.session_factory.begin() as session:
+            user = session.scalar(select(User).where(User.telegram_user_id == telegram_user_id))
+            if user is None:
+                return "User tidak ditemukan."
+            case = SupportCase(
+                user_id=user.id,
+                category=category,
+                status="open",
+                admin_note=None,
+                action_taken=None,
+                outcome=None,
+                created_at=now,
+                updated_at=now,
+                resolved_at=None,
+            )
+            session.add(case)
+            session.flush()
+            session.add(
+                AdminAudit(
+                    actor_telegram_user_id=principal.telegram_user_id,
+                    action="support_case_created",
+                    target_type="support_case",
+                    target_id=case.id,
+                    confirmation_id=None,
+                    outcome="succeeded",
+                    occurred_at=now,
+                )
+            )
+        return f"Support case dibuat: {case.id} | {category} | open"
+    if command == "/case" and len(parts) == 2:
+        case_id = _uuid_id(parts[1])
+        if case_id is None:
+            return "Support case ID tidak valid."
+        with runtime.session_factory() as session:
+            detail_case = session.get(SupportCase, case_id)
+            if detail_case is None:
+                return "Support case tidak ditemukan."
+            user = session.get(User, detail_case.user_id)
+        assert user is not None
+        return "\n".join(
+            [
+                f"Case: {detail_case.id}",
+                f"User: {user.telegram_user_id} | internal {user.id}",
+                f"Category/status: {detail_case.category} / {detail_case.status}",
+                f"Created/updated: {_utc_iso(detail_case.created_at)} / "
+                f"{_utc_iso(detail_case.updated_at)}",
+                "Resolved: "
+                f"{_utc_iso(detail_case.resolved_at) if detail_case.resolved_at else '-'}",
+                f"Admin note: {detail_case.admin_note or '-'}",
+                f"Action taken: {detail_case.action_taken or '-'}",
+                f"Outcome: {detail_case.outcome or '-'}",
+            ]
+        )
+    if command == "/case_status" and len(parts) == 3:
+        case_id = _uuid_id(parts[1])
+        status = parts[2].strip().lower()
+        if case_id is None:
+            return "Support case ID tidak valid."
+        if status not in {"open", "in_progress", "resolved", "rejected"}:
+            return "Status case tidak valid."
+        with runtime.session_factory.begin() as session:
+            status_case = session.get(SupportCase, case_id, with_for_update=True)
+            if status_case is None:
+                return "Support case tidak ditemukan."
+            status_case.status = status
+            status_case.updated_at = now
+            status_case.resolved_at = now if status in {"resolved", "rejected"} else None
+            session.add(
+                AdminAudit(
+                    actor_telegram_user_id=principal.telegram_user_id,
+                    action="support_case_status_changed",
+                    target_type="support_case",
+                    target_id=status_case.id,
+                    confirmation_id=None,
+                    outcome="succeeded",
+                    occurred_at=now,
+                )
+            )
+        return f"Support case {case_id}: {status}"
+    if command == "/case_note" and len(parts) >= 3:
+        case_id = _uuid_id(parts[1])
+        note = " ".join(parts[2:]).strip()
+        if case_id is None:
+            return "Support case ID tidak valid."
+        if not note or len(note) > 512:
+            return "Catatan case tidak valid."
+        with runtime.session_factory.begin() as session:
+            note_case = session.get(SupportCase, case_id, with_for_update=True)
+            if note_case is None:
+                return "Support case tidak ditemukan."
+            note_case.admin_note = note
+            note_case.updated_at = now
+            session.add(
+                AdminAudit(
+                    actor_telegram_user_id=principal.telegram_user_id,
+                    action="support_case_note_updated",
+                    target_type="support_case",
+                    target_id=note_case.id,
+                    confirmation_id=None,
+                    outcome="succeeded",
+                    occurred_at=now,
+                )
+            )
+        return f"Catatan support case {case_id} disimpan."
     if command == "/paid_waiting" and len(parts) == 1:
         with runtime.session_factory() as session:
             total = (
@@ -442,6 +582,13 @@ async def _execute_command(
 
 
 def _invoice_id(value: str) -> UUID | None:
+    try:
+        return UUID(value)
+    except ValueError:
+        return None
+
+
+def _uuid_id(value: str) -> UUID | None:
     try:
         return UUID(value)
     except ValueError:

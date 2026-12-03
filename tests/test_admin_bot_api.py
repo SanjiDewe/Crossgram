@@ -1,7 +1,7 @@
 import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
@@ -23,6 +23,7 @@ from sanovabase.db.models import (
     PaymentVerification,
     QuotaBalance,
     Subscription,
+    SupportCase,
     User,
 )
 from sanovabase.payment.contracts import ChainVerificationEvidence
@@ -326,6 +327,59 @@ async def test_owner_can_inspect_invoice_verification_metadata_and_audit(
     assert "Admin audit: 1" in audit
     assert "test_action" in audit
     assert str(invoice.id) in audit
+
+
+async def test_owner_support_case_workflow_stores_metadata_only_and_audits_changes(
+    admin_api_context: tuple[AuthRuntime, BotRecorder, PaymentInvoice],
+) -> None:
+    runtime, recorder, _ = admin_api_context
+    transport = ASGITransport(app=create_app(auth_runtime=runtime))
+    headers = {"X-Telegram-Bot-Api-Secret-Token": ADMIN_HEADER_VALUE}
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        created = await client.post(
+            "/v1/admin-bot/webhook",
+            headers=headers,
+            json=_update(text="/case_new 4321 payment", update_id=130),
+        )
+        case_id = recorder.messages[-1].split(": ", 1)[1].split(" | ", 1)[0]
+        listed = await client.post(
+            "/v1/admin-bot/webhook",
+            headers=headers,
+            json=_update(text="/cases", update_id=131),
+        )
+        detail = await client.post(
+            "/v1/admin-bot/webhook",
+            headers=headers,
+            json=_update(text=f"/case {case_id}", update_id=132),
+        )
+        status = await client.post(
+            "/v1/admin-bot/webhook",
+            headers=headers,
+            json=_update(text=f"/case_status {case_id} in_progress", update_id=133),
+        )
+        note = await client.post(
+            "/v1/admin-bot/webhook",
+            headers=headers,
+            json=_update(
+                text=f"/case_note {case_id} verified invoice metadata",
+                update_id=134,
+            ),
+        )
+
+    assert created.status_code == listed.status_code == detail.status_code == 200
+    assert status.status_code == note.status_code == 200
+    assert f"{case_id} | user 4321 | payment | open" in recorder.messages[1]
+    assert "Category/status: payment / open" in recorder.messages[2]
+    assert recorder.messages[3] == f"Support case {case_id}: in_progress"
+    assert recorder.messages[4] == f"Catatan support case {case_id} disimpan."
+    with runtime.session_factory() as session:
+        case = session.get(SupportCase, UUID(case_id))
+        assert case is not None
+        assert case.status == "in_progress"
+        assert case.admin_note == "verified invoice metadata"
+        audits = session.scalars(select(AdminAudit)).all()
+        assert len(audits) == 3
+        assert all(item.target_type == "support_case" for item in audits)
 
 
 @pytest.mark.parametrize("command", ["/user invalid", "/user -1", "/invoice invalid"])

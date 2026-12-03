@@ -52,6 +52,7 @@ class User(Base):
     payment_invoices: Mapped[list[PaymentInvoice]] = relationship(back_populates="user")
     admin_confirmations: Mapped[list[AdminConfirmation]] = relationship(back_populates="user")
     paid_entitlements: Mapped[list[PaidEntitlement]] = relationship(back_populates="user")
+    support_cases: Mapped[list[SupportCase]] = relationship(back_populates="user")
 
 
 class OidcLoginAttempt(Base):
@@ -512,3 +513,31 @@ class AdminBotUpdate(Base):
     status: Mapped[str] = mapped_column(String(32), index=True)
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     finalized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class SupportCase(Base):
+    """Operational support metadata; never store user message/content here."""
+
+    __tablename__ = "support_cases"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('open', 'in_progress', 'resolved', 'rejected')",
+            name="known_status",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=_uuid)
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"),
+        index=True,
+    )
+    category: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16), index=True)
+    admin_note: Mapped[str | None] = mapped_column(String(512))
+    action_taken: Mapped[str | None] = mapped_column(String(512))
+    outcome: Mapped[str | None] = mapped_column(String(512))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    user: Mapped[User] = relationship(back_populates="support_cases")
