@@ -2,8 +2,9 @@
 
 Tanggal: 2026-12-03 (Asia/Jakarta)
 
-Checkpoint ini mencatat implementation development lokal terbaru. Tidak ada
-push; checkpoint hanya boleh diamankan dengan commit lokal.
+Checkpoint ini mencatat implementation development lokal terbaru. Checkpoint
+terakhir diamankan dengan commit lokal; push dilakukan hanya setelah verifikasi
+Owner.
 
 ## 1. Pekerjaan selesai dan bukti
 
@@ -44,6 +45,11 @@ push; checkpoint hanya boleh diamankan dengan commit lokal.
 - Provider tidak di-hardcode ke Alibaba pada core/client composition. Adapter
   Alibaba tetap dipilih melalui konfigurasi backend.
 - Flutter SDK `.tools` tetap lokal dan ignored. Tidak ada push.
+- TDLib Windows resmi pada commit pin telah dibangun dengan MSVC x64. CMake
+  menerima `SANOVABASE_TDLIB_DIR`, memvalidasi PE x64, export JSON C API,
+  dependency OpenSSL/zlib, dan `LoadLibrary`, lalu menyalin runtime ke bundle
+  executable Flutter Windows. `sanovabase_client.exe` terbukti memuat
+  `tdjson.dll`, OpenSSL, dan zlib dari direktori output.
 
 ## 2. File berubah
 
@@ -63,62 +69,70 @@ Kelompok perubahan checkpoint 2026-12-03 ini:
   case metadata.
 - `tests/test_admin_bot_api.py` — test workflow support case dan audit.
 - Audit development, roadmap, dan handoff ini.
+- `apps/client/windows/CMakeLists.txt`, `apps/client/windows/runner/CMakeLists.txt`,
+  dan `apps/client/windows/cmake/validate_tdjson_windows.ps1` — validasi dan
+  packaging runtime TDLib Windows berbasis `SANOVABASE_TDLIB_DIR`.
 
 ## 3. Pekerjaan sedang berlangsung / status terakhir
 
 Implementation internal yang dapat diselesaikan tanpa menebak konfigurasi
 production sudah terhubung. Katalog route payment tetap kosong/fail-closed sampai
-provider production diberikan; native TDLib tetap menunggu artefak resmi. Workflow
-support case metadata-only sudah terhubung dan diverifikasi dengan test backend
-terarah.
+provider production diberikan. Windows native TDLib packaging sudah selesai;
+Android native artifact masih menunggu workflow Ubuntu resmi.
 
 ## 4. Blocker aktual
 
-- Library official TDLib belum tersedia pada package Flutter sebagai
-  `tdjson.dll`, `libtdjson.so`, atau artefak Darwin/iOS. Akibatnya runtime native
-  nyata belum dapat dimuat dan diuji end-to-end dari executable.
+- Android `libtdjson.so` dan artefak Darwin/iOS belum tersedia. Windows
+  `tdjson.dll` sudah tersedia, dipaketkan, dan dimuat oleh executable Windows.
+- Android artifact masih memerlukan eksekusi GitHub Actions Ubuntu; sesi lokal
+  ini tidak memiliki operasi dispatch workflow.
 - Adapter payment production belum boleh diaktifkan tanpa keputusan/config Owner:
   pasangan network/asset aktif, wallet penerima, token contract, price source,
   RPC/indexer/provider, fee, dan finality. Core tetap provider-neutral.
 - OIDC dan Admin Bot memerlukan registration, token/secret, webhook HTTPS, dan
   validasi live production. Generic adapter dan contract tests sudah ada.
-- PostgreSQL 17 terpasang, tetapi service `postgresql-x64-17` berstatus `Stopped`
-  dan tidak ada listener port 5432. Dua integration test database tidak dapat
-  masuk setup sampai service dijalankan. Codex tidak mengubah service sistem.
-- Traceback pertama sebelum sanitasi sempat menampilkan credential database dari
-  environment lokal. Jangan salin nilainya ke repo/log; rotasi credential lokal
-  tersebut sebelum dipakai kembali.
+- PostgreSQL 17 service aktif dan concurrency integration test sudah berhasil.
+- Secret scan tracked files tidak menemukan credential nyata. Credential runtime
+  tetap hanya berasal dari environment lokal dan tidak boleh disalin ke repo/log.
 - Ketiadaan perangkat Android/iOS/macOS dan belum adanya device E2E bukan blocker
   implementasi development; itu gate integrasi/release terpisah.
 
 ## 5. Test yang sudah dijalankan
 
 - `flutter analyze --no-pub` — PASS, `No issues found` setelah perubahan terbaru.
+- Windows TDLib official build — PASS pada commit pin, MSVC x64; export symbol,
+  dependency runtime, dan `LoadLibrary` tervalidasi.
+- `flutter build windows --release` dengan `SANOVABASE_TDLIB_DIR` — PASS; bundle
+  memuat `sanovabase_client.exe`, `tdjson.dll`, OpenSSL, dan zlib.
+- Process smoke check executable Windows — PASS; proses hidup dan modul
+  `tdjson.dll`, `libssl-3-x64.dll`, `libcrypto-3-x64.dll`, dan `zlib1.dll`
+  terlihat pada module list proses.
 - Full Flutter suite terbaru — 154 PASS, termasuk purchase flow, support,
   hydration failure, payment metadata, new-chat discovery, persistence, dan
   cancellation.
 - Targeted Flutter TDLib/runtime/UI verification setelah message/history batch —
   32 PASS; `flutter analyze --no-pub` PASS.
 - Backend `pytest -q` — 197 PASS, 2 SKIPPED.
-- Ketika `SANOVABASE_RUN_POSTGRES_TESTS=1` diaktifkan, 2 ERROR pada setup karena
-  PostgreSQL lokal tidak dapat dihubungi. Harness kini fail dalam sekitar 5 detik
-  dengan error tersanitasi dan tidak mencetak parameter koneksi.
+- `SANOVABASE_RUN_POSTGRES_TESTS=1 uv run pytest -q
+  tests/test_postgresql_concurrency.py` — 2 PASS setelah service PostgreSQL 17
+  aktif.
 - Ruff pada file backend yang diubah — PASS. Mypy — PASS, 46 source files.
 - `uv run pytest -q tests/test_admin_bot_api.py` — 17 PASS, termasuk workflow
   support case metadata-only dan audit perubahan.
 
 ## 6. Test belum dijalankan / belum terbukti
 
-- Native TDLib load/login/live update/send/reconciliation dengan library resmi.
-- Dua PostgreSQL concurrency integration tests setelah service lokal aktif.
+- Native TDLib Android load/login/live update/send/reconciliation dengan library
+  resmi. Windows loader/module validation sudah terbukti; Telegram login dan
+  live send/receive belum dijalankan.
 - Live Telegram OIDC, chain/payment provider, dan Admin Bot webhook/delivery.
 - Device/package E2E Android, Windows, iOS, dan macOS.
 
 ## 7. Langkah berikutnya paling penting
 
-Sediakan keputusan/config payment production (network/asset, wallet, contract,
-price/fee source, RPC/indexer, finality) sebelum concrete provider diaktifkan.
-Secara terpisah, sediakan artefak TDLib resmi untuk native symbol/package test.
+Jalankan workflow Android TDLib pada Ubuntu GitHub Actions dan sediakan artefak
+`.so` untuk validasi/package Android. Payment production tetap menunggu
+config Owner yang diperlukan.
 
 ## 8. Perintah melanjutkan
 

@@ -1,6 +1,6 @@
 # ADR 0006: TDLib bridge through Dart FFI
 
-- Status: Accepted architecture; Dart FFI transport in progress, native binary build blocked
+- Status: Accepted architecture; Windows TDLib native packaging verified, Android/Apple artifacts pending
 - Date: 2026-11-29
 
 ## Context
@@ -40,10 +40,12 @@ removed in TDLib 2.0.0. The current process-wide interface is
 - One product-layer implementation serves four platforms while native packaging
   remains explicit and testable.
 - FFI calls and `receive` polling must run off the UI isolate where necessary.
-- The current Dart port and fake contract tests do not prove TDLib compilation,
-  linking, Telegram login, send/receive, or runtime behavior.
+- The current Dart port and contract tests do not prove Telegram login, live
+  send/receive, or device behavior. Windows compilation, packaging, export
+  validation, and process-level native module loading are verified separately.
 - Android SDK/NDK are available, but the official TDLib Android build recipe also
   requires a Unix build environment plus Bash, CMake, Ninja, PHP, Perl, gperf, and
   a C++ compiler. This host currently has no WSL distribution or Docker and those
-  build tools are absent. Windows remains blocked by Visual Studio C++. Apple
-  packaging remains blocked by the absence of macOS/Xcode and Apple devices.
+  build tools are absent on this Windows host. Windows packaging is verified;
+  Android remains pending the Ubuntu CI artifact, and Apple packaging remains
+  blocked by the absence of macOS/Xcode and Apple devices.

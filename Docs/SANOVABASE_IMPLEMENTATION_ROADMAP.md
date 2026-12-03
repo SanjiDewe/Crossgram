@@ -125,11 +125,11 @@ Gate: auth/device tests, secure-storage tests, no backend TDLib secret, provider
 contract test, TDLib send/receive spike pada perangkat tersedia.
 
 Status saat ini: seluruh item non-native di atas memiliki foundation dan unit/
-contract tests. TDLib interface dan ADR selesai; spike Android dapat dimulai tetapi
-runtime memerlukan perangkat/emulator, sedangkan Windows menunggu Visual Studio
-C++. Dart FFI sudah memakai current process-wide TDLib JSON C API dan request
-correlation router sudah diuji; build native resmi Android menunggu environment
-Unix dengan `gperf`, `make`, dan `php`. Adapter Alibaba translation dan STT
+contract tests. TDLib interface dan ADR selesai; Windows TDLib build, export,
+loader, dan Flutter packaging sudah diverifikasi. Android native build diarahkan
+ke workflow Ubuntu GitHub Actions dan masih menunggu artefak `.so`. Dart FFI
+sudah memakai current process-wide TDLib JSON C API dan request correlation
+router sudah diuji. Adapter Alibaba translation dan STT
 terisolasi di lapisan provider dan sudah
 diuji live. Load, biaya, retention provider, dan usage evidence produksi tetap
 production gates.
