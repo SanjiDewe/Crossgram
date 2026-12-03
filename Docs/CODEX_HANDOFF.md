@@ -55,8 +55,10 @@ Checkpoint ini bersifat lokal. Jangan push perubahan lanjutan ke remote.
   resmi dan XCFramework lalu memvalidasi slice serta linking.
 - Flutter integration smoke test kini menginisialisasi `FfiTdJsonNativePort` dan
   memanggil `td_create_client_id`, sehingga seluruh symbol dicari oleh Dart FFI
-  dan loader benar-benar membuka library platform. macOS tetap memakai native
-  process-loader smoke check; belum ada klaim validasi Dart FFI khusus macOS.
+  dan loader benar-benar membuka library platform. Apple workflow juga memakai
+  native process-loader check dan kini menambahkan Dart FFI smoke terhadap
+  framework macOS yang dipaketkan; langkah baru tersebut belum dijalankan di
+  macOS CI.
 
 ## 2. File berubah
 
@@ -81,6 +83,9 @@ Perubahan implementasi terdahulu dan checkpoint lokal 2026-12-04:
   packaging runtime TDLib Windows berbasis `SANOVABASE_TDLIB_DIR`.
 - `apps/client/integration_test/tdlib_native_loader_test.dart`, `pubspec.yaml`,
   dan `pubspec.lock` — smoke test native melalui Flutter FFI.
+- `apps/client/tool/tdlib_native_loader_smoke.dart` dan
+  `.github/workflows/flutter-apple.yml` — validasi simbol serta pemanggilan
+  `td_create_client_id` melalui Dart FFI terhadap framework macOS hasil bundle.
 - `.github/workflows/flutter-windows.yml`, `flutter-apple.yml`, dan
   `tdlib-android.yml` — menjalankan Flutter FFI smoke test Windows, iOS
   Simulator, dan Android emulator setelah artifact lolos validasi. macOS
@@ -147,6 +152,11 @@ build macOS/Xcode atau simulator CI.
   — PASS dua kali terhadap `tdjson.dll` dan dependency lokal; test memanggil
   `td_create_client_id` melalui Dart FFI.
 - `flutter analyze integration_test/tdlib_native_loader_test.dart` — PASS.
+- `flutter analyze --no-pub tool/tdlib_native_loader_smoke.dart` — PASS.
+- `dart run tool/tdlib_native_loader_smoke.dart
+  F:\Dev\tdlib-windows-x64\tdjson.dll` — PASS lokal pada Windows; FFI menemukan
+  symbol dan `td_create_client_id` menghasilkan ID positif. Ini belum
+  membuktikan eksekusi smoke baru terhadap framework macOS.
 - YAML workflow Windows, Apple, dan Android — parse PASS dengan PyYAML.
 - Android run log `47140846707` — compile tidak melaporkan error; proses aktif
   pada link `libtdjson_private.a` selama sekurangnya 5m55s sebelum runner shutdown
@@ -187,6 +197,8 @@ build macOS/Xcode atau simulator CI.
 - Flutter FFI smoke test Android emulator, iOS simulator, dan macOS melalui
   workflow lokal ini belum dijalankan di CI. Android library resmi belum
   tersedia karena runner dihentikan; Apple build masih berlangsung.
+- Dart FFI macOS bundle smoke step baru belum berjalan; Apple run yang masih
+  aktif memakai SHA lama `5972377` dan tidak memuat perubahan lokal ini.
 - Native TDLib Android login/live update/send/reconciliation dengan library
   resmi. Windows loader/module validation sudah terbukti; Telegram login dan
   live send/receive belum dijalankan.
