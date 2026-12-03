@@ -103,7 +103,7 @@ final class FfiTdJsonNativePort implements TdJsonNativePort {
       return DynamicLibrary.open('tdjson.dll');
     }
     if (Platform.isMacOS) {
-      return DynamicLibrary.open('libtdjson.dylib');
+      return DynamicLibrary.process();
     }
     if (Platform.isIOS) {
       return DynamicLibrary.process();

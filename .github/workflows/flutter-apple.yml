@@ -1,4 +1,4 @@
-name: Flutter Apple builds
+name: Official TDLib and Flutter Apple integration
 
 on:
   push:
@@ -12,6 +12,7 @@ on:
       - "apps/client/lib/src/features/auth/**"
       - "apps/client/lib/src/app/**"
       - "apps/client/lib/src/features/voice_translation/infrastructure/**"
+      - ".github/scripts/package-tdlib-apple-xcframework.sh"
       - ".github/workflows/flutter-apple.yml"
   pull_request:
     paths:
@@ -24,6 +25,7 @@ on:
       - "apps/client/lib/src/features/auth/**"
       - "apps/client/lib/src/app/**"
       - "apps/client/lib/src/features/voice_translation/infrastructure/**"
+      - ".github/scripts/package-tdlib-apple-xcframework.sh"
       - ".github/workflows/flutter-apple.yml"
   workflow_dispatch:
 
@@ -32,62 +34,234 @@ permissions:
 
 concurrency:
   group: flutter-apple-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TDLIB_COMMIT: d18edaa2992e9caf2968d44b5fb8bec52ebd1e66
+  FLUTTER_VERSION: 3.50.1
 
 jobs:
   build:
+    name: Build and package official TDLib for Apple
     runs-on: macos-15
-    timeout-minutes: 60
-    defaults:
-      run:
-        working-directory: apps/client
+    timeout-minutes: 300
     steps:
-      - name: Checkout
+      - name: Checkout Sanovabase
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Checkout pinned official TDLib source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: tdlib/td
+          ref: ${{ env.TDLIB_COMMIT }}
+          path: .ci/tdlib
+          fetch-depth: 1
+
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
-          flutter-version: "3.50.1"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - name: Resolve locked dependencies
+
+      - name: Install official TDLib build tools
+        run: brew install coreutils cmake gperf
+
+      - name: Restore pinned Apple OpenSSL and TDLib build cache
+        id: native-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            .ci/tdlib/example/ios/third_party/openssl
+            .ci/tdlib/example/ios/tdjson
+          key: tdlib-apple-${{ runner.os }}-${{ runner.arch }}-${{ env.TDLIB_COMMIT }}-macos-15
+
+      - name: Build official TDLib and framework slices
+        id: native-build
+        working-directory: .ci/tdlib/example/ios
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/artifacts"
+          if [[ ! -s tdjson/iOS/lib/libtdjson.dylib || \
+                ! -s tdjson/iOS-simulator/lib/libtdjson.dylib || \
+                ! -s tdjson/macOS/lib/libtdjson.dylib ]]; then
+            set +e
+            ./build-openssl.sh 2>&1 | tee "$GITHUB_WORKSPACE/artifacts/apple-openssl-build.log"
+            OPENSSL_STATUS=${PIPESTATUS[0]}
+            if [[ $OPENSSL_STATUS -eq 0 ]]; then
+              ./build.sh 2>&1 | tee "$GITHUB_WORKSPACE/artifacts/apple-tdlib-build.log"
+              TDLIB_STATUS=${PIPESTATUS[0]}
+            else
+              TDLIB_STATUS=1
+            fi
+            set -e
+            printf 'OpenSSL build exit code: %s\nTDLib build exit code: %s\n' \
+              "$OPENSSL_STATUS" "$TDLIB_STATUS" >> "$GITHUB_STEP_SUMMARY"
+            [[ $OPENSSL_STATUS -eq 0 && $TDLIB_STATUS -eq 0 ]]
+          else
+            echo "Restored official TDLib slices from Actions cache." \
+              | tee "$GITHUB_WORKSPACE/artifacts/apple-native-build-cache.log"
+          fi
+
+      - name: Package TDLib as an iOS and macOS XCFramework
+        run: |
+          set -euo pipefail
+          bash .github/scripts/package-tdlib-apple-xcframework.sh \
+            "$GITHUB_WORKSPACE/.ci/tdlib/example/ios/tdjson" \
+            "$GITHUB_WORKSPACE/.ci/apple-package"
+
+      - name: Validate Apple platform slices and C API exports
+        id: validate-native
+        run: |
+          set -euo pipefail
+          XCFRAMEWORK="$GITHUB_WORKSPACE/.ci/apple-package/libtdjson.xcframework"
+          python3 - "$XCFRAMEWORK/Info.plist" <<'PY' > "$GITHUB_WORKSPACE/.ci/apple-slices.txt"
+          import plistlib
+          import sys
+
+          with open(sys.argv[1], "rb") as stream:
+              libraries = plistlib.load(stream)["AvailableLibraries"]
+
+          requirements = {
+              "ios-device": ("ios", None, {"arm64"}),
+              "ios-simulator": ("ios", "simulator", {"arm64", "x86_64"}),
+              "macos": ("macos", None, {"arm64", "x86_64"}),
+          }
+          for name, (platform, variant, architectures) in requirements.items():
+              matches = [item for item in libraries
+                         if item.get("SupportedPlatform") == platform
+                         and item.get("SupportedPlatformVariant") == variant
+                         and architectures.issubset(set(item.get("SupportedArchitectures", [])))
+                         and item.get("LibraryPath") == "libtdjson.framework"]
+              if len(matches) != 1:
+                  raise SystemExit(f"Expected one {name} slice for {sorted(architectures)}, found {len(matches)}")
+              print(f"{name}|{matches[0]['LibraryIdentifier']}")
+          PY
+
+          while IFS='|' read -r label identifier; do
+            binary="$XCFRAMEWORK/$identifier/libtdjson.framework/libtdjson"
+            test -s "$binary"
+            xcrun nm -gU "$binary" > "$GITHUB_WORKSPACE/artifacts/apple-${label}-symbols.txt"
+            for symbol in td_create_client_id td_send td_receive td_execute; do
+              grep -E "[[:space:]]_${symbol}$" \
+                "$GITHUB_WORKSPACE/artifacts/apple-${label}-symbols.txt" >/dev/null
+            done
+            file "$binary" | tee "$GITHUB_WORKSPACE/artifacts/apple-${label}-file.txt"
+            otool -L "$binary" > "$GITHUB_WORKSPACE/artifacts/apple-${label}-dependencies.txt"
+            otool -D "$binary" > "$GITHUB_WORKSPACE/artifacts/apple-${label}-install-name.txt"
+            grep -F '@rpath/libtdjson.framework/libtdjson' \
+              "$GITHUB_WORKSPACE/artifacts/apple-${label}-install-name.txt" >/dev/null
+          done < "$GITHUB_WORKSPACE/.ci/apple-slices.txt"
+          cp -R "$XCFRAMEWORK" "$GITHUB_WORKSPACE/artifacts/"
+          echo "Official TDLib Apple slices and JSON exports validated." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload validated native XCFramework and evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sanovabase-official-tdlib-apple-${{ github.run_id }}
+          path: |
+            .ci/apple-package/libtdjson.xcframework/
+            artifacts/apple-*.log
+            artifacts/apple-*.txt
+            artifacts/apple-*-symbols.txt
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 1
+
+      - name: Copy XCFramework into Flutter Apple targets
+        run: |
+          set -euo pipefail
+          mkdir -p apps/client/ios/Frameworks apps/client/macos/Frameworks
+          ditto .ci/apple-package/libtdjson.xcframework \
+            apps/client/ios/Frameworks/libtdjson.xcframework
+          ditto .ci/apple-package/libtdjson.xcframework \
+            apps/client/macos/Frameworks/libtdjson.xcframework
+
+      - name: Resolve locked Flutter dependencies
+        working-directory: apps/client
         run: flutter pub get --enforce-lockfile
-      - name: Build iOS simulator and macOS debug bundles
+
+      - name: Build iOS simulator, iOS device, and macOS apps
+        id: flutter-build
+        working-directory: apps/client
         run: |
           mkdir -p artifacts
           set +e
           set -o pipefail
-          flutter build ios --simulator --debug --no-pub 2>&1 \
-            | tee artifacts/ios-build.log
-          IOS_STATUS=${PIPESTATUS[0]}
-          flutter build macos --debug --no-pub 2>&1 \
-            | tee artifacts/macos-build.log
+          flutter build ios --simulator --debug --no-pub 2>&1 | tee artifacts/ios-simulator-build.log
+          IOS_SIMULATOR_STATUS=${PIPESTATUS[0]}
+          flutter build ios --debug --no-codesign --no-pub 2>&1 | tee artifacts/ios-device-build.log
+          IOS_DEVICE_STATUS=${PIPESTATUS[0]}
+          flutter build macos --debug --no-pub 2>&1 | tee artifacts/macos-build.log
           MACOS_STATUS=${PIPESTATUS[0]}
-          echo "iOS simulator exit code: ${IOS_STATUS}" >> "$GITHUB_STEP_SUMMARY"
-          echo "macOS exit code: ${MACOS_STATUS}" >> "$GITHUB_STEP_SUMMARY"
-          if [[ ${IOS_STATUS} -ne 0 || ${MACOS_STATUS} -ne 0 ]]; then
+          printf 'iOS simulator: %s\niOS device: %s\nmacOS: %s\n' \
+            "$IOS_SIMULATOR_STATUS" "$IOS_DEVICE_STATUS" "$MACOS_STATUS" \
+            >> "$GITHUB_STEP_SUMMARY"
+          if [[ $IOS_SIMULATOR_STATUS -ne 0 || $IOS_DEVICE_STATUS -ne 0 || $MACOS_STATUS -ne 0 ]]; then
             exit 1
           fi
-      - name: Upload iOS simulator app and log
+
+      - name: Validate packaged Apple frameworks and runtime loader
+        id: validate-apps
+        if: steps.flutter-build.outcome == 'success'
+        run: |
+          set -euo pipefail
+          IOS_SIM_APP=apps/client/build/ios/iphonesimulator/Runner.app
+          IOS_DEVICE_APP=apps/client/build/ios/iphoneos/Runner.app
+          MACOS_APP=apps/client/build/macos/Build/Products/Debug/sanovabase_client.app
+          IOS_FRAMEWORK="$IOS_SIM_APP/Frameworks/libtdjson.framework/libtdjson"
+          IOS_DEVICE_FRAMEWORK="$IOS_DEVICE_APP/Frameworks/libtdjson.framework/libtdjson"
+          MACOS_FRAMEWORK="$MACOS_APP/Contents/Frameworks/libtdjson.framework/libtdjson"
+          for binary in "$IOS_FRAMEWORK" "$IOS_DEVICE_FRAMEWORK" "$MACOS_FRAMEWORK"; do
+            test -s "$binary"
+          done
+
+          otool -L "$IOS_SIM_APP/Runner" > artifacts/ios-simulator-linked-libraries.txt
+          otool -L "$IOS_DEVICE_APP/Runner" > artifacts/ios-device-linked-libraries.txt
+          otool -L "$MACOS_APP/Contents/MacOS/sanovabase_client" > artifacts/macos-linked-libraries.txt
+          for linkage in artifacts/*-linked-libraries.txt; do
+            grep -F '@rpath/libtdjson.framework/libtdjson' "$linkage" >/dev/null
+          done
+
+          cat > .ci/tdjson-loader-smoke.swift <<'SWIFT'
+          import Darwin
+
+          guard let process = dlopen(nil, RTLD_NOW) else {
+            fatalError("Could not open process symbol table: \(String(cString: dlerror()))")
+          }
+          for symbol in ["td_create_client_id", "td_send", "td_receive", "td_execute"] {
+            guard dlsym(process, symbol) != nil else {
+              fatalError("TDLib process symbol is unavailable: \(symbol)")
+            }
+          }
+          print("TDLib framework symbols are available through the process loader.")
+          SWIFT
+          MACOS_FRAMEWORKS="$MACOS_APP/Contents/Frameworks"
+          xcrun swiftc .ci/tdjson-loader-smoke.swift \
+            -F "$MACOS_FRAMEWORKS" -framework libtdjson \
+            -Xlinker -needed_framework -Xlinker libtdjson \
+            -Xlinker -rpath -Xlinker "$MACOS_FRAMEWORKS" \
+            -o .ci/tdjson-loader-smoke
+          .ci/tdjson-loader-smoke | tee artifacts/macos-tdlib-loader-smoke.txt
+          echo "TDLib is embedded, linked, and discoverable through dyld on Apple build targets." \
+            >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Flutter Apple apps and verification logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: sanovabase-ios-simulator-debug
+          name: sanovabase-flutter-apple-${{ github.run_id }}
           path: |
             apps/client/build/ios/iphonesimulator/Runner.app/
-            apps/client/artifacts/ios-build.log
-          if-no-files-found: warn
-          retention-days: 14
-      - name: Upload macOS app and log
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: sanovabase-macos-debug
-          path: |
+            apps/client/build/ios/iphoneos/Runner.app/
             apps/client/build/macos/Build/Products/Debug/sanovabase_client.app/
-            apps/client/artifacts/macos-build.log
+            apps/client/artifacts/
+            artifacts/
           if-no-files-found: warn
           retention-days: 14
+          compression-level: 1
+
       - name: Job summary
         if: always()
-        run: echo "Flutter Apple builds status — ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+        run: echo "Official TDLib and Flutter Apple status — ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
