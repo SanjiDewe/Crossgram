@@ -38,3 +38,21 @@ target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.
 add_dependencies(${BINARY_NAME} flutter_assemble)
+
+# Package the validated TDLib runtime beside the Flutter executable.  The
+# artifact directory is supplied by SANOVABASE_TDLIB_DIR in the parent file.
+add_custom_command(TARGET ${BINARY_NAME} POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    "${SANOVABASE_TDLIB_DLL}" "$<TARGET_FILE_DIR:${BINARY_NAME}>/tdjson.dll"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    "${SANOVABASE_TDLIB_DIR}/libssl-3-x64.dll"
+    "$<TARGET_FILE_DIR:${BINARY_NAME}>/libssl-3-x64.dll"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    "${SANOVABASE_TDLIB_DIR}/libcrypto-3-x64.dll"
+    "$<TARGET_FILE_DIR:${BINARY_NAME}>/libcrypto-3-x64.dll"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    "${SANOVABASE_TDLIB_DIR}/zlib1.dll"
+    "$<TARGET_FILE_DIR:${BINARY_NAME}>/zlib1.dll"
+  COMMENT "Packaging validated TDLib Windows runtime"
+  VERBATIM
+)

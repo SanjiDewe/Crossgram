@@ -49,7 +49,67 @@ endfunction()
 set(FLUTTER_MANAGED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/flutter")
 add_subdirectory(${FLUTTER_MANAGED_DIR})
 
-# Application build; see runner/CMakeLists.txt.
+# TDLib is supplied as an external, officially built artifact.  The path is
+# intentionally provided by the environment so local development and CI use
+# the same packaging contract without embedding a machine-specific path in
+# the repository.
+set(SANOVABASE_TDLIB_DIR "$ENV{SANOVABASE_TDLIB_DIR}")
+if(NOT SANOVABASE_TDLIB_DIR)
+  message(FATAL_ERROR
+    "SANOVABASE_TDLIB_DIR is required for Windows builds. "
+    "Set it to the directory containing tdjson.dll and its runtime DLLs.")
+endif()
+if(NOT IS_ABSOLUTE "${SANOVABASE_TDLIB_DIR}")
+  message(FATAL_ERROR
+    "SANOVABASE_TDLIB_DIR must be an absolute path: ${SANOVABASE_TDLIB_DIR}")
+endif()
+file(TO_CMAKE_PATH "${SANOVABASE_TDLIB_DIR}" SANOVABASE_TDLIB_DIR)
+
+set(SANOVABASE_TDLIB_DLL "${SANOVABASE_TDLIB_DIR}/tdjson.dll")
+if(NOT EXISTS "${SANOVABASE_TDLIB_DLL}")
+  message(FATAL_ERROR
+    "TDLib artifact not found: ${SANOVABASE_TDLIB_DLL}")
+endif()
+
+set(SANOVABASE_TDLIB_RUNTIME_DLLS
+  "libssl-3-x64.dll"
+  "libcrypto-3-x64.dll"
+  "zlib1.dll"
+)
+foreach(SANOVABASE_RUNTIME_DLL IN LISTS SANOVABASE_TDLIB_RUNTIME_DLLS)
+  if(NOT EXISTS "${SANOVABASE_TDLIB_DIR}/${SANOVABASE_RUNTIME_DLL}")
+    message(FATAL_ERROR
+      "TDLib runtime dependency not found: "
+      "${SANOVABASE_TDLIB_DIR}/${SANOVABASE_RUNTIME_DLL}")
+  endif()
+endforeach()
+
+find_program(SANOVABASE_POWERSHELL_EXECUTABLE
+  NAMES pwsh.exe powershell.exe)
+if(NOT SANOVABASE_POWERSHELL_EXECUTABLE)
+  message(FATAL_ERROR
+    "PowerShell is required to validate loading tdjson.dll.")
+endif()
+execute_process(
+  COMMAND "${SANOVABASE_POWERSHELL_EXECUTABLE}"
+    -NoProfile -NonInteractive -ExecutionPolicy Bypass
+    -File "${CMAKE_CURRENT_SOURCE_DIR}/cmake/validate_tdjson_windows.ps1"
+    -DllPath "${SANOVABASE_TDLIB_DLL}"
+    -DependencyDirectory "${SANOVABASE_TDLIB_DIR}"
+    -RequireX64
+    -RequiredExport "td_create_client_id,td_send,td_receive,td_execute"
+  RESULT_VARIABLE SANOVABASE_LOAD_RESULT
+  OUTPUT_VARIABLE SANOVABASE_LOAD_OUTPUT
+  ERROR_VARIABLE SANOVABASE_LOAD_ERROR
+)
+if(NOT SANOVABASE_LOAD_RESULT EQUAL 0)
+  message(FATAL_ERROR
+    "Windows native loader could not load tdjson.dll. "
+    "${SANOVABASE_LOAD_ERROR}${SANOVABASE_LOAD_OUTPUT}")
+endif()
+
+# Application build; see runner/CMakeLists.txt.  This must come after the
+# TDLib contract is established because the runner owns the post-build copy.
 add_subdirectory("runner")
 
 
@@ -65,14 +125,23 @@ include(flutter/generated_plugins.cmake)
 set(BUILD_BUNDLE_DIR "$<TARGET_FILE_DIR:${BINARY_NAME}>")
 # Make the "install" step default, as it's required to run.
 set(CMAKE_VS_INCLUDE_INSTALL_TO_DEFAULT_BUILD 1)
-if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
-  set(CMAKE_INSTALL_PREFIX "${BUILD_BUNDLE_DIR}" CACHE PATH "..." FORCE)
-endif()
+# Flutter's Visual Studio generator can pre-populate the cache with the
+# system default (for example C:/Program Files).  The Windows bundle must be
+# installed beside the executable and must not require administrator access.
+set(CMAKE_INSTALL_PREFIX "${BUILD_BUNDLE_DIR}" CACHE PATH "..." FORCE)
 
 set(INSTALL_BUNDLE_DATA_DIR "${CMAKE_INSTALL_PREFIX}/data")
 set(INSTALL_BUNDLE_LIB_DIR "${CMAKE_INSTALL_PREFIX}")
 
 install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
+  COMPONENT Runtime)
+
+install(FILES
+  "${SANOVABASE_TDLIB_DLL}"
+  "${SANOVABASE_TDLIB_DIR}/libssl-3-x64.dll"
+  "${SANOVABASE_TDLIB_DIR}/libcrypto-3-x64.dll"
+  "${SANOVABASE_TDLIB_DIR}/zlib1.dll"
+  DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 
 install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
