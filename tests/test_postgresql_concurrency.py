@@ -15,11 +15,14 @@ from sanovabase.core.config import Settings
 from sanovabase.db.base import Base
 from sanovabase.db.models import (
     DeviceBinding,
+    PaidEntitlement,
     QuotaBalance,
     Subscription,
     UsageReservation,
     User,
 )
+from sanovabase.subscription import maintenance as maintenance_module
+from sanovabase.subscription.maintenance import run_subscription_maintenance
 from sanovabase.subscription.quota_service import InsufficientQuotaError, reserve_quota
 
 
@@ -187,3 +190,77 @@ def test_row_lock_prevents_concurrent_quota_over_reservation(
     assert balance is not None
     assert balance.reserved_units == 8
     assert reservation_count == 1
+
+
+def test_concurrent_maintenance_promotes_paid_entitlement_once(
+    postgres_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    factory = _factory(postgres_engine)
+    user_id = _create_user(factory, suffix="promotion")
+    now = datetime.now(UTC)
+    activation_reference = f"postgres-paid-entitlement-{uuid4()}"
+    with factory.begin() as session:
+        session.add(
+            PaidEntitlement(
+                user_id=user_id,
+                plan_code="sanovabase_14d",
+                activation_reference=activation_reference,
+                status="waiting_capacity",
+                paid_at=now,
+                promoted_at=None,
+                promoted_subscription_id=None,
+            )
+        )
+
+    original_candidate_user_ids = maintenance_module._candidate_user_ids
+    candidate_barrier = Barrier(2)
+
+    def synchronized_candidate_user_ids(
+        session_factory: sessionmaker[Session],
+        *,
+        now: datetime,
+        batch_size: int,
+    ) -> list[UUID]:
+        candidate_ids = original_candidate_user_ids(
+            session_factory,
+            now=now,
+            batch_size=batch_size,
+        )
+        candidate_barrier.wait(timeout=10)
+        return candidate_ids
+
+    monkeypatch.setattr(
+        maintenance_module,
+        "_candidate_user_ids",
+        synchronized_candidate_user_ids,
+    )
+
+    def run_maintenance() -> maintenance_module.SubscriptionMaintenanceSummary:
+        return run_subscription_maintenance(factory, now=now)
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        summaries = list(executor.map(lambda _: run_maintenance(), range(2)))
+
+    assert all(summary.failed == 0 for summary in summaries)
+    with factory() as session:
+        entitlement = session.scalar(
+            select(PaidEntitlement).where(
+                PaidEntitlement.activation_reference == activation_reference
+            )
+        )
+        subscriptions = list(
+            session.scalars(
+                select(Subscription).where(
+                    Subscription.activation_reference == activation_reference
+                )
+            )
+        )
+
+    assert entitlement is not None
+    assert entitlement.status == "promoted"
+    assert entitlement.promoted_at is not None
+    assert entitlement.promoted_subscription_id is not None
+    assert len(subscriptions) == 1
+    assert subscriptions[0].id == entitlement.promoted_subscription_id
+    assert subscriptions[0].status == "active"

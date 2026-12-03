@@ -88,9 +88,9 @@ Perubahan implementasi terdahulu dan checkpoint lokal 2026-12-04:
 
 ## 3. Pekerjaan sedang berlangsung / status terakhir
 
-Remote `main` dan worktree mulai dari `83742c0`; perubahan integrasi FFI dalam
-checkpoint ini masih lokal dan belum dijalankan di CI. Flutter FFI native-loader
-smoke test lulus lokal pada Windows terhadap TDLib resmi di
+Remote `origin/main` berada pada `83742c0`. Checkpoint FFI `bdad96f` dan test
+concurrency PostgreSQL dalam checkpoint ini belum dijalankan di CI. Flutter FFI
+native-loader smoke test lulus lokal pada Windows terhadap TDLib resmi di
 `F:\Dev\tdlib-windows-x64`. Ketiadaan perangkat Apple fisik bukan blocker bagi
 build macOS/Xcode atau simulator CI.
 
@@ -126,7 +126,9 @@ build macOS/Xcode atau simulator CI.
   RPC/indexer/provider, fee, dan finality. Core tetap provider-neutral.
 - OIDC dan Admin Bot memerlukan registration, token/secret, webhook HTTPS, dan
   validasi live production. Generic adapter dan contract tests sudah ada.
-- PostgreSQL 17 service aktif dan concurrency integration test sudah berhasil.
+- PostgreSQL 17 aktif. File integration concurrency kini memiliki tiga test
+  yang lulus, termasuk promosi entitlement yang dipanggil bersamaan; coverage
+  concurrency untuk payment idempotency dan expiry masih belum ada.
 - Scan pola credential lokal pada seluruh tracked text files tidak menemukan
   kecocokan. Tidak ada binary native/build atau credential file yang tracked;
   `.env.example` hanya template konfigurasi. GitHub Secret Scan tetap menjadi
@@ -171,8 +173,10 @@ build macOS/Xcode atau simulator CI.
   32 PASS; `flutter analyze --no-pub` PASS.
 - Backend `pytest -q` — 197 PASS, 2 SKIPPED.
 - `SANOVABASE_RUN_POSTGRES_TESTS=1 uv run pytest -q
-  tests/test_postgresql_concurrency.py` — 2 PASS setelah service PostgreSQL 17
-  aktif.
+  tests/test_postgresql_concurrency.py` — 3 PASS setelah service PostgreSQL 17
+  aktif. Test baru menyinkronkan dua maintenance run setelah keduanya memilih
+  user yang sama dan memverifikasi satu subscription aktif untuk entitlement.
+- `uv run --offline ruff check tests/test_postgresql_concurrency.py` — PASS.
 - Ruff pada file backend yang diubah — PASS. Mypy — PASS, 46 source files.
 - `uv run pytest -q tests/test_admin_bot_api.py` — 17 PASS, termasuk workflow
   support case metadata-only dan audit perubahan.
@@ -186,15 +190,19 @@ build macOS/Xcode atau simulator CI.
   resmi. Windows loader/module validation sudah terbukti; Telegram login dan
   live send/receive belum dijalankan.
 - Live Telegram OIDC, chain/payment provider, dan Admin Bot webhook/delivery.
+- PostgreSQL concurrency khusus untuk payment idempotency dan subscription
+  expiry; concurrency promotion paid entitlement sudah tercakup.
 - Device/package E2E Android, Windows, iOS, dan macOS.
 
 ## 7. Langkah berikutnya paling penting
 
 Lanjutkan polling Apple run
 [47140846631](https://github.com/SanjiDewe/TG-Translator/actions/runs/47140846631),
-yang saat checkpoint masih membangun TDLib. Pertahankan perubahan FFI smoke test
-sebagai checkpoint lokal dan jangan push. Android runner shutdown tetap tidak
-memiliki bukti penyebab yang lebih spesifik daripada exit `143`.
+yang saat checkpoint masih membangun TDLib. Setelah itu, tuntaskan coverage
+PostgreSQL untuk payment idempotency/expiry dan tangani hasil Android native CI.
+Pertahankan perubahan FFI smoke test sebagai checkpoint lokal dan jangan push.
+Android runner shutdown tetap tidak memiliki bukti penyebab yang lebih spesifik
+daripada exit `143`.
 
 ## 8. Perintah melanjutkan
 
