@@ -138,7 +138,8 @@ jobs:
           Copy-Item -LiteralPath $tdjsonCandidates[0].FullName -Destination (Join-Path $packageDir 'tdjson.dll') -Force
           Copy-Item -LiteralPath (Join-Path $env:VCPKG_ROOT 'installed/x64-windows/bin/libssl-3-x64.dll') -Destination (Join-Path $packageDir 'libssl-3-x64.dll') -Force
           Copy-Item -LiteralPath (Join-Path $env:VCPKG_ROOT 'installed/x64-windows/bin/libcrypto-3-x64.dll') -Destination (Join-Path $packageDir 'libcrypto-3-x64.dll') -Force
-          $zlibCandidates = @(Get-ChildItem -LiteralPath (Join-Path $env:VCPKG_ROOT 'installed/x64-windows') -Filter 'zlib*.dll' -File -Recurse | Where-Object { $_.FullName -notmatch '[\\/]debug[\\/]' })
+          $zlibBin = Join-Path $env:VCPKG_ROOT 'installed/x64-windows/bin'
+          $zlibCandidates = @(Get-ChildItem -LiteralPath $zlibBin -Filter '*.dll' -File | Where-Object { $_.Name -match '^(?:zlib.*|libz)\.dll$' })
           if ($zlibCandidates.Count -ne 1) {
             $paths = ($zlibCandidates | ForEach-Object FullName) -join '; '
             throw "Expected exactly one release zlib DLL in vcpkg; found $($zlibCandidates.Count): $paths"

@@ -80,12 +80,12 @@ if(NOT EXISTS "${SANOVABASE_CRYPTO_DLL}")
   message(FATAL_ERROR "TDLib runtime dependency not found: ${SANOVABASE_CRYPTO_DLL}")
 endif()
 
-# vcpkg's zlib DLL filename is port-version dependent (commonly zlib1.dll,
-# but not guaranteed). Resolve the release DLL from the supplied artifact
-# directory instead of renaming it, because the import name is encoded in
-# tdjson.dll and must remain unchanged.
+# vcpkg's zlib DLL filename is port-version dependent (for example zlib1.dll
+# or libz.dll). Resolve the release DLL from the supplied artifact directory
+# instead of renaming it, because the import name is encoded in tdjson.dll.
 file(GLOB SANOVABASE_ZLIB_DLLS
-  "${SANOVABASE_TDLIB_DIR}/zlib*.dll")
+  "${SANOVABASE_TDLIB_DIR}/zlib*.dll"
+  "${SANOVABASE_TDLIB_DIR}/libz.dll")
 if(NOT SANOVABASE_ZLIB_DLLS)
   message(FATAL_ERROR
     "TDLib zlib runtime dependency not found in ${SANOVABASE_TDLIB_DIR}")
