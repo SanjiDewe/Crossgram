@@ -1,6 +1,6 @@
 # ADR 0006: TDLib bridge through Dart FFI
 
-- Status: Accepted architecture; Windows TDLib native packaging verified locally; Android/Apple workflows implemented, latest artifacts pending CI verification
+- Status: Accepted architecture; Windows TDLib native packaging verified locally; Android CI runner shutdown; Windows and Apple CI still running at 30-minute checkpoint
 - Date: 2026-11-29
 
 ## Context
@@ -49,8 +49,12 @@ removed in TDLib 2.0.0. The current process-wide interface is
   failed on old commit `db06341`: its workflow hardcoded `zlib1.dll`, while the
   runner's vcpkg package supplied `libz.dll`. The current local workflow resolves
   both supported names and preserves the filename imported by `tdjson.dll`.
-- Android source build and APK validation are configured for Ubuntu. Apple source
+- Android source build and APK validation are configured for Ubuntu. On checkpoint
+  `5972377`, Flutter Android passed but the TDLib ARM64 job received a runner
+  shutdown signal at `[611/612]` and exited `143`; secondary ABI and APK
+  packaging were skipped, and no `.so` artifact was produced. The log does not
+  establish the shutdown initiator. Apple source
   build, XCFramework packaging, simulator build, and macOS build are configured
-  for hosted macOS/Xcode. Neither workflow has validated the latest local
-  checkpoint. Missing physical Apple devices blocks device E2E only, not hosted
-  development builds.
+  for hosted macOS/Xcode; Apple and Windows runs were still in progress at the
+  30-minute monitoring cutoff. Missing physical Apple devices blocks device E2E
+  only, not hosted development builds.

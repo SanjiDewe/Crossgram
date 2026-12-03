@@ -53,8 +53,7 @@ commit lama dari perubahan yang belum diuji di remote.
   `tdjson.dll`, OpenSSL, dan zlib dari direktori output.
 - Workflow Android memvalidasi ABI, ELF machine, dependency, export JSON C API,
   dan payload APK. Workflow Apple memakai macOS/Xcode untuk membangun TDLib
-  resmi dan XCFramework lalu memvalidasi slice serta linking. Perubahan workflow
-  tersebut belum memiliki hasil CI pada commit lokal terbaru.
+  resmi dan XCFramework lalu memvalidasi slice serta linking.
 
 ## 2. File berubah
 
@@ -87,18 +86,26 @@ gagal setelah kompilasi TDLib karena workflow pada SHA `db06341` menyalin nama
 tetap `zlib1.dll`, sementara runner menyediakan `libz.dll`. Perbaikan nama DLL
 ada pada commit lokal `a315cee`/`6ff8c2b`, belum diuji oleh run tersebut.
 
-Android dan Apple CI harus dijalankan pada checkpoint terbaru sebelum artefak
-native atau build platform tersebut dinyatakan lulus. Ketiadaan perangkat Apple
+Run checkpoint `5972377` memberi Flutter Android build PASS, tetapi build native
+TDLib Android gagal saat runner shutdown. Windows dan Apple masih berjalan pada
+batas pantau 30 menit; hasilnya belum dapat diklaim. Ketiadaan perangkat Apple
 fisik bukan blocker bagi build macOS/Xcode.
 
 ## 4. Blocker aktual
 
 - Windows `tdjson.dll`, dependency, dan pemuatan oleh executable Flutter
-  terverifikasi lokal. Android `libtdjson.so` dan Apple XCFramework belum
-  terverifikasi dari CI pada commit terbaru.
-- GitHub run Android yang tersedia berasal dari SHA lama `7c84719`; run Windows
-  `47118272086` berasal dari `db06341`. Keduanya tidak menguji perubahan lokal
-  setelah SHA tersebut.
+  terverifikasi lokal. Run Windows pada checkpoint terbaru masih berlangsung.
+- Run Android TDLib
+  [47140846707](https://github.com/SanjiDewe/TG-Translator/actions/runs/47140846707)
+  berakhir gagal: runner mengirim shutdown signal saat ARM64 berada pada
+  `[611/612]`; proses keluar `143`, job ABI sekunder dan packaging dilewati, dan
+  artifact Android `.so` tidak tersedia. Log tidak membuktikan apakah pemicunya
+  penghentian manual atau layanan runner.
+- Flutter Android build
+  [47140846622](https://github.com/SanjiDewe/TG-Translator/actions/runs/47140846622)
+  lulus. Apple
+  [47140846631](https://github.com/SanjiDewe/TG-Translator/actions/runs/47140846631)
+  masih berlangsung pada batas pantau 30 menit.
 - Adapter payment production belum boleh diaktifkan tanpa keputusan/config Owner:
   pasangan network/asset aktif, wallet penerima, token contract, price source,
   RPC/indexer/provider, fee, dan finality. Core tetap provider-neutral.
@@ -124,8 +131,9 @@ fisik bukan blocker bagi build macOS/Xcode.
   staging zlib (`libz.dll` tersedia, `zlib1.dll` yang diharapkan tidak ada).
   Workflow lokal sekarang mengenali kedua nama dan mempertahankan nama asli.
 - Android ABI validator, APK payload validator, Apple XCFramework packager,
-  YAML, dan shell workflow telah melalui pemeriksaan lokal; native CI untuk
-  perubahan terbaru belum berjalan.
+  YAML, dan shell workflow telah melalui pemeriksaan lokal. CI checkpoint
+  terbaru: Secret Scan, Flutter quality, dan Flutter Android PASS; Android TDLib
+  FAIL karena runner shutdown; Windows dan Apple belum selesai saat batas pantau.
 - `flutter build windows --release` dengan `SANOVABASE_TDLIB_DIR` — PASS; bundle
   memuat `sanovabase_client.exe`, `tdjson.dll`, OpenSSL, dan zlib.
 - Process smoke check executable Windows — PASS; proses hidup dan modul
@@ -154,9 +162,9 @@ fisik bukan blocker bagi build macOS/Xcode.
 
 ## 7. Langkah berikutnya paling penting
 
-Push checkpoint yang telah diverifikasi, lalu pantau workflow Windows, Android,
-dan Apple pada SHA yang sama. Tindak lanjuti hanya kegagalan pada workflow terbaru;
-jangan memakai run sebelum checkpoint sebagai bukti hasil perubahan ini.
+Ambil hasil terminal Windows dan Apple run `5972377`. Investigasi penghentian
+runner Android dari metadata/log Actions; jangan mengubah build atau mengulang
+TDLib besar sebelum penyebab shutdown dapat dibedakan dari kegagalan kompilasi.
 Payment production tetap menunggu konfigurasi Owner yang diperlukan.
 
 ## 8. Perintah melanjutkan

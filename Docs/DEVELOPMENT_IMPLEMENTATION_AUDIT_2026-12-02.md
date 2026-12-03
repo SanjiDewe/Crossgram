@@ -1,7 +1,7 @@
 # Development Implementation Audit — 2026-12-02
 
-Status: diperbarui 2026-12-03 setelah implementasi native CI lokal. Perubahan
-terakhir belum diuji oleh GitHub Actions pada SHA checkpoint.
+Status: diperbarui 2026-12-03 setelah CI checkpoint `5972377` dipantau selama
+30 menit.
 
 ## Kesimpulan
 
@@ -93,13 +93,19 @@ perangkat/release yang terpisah.
   memakai SHA lama `db06341` dan gagal setelah TDLib selesai dibangun: workflow
   mengharapkan `zlib1.dll`, sedangkan runner menyediakan `libz.dll`. Perbaikan
   nama runtime ada di checkpoint lokal setelah SHA tersebut.
-- **Android:** workflow Ubuntu kini memvalidasi ABI, ELF machine, export, dan
-  library `.so` yang benar-benar dikemas dalam APK. Hasil workflow dari commit
-  terbaru belum tersedia; Android native artifact belum dinyatakan lulus.
+- **Android:** Flutter Android build lulus pada
+  [run 47140846622](https://github.com/SanjiDewe/TG-Translator/actions/runs/47140846622).
+  TDLib native ARM64 pada
+  [run 47140846707](https://github.com/SanjiDewe/TG-Translator/actions/runs/47140846707)
+  gagal setelah runner menerima shutdown signal di `[611/612]` dan proses keluar
+  `143`. Validasi ABI sekunder dan packaging APK dilewati; artifact `.so` tidak
+  terbit. Log tidak menetapkan apakah shutdown dipicu manual atau layanan runner.
 - **iOS/macOS:** workflow macOS/Xcode kini membangun TDLib resmi, menghasilkan
   XCFramework, memvalidasi slice/linking, dan membangun Flutter untuk simulator
   iOS, target iOS tanpa signing distribusi, serta macOS. Workflow itu belum
-  berjalan pada commit checkpoint terbaru.
+  selesai pada batas pantau 30 menit.
+- **Windows:** workflow TDLib + Flutter masih berjalan pada batas pantau 30 menit;
+  hasil terminal belum tersedia. Build dan native load lokal tetap lulus.
 
 Belum tersedianya artefak Android/Apple pada checkpoint ini adalah pekerjaan
 verifikasi build/CI, bukan alasan untuk menunda source implementation. Tidak
@@ -143,9 +149,8 @@ adanya perangkat fisik hanya membatasi E2E perangkat.
 
 ## Next step paling penting
 
-Jalankan dan evaluasi Windows, Android, serta Apple workflows pada checkpoint
-terbaru. Untuk setiap platform, pastikan native artifact benar-benar masuk ke
-paket aplikasi dan lolos validasi loader/symbol. Jangan menggunakan run sebelum
-checkpoint sebagai bukti. Setelah itu, lanjutkan gap implementasi yang tidak
-memerlukan konfigurasi eksternal. Payment production/OIDC/Admin Bot live tetap
-menunggu credentials dan konfigurasi Owner.
+Ambil hasil terminal Windows dan Apple untuk checkpoint terbaru. Untuk Android,
+selidiki shutdown runner berdasarkan metadata/log Actions; jangan menyebutnya
+compile error dan jangan mengubah build spekulatif. Setelah native CI tervalidasi,
+lanjutkan gap implementasi yang tidak memerlukan konfigurasi eksternal. Payment
+production/OIDC/Admin Bot live tetap menunggu credentials dan konfigurasi Owner.
