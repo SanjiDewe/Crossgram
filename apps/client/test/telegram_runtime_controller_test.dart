@@ -9,6 +9,7 @@ import 'package:sanovabase_client/src/features/translation/application/incoming_
 import 'package:sanovabase_client/src/features/translation/application/translation_api_port.dart';
 import 'package:sanovabase_client/src/features/translation/application/translation_preferences.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_client_port.dart';
+import 'package:sanovabase_client/src/telegram/application/telegram_chat_history_port.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
 
 final class FailingStartTelegramClient implements TelegramClientPort {
@@ -65,7 +66,8 @@ final class FailingStartTelegramClient implements TelegramClientPort {
       );
 }
 
-final class RuntimeTelegramClient implements TelegramClientPort {
+final class RuntimeTelegramClient
+    implements TelegramClientPort, TelegramChatHistoryPort {
   final updatesController = StreamController<TelegramUpdate>.broadcast();
   List<TelegramChatSummary> summaries = const [
     TelegramChatSummary(
@@ -74,6 +76,8 @@ final class RuntimeTelegramClient implements TelegramClientPort {
       lastActivityUnixMilliseconds: 1,
     ),
   ];
+  int historyCalls = 0;
+  List<TelegramMessageUpdate> history = const [];
 
   @override
   Stream<TelegramUpdate> get updates => updatesController.stream;
@@ -89,6 +93,18 @@ final class RuntimeTelegramClient implements TelegramClientPort {
   Future<List<TelegramChatSummary>> loadPrivateChats({
     required int limit,
   }) async => summaries;
+
+  @override
+  Future<List<TelegramMessageUpdate>> loadTextHistory({
+    required ChatId chatId,
+    required int limit,
+  }) async {
+    historyCalls += 1;
+    return history
+        .where((message) => message.chatId == chatId)
+        .take(limit)
+        .toList(growable: false);
+  }
 
   @override
   Future<TelegramSendReceipt> sendText({
@@ -549,6 +565,53 @@ void main() {
           runtime.presentationState.threads.single.messages.single;
       expect(projected.identity.messageId, 500);
       expect(projected.status, TelegramMessageStatus.read);
+      await runtime.close();
+    },
+  );
+
+  test(
+    'loads synchronized history into the selected chat without translation',
+    () async {
+      final client = RuntimeTelegramClient();
+      client.history = const [
+        TelegramMessageUpdate(
+          chatId: ChatId(9),
+          messageId: 101,
+          text: 'existing history',
+          isOutgoing: false,
+          delivery: TelegramUpdateDelivery.synchronized,
+        ),
+      ];
+      final preferences = TranslationPreferences(
+        defaultTargetLanguage: 'English',
+      );
+      final messages = ChatMessageReducer();
+      final runtime = TelegramRuntimeController(
+        telegramClient: client,
+        incomingTranslation: IncomingTranslationController(
+          preferences: preferences,
+          translationApi: NoopTranslationApi(),
+          messages: messages,
+          requestKeyFactory: () => 'history-runtime',
+        ),
+        messages: messages,
+        preferences: preferences,
+      );
+
+      await runtime.start(configuration());
+      client.updatesController.add(
+        const TelegramConnectionUpdate(TelegramConnectionState.ready),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await runtime.loadChatHistory(const ChatId(9));
+
+      final projected =
+          runtime.presentationState.threads.single.messages.single;
+      expect(projected.originalText, 'existing history');
+      expect(projected.translationPhase, LocalTranslationPhase.none);
+      expect(client.historyCalls, 1);
+      await runtime.loadChatHistory(const ChatId(9));
+      expect(client.historyCalls, 1);
       await runtime.close();
     },
   );
