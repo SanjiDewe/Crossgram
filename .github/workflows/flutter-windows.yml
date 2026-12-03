@@ -124,13 +124,31 @@ jobs:
           if errorlevel 1 exit /b %errorlevel%
           cmake --build "$buildDir" --target tdjson --parallel 2
           if errorlevel 1 exit /b %errorlevel%
-          copy /Y "$buildDir/tdjson.dll" "$packageDir/tdjson.dll"
-          copy /Y "$env:VCPKG_ROOT/installed/x64-windows/bin/libssl-3-x64.dll" "$packageDir/libssl-3-x64.dll"
-          copy /Y "$env:VCPKG_ROOT/installed/x64-windows/bin/libcrypto-3-x64.dll" "$packageDir/libcrypto-3-x64.dll"
-          copy /Y "$env:VCPKG_ROOT/installed/x64-windows/bin/zlib1.dll" "$packageDir/zlib1.dll"
           "@
           cmd.exe /d /s /c $cmd 2>&1 | Tee-Object -FilePath $log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $tdjsonCandidates = @(Get-ChildItem -LiteralPath $buildDir -Filter 'tdjson.dll' -File -Recurse -ErrorAction SilentlyContinue)
+          if ($tdjsonCandidates.Count -ne 1) {
+            $paths = ($tdjsonCandidates | ForEach-Object FullName) -join '; '
+            throw "Expected exactly one freshly built tdjson.dll under $buildDir; found $($tdjsonCandidates.Count): $paths"
+          }
+          Copy-Item -LiteralPath $tdjsonCandidates[0].FullName -Destination (Join-Path $packageDir 'tdjson.dll') -Force
+          Copy-Item -LiteralPath (Join-Path $env:VCPKG_ROOT 'installed/x64-windows/bin/libssl-3-x64.dll') -Destination (Join-Path $packageDir 'libssl-3-x64.dll') -Force
+          Copy-Item -LiteralPath (Join-Path $env:VCPKG_ROOT 'installed/x64-windows/bin/libcrypto-3-x64.dll') -Destination (Join-Path $packageDir 'libcrypto-3-x64.dll') -Force
+          Copy-Item -LiteralPath (Join-Path $env:VCPKG_ROOT 'installed/x64-windows/bin/zlib1.dll') -Destination (Join-Path $packageDir 'zlib1.dll') -Force
+          $requiredFiles = @('tdjson.dll', 'libssl-3-x64.dll', 'libcrypto-3-x64.dll', 'zlib1.dll')
+          foreach ($file in $requiredFiles) {
+            $staged = Join-Path $packageDir $file
+            if (-not (Test-Path -LiteralPath $staged -PathType Leaf)) { throw "TDLib runtime staging failed; missing $staged" }
+          }
+          $validator = Join-Path $env:GITHUB_WORKSPACE 'apps/client/windows/cmake/validate_tdjson_windows.ps1'
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $validator `
+            -DllPath (Join-Path $packageDir 'tdjson.dll') `
+            -DependencyDirectory $packageDir `
+            -RequireX64 `
+            -RequiredExport 'td_create_client_id,td_send,td_receive,td_execute'
+          if ($LASTEXITCODE -ne 0) { throw "Staged TDLib runtime validation failed with exit code $LASTEXITCODE" }
           "SANOVABASE_TDLIB_DIR=$packageDir" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Build Windows debug bundle
         shell: pwsh
