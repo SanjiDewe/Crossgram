@@ -61,7 +61,7 @@ Kelompok perubahan checkpoint 2026-12-03 ini:
 Implementation internal yang dapat diselesaikan tanpa menebak konfigurasi
 production sudah terhubung. Katalog route payment tetap kosong/fail-closed sampai
 provider production diberikan; native TDLib tetap menunggu artefak resmi. Batch
-message/history terakhir sudah diverifikasi dengan analyze dan 20 targeted tests.
+message/history terakhir sudah diverifikasi dengan analyze dan 31 targeted tests.
 
 ## 4. Blocker aktual
 
@@ -89,7 +89,7 @@ message/history terakhir sudah diverifikasi dengan analyze dan 20 targeted tests
   hydration failure, payment metadata, new-chat discovery, persistence, dan
   cancellation.
 - Targeted Flutter TDLib/runtime/UI verification setelah message/history batch —
-  20 PASS; `flutter analyze --no-pub` PASS.
+  31 PASS; `flutter analyze --no-pub` PASS.
 - Backend `pytest -q` — 197 PASS, 2 SKIPPED.
 - Ketika `SANOVABASE_RUN_POSTGRES_TESTS=1` diaktifkan, 2 ERROR pada setup karena
   PostgreSQL lokal tidak dapat dihubungi. Harness kini fail dalam sekitar 5 detik
