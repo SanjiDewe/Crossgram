@@ -13,6 +13,7 @@ from sanovabase.db.models import (
     PaymentInvoice,
     QuotaBalance,
     Subscription,
+    SupportCase,
     User,
 )
 
@@ -101,6 +102,47 @@ def test_metadata_schema_has_no_content_payload_columns() -> None:
     }
 
     assert forbidden.isdisjoint(column_names)
+
+
+def test_support_case_status_is_bounded_and_content_free(session: Session) -> None:
+    user = create_user(session)
+    now = datetime.now(UTC)
+    case = SupportCase(
+        user_id=user.id,
+        category="payment",
+        status="open",
+        admin_note="invoice metadata reviewed",
+        action_taken=None,
+        outcome=None,
+        created_at=now,
+        updated_at=now,
+        resolved_at=None,
+    )
+    session.add(case)
+    session.commit()
+
+    assert case.id is not None
+    assert case.status == "open"
+    assert not any(
+        name in {"message", "audio", "transcription", "prompt", "context", "translation"}
+        for name in case.__table__.columns.keys()
+    )
+
+    session.add(
+        SupportCase(
+            user_id=user.id,
+            category="payment",
+            status="closed",
+            admin_note=None,
+            action_taken=None,
+            outcome=None,
+            created_at=now,
+            updated_at=now,
+            resolved_at=None,
+        )
+    )
+    with pytest.raises(IntegrityError):
+        session.commit()
 
 
 def test_revoked_device_allows_replacement(session: Session) -> None:
