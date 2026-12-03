@@ -2,6 +2,7 @@ import os
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from threading import Barrier
 from uuid import UUID, uuid4
 
@@ -16,14 +17,21 @@ from sanovabase.db.base import Base
 from sanovabase.db.models import (
     DeviceBinding,
     PaidEntitlement,
+    PaymentInvoice,
+    PaymentTransaction,
+    PaymentVerification,
     QuotaBalance,
     Subscription,
     UsageReservation,
     User,
 )
+from sanovabase.payment.contracts import ChainVerificationEvidence, PaymentDecision
+from sanovabase.payment.payment_service import expire_due_invoices, record_payment_verification
 from sanovabase.subscription import maintenance as maintenance_module
 from sanovabase.subscription.maintenance import run_subscription_maintenance
 from sanovabase.subscription.quota_service import InsufficientQuotaError, reserve_quota
+
+TEST_CONTRACT = "0x-test-contract"
 
 
 @pytest.fixture(scope="module")
@@ -80,6 +88,41 @@ def _create_user(factory: sessionmaker[Session], *, suffix: str) -> UUID:
         session.add(user)
         session.flush()
         return user.id
+
+
+def _create_pending_invoice(
+    factory: sessionmaker[Session],
+    *,
+    user_id: UUID,
+    created_at: datetime,
+) -> UUID:
+    with factory.begin() as session:
+        invoice = PaymentInvoice(
+            user_id=user_id,
+            subscription_id=None,
+            paid_entitlement_id=None,
+            plan_code="sanovabase_7d",
+            status="pending",
+            completion_mode=None,
+            network="test-network",
+            asset="USDC",
+            token_contract=TEST_CONTRACT,
+            recipient_address="0x-test-recipient",
+            fiat_currency="USD",
+            fiat_amount=Decimal("10.00000000"),
+            quoted_asset_per_fiat=Decimal("0.800000000000000000"),
+            expected_received_amount=Decimal("8.000000000000000000"),
+            network_fee_amount=Decimal("0.100000000000000000"),
+            transfer_amount=Decimal("8.100000000000000000"),
+            price_source="postgres-concurrency-test",
+            price_observed_at=created_at,
+            created_at=created_at,
+            expires_at=created_at + timedelta(minutes=30),
+            completed_at=None,
+        )
+        session.add(invoice)
+        session.flush()
+        return invoice.id
 
 
 def test_partial_unique_index_allows_only_one_concurrent_active_device(
@@ -264,3 +307,93 @@ def test_concurrent_maintenance_promotes_paid_entitlement_once(
     assert len(subscriptions) == 1
     assert subscriptions[0].id == entitlement.promoted_subscription_id
     assert subscriptions[0].status == "active"
+
+
+def test_concurrent_identical_payment_webhooks_complete_invoice_once(
+    postgres_engine: Engine,
+) -> None:
+    factory = _factory(postgres_engine)
+    user_id = _create_user(factory, suffix="payment-idempotency")
+    created_at = datetime.now(UTC)
+    invoice_id = _create_pending_invoice(factory, user_id=user_id, created_at=created_at)
+    evidence = ChainVerificationEvidence(
+        trusted_source="postgres-concurrency-test",
+        source_reference=f"verification-{uuid4()}",
+        provider_status="COMPLETE",
+        finality_confirmed=True,
+        transaction_hash=f"0x{uuid4().hex}",
+        network="test-network",
+        asset="USDC",
+        token_contract=TEST_CONTRACT,
+        recipient_address="0x-test-recipient",
+        received_amount=Decimal("8.000000000000000000"),
+    )
+    barrier = Barrier(2)
+
+    def apply_webhook(_: int) -> PaymentDecision:
+        with factory.begin() as session:
+            barrier.wait(timeout=10)
+            return record_payment_verification(
+                session,
+                invoice_id=invoice_id,
+                evidence=evidence,
+                now=created_at + timedelta(minutes=2),
+            )
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        decisions = list(executor.map(apply_webhook, (1, 2)))
+
+    assert decisions[0] == decisions[1]
+    with factory() as session:
+        invoice = session.get(PaymentInvoice, invoice_id)
+        transaction_count = session.scalar(
+            select(func.count())
+            .select_from(PaymentTransaction)
+            .where(PaymentTransaction.transaction_hash == evidence.transaction_hash)
+        )
+        verification_count = session.scalar(
+            select(func.count())
+            .select_from(PaymentVerification)
+            .where(PaymentVerification.source_reference == evidence.source_reference)
+        )
+        subscription_count = session.scalar(
+            select(func.count())
+            .select_from(Subscription)
+            .where(Subscription.activation_reference == f"chain:{evidence.transaction_hash}")
+        )
+
+    assert invoice is not None
+    assert invoice.status == "complete"
+    assert invoice.subscription_id is not None
+    assert transaction_count == 1
+    assert verification_count == 1
+    assert subscription_count == 1
+
+
+def test_concurrent_invoice_expiry_workers_claim_due_invoice_once(
+    postgres_engine: Engine,
+) -> None:
+    factory = _factory(postgres_engine)
+    user_id = _create_user(factory, suffix="invoice-expiry")
+    now = datetime.now(UTC)
+    invoice_id = _create_pending_invoice(
+        factory,
+        user_id=user_id,
+        created_at=now - timedelta(minutes=31),
+    )
+    barrier = Barrier(2)
+
+    def expire_invoices(_: int) -> list[UUID]:
+        with factory.begin() as session:
+            barrier.wait(timeout=10)
+            return expire_due_invoices(session, now=now)
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        expired_ids = list(executor.map(expire_invoices, (1, 2)))
+
+    assert sum(invoice_id in batch for batch in expired_ids) == 1
+    with factory() as session:
+        invoice = session.get(PaymentInvoice, invoice_id)
+
+    assert invoice is not None
+    assert invoice.status == "expired"
