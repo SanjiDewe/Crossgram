@@ -9,9 +9,16 @@ Sumber kebutuhan implementasi adalah
 
 ## Status
 
-Foundation backend/client sedang dibangun dengan automated unit/contract tests.
-Native TDLib, live external providers, PostgreSQL concurrency, dan package build
-empat platform belum dinyatakan siap produksi. Lihat roadmap di
+Core backend, alur utama Flutter, dan adapter concrete TDLib telah
+diimplementasikan dengan automated tests. TDLib Windows telah dipaketkan dan
+dimuat secara lokal. Artefak native Android belum tersedia dari CI terakhir
+(runner berhenti dengan exit 143); build Apple belum memiliki hasil final yang
+terverifikasi. PostgreSQL concurrency integration tests lokal: 5 PASS.
+
+Project belum production-ready: OIDC/Admin Bot live, provider pembayaran
+produksi, deployment backend publik, dan verifikasi native Android/Apple masih
+tersisa. Untuk bukti terbaru, commit, dan status CI, lihat
+[`Docs/CODEX_HANDOFF.md`](Docs/CODEX_HANDOFF.md). Roadmap implementasi ada di
 [`Docs/SANOVABASE_IMPLEMENTATION_ROADMAP.md`](Docs/SANOVABASE_IMPLEMENTATION_ROADMAP.md).
 
 ## Backend development
@@ -47,5 +54,5 @@ cd apps/client
 ```
 
 TDLib session dan database tetap lokal pada perangkat; backend tidak menerima
-Telegram session atau auth key. Native build memerlukan toolchain platform yang
-tercantum di `Docs/STATUS_2026-11-29.md`.
+Telegram session atau auth key. Persyaratan native build dan status toolchain
+terverifikasi dicatat di [`Docs/CODEX_HANDOFF.md`](Docs/CODEX_HANDOFF.md).

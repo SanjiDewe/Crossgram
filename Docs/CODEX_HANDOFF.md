@@ -3,7 +3,8 @@
 Tanggal: 2026-12-04 (Asia/Jakarta)
 
 Checkpoint ini mencatat implementasi development dan bukti verifikasi yang ada.
-Checkpoint ini bersifat lokal. Jangan push perubahan lanjutan ke remote.
+Status CI selalu merujuk ke SHA yang dicantumkan; hasil CI dari SHA sebelumnya
+tidak membuktikan perubahan lokal setelah SHA tersebut.
 
 ## 1. Pekerjaan selesai dan bukti
 
@@ -78,6 +79,7 @@ Perubahan implementasi terdahulu dan checkpoint lokal 2026-12-04:
   case metadata.
 - `tests/test_admin_bot_api.py` — test workflow support case dan audit.
 - Audit development, roadmap, dan handoff ini.
+- `README.md` — status project diselaraskan dengan bukti implementasi terbaru.
 - `apps/client/windows/CMakeLists.txt`, `apps/client/windows/runner/CMakeLists.txt`,
   dan `apps/client/windows/cmake/validate_tdjson_windows.ps1` — validasi dan
   packaging runtime TDLib Windows berbasis `SANOVABASE_TDLIB_DIR`.
@@ -93,11 +95,13 @@ Perubahan implementasi terdahulu dan checkpoint lokal 2026-12-04:
 
 ## 3. Pekerjaan sedang berlangsung / status terakhir
 
-Remote `origin/main` berada pada `83742c0`. Checkpoint FFI `bdad96f` dan test
-concurrency PostgreSQL dalam checkpoint ini belum dijalankan di CI. Flutter FFI
-native-loader smoke test lulus lokal pada Windows terhadap TDLib resmi di
-`F:\Dev\tdlib-windows-x64`. Ketiadaan perangkat Apple fisik bukan blocker bagi
-build macOS/Xcode atau simulator CI.
+Remote `origin/main` berada pada `83742c0` saat pemeriksaan sebelum push. Empat
+commit lokal setelah SHA itu mencakup Flutter FFI smoke, concurrency PostgreSQL,
+dan Dart FFI macOS smoke. Worktree telah diverifikasi bersih sebelum dokumentasi
+status ini diperbarui. Perubahan FFI belum memiliki hasil CI pada SHA lokal.
+Flutter FFI native-loader smoke test lulus lokal pada Windows terhadap TDLib
+resmi di `F:\Dev\tdlib-windows-x64`. Ketiadaan perangkat Apple fisik bukan
+blocker bagi build macOS/Xcode atau simulator CI.
 
 ## 4. Blocker aktual
 
@@ -106,12 +110,13 @@ build macOS/Xcode atau simulator CI.
   [47140846699](https://github.com/SanjiDewe/TG-Translator/actions/runs/47140846699)
   pada checkpoint terbaru juga PASS untuk build/staging TDLib, Flutter debug
   bundle, dan upload artifacts.
-- Test Flutter FFI baru lulus di Windows lokal, tetapi langkah baru ini belum
-  berjalan di Windows CI karena perubahan belum dipush.
+- Smoke test Flutter FFI baru lulus di Windows lokal. Windows CI terakhir pada
+  SHA `5972377` belum memuat commit smoke test terbaru; verifikasi CI menunggu
+  run untuk SHA setelah push.
 - Run Android TDLib
   [47140846707](https://github.com/SanjiDewe/TG-Translator/actions/runs/47140846707)
-  berakhir gagal. Log menunjukkan ccache dipakai tetapi restore miss; tidak ada
-  cache compiler sebelumnya. Link `td/libtdjson_private.a` mulai pada
+  pada SHA `5972377` berakhir gagal. Log menunjukkan ccache dipakai tetapi
+  restore miss; tidak ada cache compiler sebelumnya. Link `td/libtdjson_private.a` mulai pada
   `15:54:42.733Z`; runner menerima shutdown pada `16:00:38.510Z` (setidaknya
   5m55s berada pada operasi itu), lalu exit `143`. Tidak ada diagnostic compiler;
   log tidak menentukan apakah service runner dihentikan atau run dibatalkan
@@ -119,10 +124,12 @@ build macOS/Xcode atau simulator CI.
   OpenSSL 19.3 MB; tidak ada `.so`, resource log, atau cache TDLib yang tersimpan.
 - Flutter Android build
   [47140846622](https://github.com/SanjiDewe/TG-Translator/actions/runs/47140846622)
-  lulus. Apple
+  lulus pada SHA `5972377`. Apple
   [47140846631](https://github.com/SanjiDewe/TG-Translator/actions/runs/47140846631)
-  masih aktif pada langkah build official TDLib/framework slices. Job belum
-  mencapai packaging/validation/upload.
+  dilaporkan `in_progress` pada SHA `5972377`; pembaruan terakhir API GitHub
+  `2026-12-03T15:42:52Z`. Job terakhir terlihat di langkah build official
+  TDLib/framework slices, belum mencapai packaging/validation/upload. Log job
+  tidak berhasil diambil pada pemeriksaan ini.
 - Perubahan lokal menambahkan test Flutter FFI di Windows, iOS Simulator, dan
   Android emulator. Android emulator test baru dapat berjalan setelah
   seluruh ABI selesai dibangun dan APK lulus pemeriksaan.
@@ -135,9 +142,10 @@ build macOS/Xcode atau simulator CI.
   promosi paid entitlement, webhook pembayaran identik, dan expiry invoice saat
   dua worker berjalan bersamaan.
 - Scan pola credential lokal pada seluruh tracked text files tidak menemukan
-  kecocokan. Tidak ada binary native/build atau credential file yang tracked;
-  `.env.example` hanya template konfigurasi. GitHub Secret Scan tetap menjadi
-  pemeriksaan tambahan atas commit baru setelah push.
+  kecocokan pada diff commit lokal. Tidak ada binary native/build atau
+  credential file yang tracked; `.env.example` hanya template konfigurasi.
+  GitHub Secret Scan terakhir lulus pada SHA `83742c0`; scan untuk commit yang
+  dipublikasikan berikutnya tetap harus diperiksa.
 - Ketiadaan perangkat Android/iOS/macOS dan belum adanya device E2E bukan blocker
   implementasi development; itu gate integrasi/release terpisah.
 
@@ -157,6 +165,9 @@ build macOS/Xcode atau simulator CI.
   F:\Dev\tdlib-windows-x64\tdjson.dll` — PASS lokal pada Windows; FFI menemukan
   symbol dan `td_create_client_id` menghasilkan ID positif. Ini belum
   membuktikan eksekusi smoke baru terhadap framework macOS.
+- Secret-pattern scan terhadap diff lokal — tidak menemukan kecocokan. Daftar
+  tracked files tidak memuat output build, binary native, SDK `.tools`, atau
+  file credential.
 - YAML workflow Windows, Apple, dan Android — parse PASS dengan PyYAML.
 - Android run log `47140846707` — compile tidak melaporkan error; proses aktif
   pada link `libtdjson_private.a` selama sekurangnya 5m55s sebelum runner shutdown
@@ -209,11 +220,11 @@ build macOS/Xcode atau simulator CI.
 
 Lanjutkan polling Apple run
 [47140846631](https://github.com/SanjiDewe/TG-Translator/actions/runs/47140846631),
-yang saat checkpoint masih membangun TDLib, lalu tangani hasil Android native CI.
-Test PostgreSQL concurrency payment idempotency dan expiry kini lulus lokal.
-Pertahankan perubahan FFI smoke test sebagai checkpoint lokal dan jangan push.
-Android runner shutdown tetap tidak memiliki bukti penyebab yang lebih spesifik
-daripada exit `143`.
+yang masih berstatus `in_progress` pada SHA lama, lalu periksa run baru untuk
+commit setelah dipublikasikan. Pastikan Flutter FFI tests dan Secret Scan lulus
+pada SHA baru; periksa hasil Android/Apple native dan artifact sebelum
+menyatakan platform selesai. Android runner shutdown tetap tidak memiliki bukti
+penyebab yang lebih spesifik daripada exit `143`.
 
 ## 8. Perintah melanjutkan
 
@@ -226,5 +237,5 @@ git show --stat --oneline HEAD
 gh run list --branch main --limit 10
 ```
 
-Jangan push ke remote. Setelah verifikasi lokal, buat commit lokal saja untuk
-mengamankan checkpoint.
+Jangan rerun build native yang lama/mahal sebelum memeriksa status, log, dan
+artifact run untuk SHA yang sama.
