@@ -365,20 +365,42 @@ async def test_owner_support_case_workflow_stores_metadata_only_and_audits_chang
                 update_id=134,
             ),
         )
+        action = await client.post(
+            "/v1/admin-bot/webhook",
+            headers=headers,
+            json=_update(
+                text=f"/case_action {case_id} requested manual review",
+                update_id=135,
+            ),
+        )
+        outcome = await client.post(
+            "/v1/admin-bot/webhook",
+            headers=headers,
+            json=_update(
+                text=f"/case_outcome {case_id} review pending",
+                update_id=136,
+            ),
+        )
 
     assert created.status_code == listed.status_code == detail.status_code == 200
-    assert status.status_code == note.status_code == 200
+    assert (
+        status.status_code == note.status_code == action.status_code == outcome.status_code == 200
+    )
     assert f"{case_id} | user 4321 | payment | open" in recorder.messages[1]
     assert "Category/status: payment / open" in recorder.messages[2]
     assert recorder.messages[3] == f"Support case {case_id}: in_progress"
     assert recorder.messages[4] == f"Catatan support case {case_id} disimpan."
+    assert recorder.messages[5] == f"Tindakan support case {case_id} disimpan."
+    assert recorder.messages[6] == f"Hasil support case {case_id} disimpan."
     with runtime.session_factory() as session:
         case = session.get(SupportCase, UUID(case_id))
         assert case is not None
         assert case.status == "in_progress"
         assert case.admin_note == "verified invoice metadata"
+        assert case.action_taken == "requested manual review"
+        assert case.outcome == "review pending"
         audits = session.scalars(select(AdminAudit)).all()
-        assert len(audits) == 3
+        assert len(audits) == 5
         assert all(item.target_type == "support_case" for item in audits)
 
 

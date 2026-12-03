@@ -150,6 +150,8 @@ async def _execute_command(
             "/case_new <telegram_user_id> <category> — buka case\n"
             "/case_status <case_id> <status> — ubah status case\n"
             "/case_note <case_id> <note> — catatan operasional\n"
+            "/case_action <case_id> <action> — tindakan operasional\n"
+            "/case_outcome <case_id> <outcome> — hasil verifikasi\n"
             "/paid_waiting — antrean entitlement berbayar\n"
             "/audit — 20 tindakan admin terbaru\n"
             "/reconcile_known — periksa ulang transaksi dikenal\n"
@@ -474,6 +476,38 @@ async def _execute_command(
                 )
             )
         return f"Catatan support case {case_id} disimpan."
+    if command in {"/case_action", "/case_outcome"} and len(parts) >= 3:
+        case_id = _uuid_id(parts[1])
+        value = " ".join(parts[2:]).strip()
+        if case_id is None:
+            return "Support case ID tidak valid."
+        if not value or len(value) > 512:
+            return "Metadata case tidak valid."
+        field_name = "action_taken" if command == "/case_action" else "outcome"
+        audit_action = (
+            "support_case_action_updated"
+            if command == "/case_action"
+            else "support_case_outcome_updated"
+        )
+        with runtime.session_factory.begin() as session:
+            metadata_case = session.get(SupportCase, case_id, with_for_update=True)
+            if metadata_case is None:
+                return "Support case tidak ditemukan."
+            setattr(metadata_case, field_name, value)
+            metadata_case.updated_at = now
+            session.add(
+                AdminAudit(
+                    actor_telegram_user_id=principal.telegram_user_id,
+                    action=audit_action,
+                    target_type="support_case",
+                    target_id=metadata_case.id,
+                    confirmation_id=None,
+                    outcome="succeeded",
+                    occurred_at=now,
+                )
+            )
+        label = "Tindakan" if command == "/case_action" else "Hasil"
+        return f"{label} support case {case_id} disimpan."
     if command == "/paid_waiting" and len(parts) == 1:
         with runtime.session_factory() as session:
             total = (
