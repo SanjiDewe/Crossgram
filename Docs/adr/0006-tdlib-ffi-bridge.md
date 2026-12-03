@@ -1,6 +1,6 @@
 # ADR 0006: TDLib bridge through Dart FFI
 
-- Status: Accepted architecture; Windows TDLib native packaging verified locally; Android CI runner shutdown; Windows and Apple CI still running at 30-minute checkpoint
+- Status: Accepted architecture; Windows TDLib CI packaging verified; Android CI runner shutdown; Apple CI build still running
 - Date: 2026-11-29
 
 ## Context
@@ -55,6 +55,6 @@ removed in TDLib 2.0.0. The current process-wide interface is
   packaging were skipped, and no `.so` artifact was produced. The log does not
   establish the shutdown initiator. Apple source
   build, XCFramework packaging, simulator build, and macOS build are configured
-  for hosted macOS/Xcode; Apple and Windows runs were still in progress at the
-  30-minute monitoring cutoff. Missing physical Apple devices blocks device E2E
-  only, not hosted development builds.
+  for hosted macOS/Xcode. Windows CI passed TDLib staging and Flutter bundle
+  packaging; Apple remains in its native multi-slice build step. Missing physical
+  Apple devices blocks device E2E only, not hosted development builds.

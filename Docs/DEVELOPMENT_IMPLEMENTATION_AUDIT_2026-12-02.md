@@ -1,7 +1,7 @@
 # Development Implementation Audit — 2026-12-02
 
-Status: diperbarui 2026-12-03 setelah CI checkpoint `5972377` dipantau selama
-30 menit.
+Status: diperbarui 2026-12-03 setelah CI checkpoint `5972377` dipantau lebih
+dari 60 menit.
 
 ## Kesimpulan
 
@@ -102,10 +102,13 @@ perangkat/release yang terpisah.
   terbit. Log tidak menetapkan apakah shutdown dipicu manual atau layanan runner.
 - **iOS/macOS:** workflow macOS/Xcode kini membangun TDLib resmi, menghasilkan
   XCFramework, memvalidasi slice/linking, dan membangun Flutter untuk simulator
-  iOS, target iOS tanpa signing distribusi, serta macOS. Workflow itu belum
-  selesai pada batas pantau 30 menit.
-- **Windows:** workflow TDLib + Flutter masih berjalan pada batas pantau 30 menit;
-  hasil terminal belum tersedia. Build dan native load lokal tetap lulus.
+  iOS, target iOS tanpa signing distribusi, serta macOS. Pada pemeriksaan setelah
+  60 menit, job masih aktif di build native slices dan belum mencapai packaging
+  atau validasi.
+- **Windows:** TDLib Windows runtime staging dan Flutter debug bundle lulus pada
+  [run 47140846699](https://github.com/SanjiDewe/TG-Translator/actions/runs/47140846699).
+  Artifact bundle dan evidence TDLib berhasil diunggah. Ini membuktikan fix
+  pemilihan `libz.dll`/`zlib1.dll` di runner.
 
 Belum tersedianya artefak Android/Apple pada checkpoint ini adalah pekerjaan
 verifikasi build/CI, bukan alasan untuk menunda source implementation. Tidak
@@ -149,8 +152,8 @@ adanya perangkat fisik hanya membatasi E2E perangkat.
 
 ## Next step paling penting
 
-Ambil hasil terminal Windows dan Apple untuk checkpoint terbaru. Untuk Android,
-selidiki shutdown runner berdasarkan metadata/log Actions; jangan menyebutnya
-compile error dan jangan mengubah build spekulatif. Setelah native CI tervalidasi,
+Ambil hasil terminal Apple untuk checkpoint terbaru. Untuk Android, selidiki
+shutdown runner berdasarkan metadata/log Actions; jangan menyebutnya compile
+error dan jangan mengubah build spekulatif. Setelah native CI tervalidasi,
 lanjutkan gap implementasi yang tidak memerlukan konfigurasi eksternal. Payment
 production/OIDC/Admin Bot live tetap menunggu credentials dan konfigurasi Owner.

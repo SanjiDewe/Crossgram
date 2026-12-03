@@ -86,15 +86,19 @@ gagal setelah kompilasi TDLib karena workflow pada SHA `db06341` menyalin nama
 tetap `zlib1.dll`, sementara runner menyediakan `libz.dll`. Perbaikan nama DLL
 ada pada commit lokal `a315cee`/`6ff8c2b`, belum diuji oleh run tersebut.
 
-Run checkpoint `5972377` memberi Flutter Android build PASS, tetapi build native
-TDLib Android gagal saat runner shutdown. Windows dan Apple masih berjalan pada
-batas pantau 30 menit; hasilnya belum dapat diklaim. Ketiadaan perangkat Apple
-fisik bukan blocker bagi build macOS/Xcode.
+Run checkpoint `5972377` memberi Flutter Android build PASS; build native TDLib
+Android gagal saat runner shutdown. Windows TDLib + Flutter CI kini PASS dan
+artifacts tersedia. Apple masih menjalankan build resmi TDLib/framework slices;
+belum ada hasil terminal atau artifact. Ketiadaan perangkat Apple fisik bukan
+blocker bagi build macOS/Xcode.
 
 ## 4. Blocker aktual
 
 - Windows `tdjson.dll`, dependency, dan pemuatan oleh executable Flutter
-  terverifikasi lokal. Run Windows pada checkpoint terbaru masih berlangsung.
+  terverifikasi lokal. Windows CI run
+  [47140846699](https://github.com/SanjiDewe/TG-Translator/actions/runs/47140846699)
+  pada checkpoint terbaru juga PASS untuk build/staging TDLib, Flutter debug
+  bundle, dan upload artifacts.
 - Run Android TDLib
   [47140846707](https://github.com/SanjiDewe/TG-Translator/actions/runs/47140846707)
   berakhir gagal: runner mengirim shutdown signal saat ARM64 berada pada
@@ -105,7 +109,8 @@ fisik bukan blocker bagi build macOS/Xcode.
   [47140846622](https://github.com/SanjiDewe/TG-Translator/actions/runs/47140846622)
   lulus. Apple
   [47140846631](https://github.com/SanjiDewe/TG-Translator/actions/runs/47140846631)
-  masih berlangsung pada batas pantau 30 menit.
+  masih aktif pada langkah build official TDLib/framework slices. Job belum
+  mencapai packaging/validation/upload.
 - Adapter payment production belum boleh diaktifkan tanpa keputusan/config Owner:
   pasangan network/asset aktif, wallet penerima, token contract, price source,
   RPC/indexer/provider, fee, dan finality. Core tetap provider-neutral.
@@ -132,8 +137,8 @@ fisik bukan blocker bagi build macOS/Xcode.
   Workflow lokal sekarang mengenali kedua nama dan mempertahankan nama asli.
 - Android ABI validator, APK payload validator, Apple XCFramework packager,
   YAML, dan shell workflow telah melalui pemeriksaan lokal. CI checkpoint
-  terbaru: Secret Scan, Flutter quality, dan Flutter Android PASS; Android TDLib
-  FAIL karena runner shutdown; Windows dan Apple belum selesai saat batas pantau.
+  terbaru: Secret Scan, Flutter quality, Flutter Android, dan Windows TDLib +
+  Flutter PASS; Android TDLib FAIL karena runner shutdown; Apple masih membangun.
 - `flutter build windows --release` dengan `SANOVABASE_TDLIB_DIR` — PASS; bundle
   memuat `sanovabase_client.exe`, `tdjson.dll`, OpenSSL, dan zlib.
 - Process smoke check executable Windows — PASS; proses hidup dan modul
@@ -162,10 +167,10 @@ fisik bukan blocker bagi build macOS/Xcode.
 
 ## 7. Langkah berikutnya paling penting
 
-Ambil hasil terminal Windows dan Apple run `5972377`. Investigasi penghentian
-runner Android dari metadata/log Actions; jangan mengubah build atau mengulang
-TDLib besar sebelum penyebab shutdown dapat dibedakan dari kegagalan kompilasi.
-Payment production tetap menunggu konfigurasi Owner yang diperlukan.
+Ambil hasil terminal Apple run `5972377`. Investigasi penghentian runner Android
+dari metadata/log Actions; jangan mengubah build atau mengulang TDLib besar
+sebelum penyebab shutdown dapat dibedakan dari kegagalan kompilasi. Payment
+production tetap menunggu konfigurasi Owner yang diperlukan.
 
 ## 8. Perintah melanjutkan
 
