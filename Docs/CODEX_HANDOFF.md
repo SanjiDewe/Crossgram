@@ -27,8 +27,9 @@ push; checkpoint hanya boleh diamankan dengan commit lokal.
   metadata operasional berbatas. Command tidak menampilkan konten user atau
   secret provider dan tetap Owner-only/private-chat.
 - Admin Bot kini memiliki workflow support case metadata-only: `/cases`, `/case`,
-  `/case_new`, `/case_status`, dan `/case_note`, dengan status tersimpan,
-  audit perubahan, dan tanpa penyimpanan isi chat/audio/transkripsi.
+  `/case_new`, `/case_status`, `/case_note`, `/case_action`, dan
+  `/case_outcome`, dengan status, catatan, tindakan, serta hasil tersimpan dan
+  diaudit tanpa menyimpan isi chat/audio/transkripsi.
 - TDLib message lifecycle kini mempertahankan identitas final dari
   `updateMessageSendSucceeded`, status sending/sent/failed/read dari update
   Telegram, edit/delete update, dan proyeksi history synchronized.

@@ -205,8 +205,8 @@ payment history ke composition root default.
 - Paket/queue/subscription lifecycle.
 - Invoice state machine dan price/chain adapter ports.
 - Network activation hanya setelah provider/address/contract production gates.
-- Owner-only Admin Bot, audit, manual payment review/activation, support
-  case metadata workflow.
+- Owner-only Admin Bot, audit, manual payment review/activation, serta support
+  case metadata workflow untuk status, catatan, tindakan, dan hasil.
 
 Gate: webhook auth, idempotent COMPLETE, tx hash uniqueness, queue max, manual
 confirmation, audit redaction.

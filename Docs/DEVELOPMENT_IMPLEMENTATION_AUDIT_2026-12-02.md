@@ -44,8 +44,8 @@ perangkat/release yang terpisah.
   audit, reconciliation, dan manual activation dua tahap. Semua daftar dibatasi
   dan tidak memuat isi chat, audio, prompt, transkripsi, atau hasil terjemahan.
 - Admin Bot support case metadata-only tersedia untuk membuat, melihat, mengubah
-  status, dan mencatat metadata case; setiap perubahan diaudit tanpa menyimpan
-  konten percakapan.
+  status, dan mencatat catatan, tindakan, serta hasil case; setiap perubahan
+  diaudit tanpa menyimpan konten percakapan.
 - Global/per-chat translation preferences dipersistensikan melalui secure
   storage dengan envelope tervalidasi dan write read-back verification.
 - `TelegramClientPort` memiliki implementasi concrete di
