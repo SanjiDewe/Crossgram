@@ -1,10 +1,9 @@
 # Codex Handoff Checkpoint
 
-Tanggal: 2026-12-03 (Asia/Jakarta)
+Tanggal: 2026-12-04 (Asia/Jakarta)
 
 Checkpoint ini mencatat implementasi development dan bukti verifikasi yang ada.
-Owner mengizinkan push setelah pemeriksaan lokal; status CI membedakan hasil
-commit lama dari perubahan yang belum diuji di remote.
+Checkpoint ini bersifat lokal. Jangan push perubahan lanjutan ke remote.
 
 ## 1. Pekerjaan selesai dan bukti
 
@@ -54,10 +53,14 @@ commit lama dari perubahan yang belum diuji di remote.
 - Workflow Android memvalidasi ABI, ELF machine, dependency, export JSON C API,
   dan payload APK. Workflow Apple memakai macOS/Xcode untuk membangun TDLib
   resmi dan XCFramework lalu memvalidasi slice serta linking.
+- Flutter integration smoke test kini menginisialisasi `FfiTdJsonNativePort` dan
+  memanggil `td_create_client_id`, sehingga seluruh symbol dicari oleh Dart FFI
+  dan loader benar-benar membuka library platform. macOS tetap memakai native
+  process-loader smoke check; belum ada klaim validasi Dart FFI khusus macOS.
 
 ## 2. File berubah
 
-Kelompok perubahan checkpoint 2026-12-03 ini:
+Perubahan implementasi terdahulu dan checkpoint lokal 2026-12-04:
 
 - `src/sanovabase/payment/contracts.py`, `src/sanovabase/api/auth_runtime.py`, dan
   `src/sanovabase/api/payment_routes.py` — provider-neutral route catalog dan
@@ -76,21 +79,20 @@ Kelompok perubahan checkpoint 2026-12-03 ini:
 - `apps/client/windows/CMakeLists.txt`, `apps/client/windows/runner/CMakeLists.txt`,
   dan `apps/client/windows/cmake/validate_tdjson_windows.ps1` — validasi dan
   packaging runtime TDLib Windows berbasis `SANOVABASE_TDLIB_DIR`.
+- `apps/client/integration_test/tdlib_native_loader_test.dart`, `pubspec.yaml`,
+  dan `pubspec.lock` — smoke test native melalui Flutter FFI.
+- `.github/workflows/flutter-windows.yml`, `flutter-apple.yml`, dan
+  `tdlib-android.yml` — menjalankan Flutter FFI smoke test Windows, iOS
+  Simulator, dan Android emulator setelah artifact lolos validasi. macOS
+  menggunakan native `dlopen`/`dlsym` smoke check yang sudah ada.
 
 ## 3. Pekerjaan sedang berlangsung / status terakhir
 
-Windows native TDLib serta bundle Flutter debug telah dibangun dan diuji lokal;
-loader menemukan `tdjson.dll` dan export yang diperlukan. Run Windows terbaru di
-GitHub, [47118272086](https://github.com/SanjiDewe/TG-Translator/actions/runs/47118272086),
-gagal setelah kompilasi TDLib karena workflow pada SHA `db06341` menyalin nama
-tetap `zlib1.dll`, sementara runner menyediakan `libz.dll`. Perbaikan nama DLL
-ada pada commit lokal `a315cee`/`6ff8c2b`, belum diuji oleh run tersebut.
-
-Run checkpoint `5972377` memberi Flutter Android build PASS; build native TDLib
-Android gagal saat runner shutdown. Windows TDLib + Flutter CI kini PASS dan
-artifacts tersedia. Apple masih menjalankan build resmi TDLib/framework slices;
-belum ada hasil terminal atau artifact. Ketiadaan perangkat Apple fisik bukan
-blocker bagi build macOS/Xcode.
+Remote `main` dan worktree mulai dari `83742c0`; perubahan integrasi FFI dalam
+checkpoint ini masih lokal dan belum dijalankan di CI. Flutter FFI native-loader
+smoke test lulus lokal pada Windows terhadap TDLib resmi di
+`F:\Dev\tdlib-windows-x64`. Ketiadaan perangkat Apple fisik bukan blocker bagi
+build macOS/Xcode atau simulator CI.
 
 ## 4. Blocker aktual
 
@@ -99,18 +101,26 @@ blocker bagi build macOS/Xcode.
   [47140846699](https://github.com/SanjiDewe/TG-Translator/actions/runs/47140846699)
   pada checkpoint terbaru juga PASS untuk build/staging TDLib, Flutter debug
   bundle, dan upload artifacts.
+- Test Flutter FFI baru lulus di Windows lokal, tetapi langkah baru ini belum
+  berjalan di Windows CI karena perubahan belum dipush.
 - Run Android TDLib
   [47140846707](https://github.com/SanjiDewe/TG-Translator/actions/runs/47140846707)
-  berakhir gagal: runner mengirim shutdown signal saat ARM64 berada pada
-  `[611/612]`; proses keluar `143`, job ABI sekunder dan packaging dilewati, dan
-  artifact Android `.so` tidak tersedia. Log tidak membuktikan apakah pemicunya
-  penghentian manual atau layanan runner.
+  berakhir gagal. Log menunjukkan ccache dipakai tetapi restore miss; tidak ada
+  cache compiler sebelumnya. Link `td/libtdjson_private.a` mulai pada
+  `15:54:42.733Z`; runner menerima shutdown pada `16:00:38.510Z` (setidaknya
+  5m55s berada pada operasi itu), lalu exit `143`. Tidak ada diagnostic compiler;
+  log tidak menentukan apakah service runner dihentikan atau run dibatalkan
+  manual. ABI sekunder dan packaging dilewati. Daftar artifact run hanya memuat
+  OpenSSL 19.3 MB; tidak ada `.so`, resource log, atau cache TDLib yang tersimpan.
 - Flutter Android build
   [47140846622](https://github.com/SanjiDewe/TG-Translator/actions/runs/47140846622)
   lulus. Apple
   [47140846631](https://github.com/SanjiDewe/TG-Translator/actions/runs/47140846631)
   masih aktif pada langkah build official TDLib/framework slices. Job belum
   mencapai packaging/validation/upload.
+- Perubahan lokal menambahkan test Flutter FFI di Windows, iOS Simulator, dan
+  Android emulator. Android emulator test baru dapat berjalan setelah
+  seluruh ABI selesai dibangun dan APK lulus pemeriksaan.
 - Adapter payment production belum boleh diaktifkan tanpa keputusan/config Owner:
   pasangan network/asset aktif, wallet penerima, token contract, price source,
   RPC/indexer/provider, fee, dan finality. Core tetap provider-neutral.
@@ -126,15 +136,25 @@ blocker bagi build macOS/Xcode.
 
 ## 5. Test yang sudah dijalankan
 
-- `flutter analyze --no-pub` — PASS, `No issues found` setelah perubahan terbaru.
+- `flutter analyze integration_test/tdlib_native_loader_test.dart` — PASS setelah
+  penambahan test FFI ini. Full `flutter analyze --no-pub` lulus pada checkpoint
+  sebelumnya.
+- `flutter pub get --offline` — PASS; dependency `integration_test` berasal dari
+  Flutter SDK dan tidak mengunduh paket baru dari jaringan.
+- `flutter test --no-pub -d windows integration_test/tdlib_native_loader_test.dart`
+  — PASS dua kali terhadap `tdjson.dll` dan dependency lokal; test memanggil
+  `td_create_client_id` melalui Dart FFI.
+- `flutter analyze integration_test/tdlib_native_loader_test.dart` — PASS.
+- YAML workflow Windows, Apple, dan Android — parse PASS dengan PyYAML.
+- Android run log `47140846707` — compile tidak melaporkan error; proses aktif
+  pada link `libtdjson_private.a` selama sekurangnya 5m55s sebelum runner shutdown
+  dengan exit `143`. Ccache restore miss dan tidak ada artifact/cache native
+  hasil job.
 - Windows TDLib official build — PASS pada commit pin, MSVC x64; export symbol,
   dependency runtime, dan `LoadLibrary` tervalidasi.
 - `flutter build windows --debug --no-pub` — PASS pada checkpoint lokal; output
   bundle berisi executable, `tdjson.dll`, OpenSSL, dan zlib. Validator native
   serta Dart FFI smoke check berhasil memuat DLL dari direktori output.
-- Workflow Windows run `47118272086` — FAIL pada commit lama `db06341` saat
-  staging zlib (`libz.dll` tersedia, `zlib1.dll` yang diharapkan tidak ada).
-  Workflow lokal sekarang mengenali kedua nama dan mempertahankan nama asli.
 - Android ABI validator, APK payload validator, Apple XCFramework packager,
   YAML, dan shell workflow telah melalui pemeriksaan lokal. CI checkpoint
   terbaru: Secret Scan, Flutter quality, Flutter Android, dan Windows TDLib +
@@ -159,7 +179,10 @@ blocker bagi build macOS/Xcode.
 
 ## 6. Test belum dijalankan / belum terbukti
 
-- Native TDLib Android load/login/live update/send/reconciliation dengan library
+- Flutter FFI smoke test Android emulator, iOS simulator, dan macOS melalui
+  workflow lokal ini belum dijalankan di CI. Android library resmi belum
+  tersedia karena runner dihentikan; Apple build masih berlangsung.
+- Native TDLib Android login/live update/send/reconciliation dengan library
   resmi. Windows loader/module validation sudah terbukti; Telegram login dan
   live send/receive belum dijalankan.
 - Live Telegram OIDC, chain/payment provider, dan Admin Bot webhook/delivery.
@@ -167,10 +190,11 @@ blocker bagi build macOS/Xcode.
 
 ## 7. Langkah berikutnya paling penting
 
-Ambil hasil terminal Apple run `5972377`. Investigasi penghentian runner Android
-dari metadata/log Actions; jangan mengubah build atau mengulang TDLib besar
-sebelum penyebab shutdown dapat dibedakan dari kegagalan kompilasi. Payment
-production tetap menunggu konfigurasi Owner yang diperlukan.
+Lanjutkan polling Apple run
+[47140846631](https://github.com/SanjiDewe/TG-Translator/actions/runs/47140846631),
+yang saat checkpoint masih membangun TDLib. Pertahankan perubahan FFI smoke test
+sebagai checkpoint lokal dan jangan push. Android runner shutdown tetap tidak
+memiliki bukti penyebab yang lebih spesifik daripada exit `143`.
 
 ## 8. Perintah melanjutkan
 
@@ -183,5 +207,5 @@ git show --stat --oneline HEAD
 gh run list --branch main --limit 10
 ```
 
-Owner telah mengizinkan push checkpoint setelah verifikasi lokal. Jangan push
-perubahan lanjutan yang belum diverifikasi.
+Jangan push ke remote. Setelah verifikasi lokal, buat commit lokal saja untuk
+mengamankan checkpoint.

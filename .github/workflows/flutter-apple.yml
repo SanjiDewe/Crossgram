@@ -7,6 +7,7 @@ on:
       - "apps/client/macos/**"
       - "apps/client/pubspec.yaml"
       - "apps/client/pubspec.lock"
+      - "apps/client/integration_test/**"
       - "apps/client/lib/src/telegram/infrastructure/**"
       - "apps/client/lib/src/core/security/**"
       - "apps/client/lib/src/features/auth/**"
@@ -20,6 +21,7 @@ on:
       - "apps/client/macos/**"
       - "apps/client/pubspec.yaml"
       - "apps/client/pubspec.lock"
+      - "apps/client/integration_test/**"
       - "apps/client/lib/src/telegram/infrastructure/**"
       - "apps/client/lib/src/core/security/**"
       - "apps/client/lib/src/features/auth/**"
@@ -246,6 +248,30 @@ jobs:
           .ci/tdjson-loader-smoke | tee artifacts/macos-tdlib-loader-smoke.txt
           echo "TDLib is embedded, linked, and discoverable through dyld on Apple build targets." \
             >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify TDLib through Flutter FFI on iOS Simulator
+        id: ffi-smoke
+        if: steps.flutter-build.outcome == 'success'
+        working-directory: apps/client
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          SIMULATOR_UDID="$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          candidates = [device for runtime, values in devices.items()
+                        if runtime.startswith("com.apple.CoreSimulator.SimRuntime.iOS-")
+                        for device in values
+                        if device.get("isAvailable") and device.get("name", "").startswith("iPhone")]
+          if not candidates:
+              raise SystemExit("No available iPhone simulator was found on this macOS runner")
+          print(candidates[0]["udid"])
+          ')
+          xcrun simctl boot "$SIMULATOR_UDID" || true
+          xcrun simctl bootstatus "$SIMULATOR_UDID" -b
+          flutter test --no-pub -d "$SIMULATOR_UDID" \
+            integration_test/tdlib_native_loader_test.dart 2>&1 \
+            | tee artifacts/ios-simulator-tdlib-ffi-smoke.log
 
       - name: Upload Flutter Apple apps and verification logs
         if: always()

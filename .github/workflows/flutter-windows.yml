@@ -6,6 +6,7 @@ on:
       - "apps/client/windows/**"
       - "apps/client/pubspec.yaml"
       - "apps/client/pubspec.lock"
+      - "apps/client/integration_test/**"
       - "apps/client/lib/src/telegram/infrastructure/**"
       - "apps/client/lib/src/core/security/**"
       - "apps/client/lib/src/features/auth/**"
@@ -17,6 +18,7 @@ on:
       - "apps/client/windows/**"
       - "apps/client/pubspec.yaml"
       - "apps/client/pubspec.lock"
+      - "apps/client/integration_test/**"
       - "apps/client/lib/src/telegram/infrastructure/**"
       - "apps/client/lib/src/core/security/**"
       - "apps/client/lib/src/features/auth/**"
@@ -165,6 +167,13 @@ jobs:
           flutter build windows --debug --no-pub 2>&1 |
             Tee-Object -FilePath artifacts/windows-build.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify TDLib through Flutter FFI
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          flutter test --no-pub -d windows integration_test/tdlib_native_loader_test.dart 2>&1 |
+            Tee-Object -FilePath artifacts/windows-tdlib-ffi-smoke.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Upload Windows bundle and log
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -173,6 +182,7 @@ jobs:
           path: |
             apps/client/build/windows/x64/runner/Debug/
             apps/client/artifacts/windows-build.log
+            apps/client/artifacts/windows-tdlib-ffi-smoke.log
           if-no-files-found: warn
           retention-days: 14
       - name: Upload TDLib Windows evidence

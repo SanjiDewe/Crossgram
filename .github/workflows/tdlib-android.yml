@@ -6,6 +6,7 @@ on:
       - "apps/client/android/**"
       - "apps/client/pubspec.yaml"
       - "apps/client/pubspec.lock"
+      - "apps/client/integration_test/**"
       - "apps/client/lib/src/telegram/infrastructure/td_json_ffi.dart"
       - ".github/scripts/build-tdlib-android-abi.sh"
       - ".github/scripts/validate-tdlib-android-abi.sh"
@@ -16,6 +17,7 @@ on:
       - "apps/client/android/**"
       - "apps/client/pubspec.yaml"
       - "apps/client/pubspec.lock"
+      - "apps/client/integration_test/**"
       - "apps/client/lib/src/telegram/infrastructure/td_json_ffi.dart"
       - ".github/scripts/build-tdlib-android-abi.sh"
       - ".github/scripts/validate-tdlib-android-abi.sh"
@@ -420,7 +422,7 @@ jobs:
       - arm64
       - secondary-abis
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Checkout Sanovabase
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -510,6 +512,55 @@ jobs:
               "$EXTRACTED" "$ABI" "$READELF" ".ci/apk-native-evidence/$ABI"
           done
 
+      - name: Locate Android SDK for emulator
+        if: steps.verify-apk.outcome == 'success'
+        id: emulator-sdk
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          test -d "$SDK_ROOT"
+          echo "root=$SDK_ROOT" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Android emulator system image cache
+        if: steps.verify-apk.outcome == 'success'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ steps.emulator-sdk.outputs.root }}/system-images/android-36/google_apis/x86_64
+          key: tdlib-android-emulator-${{ runner.os }}-api-36-google-apis-x86_64-v1
+
+      - name: Install Android emulator for Flutter FFI smoke test
+        if: steps.verify-apk.outcome == 'success'
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${{ steps.emulator-sdk.outputs.root }}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" \
+            -path '*/bin/sdkmanager' -type f | sort -V | tail -n 1)"
+          AVDMANAGER="$(dirname "$SDKMANAGER")/avdmanager"
+          "$SDKMANAGER" "emulator" "system-images;android-36;google_apis;x86_64"
+          echo "no" | "$AVDMANAGER" create avd -f \
+            -n sanovabase-tdlib-ci \
+            -k "system-images;android-36;google_apis;x86_64" \
+            -d pixel_2
+          mkdir -p .ci
+          nohup "$SDK_ROOT/emulator/emulator" \
+            -avd sanovabase-tdlib-ci -no-window -no-audio -no-boot-anim \
+            -gpu swiftshader_indirect -no-snapshot -wipe-data \
+            > .ci/android-emulator.log 2>&1 &
+          timeout 240s adb wait-for-device
+          timeout 240s bash -c \
+            'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 2; done'
+
+      - name: Verify TDLib through Flutter FFI on Android emulator
+        id: ffi-smoke
+        if: steps.verify-apk.outcome == 'success'
+        working-directory: apps/client
+        run: |
+          set -o pipefail
+          mkdir -p artifacts
+          flutter test --no-pub -d emulator-5554 \
+            integration_test/tdlib_native_loader_test.dart 2>&1 \
+            | tee artifacts/android-tdlib-ffi-smoke.log
+
       - name: Upload integrated APK and logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -520,6 +571,8 @@ jobs:
             .ci/flutter-tdlib-build.log
             .ci/apk-contents.txt
             .ci/apk-native-evidence/
+            .ci/android-emulator.log
+            apps/client/artifacts/android-tdlib-ffi-smoke.log
           if-no-files-found: warn
           retention-days: 14
           compression-level: 6
@@ -527,9 +580,10 @@ jobs:
       - name: Fail after preserving Flutter integration evidence
         if: >-
           steps.build-apk.outcome == 'failure' ||
-          steps.verify-apk.outcome == 'failure'
+          steps.verify-apk.outcome == 'failure' ||
+          steps.ffi-smoke.outcome == 'failure'
         run: |
-          echo "Flutter APK build or TDLib packaging validation failed."
+          echo "Flutter APK build, TDLib packaging, or FFI runtime validation failed."
           exit 1
 
       - name: Job summary
@@ -544,4 +598,5 @@ jobs:
             echo "- CMake: \`$ANDROID_CMAKE_VERSION\`"
             echo "- APK build: \`${{ steps.build-apk.outcome }}\`"
             echo "- APK native-library validation: \`${{ steps.verify-apk.outcome }}\`"
+            echo "- Flutter FFI runtime smoke: \`${{ steps.ffi-smoke.outcome }}\`"
           } >> "$GITHUB_STEP_SUMMARY"
