@@ -8,6 +8,7 @@ on:
       - "apps/client/pubspec.lock"
       - "apps/client/lib/src/telegram/infrastructure/td_json_ffi.dart"
       - ".github/scripts/build-tdlib-android-abi.sh"
+      - ".github/scripts/validate-tdlib-android-abi.sh"
       - ".github/tdlib-ci-trigger"
       - ".github/workflows/tdlib-android.yml"
   pull_request:
@@ -17,6 +18,7 @@ on:
       - "apps/client/pubspec.lock"
       - "apps/client/lib/src/telegram/infrastructure/td_json_ffi.dart"
       - ".github/scripts/build-tdlib-android-abi.sh"
+      - ".github/scripts/validate-tdlib-android-abi.sh"
       - ".github/tdlib-ci-trigger"
       - ".github/workflows/tdlib-android.yml"
   workflow_dispatch:
@@ -242,10 +244,8 @@ jobs:
           set -euo pipefail
           LIB=".ci/tdlib/example/android/tdlib/libs/$ABI/libtdjson.so"
           READELF="$ANDROID_SDK_ROOT/ndk/$ANDROID_NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-          test -s "$LIB"
-          for SYMBOL in td_create_client_id td_send td_receive td_execute; do
-            "$READELF" --dyn-syms "$LIB" | grep -q " $SYMBOL$"
-          done
+          bash .github/scripts/validate-tdlib-android-abi.sh \
+            "$LIB" "$ABI" "$READELF" .ci/tdlib-evidence
 
       - name: Upload arm64-v8a library and build evidence
         if: always()
@@ -256,6 +256,7 @@ jobs:
             .ci/tdlib/example/android/tdlib/libs/arm64-v8a/libtdjson.so
             .ci/tdlib/example/android/tdlib-arm64-v8a-build.log
             .ci/tdlib/example/android/tdlib-arm64-v8a-resource.log
+            .ci/tdlib-evidence/
           if-no-files-found: warn
           retention-days: 14
           compression-level: 6
@@ -388,10 +389,8 @@ jobs:
           set -euo pipefail
           LIB=".ci/tdlib/example/android/tdlib/libs/$ABI/libtdjson.so"
           READELF="$ANDROID_SDK_ROOT/ndk/$ANDROID_NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-          test -s "$LIB"
-          for SYMBOL in td_create_client_id td_send td_receive td_execute; do
-            "$READELF" --dyn-syms "$LIB" | grep -q " $SYMBOL$"
-          done
+          bash .github/scripts/validate-tdlib-android-abi.sh \
+            "$LIB" "$ABI" "$READELF" .ci/tdlib-evidence
 
       - name: Upload ${{ matrix.abi }} library and build evidence
         if: always()
@@ -402,6 +401,7 @@ jobs:
             .ci/tdlib/example/android/tdlib/libs/${{ matrix.abi }}/libtdjson.so
             .ci/tdlib/example/android/tdlib-${{ matrix.abi }}-build.log
             .ci/tdlib/example/android/tdlib-${{ matrix.abi }}-resource.log
+            .ci/tdlib-evidence/
           if-no-files-found: warn
           retention-days: 14
           compression-level: 6
@@ -498,8 +498,16 @@ jobs:
           set -euo pipefail
           unzip -l apps/client/build/app/outputs/flutter-apk/app-debug.apk \
             > .ci/apk-contents.txt
+          READELF="$ANDROID_SDK_ROOT/ndk/$ANDROID_NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
           for ABI in arm64-v8a armeabi-v7a x86_64; do
-            grep -q "lib/$ABI/libtdjson.so" .ci/apk-contents.txt
+            APK_PATH="lib/$ABI/libtdjson.so"
+            grep -Fq "$APK_PATH" .ci/apk-contents.txt
+            EXTRACTED="$RUNNER_TEMP/apk-tdlib/$ABI/libtdjson.so"
+            mkdir -p "$(dirname "$EXTRACTED")"
+            unzip -p apps/client/build/app/outputs/flutter-apk/app-debug.apk \
+              "$APK_PATH" > "$EXTRACTED"
+            bash .github/scripts/validate-tdlib-android-abi.sh \
+              "$EXTRACTED" "$ABI" "$READELF" ".ci/apk-native-evidence/$ABI"
           done
 
       - name: Upload integrated APK and logs
@@ -511,6 +519,7 @@ jobs:
             apps/client/build/app/outputs/flutter-apk/app-debug.apk
             .ci/flutter-tdlib-build.log
             .ci/apk-contents.txt
+            .ci/apk-native-evidence/
           if-no-files-found: warn
           retention-days: 14
           compression-level: 6
