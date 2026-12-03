@@ -24,12 +24,14 @@ from sanovabase.db.models import (
 )
 from sanovabase.identity.device_service import replace_active_device
 from sanovabase.identity.token_service import issue_token_session
-from sanovabase.payment.contracts import VerifiedInvoiceQuote
+from sanovabase.payment.contracts import VerifiedInvoiceQuote, VerifiedPaymentRoute
 
 ISSUER = "https://api.sanovabase.test"
 AUDIENCE = "sanovabase-client"
 TARGET = "/v1/payments/invoices"
+OPTIONS_TARGET = "/v1/payments/options"
 TEST_ASSET_IDENTIFIER = "0xtest-contract"
+TEST_SOLANA_ASSET_IDENTIFIER = "solana-usdc-mint"
 
 
 class FakeInvoiceQuoteProvider:
@@ -47,6 +49,14 @@ class FakeInvoiceQuoteProvider:
     ) -> VerifiedInvoiceQuote:
         self.calls += 1
         return self.value
+
+
+class FakePaymentRouteCatalog:
+    def __init__(self, routes: tuple[VerifiedPaymentRoute, ...]) -> None:
+        self.routes = routes
+
+    async def list_active_routes(self) -> tuple[VerifiedPaymentRoute, ...]:
+        return self.routes
 
 
 @pytest.fixture
@@ -187,6 +197,7 @@ def _proof(
     *,
     jti: str,
     method: str = "GET",
+    target: str = TARGET,
 ) -> str:
     claims = jwt.decode(access_token, options={"verify_signature": False})
     digest = base64.urlsafe_b64encode(hashlib.sha256(access_token.encode()).digest())
@@ -195,13 +206,98 @@ def _proof(
             "iat": int(datetime.now(UTC).timestamp()),
             "jti": jti,
             "htm": method,
-            "htu": TARGET,
+            "htu": target,
             "ath": digest.rstrip(b"=").decode(),
             "sid": claims["sid"],
         },
         device_key,
         algorithm="EdDSA",
     )
+
+
+async def test_payment_options_exposes_only_verified_active_routes_and_approved_plans(
+    payment_api_context: tuple[
+        AuthRuntime,
+        Ed25519PrivateKey,
+        str,
+        PaymentInvoice,
+        PaymentInvoice,
+    ],
+) -> None:
+    runtime, device_key, access_token, _, _ = payment_api_context
+    runtime.payment_route_catalog_provider = FakePaymentRouteCatalog(
+        (
+            VerifiedPaymentRoute(
+                network="solana-mainnet",
+                asset="USDC",
+                token_contract=TEST_SOLANA_ASSET_IDENTIFIER,
+            ),
+            VerifiedPaymentRoute(
+                network="ethereum-mainnet",
+                asset="USDC",
+                token_contract=TEST_ASSET_IDENTIFIER,
+            ),
+        )
+    )
+    transport = ASGITransport(app=create_app(auth_runtime=runtime))
+    headers = {
+        "Authorization": f"DPoP {access_token}",
+        "DPoP": _proof(
+            device_key,
+            access_token,
+            jti="payment-options-proof",
+            target=OPTIONS_TARGET,
+        ),
+    }
+
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get(OPTIONS_TARGET, headers=headers)
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert [plan["code"] for plan in payload["plans"]] == [
+        "sanovabase_7d",
+        "sanovabase_14d",
+        "sanovabase_30d",
+    ]
+    assert payload["plans"][0] == {
+        "code": "sanovabase_7d",
+        "duration_seconds": 604800,
+        "text_character_quota": 80000,
+        "stt_seconds_quota": 3600,
+    }
+    assert [(route["network"], route["asset"]) for route in payload["routes"]] == [
+        ("ethereum-mainnet", "USDC"),
+        ("solana-mainnet", "USDC"),
+    ]
+    assert "recipient_address" not in payload["routes"][0]
+
+
+async def test_payment_options_fail_closed_without_verified_route_catalog(
+    payment_api_context: tuple[
+        AuthRuntime,
+        Ed25519PrivateKey,
+        str,
+        PaymentInvoice,
+        PaymentInvoice,
+    ],
+) -> None:
+    runtime, device_key, access_token, _, _ = payment_api_context
+    transport = ASGITransport(app=create_app(auth_runtime=runtime))
+    headers = {
+        "Authorization": f"DPoP {access_token}",
+        "DPoP": _proof(
+            device_key,
+            access_token,
+            jti="payment-options-unconfigured",
+            target=OPTIONS_TARGET,
+        ),
+    }
+
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get(OPTIONS_TARGET, headers=headers)
+
+    assert response.status_code == 503
 
 
 async def test_payment_history_is_owned_ordered_and_reports_waiting_entitlement(

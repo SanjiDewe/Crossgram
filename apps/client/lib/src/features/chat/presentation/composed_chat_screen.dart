@@ -6,6 +6,7 @@ import '../../../app/sanovabase_composition_root.dart';
 import '../../../telegram/application/telegram_send_reconciliation.dart';
 import '../../translation/application/outgoing_translation_controller.dart';
 import '../../translation/presentation/preferences_screen.dart';
+import '../../payment/presentation/payment_purchase_screen.dart';
 import '../../voice_translation/application/voice_translation_controller.dart';
 import '../application/chat_message_reducer.dart';
 import '../application/telegram_runtime_controller.dart';
@@ -69,6 +70,17 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
               subscription: state.subscription,
               onRefreshSubscription: widget.runtime.refreshSubscription,
               onSave: widget.composition.persistPreferences,
+              onOpenSupportTelegram: widget.composition.openSupportTelegram,
+              onOpenSupportEmail: widget.composition.openSupportEmail,
+              onOpenPaymentPurchase: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => PaymentPurchaseScreen(
+                    loadOptions: widget.composition.loadPaymentOptions,
+                    issueInvoice: widget.composition.issuePaymentInvoice,
+                    onIssued: widget.runtime.refreshBackendMetadata,
+                  ),
+                ),
+              ),
             ),
           ),
         ),

@@ -1,6 +1,6 @@
 # Codex Handoff Checkpoint
 
-Tanggal: 2026-12-02 (Asia/Jakarta)
+Tanggal: 2026-12-03 (Asia/Jakarta)
 
 Checkpoint ini mencatat implementation development lokal terbaru. Tidak ada
 push; checkpoint hanya boleh diamankan dengan commit lokal.
@@ -17,7 +17,15 @@ push; checkpoint hanya boleh diamankan dengan commit lokal.
   authorization UI, browser/deep-link, recorder, backend transport, dan app UI.
 - Chat UI menghubungkan plain send, outgoing preview/edit/direct send, incoming
   manual/auto translation, cancellation, Voice Translation text-only send,
-  per-chat settings, backend OIDC login, subscription, dan payment history.
+  per-chat settings, backend OIDC login, subscription, payment history, dan
+  pembuatan invoice dari pilihan backend yang terverifikasi.
+- Backend menyediakan katalog plan/route payment terautentikasi dan fail-closed;
+  Flutter menampilkan expected amount, fee, jumlah transfer final, alamat,
+  token/asset identifier, dan countdown 30 menit dari invoice authoritative.
+- Tombol support/refund membuka kanal Telegram dan email yang disetujui Owner.
+- Admin Bot menambah `/help`, `/users`, `/user`, `/invoice`, dan `/audit` untuk
+  metadata operasional berbatas. Command tidak menampilkan konten user atau
+  secret provider dan tetap Owner-only/private-chat.
 - Preferences global/per-chat dipersistensikan melalui secure storage dengan
   validasi envelope dan write read-back verification.
 - Runtime tetap mempublikasikan akun/chat TDLib ketika backend metadata gagal,
@@ -29,26 +37,24 @@ push; checkpoint hanya boleh diamankan dengan commit lokal.
 
 ## 2. File berubah
 
-Periksa commit lokal terbaru dengan `git show --stat --oneline HEAD`. Kelompok
-perubahan checkpoint ini:
+Kelompok perubahan checkpoint 2026-12-03 ini:
 
-- `apps/client/lib/src/app/` — runtime configuration/bootstrap/host/composition.
-- `apps/client/lib/src/features/auth/` — TDLib authorization dan backend-login
-  lifecycle.
-- `apps/client/lib/src/features/chat/` — composed chat, runtime hydration,
-  discovery, send/translation/voice/cancel wiring.
-- `apps/client/lib/src/features/translation/` — secure preferences persistence
-  dan per-chat isolation fix.
-- `apps/client/lib/src/telegram/infrastructure/` — TDLib encryption key manager.
-- `apps/client/test/` — test configuration/bootstrap/auth/key/preferences/runtime/UI.
-- `apps/client/pubspec.yaml` dan lock — direct `path_provider` dependency.
-- Dokumentasi audit, roadmap, README client, dan handoff ini.
+- `src/sanovabase/payment/contracts.py`, `src/sanovabase/api/auth_runtime.py`, dan
+  `src/sanovabase/api/payment_routes.py` — provider-neutral route catalog dan
+  endpoint payment options.
+- `src/sanovabase/api/admin_bot_routes.py` — metadata user/invoice/audit Owner.
+- `apps/client/lib/src/features/payment/` — backend options API dan purchase UI.
+- `apps/client/lib/src/app/`, `features/chat/`, dan
+  `features/translation/presentation/` — wiring purchase serta support.
+- `tests/test_payment_api.py`, `tests/test_admin_bot_api.py`, dan test Flutter
+  terkait payment/support/composition.
+- Audit development, roadmap, dan handoff ini.
 
 ## 3. Pekerjaan sedang berlangsung / status terakhir
 
-Implementation client yang dapat diselesaikan tanpa native binary sudah
-terhubung dan targeted tests terakhir PASS. Dokumentasi lama yang menyebut
-browser/deep-link/TDLib/recorder belum di-wire telah diperbarui.
+Implementation internal yang dapat diselesaikan tanpa menebak konfigurasi
+production sudah terhubung. Katalog route payment tetap kosong/fail-closed sampai
+provider production diberikan; native TDLib tetap menunggu artefak resmi.
 
 ## 4. Blocker aktual
 
@@ -72,13 +78,14 @@ browser/deep-link/TDLib/recorder belum di-wire telah diperbarui.
 ## 5. Test yang sudah dijalankan
 
 - `flutter analyze --no-pub` — PASS, `No issues found` setelah perubahan terbaru.
-- Full Flutter suite terbaru — 149 PASS, termasuk hydration failure, payment
-  metadata, new-chat discovery, per-chat isolation, persistence, dan cancellation.
-- Backend `pytest -q` — 190 PASS, 2 SKIPPED.
+- Full Flutter suite terbaru — 154 PASS, termasuk purchase flow, support,
+  hydration failure, payment metadata, new-chat discovery, persistence, dan
+  cancellation.
+- Backend `pytest -q` — 197 PASS, 2 SKIPPED.
 - Ketika `SANOVABASE_RUN_POSTGRES_TESTS=1` diaktifkan, 2 ERROR pada setup karena
   PostgreSQL lokal tidak dapat dihubungi. Harness kini fail dalam sekitar 5 detik
   dengan error tersanitasi dan tidak mencetak parameter koneksi.
-- Ruff untuk test PostgreSQL — PASS. Mypy — PASS, 48 source files.
+- Ruff pada file backend yang diubah — PASS. Mypy — PASS, 46 source files.
 
 ## 6. Test belum dijalankan / belum terbukti
 
@@ -89,9 +96,9 @@ browser/deep-link/TDLib/recorder belum di-wire telah diperbarui.
 
 ## 7. Langkah berikutnya paling penting
 
-Jalankan secret/artifact scan, lalu buat commit lokal. Sesudah checkpoint aman,
-lanjutkan gap development non-external yang masih dapat dibuktikan tanpa
-native/device E2E.
+Sediakan keputusan/config payment production (network/asset, wallet, contract,
+price/fee source, RPC/indexer, finality) sebelum concrete provider diaktifkan.
+Secara terpisah, sediakan artefak TDLib resmi untuk native symbol/package test.
 
 ## 8. Perintah melanjutkan
 
@@ -99,11 +106,9 @@ native/device E2E.
 Set-Location 'F:\Telegram Core'
 git status --short --branch
 git log -3 --oneline
-& '.\.tools\flutter\bin\flutter.bat' --version
-Push-Location 'apps/client'
-& '..\..\.tools\flutter\bin\flutter.bat' analyze --no-pub
-& '..\..\.tools\flutter\bin\flutter.bat' test --no-pub
-Pop-Location
+git show --stat --oneline HEAD
+uv run pytest -q
+Push-Location 'apps/client'; & '..\..\.tools\flutter\bin\flutter.bat' analyze --no-pub; Pop-Location
 ```
 
 Jangan push tanpa instruksi Owner.

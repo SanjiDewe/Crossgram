@@ -28,9 +28,15 @@ from sanovabase.admin.telegram_bot_client import (
 from sanovabase.api.auth_routes import AuthDependency
 from sanovabase.api.auth_runtime import AuthRuntime
 from sanovabase.db.models import (
+    AdminAudit,
     AdminBotUpdate,
+    AppSession,
+    DeviceBinding,
     PaidEntitlement,
     PaymentInvoice,
+    PaymentTransaction,
+    PaymentVerification,
+    QuotaBalance,
     Subscription,
     User,
 )
@@ -131,6 +137,18 @@ async def _execute_command(
     if not parts:
         return "Perintah kosong. Gunakan /status."
     command = parts[0].split("@", 1)[0]
+    if command == "/help" and len(parts) == 1:
+        return (
+            "Command Owner:\n"
+            "/status — ringkasan operasional\n"
+            "/users — 20 pengguna terbaru\n"
+            "/user <telegram_user_id> — metadata akun\n"
+            "/invoice <invoice_id> — metadata pembayaran\n"
+            "/paid_waiting — antrean entitlement berbayar\n"
+            "/audit — 20 tindakan admin terbaru\n"
+            "/reconcile_known — periksa ulang transaksi dikenal\n"
+            "/manual_activate <invoice_id> — mulai aktivasi manual"
+        )
     if command == "/status" and len(parts) == 1:
         with runtime.session_factory() as session:
             users = session.scalar(select(func.count()).select_from(User)) or 0
@@ -164,6 +182,158 @@ async def _execute_command(
             f"Paid waiting capacity: {paid_waiting}\n"
             f"Manual review: {review}"
         )
+    if command == "/users" and len(parts) == 1:
+        with runtime.session_factory() as session:
+            total = session.scalar(select(func.count()).select_from(User)) or 0
+            recent_users = session.scalars(
+                select(User).order_by(User.created_at.desc(), User.id).limit(20)
+            ).all()
+        if not recent_users:
+            return "Users: 0"
+        lines = [f"Users: {total} (menampilkan maksimal 20 terbaru)"]
+        lines.extend(
+            f"{user.telegram_user_id} | internal {user.id} | registered {_utc_iso(user.created_at)}"
+            for user in recent_users
+        )
+        return "\n".join(lines)
+    if command == "/user" and len(parts) == 2:
+        telegram_user_id = _telegram_user_id(parts[1])
+        if telegram_user_id is None:
+            return "Telegram User ID tidak valid."
+        with runtime.session_factory() as session:
+            user = session.scalar(select(User).where(User.telegram_user_id == telegram_user_id))
+            if user is None:
+                return "User tidak ditemukan."
+            active_devices = (
+                session.scalar(
+                    select(func.count())
+                    .select_from(DeviceBinding)
+                    .where(
+                        DeviceBinding.user_id == user.id,
+                        DeviceBinding.revoked_at.is_(None),
+                    )
+                )
+                or 0
+            )
+            active_sessions = (
+                session.scalar(
+                    select(func.count())
+                    .select_from(AppSession)
+                    .where(
+                        AppSession.user_id == user.id,
+                        AppSession.revoked_at.is_(None),
+                        AppSession.expires_at > now,
+                    )
+                )
+                or 0
+            )
+            subscriptions = session.scalars(
+                select(Subscription)
+                .where(
+                    Subscription.user_id == user.id,
+                    Subscription.status.in_(("active", "queued")),
+                )
+                .order_by(Subscription.starts_at, Subscription.id)
+                .limit(4)
+            ).all()
+            active_subscription = next(
+                (item for item in subscriptions if item.status == "active"), None
+            )
+            quotas = (
+                session.scalars(
+                    select(QuotaBalance)
+                    .where(QuotaBalance.subscription_id == active_subscription.id)
+                    .order_by(QuotaBalance.kind)
+                ).all()
+                if active_subscription is not None
+                else []
+            )
+            invoice_counts = dict(
+                session.execute(
+                    select(PaymentInvoice.status, func.count())
+                    .where(PaymentInvoice.user_id == user.id)
+                    .group_by(PaymentInvoice.status)
+                ).all()
+            )
+        lines = [
+            f"User internal: {user.id}",
+            f"Telegram User ID: {user.telegram_user_id}",
+            f"Registered: {_utc_iso(user.created_at)}",
+            f"Active devices: {active_devices}",
+            f"Active sessions: {active_sessions}",
+        ]
+        if not subscriptions:
+            lines.append("Subscriptions: none")
+        else:
+            lines.append("Subscriptions:")
+            lines.extend(
+                f"- {item.plan_code} | {item.status} | ends {_utc_iso(item.ends_at)}"
+                + (f" | queue {item.queue_position}" if item.queue_position is not None else "")
+                for item in subscriptions
+            )
+        if quotas:
+            lines.append("Active quota:")
+            lines.extend(
+                f"- {quota.kind}: limit {quota.limit_units}, used "
+                f"{quota.consumed_units}, reserved {quota.reserved_units}, remaining "
+                f"{quota.limit_units - quota.consumed_units - quota.reserved_units}"
+                for quota in quotas
+            )
+        invoice_summary = ", ".join(
+            f"{status}={count}" for status, count in sorted(invoice_counts.items())
+        )
+        lines.append(f"Invoices: {invoice_summary or 'none'}")
+        return "\n".join(lines)
+    if command == "/invoice" and len(parts) == 2:
+        invoice_id = _invoice_id(parts[1])
+        if invoice_id is None:
+            return "Invoice ID tidak valid."
+        with runtime.session_factory() as session:
+            invoice = session.get(PaymentInvoice, invoice_id)
+            if invoice is None:
+                return "Invoice tidak ditemukan."
+            transaction = session.scalar(
+                select(PaymentTransaction)
+                .where(PaymentTransaction.invoice_id == invoice.id)
+                .order_by(PaymentTransaction.first_seen_at.desc())
+                .limit(1)
+            )
+            verification = (
+                session.scalar(
+                    select(PaymentVerification)
+                    .where(PaymentVerification.transaction_id == transaction.id)
+                    .order_by(PaymentVerification.checked_at.desc())
+                    .limit(1)
+                )
+                if transaction is not None
+                else None
+            )
+        lines = [
+            f"Invoice: {invoice.id}",
+            f"User internal: {invoice.user_id}",
+            f"Plan/status: {invoice.plan_code} / {invoice.status}",
+            f"Route: {invoice.network} / {invoice.asset}",
+            f"Expected: {invoice.expected_received_amount}",
+            f"Fee: {invoice.network_fee_amount}",
+            f"Transfer: {invoice.transfer_amount}",
+            f"Created/expires: {_utc_iso(invoice.created_at)} / {_utc_iso(invoice.expires_at)}",
+            f"Completion: {invoice.completion_mode or '-'}",
+        ]
+        if transaction is None:
+            lines.append("Transaction: none")
+        else:
+            lines.append(f"Transaction: {transaction.transaction_hash}")
+        if verification is not None:
+            lines.extend(
+                (
+                    f"Verification: {verification.decision} ({verification.decision_reason})",
+                    f"Provider status/finality: {verification.provider_status} / "
+                    f"{verification.finality_confirmed}",
+                    f"Received: {verification.received_amount}",
+                    f"Checked: {_utc_iso(verification.checked_at)}",
+                )
+            )
+        return "\n".join(lines)
     if command == "/paid_waiting" and len(parts) == 1:
         with runtime.session_factory() as session:
             total = (
@@ -193,6 +363,21 @@ async def _execute_command(
                 f"{position}. {entitlement.plan_code} | invoice/ref {reference} | "
                 f"paid {_utc_iso(entitlement.paid_at)}"
             )
+        return "\n".join(lines)
+    if command == "/audit" and len(parts) == 1:
+        with runtime.session_factory() as session:
+            total = session.scalar(select(func.count()).select_from(AdminAudit)) or 0
+            audits = session.scalars(
+                select(AdminAudit).order_by(AdminAudit.occurred_at.desc(), AdminAudit.id).limit(20)
+            ).all()
+        if not audits:
+            return "Admin audit: 0"
+        lines = [f"Admin audit: {total} (menampilkan maksimal 20 terbaru)"]
+        lines.extend(
+            f"{_utc_iso(item.occurred_at)} | {item.action} | "
+            f"{item.target_type}:{item.target_id} | {item.outcome}"
+            for item in audits
+        )
         return "\n".join(lines)
     if command == "/reconcile_known" and len(parts) == 1:
         provider = runtime.chain_verification_provider
@@ -253,10 +438,7 @@ async def _execute_command(
                 "entitlement menunggu kapasitas dan akan dipromosikan otomatis."
             )
         return f"Invoice {invoice_id} berhasil diaktifkan manual dan diaudit."
-    return (
-        "Perintah tidak dikenal. Gunakan /status, /paid_waiting, /reconcile_known, "
-        "/manual_activate <invoice_id>, atau command konfirmasi yang diberikan bot."
-    )
+    return "Perintah tidak dikenal. Gunakan /help untuk daftar command Owner."
 
 
 def _invoice_id(value: str) -> UUID | None:
@@ -264,6 +446,14 @@ def _invoice_id(value: str) -> UUID | None:
         return UUID(value)
     except ValueError:
         return None
+
+
+def _telegram_user_id(value: str) -> int | None:
+    try:
+        parsed = int(value)
+    except ValueError:
+        return None
+    return parsed if 0 < parsed <= 9_223_372_036_854_775_807 else None
 
 
 def _command_name(text: str) -> str:

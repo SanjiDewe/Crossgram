@@ -225,6 +225,10 @@ Flutter invoice screen menampilkan snapshot, transaction reference, entitlement
 state, dan countdown berbasis server. Invoice issuance menerima hanya verified
 quote dari provider backend, fail-closed ketika provider tidak dikonfigurasi,
 menolak queue penuh sebelum pembayaran, dan idempoten terhadap request key.
+Endpoint route catalog DPoP dan Flutter purchase flow hanya menampilkan plan
+approved serta kombinasi network/asset dari provider terverifikasi; invoice UI
+menampilkan expected amount, fee, jumlah transfer final, alamat, asset identifier,
+dan countdown tanpa meng-hardcode provider.
 Metadata invoice/transaction/verification dan strict evidence
 evaluator tersedia: hanya `COMPLETE` final dengan exact identity/amount mengaktifkan
 subscription secara atomik; late payment tetap direkonsiliasi, tx hash unik, dan
@@ -234,7 +238,10 @@ private chat, one-time confirmation, dan audit untuk manual activation; completi
 mode chain/manual tetap terpisah. Reconciliation core untuk transaction hash yang
 sudah dikenal dan Owner-only operational trigger sudah tersedia; core hanya
 menerima final evidence dari provider tepercaya dan fail-closed saat provider tidak
-ada. Concrete route/wallet/price/fee provider, chain verification adapter, serta
+ada. Admin Bot read-only mencakup daftar/detail user, subscription/quota, invoice
+dan verification metadata, antrean paid-capacity, serta audit berbatas; support
+client membuka kanal Telegram/email yang disetujui. Concrete
+route/wallet/price/fee provider, chain verification adapter, serta
 transaction discovery/webhook belum diimplementasikan karena konfigurasi produksi
 belum tersedia. Telegram Bot webhook dan
 outbound transport telah memiliki mock contract tests, tetapi token, webhook HTTPS,

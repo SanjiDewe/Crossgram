@@ -1,6 +1,6 @@
 # Development Implementation Audit — 2026-12-02
 
-Status: diperbarui setelah implementation checkpoint lokal. Tidak ada push dan
+Status: diperbarui 2026-12-03 setelah implementation checkpoint lokal. Tidak ada push dan
 tidak ada perubahan CI/environment pada checkpoint ini.
 
 ## Kesimpulan
@@ -32,7 +32,17 @@ perangkat/release yang terpisah.
   runtime. Disconnected demo bukan lagi entrypoint default.
 - UI chat menghubungkan plain send, translation preview/edit/direct send,
   incoming manual/auto translation, cancellation, voice-to-text send, per-chat
-  preferences, backend OIDC login, subscription, dan payment history.
+  preferences, backend OIDC login, subscription, payment history, dan pembelian
+  paket dari route catalog backend yang terverifikasi.
+- Payment UI tidak membuat network, asset, alamat, kurs, atau fee sendiri. Daftar
+  route dan invoice final berasal dari provider backend; bila provider belum
+  dikonfigurasi, endpoint dan UI gagal secara aman.
+- Kanal support/refund yang disetujui tersedia sebagai action Telegram dan email;
+  kegagalan launcher tidak menampilkan detail sensitif.
+- Admin Bot Owner-only kini menyediakan help, ringkasan, daftar/detail metadata
+  user, subscription/kuota, detail invoice/verifikasi, antrean paid-capacity,
+  audit, reconciliation, dan manual activation dua tahap. Semua daftar dibatasi
+  dan tidak memuat isi chat, audio, prompt, transkripsi, atau hasil terjemahan.
 - Global/per-chat translation preferences dipersistensikan melalui secure
   storage dengan envelope tervalidasi dan write read-back verification.
 - `TelegramClientPort` memiliki implementasi concrete di
@@ -57,8 +67,9 @@ perangkat/release yang terpisah.
    setelah Owner menetapkan pasangan aktif, wallet, price source, RPC/indexer,
    dan aturan finality. Core state machine tetap provider-neutral dan sudah diuji.
 4. Registrasikan OIDC/webhook/secret production dan validasi live Admin Bot.
-   Adapter generic dan contract tests sudah ada; ini konfigurasi external,
-   bukan alasan meng-hardcode provider.
+   Webhook, authorization, receipt replay protection, outbound transport, dan
+   command contract sudah ada; ini konfigurasi external, bukan alasan
+   meng-hardcode provider.
 5. Jalankan/perluas integration test PostgreSQL nyata untuk payment idempotency,
    subscription expiry, dan promotion `paid_waiting_capacity` di bawah
    concurrency. Ini adalah coverage development, bukan device E2E.
@@ -103,8 +114,8 @@ integration, bukan blocker Visual Studio atau desain `TelegramClientPort`.
   Windows SDK 10.0.26100.0. Tidak ada compile/full build yang diklaim dari
   pemeriksaan ini.
 - `flutter analyze --no-pub` exit 0 setelah implementation checkpoint.
-- Full Flutter suite terbaru: 149 test PASS.
-- Backend pytest: 190 PASS, 2 PostgreSQL integration test SKIPPED karena gate
+- Full Flutter suite terbaru: 154 test PASS.
+- Backend pytest: 197 PASS, 2 PostgreSQL integration test SKIPPED karena gate
   `SANOVABASE_RUN_POSTGRES_TESTS` tidak diaktifkan pada command tersebut.
 - Saat gate PostgreSQL diaktifkan, dua test gagal pada setup karena database
   lokal tidak dapat dihubungi. Test harness kemudian diperketat dengan timeout
@@ -115,7 +126,7 @@ integration, bukan blocker Visual Studio atau desain `TelegramClientPort`.
 
 ## Next step paling penting
 
-Pertahankan implementasi lokal yang sudah terhubung, lalu sediakan artefak TDLib
-resmi yang dipin untuk validasi symbol/package layout dan integration test native.
-Untuk payment production, keputusan konfigurasi Owner tetap diperlukan sebelum
-adapter eksternal dapat diaktifkan dengan aman.
+Checkpoint-kan perubahan lokal tanpa push. Sisa implementasi yang tidak dapat
+ditutup dari codebase saja adalah adapter/config production payment serta native
+TDLib resmi. Keduanya harus menunggu input/artefak yang tercantum di atas; jangan
+mengganti dengan provider, network, wallet, atau binary yang diasumsikan.

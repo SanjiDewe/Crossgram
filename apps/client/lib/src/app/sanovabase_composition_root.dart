@@ -16,6 +16,8 @@ import '../features/chat/application/telegram_runtime_controller.dart';
 import '../features/chat/application/chat_message_reducer.dart';
 import '../features/chat/domain/chat_id.dart';
 import '../features/payment/infrastructure/backend_payment_api.dart';
+import '../features/payment/infrastructure/backend_invoice_issuance_api.dart';
+import '../features/payment/infrastructure/backend_payment_options_api.dart';
 import '../features/subscription/infrastructure/backend_subscription_api.dart';
 import '../features/translation/application/incoming_translation_controller.dart';
 import '../features/translation/application/outgoing_translation_controller.dart';
@@ -52,6 +54,7 @@ final class SanovabaseCompositionRoot {
        preferences =
            preferences ??
            TranslationPreferences(defaultTargetLanguage: defaultTargetLanguage),
+       _authorizationLauncher = authorizationLauncher,
        _preferencesRepository = preferencesRepository {
     final signer = DeviceRequestSigner(secrets: secrets);
     final auth = BackendAuthApi(
@@ -79,6 +82,16 @@ final class SanovabaseCompositionRoot {
     final payments = BackendPaymentApi(
       baseUri: backendBaseUri,
       transport: httpGetTransport,
+      signer: signer,
+    );
+    paymentOptionsApi = BackendPaymentOptionsApi(
+      baseUri: backendBaseUri,
+      transport: httpGetTransport,
+      signer: signer,
+    );
+    invoiceIssuanceApi = BackendInvoiceIssuanceApi(
+      baseUri: backendBaseUri,
+      transport: httpTransport,
       signer: signer,
     );
     final configuredVoiceApi =
@@ -131,8 +144,11 @@ final class SanovabaseCompositionRoot {
   final SecureSecretStore secrets;
   final TelegramClientPort telegramClient;
   final TranslationPreferences preferences;
+  final ExternalAuthorizationLauncher _authorizationLauncher;
   final TranslationPreferencesRepository? _preferencesRepository;
   late final BackendTranslationApi translationApi;
+  late final BackendPaymentOptionsApi paymentOptionsApi;
+  late final BackendInvoiceIssuanceApi invoiceIssuanceApi;
   late final VoiceTranslationApiPort voiceTranslationApi;
   late final VoiceRecorderPort? recorder;
   late final TelegramLoginPresenter loginPresenter;
@@ -187,6 +203,24 @@ final class SanovabaseCompositionRoot {
       await repository.save(preferences);
     }
   }
+
+  Future<bool> openSupportTelegram() =>
+      _authorizationLauncher.open(Uri.parse('https://t.me/Sanjidewe'));
+
+  Future<bool> openSupportEmail() =>
+      _authorizationLauncher.open(Uri.parse('mailto:founder@sanovabase.com'));
+
+  Future<PaymentOptions> loadPaymentOptions() => paymentOptionsApi.fetch();
+
+  Future<PaymentInvoiceSnapshot> issuePaymentInvoice(
+    PaymentPlanOption plan,
+    PaymentRouteOption route,
+  ) => invoiceIssuanceApi.issue(
+    requestKey: _requestKey(),
+    planCode: plan.code,
+    network: route.network,
+    asset: route.asset,
+  );
 
   static String _requestKey() {
     final now = DateTime.now().microsecondsSinceEpoch;

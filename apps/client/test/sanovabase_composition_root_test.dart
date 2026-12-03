@@ -39,8 +39,13 @@ final class _FakeHttp implements JsonHttpTransport, JsonHttpGetTransport {
 }
 
 final class _FakeLauncher implements ExternalAuthorizationLauncher {
+  final opened = <Uri>[];
+
   @override
-  Future<bool> open(Uri authorizationUrl) async => true;
+  Future<bool> open(Uri authorizationUrl) async {
+    opened.add(authorizationUrl);
+    return true;
+  }
 }
 
 final class _FakeVoiceApi implements VoiceTranslationApiPort {
@@ -139,12 +144,13 @@ final class _FakeTelegram implements TelegramClientPort {
 void main() {
   test('composition root wires shared runtime, auth storage, and feature factories', () async {
     final telegram = _FakeTelegram();
+    final launcher = _FakeLauncher();
     final root = SanovabaseCompositionRoot(
       backendBaseUri: Uri.parse('http://127.0.0.1:8000'),
       httpTransport: _FakeHttp(),
       httpGetTransport: _FakeHttp(),
       telegramClient: telegram,
-      authorizationLauncher: _FakeLauncher(),
+      authorizationLauncher: launcher,
       redirectUri: Uri.parse('sanovabase://auth/callback'),
       voiceTranslationApi: _FakeVoiceApi(),
       voiceRecorder: _FakeRecorder(),
@@ -155,6 +161,12 @@ void main() {
     expect(root.accountUnlink, isNotNull);
     expect(root.outgoingFor(const ChatId(9)), isNotNull);
     expect(root.voiceFor(const ChatId(9)), isNotNull);
+    expect(await root.openSupportTelegram(), isTrue);
+    expect(await root.openSupportEmail(), isTrue);
+    expect(launcher.opened, [
+      Uri.parse('https://t.me/Sanjidewe'),
+      Uri.parse('mailto:founder@sanovabase.com'),
+    ]);
     root.preferences.setChatTargetLanguage(const ChatId(9), 'Indonesian');
     expect(
       root.preferences.settingsFor(const ChatId(9)).targetLanguage,

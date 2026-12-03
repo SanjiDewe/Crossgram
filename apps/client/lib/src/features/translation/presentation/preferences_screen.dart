@@ -12,6 +12,9 @@ final class PreferencesScreen extends StatefulWidget {
     this.subscription,
     this.onRefreshSubscription,
     this.onSave,
+    this.onOpenSupportTelegram,
+    this.onOpenSupportEmail,
+    this.onOpenPaymentPurchase,
   });
 
   final TranslationPreferences preferences;
@@ -19,6 +22,9 @@ final class PreferencesScreen extends StatefulWidget {
   final SubscriptionOverview? subscription;
   final Future<void> Function()? onRefreshSubscription;
   final Future<void> Function()? onSave;
+  final Future<bool> Function()? onOpenSupportTelegram;
+  final Future<bool> Function()? onOpenSupportEmail;
+  final VoidCallback? onOpenPaymentPurchase;
 
   @override
   State<PreferencesScreen> createState() => _PreferencesScreenState();
@@ -105,6 +111,48 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                 ? null
                 : _refreshSubscription,
           ),
+          if (widget.onOpenPaymentPurchase != null) ...[
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: widget.onOpenPaymentPurchase,
+              icon: const Icon(Icons.shopping_bag_outlined),
+              label: const Text('Beli paket'),
+            ),
+          ],
+          if (widget.onOpenSupportTelegram != null ||
+              widget.onOpenSupportEmail != null) ...[
+            const SizedBox(height: 28),
+            Text(
+              'Dukungan dan refund',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Permintaan refund diperiksa secara manual dan tidak berarti otomatis disetujui.',
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (widget.onOpenSupportTelegram != null)
+                  OutlinedButton.icon(
+                    key: const ValueKey('support-telegram'),
+                    onPressed: () =>
+                        _openSupport(widget.onOpenSupportTelegram!),
+                    icon: const Icon(Icons.telegram),
+                    label: const Text('Hubungi via Telegram'),
+                  ),
+                if (widget.onOpenSupportEmail != null)
+                  OutlinedButton.icon(
+                    key: const ValueKey('support-email'),
+                    onPressed: () => _openSupport(widget.onOpenSupportEmail!),
+                    icon: const Icon(Icons.email_outlined),
+                    label: const Text('Hubungi via email'),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -156,6 +204,20 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       await widget.onRefreshSubscription!();
     } finally {
       if (mounted) setState(() => _refreshing = false);
+    }
+  }
+
+  Future<void> _openSupport(Future<bool> Function() launcher) async {
+    var opened = false;
+    try {
+      opened = await launcher();
+    } on Object {
+      // Only a safe local status is shown; platform error details stay hidden.
+    }
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Aplikasi tujuan tidak dapat dibuka.')),
+      );
     }
   }
 }

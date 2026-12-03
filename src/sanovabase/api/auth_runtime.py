@@ -15,7 +15,11 @@ from sanovabase.ai.providers.alibaba_speech import AlibabaSpeechRecognitionProvi
 from sanovabase.ai.providers.alibaba_translation import AlibabaTranslationProvider
 from sanovabase.ai.speech_contracts import SpeechRecognitionProvider
 from sanovabase.core.config import Settings
-from sanovabase.payment.contracts import ChainVerificationProvider, InvoiceQuoteProvider
+from sanovabase.payment.contracts import (
+    ChainVerificationProvider,
+    InvoiceQuoteProvider,
+    PaymentRouteCatalogProvider,
+)
 
 
 @dataclass(slots=True)
@@ -35,6 +39,7 @@ class AuthRuntime:
     admin_bot_webhook_secret: str | None = None
     owner_telegram_user_id: int | None = None
     invoice_quote_provider: InvoiceQuoteProvider | None = None
+    payment_route_catalog_provider: PaymentRouteCatalogProvider | None = None
     chain_verification_provider: ChainVerificationProvider | None = None
     ai_admission: AiAdmissionController = field(default_factory=AiAdmissionController)
     engine: Engine | None = None

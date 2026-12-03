@@ -24,14 +24,17 @@ from sanovabase.identity.request_proof import (
     RequestProofReplayError,
     verify_request_proof,
 )
-from sanovabase.payment.contracts import InvoiceQuoteUnavailableError
+from sanovabase.payment.contracts import (
+    InvoiceQuoteUnavailableError,
+    PaymentRouteCatalogUnavailableError,
+)
 from sanovabase.payment.invoice_service import (
     InvoiceCapacityFullError,
     InvoiceIssuanceConflictError,
     InvoiceQuoteInvalidError,
     issue_payment_invoice,
 )
-from sanovabase.subscription.plan_catalog import UnknownPlanError, get_plan
+from sanovabase.subscription.plan_catalog import PLANS, UnknownPlanError, get_plan
 
 router = APIRouter(prefix="/v1/payments", tags=["payments"])
 
@@ -73,6 +76,89 @@ class PaymentInvoiceIssuanceRequest(BaseModel):
     network: str = Field(min_length=1, max_length=64)
     asset: str = Field(min_length=1, max_length=32)
     proof: str = Field(min_length=1, max_length=4096)
+
+
+class SubscriptionPlanOption(BaseModel):
+    code: str
+    duration_seconds: int
+    text_character_quota: int
+    stt_seconds_quota: int
+
+
+class PaymentRouteOption(BaseModel):
+    network: str
+    asset: str
+    token_contract: str | None
+
+
+class PaymentOptionsResponse(BaseModel):
+    plans: list[SubscriptionPlanOption]
+    routes: list[PaymentRouteOption]
+
+
+@router.get("/options", response_model=PaymentOptionsResponse)
+async def payment_options(
+    runtime: AuthDependency,
+    authorization: Annotated[str | None, Header()] = None,
+    dpop: Annotated[str | None, Header(alias="DPoP")] = None,
+) -> PaymentOptionsResponse:
+    target = "/v1/payments/options"
+    access_token = _dpop_access_token(authorization)
+    if dpop is None:
+        raise HTTPException(status_code=401, detail="DPoP proof is required")
+    try:
+        with runtime.session_factory.begin() as session:
+            verify_request_proof(
+                session,
+                access_token=access_token,
+                proof_token=dpop,
+                method="GET",
+                target=target,
+                access_verification_key=runtime.signing_key.public_key(),
+                issuer=runtime.issuer,
+                audience=runtime.audience,
+                now=datetime.now(UTC),
+            )
+    except (jwt.PyJWTError, InvalidRequestProofError, RequestProofReplayError) as error:
+        raise HTTPException(status_code=401, detail="payment authorization failed") from error
+
+    provider = runtime.payment_route_catalog_provider
+    if provider is None:
+        raise HTTPException(status_code=503, detail="payment routes are not configured")
+    try:
+        configured_routes = await provider.list_active_routes()
+    except PaymentRouteCatalogUnavailableError as error:
+        raise HTTPException(status_code=503, detail="payment routes unavailable") from error
+    if len(configured_routes) > 100:
+        raise HTTPException(status_code=503, detail="invalid payment route catalog")
+    route_keys = {
+        (route.network, route.asset, route.token_contract) for route in configured_routes
+    }
+    if len(route_keys) != len(configured_routes):
+        raise HTTPException(status_code=503, detail="invalid payment route catalog")
+    routes = sorted(
+        configured_routes,
+        key=lambda route: (route.network, route.asset, route.token_contract or ""),
+    )
+    return PaymentOptionsResponse(
+        plans=[
+            SubscriptionPlanOption(
+                code=plan.code,
+                duration_seconds=int(plan.duration.total_seconds()),
+                text_character_quota=plan.text_characters,
+                stt_seconds_quota=plan.stt_seconds,
+            )
+            for plan in PLANS.values()
+        ],
+        routes=[
+            PaymentRouteOption(
+                network=route.network,
+                asset=route.asset,
+                token_contract=route.token_contract,
+            )
+            for route in routes
+        ],
+    )
 
 
 @router.post(

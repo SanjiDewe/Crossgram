@@ -83,4 +83,44 @@ void main() {
     );
     expect(preferences.settingsFor(const ChatId(2)).targetLanguage, 'English');
   });
+
+  testWidgets(
+    'support actions use callbacks and report launcher failure safely',
+    (tester) async {
+      var telegramCalls = 0;
+      var emailCalls = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PreferencesScreen(
+            preferences: TranslationPreferences(
+              defaultTargetLanguage: 'English',
+            ),
+            onOpenSupportTelegram: () async {
+              telegramCalls += 1;
+              return true;
+            },
+            onOpenSupportEmail: () async {
+              emailCalls += 1;
+              return false;
+            },
+          ),
+        ),
+      );
+
+      const telegramButton = ValueKey('support-telegram');
+      const emailButton = ValueKey('support-email');
+      final telegramFinder = find.byKey(telegramButton).first;
+      final emailFinder = find.byKey(emailButton).first;
+      await tester.drag(find.byType(ListView), const Offset(0, -600));
+      await tester.pumpAndSettle();
+      await tester.tap(telegramFinder);
+      await tester.pump();
+      expect(telegramCalls, 1);
+
+      await tester.tap(emailFinder);
+      await tester.pump();
+      expect(emailCalls, 1);
+      expect(find.text('Aplikasi tujuan tidak dapat dibuka.'), findsOneWidget);
+    },
+  );
 }

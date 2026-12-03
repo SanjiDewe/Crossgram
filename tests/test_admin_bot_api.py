@@ -20,6 +20,8 @@ from sanovabase.db.models import (
     PaidEntitlement,
     PaymentInvoice,
     PaymentTransaction,
+    PaymentVerification,
+    QuotaBalance,
     Subscription,
     User,
 )
@@ -206,6 +208,141 @@ async def test_owner_status_command_returns_only_operational_metadata(
     outbound = recorder.requests[0]
     assert BOT_API_VALUE in str(outbound.url)
     assert json.loads(outbound.content)["chat_id"] == OWNER_ID
+
+
+async def test_owner_help_and_user_metadata_commands_are_bounded_and_content_free(
+    admin_api_context: tuple[AuthRuntime, BotRecorder, PaymentInvoice],
+) -> None:
+    runtime, recorder, invoice = admin_api_context
+    now = datetime.now(UTC)
+    with runtime.session_factory.begin() as session:
+        subscription = activate_verified_purchase(
+            session,
+            user_id=invoice.user_id,
+            plan_code="sanovabase_7d",
+            activation_reference="admin-user-detail",
+            now=now,
+        )
+        quota = session.scalar(
+            select(QuotaBalance).where(QuotaBalance.subscription_id == subscription.id)
+        )
+        assert quota is not None
+        quota.consumed_units = 25
+
+    transport = ASGITransport(app=create_app(auth_runtime=runtime))
+    headers = {"X-Telegram-Bot-Api-Secret-Token": ADMIN_HEADER_VALUE}
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        await client.post(
+            "/v1/admin-bot/webhook",
+            headers=headers,
+            json=_update(text="/help", update_id=110),
+        )
+        await client.post(
+            "/v1/admin-bot/webhook",
+            headers=headers,
+            json=_update(text="/users", update_id=111),
+        )
+        await client.post(
+            "/v1/admin-bot/webhook",
+            headers=headers,
+            json=_update(text="/user 4321", update_id=112),
+        )
+
+    assert "/invoice <invoice_id>" in recorder.messages[0]
+    assert "Users: 1 (menampilkan maksimal 20 terbaru)" in recorder.messages[1]
+    detail = recorder.messages[2]
+    assert "Telegram User ID: 4321" in detail
+    assert "sanovabase_7d | active" in detail
+    assert "text_characters: limit" in detail
+    assert "used 25" in detail
+    assert "Invoices: manual_review=1" in detail
+    assert "message" not in detail.lower()
+    assert "translation" not in detail.lower()
+
+
+async def test_owner_can_inspect_invoice_verification_metadata_and_audit(
+    admin_api_context: tuple[AuthRuntime, BotRecorder, PaymentInvoice],
+) -> None:
+    runtime, recorder, invoice = admin_api_context
+    now = datetime.now(UTC)
+    with runtime.session_factory.begin() as session:
+        transaction = PaymentTransaction(
+            invoice_id=invoice.id,
+            transaction_hash="0xadmin-inspect",
+            first_seen_at=now,
+        )
+        session.add(transaction)
+        session.flush()
+        session.add(
+            PaymentVerification(
+                transaction_id=transaction.id,
+                trusted_source="configured-test-provider",
+                source_reference="admin-inspect-evidence",
+                provider_status="COMPLETE",
+                decision="manual_review",
+                decision_reason="amount_mismatch",
+                finality_confirmed=True,
+                network=invoice.network,
+                asset=invoice.asset,
+                token_contract=invoice.token_contract,
+                recipient_address=invoice.recipient_address,
+                received_amount=Decimal("10.2"),
+                checked_at=now,
+            )
+        )
+        session.add(
+            AdminAudit(
+                actor_telegram_user_id=OWNER_ID,
+                action="test_action",
+                target_type="payment_invoice",
+                target_id=invoice.id,
+                confirmation_id=None,
+                outcome="succeeded",
+                occurred_at=now,
+            )
+        )
+
+    transport = ASGITransport(app=create_app(auth_runtime=runtime))
+    headers = {"X-Telegram-Bot-Api-Secret-Token": ADMIN_HEADER_VALUE}
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        await client.post(
+            "/v1/admin-bot/webhook",
+            headers=headers,
+            json=_update(text=f"/invoice {invoice.id}", update_id=120),
+        )
+        await client.post(
+            "/v1/admin-bot/webhook",
+            headers=headers,
+            json=_update(text="/audit", update_id=121),
+        )
+
+    invoice_detail = recorder.messages[0]
+    assert "Transaction: 0xadmin-inspect" in invoice_detail
+    assert "Verification: manual_review (amount_mismatch)" in invoice_detail
+    assert "Provider status/finality: COMPLETE / True" in invoice_detail
+    assert "configured-test-provider" not in invoice_detail
+    assert "admin-inspect-evidence" not in invoice_detail
+    audit = recorder.messages[1]
+    assert "Admin audit: 1" in audit
+    assert "test_action" in audit
+    assert str(invoice.id) in audit
+
+
+@pytest.mark.parametrize("command", ["/user invalid", "/user -1", "/invoice invalid"])
+async def test_owner_metadata_commands_reject_invalid_identifiers(
+    admin_api_context: tuple[AuthRuntime, BotRecorder, PaymentInvoice],
+    command: str,
+) -> None:
+    runtime, recorder, _ = admin_api_context
+    transport = ASGITransport(app=create_app(auth_runtime=runtime))
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post(
+            "/v1/admin-bot/webhook",
+            headers={"X-Telegram-Bot-Api-Secret-Token": ADMIN_HEADER_VALUE},
+            json=_update(text=command),
+        )
+    assert response.status_code == 200
+    assert "tidak valid" in recorder.messages[0]
 
 
 async def test_owner_can_inspect_bounded_paid_waiting_fifo_without_user_content(

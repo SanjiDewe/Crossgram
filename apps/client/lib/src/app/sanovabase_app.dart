@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'sanovabase_composition_root.dart';
 import '../core/security/telegram_deep_link_listener.dart';
 import '../features/translation/presentation/preferences_screen.dart';
+import '../features/payment/presentation/payment_purchase_screen.dart';
 
 import 'package:sanovabase_client/src/features/chat/presentation/chat_list_screen.dart';
 import 'package:sanovabase_client/src/features/chat/presentation/composed_chat_screen.dart';
@@ -120,6 +121,21 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
                         subscription: runtime.presentationState.subscription,
                         onRefreshSubscription: runtime.refreshSubscription,
                         onSave: widget.composition!.persistPreferences,
+                        onOpenSupportTelegram:
+                            widget.composition!.openSupportTelegram,
+                        onOpenSupportEmail:
+                            widget.composition!.openSupportEmail,
+                        onOpenPaymentPurchase: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => PaymentPurchaseScreen(
+                              loadOptions:
+                                  widget.composition!.loadPaymentOptions,
+                              issueInvoice:
+                                  widget.composition!.issuePaymentInvoice,
+                              onIssued: runtime.refreshBackendMetadata,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),

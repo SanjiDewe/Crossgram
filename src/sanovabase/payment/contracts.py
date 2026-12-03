@@ -154,6 +154,33 @@ class InvoiceQuoteUnavailableError(RuntimeError):
     pass
 
 
+class PaymentRouteCatalogUnavailableError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class VerifiedPaymentRoute:
+    """One Owner-configured and backend-verified payment choice."""
+
+    network: str
+    asset: str
+    token_contract: str | None
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "network", _required(self.network, "network"))
+        object.__setattr__(self, "asset", _required(self.asset, "asset"))
+        if self.token_contract is not None:
+            object.__setattr__(
+                self,
+                "token_contract",
+                _required(self.token_contract, "token contract"),
+            )
+
+
+class PaymentRouteCatalogProvider(Protocol):
+    async def list_active_routes(self) -> tuple[VerifiedPaymentRoute, ...]: ...
+
+
 class InvoiceQuoteProvider(Protocol):
     async def quote(
         self,
