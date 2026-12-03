@@ -71,18 +71,33 @@ if(NOT EXISTS "${SANOVABASE_TDLIB_DLL}")
     "TDLib artifact not found: ${SANOVABASE_TDLIB_DLL}")
 endif()
 
-set(SANOVABASE_TDLIB_RUNTIME_DLLS
-  "libssl-3-x64.dll"
-  "libcrypto-3-x64.dll"
-  "zlib1.dll"
-)
-foreach(SANOVABASE_RUNTIME_DLL IN LISTS SANOVABASE_TDLIB_RUNTIME_DLLS)
-  if(NOT EXISTS "${SANOVABASE_TDLIB_DIR}/${SANOVABASE_RUNTIME_DLL}")
-    message(FATAL_ERROR
-      "TDLib runtime dependency not found: "
-      "${SANOVABASE_TDLIB_DIR}/${SANOVABASE_RUNTIME_DLL}")
-  endif()
-endforeach()
+set(SANOVABASE_SSL_DLL "${SANOVABASE_TDLIB_DIR}/libssl-3-x64.dll")
+set(SANOVABASE_CRYPTO_DLL "${SANOVABASE_TDLIB_DIR}/libcrypto-3-x64.dll")
+if(NOT EXISTS "${SANOVABASE_SSL_DLL}")
+  message(FATAL_ERROR "TDLib runtime dependency not found: ${SANOVABASE_SSL_DLL}")
+endif()
+if(NOT EXISTS "${SANOVABASE_CRYPTO_DLL}")
+  message(FATAL_ERROR "TDLib runtime dependency not found: ${SANOVABASE_CRYPTO_DLL}")
+endif()
+
+# vcpkg's zlib DLL filename is port-version dependent (commonly zlib1.dll,
+# but not guaranteed). Resolve the release DLL from the supplied artifact
+# directory instead of renaming it, because the import name is encoded in
+# tdjson.dll and must remain unchanged.
+file(GLOB SANOVABASE_ZLIB_DLLS
+  "${SANOVABASE_TDLIB_DIR}/zlib*.dll")
+if(NOT SANOVABASE_ZLIB_DLLS)
+  message(FATAL_ERROR
+    "TDLib zlib runtime dependency not found in ${SANOVABASE_TDLIB_DIR}")
+endif()
+list(LENGTH SANOVABASE_ZLIB_DLLS SANOVABASE_ZLIB_DLL_COUNT)
+if(NOT SANOVABASE_ZLIB_DLL_COUNT EQUAL 1)
+  message(FATAL_ERROR
+    "Expected exactly one release zlib DLL in ${SANOVABASE_TDLIB_DIR}; "
+    "found ${SANOVABASE_ZLIB_DLL_COUNT}: ${SANOVABASE_ZLIB_DLLS}")
+endif()
+list(GET SANOVABASE_ZLIB_DLLS 0 SANOVABASE_ZLIB_DLL)
+get_filename_component(SANOVABASE_ZLIB_DLL_NAME "${SANOVABASE_ZLIB_DLL}" NAME)
 
 find_program(SANOVABASE_POWERSHELL_EXECUTABLE
   NAMES pwsh.exe powershell.exe)
@@ -138,9 +153,9 @@ install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
 
 install(FILES
   "${SANOVABASE_TDLIB_DLL}"
-  "${SANOVABASE_TDLIB_DIR}/libssl-3-x64.dll"
-  "${SANOVABASE_TDLIB_DIR}/libcrypto-3-x64.dll"
-  "${SANOVABASE_TDLIB_DIR}/zlib1.dll"
+  "${SANOVABASE_SSL_DLL}"
+  "${SANOVABASE_CRYPTO_DLL}"
+  "${SANOVABASE_ZLIB_DLL}"
   DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 

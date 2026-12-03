@@ -138,8 +138,13 @@ jobs:
           Copy-Item -LiteralPath $tdjsonCandidates[0].FullName -Destination (Join-Path $packageDir 'tdjson.dll') -Force
           Copy-Item -LiteralPath (Join-Path $env:VCPKG_ROOT 'installed/x64-windows/bin/libssl-3-x64.dll') -Destination (Join-Path $packageDir 'libssl-3-x64.dll') -Force
           Copy-Item -LiteralPath (Join-Path $env:VCPKG_ROOT 'installed/x64-windows/bin/libcrypto-3-x64.dll') -Destination (Join-Path $packageDir 'libcrypto-3-x64.dll') -Force
-          Copy-Item -LiteralPath (Join-Path $env:VCPKG_ROOT 'installed/x64-windows/bin/zlib1.dll') -Destination (Join-Path $packageDir 'zlib1.dll') -Force
-          $requiredFiles = @('tdjson.dll', 'libssl-3-x64.dll', 'libcrypto-3-x64.dll', 'zlib1.dll')
+          $zlibCandidates = @(Get-ChildItem -LiteralPath (Join-Path $env:VCPKG_ROOT 'installed/x64-windows') -Filter 'zlib*.dll' -File -Recurse | Where-Object { $_.FullName -notmatch '[\\/]debug[\\/]' })
+          if ($zlibCandidates.Count -ne 1) {
+            $paths = ($zlibCandidates | ForEach-Object FullName) -join '; '
+            throw "Expected exactly one release zlib DLL in vcpkg; found $($zlibCandidates.Count): $paths"
+          }
+          Copy-Item -LiteralPath $zlibCandidates[0].FullName -Destination (Join-Path $packageDir $zlibCandidates[0].Name) -Force
+          $requiredFiles = @('tdjson.dll', 'libssl-3-x64.dll', 'libcrypto-3-x64.dll', $zlibCandidates[0].Name)
           foreach ($file in $requiredFiles) {
             $staged = Join-Path $packageDir $file
             if (-not (Test-Path -LiteralPath $staged -PathType Leaf)) { throw "TDLib runtime staging failed; missing $staged" }
