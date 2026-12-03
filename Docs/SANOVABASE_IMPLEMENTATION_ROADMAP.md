@@ -134,10 +134,11 @@ terisolasi di lapisan provider dan sudah
 diuji live. Load, biaya, retention provider, dan usage evidence produksi tetap
 production gates.
 
-PostgreSQL development kini berada di migration head `20261201_0008`, tanpa drift
-Alembic. Test concurrency nyata membuktikan partial unique index single active
-device dan row locking quota reservation pada schema test terisolasi; schema test
-terhapus otomatis setelah run.
+PostgreSQL development kini berada di migration head `20261203_0009`. Validasi
+concurrency sebelumnya membuktikan partial unique index single active device dan
+row locking quota reservation pada schema test terisolasi. Setelah migration
+`0009`, rerun pada PostgreSQL lokal belum dapat dibuktikan karena service lokal
+tidak berjalan; test berhenti di setup tanpa mengubah schema produksi.
 
 ### Phase 3 — core product
 
