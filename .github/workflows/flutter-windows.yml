@@ -32,16 +32,63 @@ concurrency:
   group: flutter-windows-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  TDLIB_COMMIT: d18edaa2992e9caf2968d44b5fb8bec52ebd1e66
+
 jobs:
   build:
     runs-on: windows-2025
-    timeout-minutes: 50
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: apps/client
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Checkout pinned official TDLib source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: tdlib/td
+          ref: ${{ env.TDLIB_COMMIT }}
+          path: .tools/tdlib-src
+          fetch-depth: 1
+      - name: Locate vcpkg and configure binary cache
+        shell: pwsh
+        run: |
+          $vcpkgCommand = Get-Command vcpkg.exe -ErrorAction SilentlyContinue
+          if ($vcpkgCommand) {
+            $vcpkg = $vcpkgCommand.Source
+          } elseif ($env:VCPKG_INSTALLATION_ROOT) {
+            $vcpkg = Join-Path $env:VCPKG_INSTALLATION_ROOT 'vcpkg.exe'
+          } else {
+            throw "vcpkg.exe was not found on the Windows runner"
+          }
+          if (-not (Test-Path -LiteralPath $vcpkg)) {
+            throw "vcpkg.exe was not found at $vcpkg"
+          }
+          $vcpkgRoot = Split-Path -Parent $vcpkg
+          "VCPKG_EXE=$vcpkg" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "VCPKG_ROOT=$vcpkgRoot" | Out-File -FilePath $env:GITHUB_ENV -Append
+          $binaryCache = Join-Path $env:RUNNER_TEMP 'vcpkg-binary-cache'
+          New-Item -ItemType Directory -Force -Path $binaryCache | Out-Null
+          "VCPKG_DEFAULT_BINARY_CACHE=$binaryCache" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Restore vcpkg binary cache
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/vcpkg-binary-cache
+          key: tdlib-windows-vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ env.TDLIB_COMMIT }}-x64
+      - name: Install pinned TDLib Windows dependencies
+        shell: pwsh
+        run: |
+          & $env:VCPKG_EXE install gperf:x64-windows openssl:x64-windows zlib:x64-windows `
+            --binarysource="clear;files,$env:VCPKG_DEFAULT_BINARY_CACHE,readwrite" `
+            --disable-metrics
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Restore TDLib Windows build tree
+        uses: actions/cache@v5
+        with:
+          path: tdlib-build
+          key: tdlib-windows-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.TDLIB_COMMIT }}-x64
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
@@ -50,6 +97,41 @@ jobs:
           cache: true
       - name: Resolve locked dependencies
         run: flutter pub get --enforce-lockfile
+      - name: Build and stage official TDLib Windows runtime
+        shell: pwsh
+        working-directory: ${{ github.workspace }}
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          if (-not (Test-Path -LiteralPath $vswhere)) {
+            throw "vswhere.exe not found; cannot locate MSVC developer environment"
+          }
+          $vsInstall = (& $vswhere -latest -products * `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+            -property installationPath | Select-Object -First 1)
+          if (-not $vsInstall) {
+            throw "Visual Studio MSVC x64 installation was not found"
+          }
+          $vsDevCmd = Join-Path $vsInstall 'Common7/Tools/VsDevCmd.bat'
+          $cmakeSource = Join-Path $env:GITHUB_WORKSPACE '.tools/tdlib-src'
+          $buildDir = Join-Path $env:GITHUB_WORKSPACE 'tdlib-build'
+          $packageDir = Join-Path $env:GITHUB_WORKSPACE 'tdlib-package'
+          $log = Join-Path $env:GITHUB_WORKSPACE 'artifacts/tdlib-windows-build.log'
+          New-Item -ItemType Directory -Force -Path (Split-Path $log), $packageDir | Out-Null
+          $cmd = @"
+          call "$vsDevCmd" -arch=x64 -host_arch=x64
+          if errorlevel 1 exit /b %errorlevel%
+          cmake -S "$cmakeSource" -B "$buildDir" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows -DTD_ENABLE_JNI=OFF -DTD_INSTALL_SHARED_LIBRARIES=ON -DTD_INSTALL_STATIC_LIBRARIES=OFF -DOPENSSL_ROOT_DIR="$env:VCPKG_ROOT/installed/x64-windows" -DZLIB_ROOT="$env:VCPKG_ROOT/installed/x64-windows"
+          if errorlevel 1 exit /b %errorlevel%
+          cmake --build "$buildDir" --target tdjson --parallel 2
+          if errorlevel 1 exit /b %errorlevel%
+          copy /Y "$buildDir/tdjson.dll" "$packageDir/tdjson.dll"
+          copy /Y "$env:VCPKG_ROOT/installed/x64-windows/bin/libssl-3-x64.dll" "$packageDir/libssl-3-x64.dll"
+          copy /Y "$env:VCPKG_ROOT/installed/x64-windows/bin/libcrypto-3-x64.dll" "$packageDir/libcrypto-3-x64.dll"
+          copy /Y "$env:VCPKG_ROOT/installed/x64-windows/bin/zlib1.dll" "$packageDir/zlib1.dll"
+          "@
+          cmd.exe /d /s /c $cmd 2>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "SANOVABASE_TDLIB_DIR=$packageDir" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Build Windows debug bundle
         shell: pwsh
         run: |
@@ -65,6 +147,16 @@ jobs:
           path: |
             apps/client/build/windows/x64/runner/Debug/
             apps/client/artifacts/windows-build.log
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload TDLib Windows evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sanovabase-tdlib-windows-${{ github.run_id }}
+          path: |
+            artifacts/tdlib-windows-build.log
+            tdlib-package/
           if-no-files-found: warn
           retention-days: 14
       - name: Job summary
