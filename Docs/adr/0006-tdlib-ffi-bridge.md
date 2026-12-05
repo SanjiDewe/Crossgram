@@ -1,6 +1,6 @@
 # ADR 0006: TDLib bridge through Dart FFI
 
-- Status: Accepted architecture; Windows TDLib CI packaging verified; Android CI runner shutdown; Apple CI build still running
+- Status: Accepted. Android TDLib, APK packaging, and emulator FFI smoke passed in GitHub Actions run 47534720964 on 2026-12-05. The latest checked Apple workflow result remains unverified; see `Docs/CODEX_HANDOFF.md`.
 - Date: 2026-11-29
 
 ## Context

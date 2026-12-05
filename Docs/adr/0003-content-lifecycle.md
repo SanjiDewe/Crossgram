@@ -1,4 +1,4 @@
-# ADR 0003 — Konten hanya hidup dalam request aktif
+# ADR 0003: Content exists only during an active request
 
 ## Status
 
@@ -6,14 +6,11 @@ Accepted.
 
 ## Decision
 
-Konten user hanya berada pada object request in-memory selama lifecycle aktif.
-Retry internal terbatas boleh memakai object yang sama sebelum terminal state.
-Success, terminal failure, timeout, atau cancellation menghapus referensi konten;
-manual retry membuat request baru.
+User content exists only in in-memory request objects during the active request lifecycle. A bounded internal retry may reuse the same object before a terminal state. Success, terminal failure, timeout, or cancellation clears content references; a manual retry creates a new request.
 
 ## Consequences
 
-- Queue persisten tidak boleh berisi konten.
-- Log, trace, metrics, exception detail, dan crash report tidak boleh memuat konten.
-- Reconciliation menyimpan request ID, status, dan usage metadata, bukan payload.
-- Test failure paths wajib memeriksa bahwa content sink tidak dipanggil.
+- Persistent queues must not contain user content.
+- Logs, traces, metrics, exception details, and crash reports must not contain user content.
+- Reconciliation stores request IDs, status, and usage metadata, not payloads.
+- Failure-path tests must verify that content sinks are not called.

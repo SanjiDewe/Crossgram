@@ -521,12 +521,16 @@ jobs:
           test -d "$SDK_ROOT"
           echo "root=$SDK_ROOT" >> "$GITHUB_OUTPUT"
 
-      - name: Restore Android emulator system image cache
+      - name: Restore Android emulator SDK cache
         if: steps.verify-apk.outcome == 'success'
+        id: emulator-cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: ${{ steps.emulator-sdk.outputs.root }}/system-images/android-36/google_apis/x86_64
-          key: tdlib-android-emulator-${{ runner.os }}-api-36-google-apis-x86_64-v1
+          path: |
+            ${{ steps.emulator-sdk.outputs.root }}/emulator
+            ${{ steps.emulator-sdk.outputs.root }}/platform-tools
+            ${{ steps.emulator-sdk.outputs.root }}/system-images/android-36/google_apis/x86_64
+          key: tdlib-android-emulator-${{ runner.os }}-${{ runner.arch }}-api-36-google-apis-x86_64-v2
 
       - name: Install Android emulator for Flutter FFI smoke test
         if: steps.verify-apk.outcome == 'success'
@@ -536,9 +540,15 @@ jobs:
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" \
             -path '*/bin/sdkmanager' -type f | sort -V | tail -n 1)"
           AVDMANAGER="$(dirname "$SDKMANAGER")/avdmanager"
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" "platform-tools" "emulator" \
-            "system-images;android-36;google_apis;x86_64"
+          PACKAGES=()
+          [[ -x "$SDK_ROOT/platform-tools/adb" ]] || PACKAGES+=("platform-tools")
+          [[ -x "$SDK_ROOT/emulator/emulator" ]] || PACKAGES+=("emulator")
+          [[ -d "$SDK_ROOT/system-images/android-36/google_apis/x86_64" ]] || \
+            PACKAGES+=("system-images;android-36;google_apis;x86_64")
+          if ((${#PACKAGES[@]})); then
+            yes | "$SDKMANAGER" --licenses >/dev/null || true
+            "$SDKMANAGER" "${PACKAGES[@]}"
+          fi
           export PATH="$SDK_ROOT/platform-tools:$SDK_ROOT/emulator:$PATH"
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
           echo "$SDK_ROOT/emulator" >> "$GITHUB_PATH"

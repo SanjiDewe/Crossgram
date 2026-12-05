@@ -1,24 +1,19 @@
-# ADR 0001 — Backend modular monolith
+# ADR 0001: Modular monolith backend
 
 ## Status
 
-Accepted for foundation.
+Accepted for the project foundation.
 
 ## Decision
 
-Mulai dengan satu deployable Python backend yang memiliki modul internal tegas,
-bukan microservices. Core, AI, identity, subscription, payment, dan admin hanya
-dipisahkan ketika implementasinya hadir.
+Start with one deployable Python backend with clearly separated internal modules, not microservices. Separate core, AI, identity, subscription, payment, and administration only as their implementations are introduced.
 
 ## Rationale
 
-Phase 1 belum memiliki bukti kebutuhan operasional untuk service terpisah,
-message broker, Redis, atau Kafka. Modular monolith menjaga transaction boundary
-untuk device replacement, quota settlement, dan payment activation sambil tetap
-memungkinkan ekstraksi bila beban aktual membuktikan kebutuhan.
+Phase 1 has no operational evidence that separate services, a message broker, Redis, or Kafka are needed. A modular monolith preserves transaction boundaries for device replacement, quota settlement, and payment activation while leaving room for extraction if measured load justifies it.
 
 ## Constraints
 
-- Core tidak bergantung pada Telegram atau provider AI konkret.
-- Konten AI tidak disimpan permanen.
-- TDLib hanya berjalan pada client.
+- Core code must not depend on Telegram or a concrete AI provider.
+- AI content must not be stored persistently.
+- TDLib runs only in the client.

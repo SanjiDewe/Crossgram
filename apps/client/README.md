@@ -1,28 +1,21 @@
 # Sanovabase Flutter client
 
-Flutter client untuk Telegram AI Communication. Target platform produk adalah
-Android, iOS, Windows, dan macOS; keberadaan scaffold platform bukan bukti bahwa
-build native sudah siap.
+The Flutter client targets Android, iOS, Windows, and macOS. A platform scaffold alone does not prove that a native build or runtime integration is ready.
 
-Boundary Dart yang sudah tersedia mencakup autentikasi Telegram OIDC/PKCE,
-Device Key dan DPoP, secure storage, subscription overview, translation,
-Voice Translation orchestration, state chat lokal, serta Unlink/Revoke yang
-membedakan revocation backend dari penghapusan TDLib lokal.
+The implemented client boundaries include Telegram OIDC/PKCE authentication, Device Key and DPoP flows, secure storage, subscription and payment views, text and voice-translation orchestration, local chat state, and explicit Unlink/Revoke behavior. The default entry point validates `dart-define` configuration, loads or creates the TDLib encryption key through secure storage, prepares local TDLib directories, and composes the concrete TDLib adapter with browser/deep-link, recording, backend, and UI components. Missing configuration or a missing native TDLib library fails safely; the app does not substitute demo data.
 
-Entrypoint default sekarang memvalidasi konfigurasi `dart-define`, memuat atau
-membuat kunci enkripsi TDLib dari secure storage, membuat direktori TDLib lokal,
-dan mengomposisikan adapter TDLib, browser/deep-link, recorder, backend, serta UI
-runtime. Jika library TDLib resmi belum dipaketkan atau konfigurasi wajib belum
-ada, aplikasi berhenti pada error aman; aplikasi tidak menampilkan data contoh.
+## Runtime configuration
 
-Konfigurasi runtime wajib diberikan tanpa hardcode provider:
+Provide these values through `--dart-define`; do not hard-code provider credentials:
 
 - `SANOVABASE_TELEGRAM_API_ID`
 - `SANOVABASE_TELEGRAM_API_HASH`
-- `SANOVABASE_BACKEND_URL` (HTTPS untuk production; HTTP hanya loopback saat development)
-- `SANOVABASE_REDIRECT_URL` bila callback bukan `sanovabase://auth/callback`
+- `SANOVABASE_BACKEND_URL` (HTTPS in production; loopback HTTP only for local development)
+- `SANOVABASE_REDIRECT_URL` when the callback differs from `sanovabase://auth/callback`
 
-Verifikasi Dart yang didukung pada host saat ini:
+## Local verification
+
+From `apps/client`, use the repository-local Flutter SDK:
 
 ```powershell
 ..\..\.tools\flutter\bin\flutter.bat analyze --no-pub
@@ -30,5 +23,4 @@ Verifikasi Dart yang didukung pada host saat ini:
 ..\..\.tools\flutter\bin\dart.bat format --output=none --set-exit-if-changed lib test
 ```
 
-Blocker native dan hasil verifikasi aktual dicatat di
-`../../Docs/STATUS_2026-11-29.md`.
+The current platform and CI evidence is maintained in [`../../Docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-05.md`](../../Docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-05.md). The native TDLib workflow and its cache strategy are documented in [`../../Docs/TDLIB_ANDROID_BUILD_LOCK.md`](../../Docs/TDLIB_ANDROID_BUILD_LOCK.md).

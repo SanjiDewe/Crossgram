@@ -1,5 +1,11 @@
 # SANOVABASE — FINAL AUDIT PRODUCT DECISIONS
 
+> **Historical audit, written in Indonesian.** Its findings and consolidation
+> recommendation apply to the source documents as they existed on 29 November
+> 2026. The canonical specification now supersedes its action list. See
+> [`SANOVABASE_CANONICAL_SPEC.md`](SANOVABASE_CANONICAL_SPEC.md) for current
+> product decisions. This record is preserved for traceability.
+
 **Tanggal audit:** 29 November 2026
 **Sumber yang diaudit:** `SANOVABASE_PRODUCT_DECISIONS.md`
 **Versi sumber saat audit:** 1.211 baris; 90.613 byte

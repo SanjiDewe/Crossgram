@@ -1,6 +1,6 @@
 # TDLib Android CI Build Lock
 
-Updated: 2 December 2026
+Updated: 5 December 2026
 
 The Android TDLib artifact is built only from Telegram's official
 `tdlib/td` repository on an Ubuntu GitHub-hosted runner. No third-party TDLib
@@ -20,9 +20,8 @@ binary is accepted by the workflow.
 - OpenSSL: `openssl-3.5.10`
 - Android STL: `c++_static`
 - Runner: `ubuntu-24.04`
-- Native CMake parallelism: `2` compile jobs per runner. This intentionally
-  trades some compile speed for lower peak memory on standard private-repository
-  runners.
+- Native CMake parallelism: `2` compile jobs per runner. This trades some compile
+  speed for lower peak memory on standard hosted runners.
 - Host source-generation build type: `Release`; Android output remains explicitly
   controlled by the official script's `RelWithDebInfo` setting.
 - Native build command timeout: `110` minutes, with a `130` minute job timeout.
@@ -44,6 +43,8 @@ binary is accepted by the workflow.
 5. Flutter contract tests for request correlation must pass.
 6. The Flutter APK must build with the libraries under Android `jniLibs`.
 7. The final APK must contain `lib/<abi>/libtdjson.so` for every pinned ABI.
+8. Install and boot an Android x86_64 emulator, then load the packaged library
+   through Flutter FFI. The hosted Ubuntu runner must have access to `/dev/kvm`.
 
 The generated libraries, OpenSSL build, source checkout, and APK build outputs
 remain CI artifacts. They are not committed to the Sanovabase repository.
@@ -70,8 +71,19 @@ not consume all ABI and Flutter build time before producing evidence:
 7. Native jobs record periodic CPU, memory, disk, process, and ccache evidence
    beside the build log so future slow-build investigations do not depend on a
    runner log that may be unavailable after cancellation.
+8. The emulator cache stores the emulator package, Android `platform-tools`, and
+   the API 36 Google APIs x86_64 system image. A pinned temporary Android user/AVD
+   home keeps creation and emulator lookup consistent across the job.
 
 The workflow is triggered by changes to Android packaging, the TDLib FFI bridge,
-or the locked Flutter dependency files. Workflow and documentation-only changes
-do not trigger the native build. Manual `workflow_dispatch` is required to test
-workflow-only changes, preventing an expensive native build on every CI edit.
+or the locked Flutter dependency files. Changes to this workflow itself also
+trigger it; documentation-only changes do not. Manual `workflow_dispatch` can
+run it independently of path filters.
+
+## Latest verified result
+
+Run [47534720964](https://github.com/SanjiDewe/TG-Translator/actions/runs/47534720964)
+for commit `b4a511a` passed the OpenSSL, three-ABI, APK packaging, native-library
+validation, emulator setup, and Flutter FFI smoke-test jobs. The workflow's
+emulator SDK cache was expanded afterward and still needs a successful run to
+verify its warm-cache behavior.

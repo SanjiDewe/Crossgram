@@ -1,5 +1,10 @@
 # SANOVABASE --- TELEGRAM AI COMMUNICATION
 
+> **Historical source record, written primarily in Indonesian.** This file
+> preserves the original owner decision notes. The current consolidated product
+> source is [`SANOVABASE_CANONICAL_SPEC.md`](SANOVABASE_CANONICAL_SPEC.md); use
+> that specification when implementing current requirements.
+
 ## Dokumen Keputusan Produk dan Batasan Implementasi
 
 **Status dokumen:** Catatan keputusan owner\
