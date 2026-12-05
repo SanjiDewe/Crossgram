@@ -79,7 +79,7 @@ BUILD_DIR="build-$ANDROID_API_LEVEL-$ABI-JSON"
 cmake -S . -B "$BUILD_DIR" \
   -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_ROOT/build/cmake/android.toolchain.cmake" \
   -DOPENSSL_ROOT_DIR="$OPENSSL_INSTALL_DIR/$ABI" \
-  -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+  -DCMAKE_BUILD_TYPE=Release \
   -GNinja \
   -DANDROID_ABI="$ABI" \
   -DANDROID_STL=c++_static \
