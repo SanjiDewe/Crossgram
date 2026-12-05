@@ -2,19 +2,20 @@
 
 ## Executive summary
 
-The project has a working backend foundation, a composed Flutter client runtime, and a concrete TDLib JSON C API adapter. The latest verified Android native integration run passed end to end, including all Android ABIs, APK packaging, and an emulator FFI smoke test. The latest Secret Scan also passed.
+The project has a working backend foundation, a composed Flutter client runtime, and a concrete TDLib JSON C API adapter. The latest verified Android native integration run passed end to end, including all Android ABIs, APK packaging, and an emulator FFI smoke test. The latest Flutter Android build and Secret Scan also passed.
 
 This evidence supports continued development. It does not establish production readiness. The latest Apple workflow result available during this audit had not completed, and live external integrations and release gates remain open.
 
 ## Verified platform status
 
-- **Android:** TDLib libraries for `arm64-v8a`, `armeabi-v7a`, and `x86_64` passed ELF, dependency, and symbol validation. The Flutter APK packaged the libraries and passed the Android emulator FFI smoke test in [run 47534720964](https://github.com/SanjiDewe/TG-Translator/actions/runs/47534720964), commit `b4a511a`.
+- **Android TDLib integration:** TDLib libraries for `arm64-v8a`, `armeabi-v7a`, and `x86_64` passed ELF, dependency, and symbol validation. The Flutter APK packaged the libraries and passed the Android emulator FFI smoke test in [run 47539198077](https://github.com/SanjiDewe/TG-Translator/actions/runs/47539198077), commit `c32b6b2` (11m11s).
+- **Flutter Android build:** [run 47539197335](https://github.com/SanjiDewe/TG-Translator/actions/runs/47539197335), commit `c32b6b2`, passed in 4m53s.
 - **Windows:** TDLib x64 packaging and Flutter bundle validation passed in the latest available Windows workflow on 3 December 2026, commit `42ea40d`. That run verified the DLL exports and dependencies. A newer Windows run was not triggered by the 5 December path-scoped CI changes.
 - **Apple:** [run 47524569507](https://github.com/SanjiDewe/TG-Translator/actions/runs/47524569507), commit `4c123ca`, was still reported as `in_progress` in the TDLib/framework build step when checked. It has no verified final result in the evidence used for this audit.
 - **Backend and Flutter quality:** the latest available successful backend and Flutter quality workflows are from 3 December 2026, commit `42ea40d`. Their code paths were not changed by the 5 December CI/documentation updates.
-- **Secret scanning:** [run 47535910725](https://github.com/SanjiDewe/TG-Translator/actions/runs/47535910725), commit `6ee753c`, passed.
+- **Secret scanning:** [run 47539197324](https://github.com/SanjiDewe/TG-Translator/actions/runs/47539197324), commit `c32b6b2`, passed in 9s.
 
-The Android integration run took about eight minutes. Its first emulator run installed and booted the Android system image; the workflow cache is being expanded to preserve the emulator binary and Android platform tools as well. The cache improvement must be observed on a later successful run before its time savings can be claimed.
+The latest Android integration run took 11m11s and passed after Gradle was redirected to Google's Maven Central mirror. Earlier attempts on the same workflow hit repeated Maven Central HTTP 429 responses. The successful run populated the expanded emulator SDK cache; a subsequent warm run is needed to quantify the time saved.
 
 ## Development implementation
 

@@ -74,6 +74,10 @@ not consume all ABI and Flutter build time before producing evidence:
 8. The emulator cache stores the emulator package, Android `platform-tools`, and
    the API 36 Google APIs x86_64 system image. A pinned temporary Android user/AVD
    home keeps creation and emulator lookup consistent across the job.
+9. Android Gradle repositories use Google's hosted Maven Central mirror to avoid
+   observed HTTP 429 rate limits from `repo.maven.apache.org`. The APK build
+   makes up to two delayed retries after its first attempt when an HTTP 429 is
+   present in the build log.
 
 The workflow is triggered by changes to Android packaging, the TDLib FFI bridge,
 or the locked Flutter dependency files. Changes to this workflow itself also
@@ -82,8 +86,8 @@ run it independently of path filters.
 
 ## Latest verified result
 
-Run [47534720964](https://github.com/SanjiDewe/TG-Translator/actions/runs/47534720964)
-for commit `b4a511a` passed the OpenSSL, three-ABI, APK packaging, native-library
-validation, emulator setup, and Flutter FFI smoke-test jobs. The workflow's
-emulator SDK cache was expanded afterward and still needs a successful run to
-verify its warm-cache behavior.
+Run [47539198077](https://github.com/SanjiDewe/TG-Translator/actions/runs/47539198077)
+for commit `c32b6b2` passed OpenSSL, all three ABI builds, APK packaging,
+native-library validation, emulator setup, and the Flutter FFI smoke test in
+11m11s. It populated the expanded emulator SDK cache; warm-cache savings remain
+to be measured on a later successful run.
