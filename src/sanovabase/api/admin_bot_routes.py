@@ -1,13 +1,13 @@
 """Authenticated Telegram webhook for the single Owner Admin Bot."""
 
 import hmac
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -107,23 +107,46 @@ async def telegram_admin_webhook(
         ):
             return WebhookResponse(accepted=True)
 
+    retry_update_id: int | None = None
     try:
-        reply = await _execute_command(
-            runtime,
-            principal=principal,
-            command_text=message.text,
-            now=now,
-        )
+        requested_retry = _retry_reply_id(message.text)
+        if requested_retry is not None:
+            original_command = _claim_reply_retry(
+                runtime, update_id=requested_retry, principal=principal, now=now
+            )
+            if original_command is None:
+                reply = f"Update {requested_retry} tidak tersedia untuk retry. Gunakan /delivery."
+            else:
+                retry_update_id = requested_retry
+                reply = (
+                    f"Update {requested_retry} ({original_command}) selesai diproses. "
+                    "Balasan asli gagal terkirim; hasilnya tidak direkonstruksi. "
+                    "Periksa /audit atau status objek terkait."
+                )
+        else:
+            reply = await _execute_command(
+                runtime,
+                principal=principal,
+                command_text=message.text,
+                now=now,
+            )
     except Exception:
-        _finalize_update(runtime, update.update_id, status="delivery_failed")
+        _finalize_update(runtime, update.update_id, status="action_failed")
         raise
+    _finalize_update(runtime, update.update_id, status="reply_pending")
     bot = TelegramAdminBotClient(runtime.http, bot_token)
     try:
         await bot.send_message(chat_id=message.chat.id, text=reply)
     except TelegramBotTransportError:
-        _finalize_update(runtime, update.update_id, status="delivery_failed")
+        _finalize_update(
+            runtime, update.update_id, status="delivery_failed", expected="reply_pending"
+        )
+        if retry_update_id is not None:
+            _finish_reply_retry(runtime, update_id=retry_update_id, delivered=False)
         return WebhookResponse(accepted=True)
-    _finalize_update(runtime, update.update_id, status="completed")
+    _finalize_update(runtime, update.update_id, status="completed", expected="reply_pending")
+    if retry_update_id is not None:
+        _finish_reply_retry(runtime, update_id=retry_update_id, delivered=True)
     return WebhookResponse(accepted=True)
 
 
@@ -154,9 +177,50 @@ async def _execute_command(
             "/case_outcome <case_id> <outcome> — hasil verifikasi\n"
             "/paid_waiting — antrean entitlement berbayar\n"
             "/audit — 20 tindakan admin terbaru\n"
+            "/deliveries — update yang perlu ditinjau\n"
+            "/delivery <update_id> — status update\n"
+            "/retry_reply <update_id> — kirim tanda terima tanpa mengulang aksi\n"
             "/reconcile_known — periksa ulang transaksi dikenal\n"
             "/manual_activate <invoice_id> — mulai aktivasi manual"
         )
+    if command == "/deliveries" and len(parts) == 1:
+        with runtime.session_factory() as session:
+            receipts = session.scalars(
+                select(AdminBotUpdate)
+                .where(
+                    AdminBotUpdate.actor_telegram_user_id == principal.telegram_user_id,
+                    or_(
+                        AdminBotUpdate.status.in_(
+                            ("delivery_failed", "reply_pending", "reply_retrying", "action_failed")
+                        ),
+                        and_(
+                            AdminBotUpdate.status == "processing",
+                            AdminBotUpdate.received_at <= now - timedelta(minutes=2),
+                        ),
+                    ),
+                )
+                .order_by(AdminBotUpdate.received_at.desc())
+                .limit(20)
+            ).all()
+        if not receipts:
+            return "Tidak ada update yang perlu ditinjau."
+        return "Update yang perlu ditinjau:\n" + "\n".join(
+            f"{item.update_id} {item.command_name} {item.status}" for item in receipts
+        )
+    if command == "/delivery" and len(parts) == 2:
+        update_id = _positive_update_id(parts[1])
+        if update_id is None:
+            return "Update ID tidak valid."
+        with runtime.session_factory() as session:
+            receipt = session.get(AdminBotUpdate, update_id)
+            if receipt is None or receipt.actor_telegram_user_id != principal.telegram_user_id:
+                return "Update tidak ditemukan."
+            return (
+                f"Update {update_id}: {receipt.command_name}, status {receipt.status}. "
+                f"Diterima {_utc_iso(receipt.received_at)}."
+            )
+    if command == "/retry_reply":
+        return "Gunakan /retry_reply <update_id> dari /deliveries."
     if command == "/status" and len(parts) == 1:
         with runtime.session_factory() as session:
             users = session.scalar(select(func.count()).select_from(User)) or 0
@@ -642,6 +706,52 @@ def _command_name(text: str) -> str:
     return first.split("@", 1)[0][:64]
 
 
+def _positive_update_id(value: str) -> int | None:
+    try:
+        parsed = int(value)
+    except ValueError:
+        return None
+    return parsed if 0 < parsed <= 9_223_372_036_854_775_807 else None
+
+
+def _retry_reply_id(text: str) -> int | None:
+    parts = text.strip().split()
+    if len(parts) != 2 or parts[0].split("@", 1)[0] != "/retry_reply":
+        return None
+    return _positive_update_id(parts[1])
+
+
+def _claim_reply_retry(
+    runtime: AuthRuntime, *, update_id: int, principal: AdminPrincipal, now: datetime
+) -> str | None:
+    with runtime.session_factory.begin() as session:
+        receipt = session.get(AdminBotUpdate, update_id, with_for_update=True)
+        if receipt is None or receipt.actor_telegram_user_id != principal.telegram_user_id:
+            return None
+        retry_at = receipt.finalized_at
+        if retry_at is not None and retry_at.tzinfo is None:
+            retry_at = retry_at.replace(tzinfo=UTC)
+        stale_retry = (
+            receipt.status in ("reply_pending", "reply_retrying")
+            and retry_at is not None
+            and retry_at <= now - timedelta(minutes=2)
+        )
+        if receipt.status != "delivery_failed" and not stale_retry:
+            return None
+        receipt.status = "reply_retrying"
+        receipt.finalized_at = now
+        return receipt.command_name
+
+
+def _finish_reply_retry(runtime: AuthRuntime, *, update_id: int, delivered: bool) -> None:
+    with runtime.session_factory.begin() as session:
+        receipt = session.get(AdminBotUpdate, update_id, with_for_update=True)
+        if receipt is None or receipt.status != "reply_retrying":
+            return
+        receipt.status = "acknowledged" if delivered else "delivery_failed"
+        receipt.finalized_at = datetime.now(UTC)
+
+
 def _utc_iso(value: datetime) -> str:
     if value.tzinfo is None:
         value = value.replace(tzinfo=UTC)
@@ -676,10 +786,12 @@ def _claim_update(
     return True
 
 
-def _finalize_update(runtime: AuthRuntime, update_id: int, *, status: str) -> None:
+def _finalize_update(
+    runtime: AuthRuntime, update_id: int, *, status: str, expected: str = "processing"
+) -> None:
     with runtime.session_factory.begin() as session:
         receipt = session.get(AdminBotUpdate, update_id, with_for_update=True)
-        if receipt is None or receipt.status != "processing":
+        if receipt is None or receipt.status != expected:
             return
         receipt.status = status
         receipt.finalized_at = datetime.now(UTC)

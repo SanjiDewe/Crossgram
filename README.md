@@ -36,6 +36,8 @@ The anonymous OIDC attempt endpoint has a configurable global issuance limit (`S
 
 The voice upload endpoint rejects a declared body larger than 25 MiB before reading it and caps streamed uploads before FastAPI parses them. Configure the same limit at the ingress to reject excess traffic before it reaches the application server.
 
+The Owner Admin Bot records command delivery separately from action execution. In its private chat, `/deliveries` lists updates requiring review, `/delivery <update_id>` shows a receipt, and `/retry_reply <update_id>` sends a safe acknowledgement after a reply delivery failure without executing the original command again. It does not recreate confirmation tokens or the original reply text. An action that failed before completion is reported as `action_failed` and cannot use reply retry.
+
 ## Flutter client development
 
 The client is in `apps/client`. Use the repository-local Flutter SDK:

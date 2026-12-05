@@ -626,6 +626,148 @@ async def test_bot_failure_is_redacted_and_receipt_prevents_retry(
     assert len(recorder.requests) == 1
 
 
+async def test_owner_can_inspect_and_retry_only_failed_reply(
+    admin_api_context: tuple[AuthRuntime, BotRecorder, PaymentInvoice],
+) -> None:
+    runtime, recorder, _ = admin_api_context
+    transport = ASGITransport(app=create_app(auth_runtime=runtime))
+    headers = {"X-Telegram-Bot-Api-Secret-Token": ADMIN_HEADER_VALUE}
+    recorder.status_code = 500
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        original = await client.post(
+            "/v1/admin-bot/webhook",
+            headers=headers,
+            json=_update(text="/case_new 4321 payment", update_id=140),
+        )
+        assert original.status_code == 200
+        recorder.status_code = 200
+        listed = await client.post(
+            "/v1/admin-bot/webhook",
+            headers=headers,
+            json=_update(text="/deliveries", update_id=141),
+        )
+        assert listed.status_code == 200
+        assert "140 /case_new delivery_failed" in recorder.messages[-1]
+        assert "141 /deliveries" not in recorder.messages[-1]
+        status = await client.post(
+            "/v1/admin-bot/webhook",
+            headers=headers,
+            json=_update(text="/delivery 140", update_id=142),
+        )
+        assert status.status_code == 200
+        assert "status delivery_failed" in recorder.messages[-1]
+        retried = await client.post(
+            "/v1/admin-bot/webhook",
+            headers=headers,
+            json=_update(text="/retry_reply 140", update_id=143),
+        )
+        assert retried.status_code == 200
+        assert "140 (/case_new) selesai diproses" in recorder.messages[-1]
+        replay = await client.post(
+            "/v1/admin-bot/webhook",
+            headers=headers,
+            json=_update(text="/case_new 4321 payment", update_id=140),
+        )
+        assert replay.status_code == 200
+    with runtime.session_factory() as session:
+        cases = session.scalars(select(SupportCase)).all()
+        receipt = session.get(AdminBotUpdate, 140)
+        assert len(cases) == 1
+        assert receipt is not None
+        assert receipt.status == "acknowledged"
+
+
+async def test_failed_retry_remains_available_without_repeating_action(
+    admin_api_context: tuple[AuthRuntime, BotRecorder, PaymentInvoice],
+) -> None:
+    runtime, recorder, _ = admin_api_context
+    transport = ASGITransport(app=create_app(auth_runtime=runtime))
+    headers = {"X-Telegram-Bot-Api-Secret-Token": ADMIN_HEADER_VALUE}
+    recorder.status_code = 500
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        await client.post(
+            "/v1/admin-bot/webhook", headers=headers,
+            json=_update(text="/case_new 4321 payment", update_id=150),
+        )
+        retry = await client.post(
+            "/v1/admin-bot/webhook", headers=headers,
+            json=_update(text="/retry_reply 150", update_id=151),
+        )
+    assert retry.status_code == 200
+    with runtime.session_factory() as session:
+        assert len(session.scalars(select(SupportCase)).all()) == 1
+        original = session.get(AdminBotUpdate, 150)
+        assert original is not None
+        assert original.status == "delivery_failed"
+
+
+async def test_stale_pending_reply_can_be_acknowledged_without_original_token(
+    admin_api_context: tuple[AuthRuntime, BotRecorder, PaymentInvoice],
+) -> None:
+    runtime, recorder, _ = admin_api_context
+    old = datetime.now(UTC) - timedelta(minutes=3)
+    with runtime.session_factory.begin() as session:
+        session.add(
+            AdminBotUpdate(
+                update_id=160,
+                actor_telegram_user_id=OWNER_ID,
+                command_name="/manual_activate",
+                status="reply_pending",
+                received_at=old,
+                finalized_at=old,
+            )
+        )
+    transport = ASGITransport(app=create_app(auth_runtime=runtime))
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post(
+            "/v1/admin-bot/webhook",
+            headers={"X-Telegram-Bot-Api-Secret-Token": ADMIN_HEADER_VALUE},
+            json=_update(text="/retry_reply 160", update_id=161),
+        )
+    assert response.status_code == 200
+    assert "160 (/manual_activate) selesai diproses" in recorder.messages[-1]
+    assert "/confirm_manual_activate" not in recorder.messages[-1]
+    with runtime.session_factory() as session:
+        original = session.get(AdminBotUpdate, 160)
+        assert original is not None
+        assert original.status == "acknowledged"
+
+
+async def test_failed_action_is_visible_but_not_retryable(
+    admin_api_context: tuple[AuthRuntime, BotRecorder, PaymentInvoice],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runtime, recorder, _ = admin_api_context
+
+    async def fail_action(*_: object, **__: object) -> str:
+        raise RuntimeError("simulated action failure")
+
+    transport = ASGITransport(app=create_app(auth_runtime=runtime), raise_app_exceptions=False)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        with monkeypatch.context() as patch:
+            patch.setattr("sanovabase.api.admin_bot_routes._execute_command", fail_action)
+            failed = await client.post(
+                "/v1/admin-bot/webhook",
+                headers={"X-Telegram-Bot-Api-Secret-Token": ADMIN_HEADER_VALUE},
+                json=_update(text="/status", update_id=170),
+            )
+        listed = await client.post(
+            "/v1/admin-bot/webhook",
+            headers={"X-Telegram-Bot-Api-Secret-Token": ADMIN_HEADER_VALUE},
+            json=_update(text="/deliveries", update_id=171),
+        )
+        retried = await client.post(
+            "/v1/admin-bot/webhook",
+            headers={"X-Telegram-Bot-Api-Secret-Token": ADMIN_HEADER_VALUE},
+            json=_update(text="/retry_reply 170", update_id=172),
+        )
+    assert failed.status_code == 500
+    assert listed.status_code == 200
+    assert "170 /status action_failed" in recorder.messages[-2]
+    assert retried.status_code == 200
+    assert "tidak tersedia untuk retry" in recorder.messages[-1]
+
+
 async def test_replayed_completed_update_does_not_duplicate_bot_reply(
     admin_api_context: tuple[AuthRuntime, BotRecorder, PaymentInvoice],
 ) -> None:

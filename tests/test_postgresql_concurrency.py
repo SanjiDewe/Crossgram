@@ -4,6 +4,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from threading import Barrier
+from types import SimpleNamespace
+from typing import cast
 from uuid import UUID, uuid4
 
 import pytest
@@ -12,9 +14,13 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
+from sanovabase.admin.admin_service import AdminPrincipal
+from sanovabase.api.admin_bot_routes import _claim_reply_retry
+from sanovabase.api.auth_runtime import AuthRuntime
 from sanovabase.core.config import Settings
 from sanovabase.db.base import Base
 from sanovabase.db.models import (
+    AdminBotUpdate,
     DeviceBinding,
     OidcLoginAttempt,
     PaidEntitlement,
@@ -119,6 +125,33 @@ def test_concurrent_login_attempts_respect_global_limit(postgres_engine: Engine)
     assert sorted(outcomes) == ["issued", "limited"]
     with factory() as session:
         assert session.scalar(select(func.count()).select_from(OidcLoginAttempt)) == 1
+
+
+def test_concurrent_reply_retries_claim_once(postgres_engine: Engine) -> None:
+    factory = _factory(postgres_engine)
+    runtime = cast(AuthRuntime, SimpleNamespace(session_factory=factory))
+    principal = AdminPrincipal(telegram_user_id=1_122_334_455)
+    now = datetime.now(UTC)
+    with factory.begin() as session:
+        session.add(
+            AdminBotUpdate(
+                update_id=1_000_001,
+                actor_telegram_user_id=principal.telegram_user_id,
+                command_name="/case_new",
+                status="delivery_failed",
+                received_at=now,
+                finalized_at=now,
+            )
+        )
+    barrier = Barrier(2)
+
+    def claim(_: int) -> str | None:
+        barrier.wait(timeout=5)
+        return _claim_reply_retry(runtime, update_id=1_000_001, principal=principal, now=now)
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        outcomes = list(executor.map(claim, (1, 2)))
+    assert sorted(outcomes, key=lambda value: value or "") == [None, "/case_new"]
 
 
 def _create_pending_invoice(
