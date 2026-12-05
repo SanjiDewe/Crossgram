@@ -489,8 +489,22 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p ../../.ci
-          flutter build apk --debug --no-pub 2>&1 \
-            | tee ../../.ci/flutter-tdlib-build.log
+          for attempt in 1 2 3; do
+            if flutter build apk --debug --no-pub 2>&1 \
+              | tee ../../.ci/flutter-tdlib-build.log; then
+              exit 0
+            fi
+
+            if ((attempt == 3)) || \
+              ! grep -qE 'HTTP 429|status code 429|Too Many Requests' \
+                ../../.ci/flutter-tdlib-build.log; then
+              exit 1
+            fi
+
+            delay=$((attempt * 20))
+            echo "Maven returned HTTP 429; retrying Gradle build in ${delay}s (attempt $((attempt + 1))/3)."
+            sleep "$delay"
+          done
 
       - name: Verify TDLib libraries are inside APK
         id: verify-apk
