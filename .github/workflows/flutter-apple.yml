@@ -221,9 +221,19 @@ jobs:
             test -s "$binary"
           done
 
-          otool -L "$IOS_SIM_APP/Runner" > artifacts/ios-simulator-linked-libraries.txt
-          otool -L "$IOS_DEVICE_APP/Runner" > artifacts/ios-device-linked-libraries.txt
-          otool -L "$MACOS_APP/Contents/MacOS/sanovabase_client" > artifacts/macos-linked-libraries.txt
+          # Flutter debug builds split app code into a debug dylib. The main
+          # Runner executable loads that dylib but does not directly link
+          # plugins/frameworks, so inspect the dylibs that contain the app code.
+          IOS_SIM_RUNNER_DYLIB="$IOS_SIM_APP/Runner.debug.dylib"
+          IOS_DEVICE_RUNNER_DYLIB="$IOS_DEVICE_APP/Runner.debug.dylib"
+          MACOS_RUNNER_DYLIB="$MACOS_APP/Contents/MacOS/sanovabase_client.debug.dylib"
+          for binary in "$IOS_SIM_RUNNER_DYLIB" "$IOS_DEVICE_RUNNER_DYLIB" "$MACOS_RUNNER_DYLIB"; do
+            test -s "$binary"
+          done
+
+          otool -L "$IOS_SIM_RUNNER_DYLIB" > artifacts/ios-simulator-linked-libraries.txt
+          otool -L "$IOS_DEVICE_RUNNER_DYLIB" > artifacts/ios-device-linked-libraries.txt
+          otool -L "$MACOS_RUNNER_DYLIB" > artifacts/macos-linked-libraries.txt
           for linkage in artifacts/*-linked-libraries.txt; do
             grep -F '@rpath/libtdjson.framework/libtdjson' "$linkage" >/dev/null
           done
