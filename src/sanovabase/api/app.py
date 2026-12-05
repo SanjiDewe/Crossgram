@@ -12,6 +12,8 @@ from sanovabase.api.auth_runtime import AuthRuntime, build_auth_runtime
 from sanovabase.api.payment_routes import router as payment_router
 from sanovabase.api.subscription_routes import router as subscription_router
 from sanovabase.api.translation_routes import router as translation_router
+from sanovabase.api.voice_body_limit import VoiceBodyLimitMiddleware
+from sanovabase.api.voice_translation_routes import MAX_TRANSIENT_AUDIO_BYTES
 from sanovabase.api.voice_translation_routes import router as voice_translation_router
 from sanovabase.core.config import get_settings
 from sanovabase.core.logging import configure_logging
@@ -56,6 +58,9 @@ def create_app(*, auth_runtime: AuthRuntime | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     application.state.auth_runtime = auth_runtime
+    application.add_middleware(
+        VoiceBodyLimitMiddleware, max_body_bytes=MAX_TRANSIENT_AUDIO_BYTES
+    )
     application.include_router(admin_bot_router)
     application.include_router(auth_router)
     application.include_router(payment_router)

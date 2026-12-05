@@ -34,6 +34,8 @@ Copy `.env.example` to `.env` and provide only the configuration needed for loca
 
 The anonymous OIDC attempt endpoint has a configurable global issuance limit (`SANOVABASE_LOGIN_ATTEMPTS_PER_MINUTE_LIMIT`, default 60). Expired attempts are removed when a new attempt is issued. A public deployment also needs trusted ingress rate limits per source and a request-size limit; the global limit protects database growth but can be exhausted by one caller.
 
+The voice upload endpoint rejects a declared body larger than 25 MiB before reading it and caps streamed uploads before FastAPI parses them. Configure the same limit at the ingress to reject excess traffic before it reaches the application server.
+
 ## Flutter client development
 
 The client is in `apps/client`. Use the repository-local Flutter SDK:
