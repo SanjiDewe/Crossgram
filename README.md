@@ -32,6 +32,8 @@ uv run uvicorn sanovabase.api.app:app --reload
 
 Copy `.env.example` to `.env` and provide only the configuration needed for local development. Never commit credentials. Authentication routes fail closed until the database, Telegram OIDC credentials, redirect allowlist, and signing key are configured. Translation routes fail closed until the provider endpoint, API key, and model are configured.
 
+The anonymous OIDC attempt endpoint has a configurable global issuance limit (`SANOVABASE_LOGIN_ATTEMPTS_PER_MINUTE_LIMIT`, default 60). Expired attempts are removed when a new attempt is issued. A public deployment also needs trusted ingress rate limits per source and a request-size limit; the global limit protects database growth but can be exhausted by one caller.
+
 ## Flutter client development
 
 The client is in `apps/client`. Use the repository-local Flutter SDK:

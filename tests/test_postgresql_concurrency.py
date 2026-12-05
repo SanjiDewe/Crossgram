@@ -16,6 +16,7 @@ from sanovabase.core.config import Settings
 from sanovabase.db.base import Base
 from sanovabase.db.models import (
     DeviceBinding,
+    OidcLoginAttempt,
     PaidEntitlement,
     PaymentInvoice,
     PaymentTransaction,
@@ -25,6 +26,7 @@ from sanovabase.db.models import (
     UsageReservation,
     User,
 )
+from sanovabase.identity.oidc_login import LoginAttemptRateLimitError, issue_login_attempt
 from sanovabase.payment.contracts import ChainVerificationEvidence, PaymentDecision
 from sanovabase.payment.payment_service import expire_due_invoices, record_payment_verification
 from sanovabase.subscription import maintenance as maintenance_module
@@ -88,6 +90,35 @@ def _create_user(factory: sessionmaker[Session], *, suffix: str) -> UUID:
         session.add(user)
         session.flush()
         return user.id
+
+
+def test_concurrent_login_attempts_respect_global_limit(postgres_engine: Engine) -> None:
+    factory = _factory(postgres_engine)
+    barrier = Barrier(2)
+    now = datetime.now(UTC)
+
+    def issue(_: int) -> str:
+        barrier.wait(timeout=5)
+        try:
+            with factory.begin() as session:
+                issue_login_attempt(
+                    session,
+                    client_id="123456789",
+                    redirect_uri="sanovabase://auth/callback",
+                    code_challenge="a" * 43,
+                    now=now,
+                    max_per_minute=1,
+                )
+        except LoginAttemptRateLimitError:
+            return "limited"
+        return "issued"
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        outcomes = list(executor.map(issue, (1, 2)))
+
+    assert sorted(outcomes) == ["issued", "limited"]
+    with factory() as session:
+        assert session.scalar(select(func.count()).select_from(OidcLoginAttempt)) == 1
 
 
 def _create_pending_invoice(

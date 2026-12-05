@@ -21,6 +21,7 @@ def test_defaults_target_singapore_and_local_development() -> None:
     assert settings.alibaba_region == "ap-southeast-1"
     assert settings.environment == "development"
     assert settings.subscription_maintenance_interval_seconds == 60
+    assert settings.login_attempts_per_minute_limit == 60
     assert settings.ai_global_concurrency_limit == 8
     assert settings.ai_per_user_concurrency_limit == 2
     assert settings.ai_max_waiters == 32

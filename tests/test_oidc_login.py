@@ -5,7 +5,7 @@ from urllib.parse import parse_qs, urlparse
 
 import httpx
 import pytest
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 
 from sanovabase.db.base import Base
@@ -13,6 +13,7 @@ from sanovabase.db.models import OidcLoginAttempt, User
 from sanovabase.identity.oidc_login import (
     LoginAttemptExpiredError,
     LoginAttemptMismatchError,
+    LoginAttemptRateLimitError,
     LoginAttemptReplayError,
     complete_login_attempt,
     issue_login_attempt,
@@ -56,6 +57,66 @@ def test_issue_login_attempt_stores_only_hashes_and_builds_pkce_url(session: Ses
     assert stored.nonce_hash == hashlib.sha256(query["nonce"][0].encode()).digest()
     assert query["code_challenge"] == [CHALLENGE]
     assert query["code_challenge_method"] == ["S256"]
+
+
+def test_issuance_limits_recent_attempts_without_creating_another_row(session: Session) -> None:
+    now = datetime.now(UTC)
+    for _ in range(2):
+        issue_login_attempt(
+            session,
+            client_id="123456789",
+            redirect_uri="sanovabase://auth/callback",
+            code_challenge=CHALLENGE,
+            now=now,
+            max_per_minute=2,
+        )
+    with pytest.raises(LoginAttemptRateLimitError):
+        issue_login_attempt(
+            session,
+            client_id="123456789",
+            redirect_uri="sanovabase://auth/callback",
+            code_challenge=CHALLENGE,
+            now=now,
+            max_per_minute=2,
+        )
+    assert session.scalar(select(func.count(OidcLoginAttempt.id))) == 2
+
+
+def test_issuance_purges_expired_attempts_and_recovers_capacity(session: Session) -> None:
+    now = datetime.now(UTC)
+    issue_login_attempt(
+        session,
+        client_id="123456789",
+        redirect_uri="sanovabase://auth/callback",
+        code_challenge=CHALLENGE,
+        now=now - timedelta(minutes=11),
+        max_per_minute=1,
+    )
+    issue_login_attempt(
+        session,
+        client_id="123456789",
+        redirect_uri="sanovabase://auth/callback",
+        code_challenge=CHALLENGE,
+        now=now,
+        max_per_minute=1,
+    )
+    attempts = list(session.scalars(select(OidcLoginAttempt)))
+    assert len(attempts) == 1
+    assert attempts[0].created_at.replace(tzinfo=UTC) == now
+
+
+def test_issuance_capacity_recovers_after_one_minute(session: Session) -> None:
+    now = datetime.now(UTC)
+    for issued_at in (now, now + timedelta(minutes=1, seconds=1)):
+        issue_login_attempt(
+            session,
+            client_id="123456789",
+            redirect_uri="sanovabase://auth/callback",
+            code_challenge=CHALLENGE,
+            now=issued_at,
+            max_per_minute=1,
+        )
+    assert session.scalar(select(func.count(OidcLoginAttempt.id))) == 2
 
 
 @pytest.mark.asyncio

@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 from uuid import UUID
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
 from sanovabase.db.models import OidcLoginAttempt
@@ -39,6 +39,13 @@ class LoginAttemptMismatchError(RuntimeError):
     pass
 
 
+class LoginAttemptRateLimitError(RuntimeError):
+    pass
+
+
+_ISSUANCE_LOCK_KEY = 7_483_091_240_007
+
+
 @dataclass(frozen=True, slots=True)
 class IssuedLoginAttempt:
     authorization_url: str
@@ -61,6 +68,7 @@ def issue_login_attempt(
     code_challenge: str,
     now: datetime,
     ttl: timedelta = timedelta(minutes=10),
+    max_per_minute: int = 60,
 ) -> IssuedLoginAttempt:
     """Persist hashed anti-replay values and build Telegram's authorization URL."""
 
@@ -72,6 +80,24 @@ def issue_login_attempt(
         raise ValueError("PKCE S256 challenge must be 43 base64url characters")
     if ttl <= timedelta(0):
         raise ValueError("login-attempt ttl must be positive")
+    if max_per_minute <= 0:
+        raise ValueError("login-attempt rate limit must be positive")
+
+    # Serialize admission across app workers before counting. SQLite's DELETE
+    # acquires its write lock; PostgreSQL needs an explicit transaction lock.
+    if session.get_bind().dialect.name == "postgresql":
+        session.execute(
+            text("SELECT pg_advisory_xact_lock(:lock_key)"),
+            {"lock_key": _ISSUANCE_LOCK_KEY},
+        )
+    session.execute(delete(OidcLoginAttempt).where(OidcLoginAttempt.expires_at <= now))
+    recent_attempts = session.scalar(
+        select(func.count(OidcLoginAttempt.id)).where(
+            OidcLoginAttempt.created_at > now - timedelta(minutes=1)
+        )
+    )
+    if recent_attempts is not None and recent_attempts >= max_per_minute:
+        raise LoginAttemptRateLimitError("login attempt capacity is temporarily full")
 
     state = secrets.token_urlsafe(32)
     nonce = secrets.token_urlsafe(32)

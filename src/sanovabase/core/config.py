@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     api_host: str = "127.0.0.1"
     api_port: int = 8000
     subscription_maintenance_interval_seconds: int = Field(default=60, ge=5, le=3600)
+    login_attempts_per_minute_limit: int = Field(default=60, ge=1, le=1000)
     ai_global_concurrency_limit: int = Field(default=8, ge=1, le=128)
     ai_per_user_concurrency_limit: int = Field(default=2, ge=1, le=128)
     ai_max_waiters: int = Field(default=32, ge=0, le=1000)

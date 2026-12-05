@@ -22,6 +22,7 @@ from sanovabase.identity.oidc_login import (
     LoginAttemptExpiredError,
     LoginAttemptMismatchError,
     LoginAttemptNotFoundError,
+    LoginAttemptRateLimitError,
     LoginAttemptReplayError,
     complete_login_attempt,
     issue_login_attempt,
@@ -117,14 +118,22 @@ AuthDependency = Annotated[AuthRuntime, Depends(get_auth_runtime)]
 def start_login(payload: LoginAttemptRequest, runtime: AuthDependency) -> LoginAttemptResponse:
     _require_allowed_redirect(runtime, payload.redirect_uri)
     now = datetime.now(UTC)
-    with runtime.session_factory.begin() as session:
-        issued = issue_login_attempt(
-            session,
-            client_id=runtime.oidc_client_id,
-            redirect_uri=payload.redirect_uri,
-            code_challenge=payload.code_challenge,
-            now=now,
-        )
+    try:
+        with runtime.session_factory.begin() as session:
+            issued = issue_login_attempt(
+                session,
+                client_id=runtime.oidc_client_id,
+                redirect_uri=payload.redirect_uri,
+                code_challenge=payload.code_challenge,
+                now=now,
+                max_per_minute=runtime.login_attempts_per_minute_limit,
+            )
+    except LoginAttemptRateLimitError as error:
+        raise HTTPException(
+            status_code=429,
+            detail="login attempt capacity is temporarily full",
+            headers={"Retry-After": "60"},
+        ) from error
     return LoginAttemptResponse(
         authorization_url=issued.authorization_url,
         state=issued.state,

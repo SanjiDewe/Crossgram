@@ -32,6 +32,7 @@ class AuthRuntime:
     allowed_redirect_uris: frozenset[str]
     issuer: str
     audience: str
+    login_attempts_per_minute_limit: int = 60
     translation_provider: TranslationProvider | None = None
     speech_provider: SpeechRecognitionProvider | None = None
     audio_probe: AudioProbe | None = None
@@ -109,6 +110,7 @@ def build_auth_runtime(settings: Settings) -> AuthRuntime | None:
         allowed_redirect_uris=redirects,
         issuer=settings.jwt_issuer,
         audience=settings.jwt_audience,
+        login_attempts_per_minute_limit=settings.login_attempts_per_minute_limit,
         translation_provider=translation_provider,
         speech_provider=speech_provider,
         audio_probe=WavAudioProbe(),

@@ -7,7 +7,7 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -167,6 +167,22 @@ async def test_start_login_enforces_redirect_allowlist_and_persists_hashes(
         assert stored is not None
         assert body["state"].encode() not in stored.state_hash
         assert len(stored.state_hash) == 32
+
+
+async def test_start_login_returns_429_when_capacity_is_full(
+    auth_runtime: AuthRuntime,
+) -> None:
+    auth_runtime.login_attempts_per_minute_limit = 1
+    transport = ASGITransport(app=create_app(auth_runtime=auth_runtime))
+    payload = {"redirect_uri": REDIRECT_URI, "code_challenge": "a" * 43}
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        accepted = await client.post("/v1/auth/telegram/attempts", json=payload)
+        limited = await client.post("/v1/auth/telegram/attempts", json=payload)
+    assert accepted.status_code == 200
+    assert limited.status_code == 429
+    assert limited.headers["Retry-After"] == "60"
+    with auth_runtime.session_factory() as session:
+        assert session.scalar(select(func.count(OidcLoginAttempt.id))) == 1
 
 
 async def test_exchange_returns_only_backend_verified_telegram_identity(
