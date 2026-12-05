@@ -768,6 +768,43 @@ async def test_failed_action_is_visible_but_not_retryable(
     assert "tidak tersedia untuk retry" in recorder.messages[-1]
 
 
+async def test_legacy_receipt_is_visible_but_not_retryable(
+    admin_api_context: tuple[AuthRuntime, BotRecorder, PaymentInvoice],
+) -> None:
+    runtime, recorder, _ = admin_api_context
+    now = datetime.now(UTC)
+    with runtime.session_factory.begin() as session:
+        session.add(
+            AdminBotUpdate(
+                update_id=180,
+                actor_telegram_user_id=OWNER_ID,
+                command_name="/manual_activate",
+                status="legacy_unknown",
+                received_at=now,
+                finalized_at=now,
+            )
+        )
+    transport = ASGITransport(app=create_app(auth_runtime=runtime))
+    headers = {"X-Telegram-Bot-Api-Secret-Token": ADMIN_HEADER_VALUE}
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        listed = await client.post(
+            "/v1/admin-bot/webhook", headers=headers,
+            json=_update(text="/deliveries", update_id=181),
+        )
+        assert listed.status_code == 200
+        assert "180 /manual_activate legacy_unknown" in recorder.messages[-1]
+        retry = await client.post(
+            "/v1/admin-bot/webhook", headers=headers,
+            json=_update(text="/retry_reply 180", update_id=182),
+        )
+    assert retry.status_code == 200
+    assert "tidak tersedia untuk retry" in recorder.messages[-1]
+    with runtime.session_factory() as session:
+        receipt = session.get(AdminBotUpdate, 180)
+        assert receipt is not None
+        assert receipt.status == "legacy_unknown"
+
+
 async def test_replayed_completed_update_does_not_duplicate_bot_reply(
     admin_api_context: tuple[AuthRuntime, BotRecorder, PaymentInvoice],
 ) -> None:

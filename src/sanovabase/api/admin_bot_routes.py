@@ -191,7 +191,13 @@ async def _execute_command(
                     AdminBotUpdate.actor_telegram_user_id == principal.telegram_user_id,
                     or_(
                         AdminBotUpdate.status.in_(
-                            ("delivery_failed", "reply_pending", "reply_retrying", "action_failed")
+                            (
+                                "delivery_failed",
+                                "reply_pending",
+                                "reply_retrying",
+                                "action_failed",
+                                "legacy_unknown",
+                            )
                         ),
                         and_(
                             AdminBotUpdate.status == "processing",

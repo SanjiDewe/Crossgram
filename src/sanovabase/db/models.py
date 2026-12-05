@@ -503,7 +503,7 @@ class AdminBotUpdate(Base):
     __table_args__ = (
         CheckConstraint(
             "status IN ('processing', 'reply_pending', 'reply_retrying', "
-            "'completed', 'acknowledged', 'delivery_failed', 'action_failed')",
+            "'completed', 'acknowledged', 'delivery_failed', 'action_failed', 'legacy_unknown')",
             name="known_status",
         ),
     )

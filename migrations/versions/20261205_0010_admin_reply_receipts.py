@@ -21,7 +21,15 @@ def upgrade() -> None:
         "known_status",
         "admin_bot_updates",
         "status IN ('processing', 'reply_pending', 'reply_retrying', "
-        "'completed', 'acknowledged', 'delivery_failed', 'action_failed')",
+        "'completed', 'acknowledged', 'delivery_failed', 'action_failed', 'legacy_unknown')",
+    )
+    # The old code used delivery_failed for both action and transport errors.
+    # Their outcomes cannot be distinguished safely, so legacy rows are not retryable.
+    op.execute(
+        sa.text(
+            "UPDATE admin_bot_updates SET status = 'legacy_unknown' "
+            "WHERE status = 'delivery_failed'"
+        )
     )
 
 
@@ -32,7 +40,7 @@ def downgrade() -> None:
     op.execute(
         sa.text(
             "UPDATE admin_bot_updates SET status = 'delivery_failed' "
-            "WHERE status IN ('reply_pending', 'reply_retrying', 'action_failed')"
+            "WHERE status IN ('reply_pending', 'reply_retrying', 'action_failed', 'legacy_unknown')"
         )
     )
     op.drop_constraint("known_status", "admin_bot_updates", type_="check")
