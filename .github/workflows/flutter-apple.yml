@@ -280,7 +280,18 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          SIMULATOR_UDID="$(xcrun simctl list devices available -j | python3 -c '
+          if ! xcrun simctl list runtimes > artifacts/ios-simulator-runtimes.txt \
+            2> artifacts/ios-simulator-list-runtimes.log; then
+            cat artifacts/ios-simulator-list-runtimes.log
+            exit 1
+          fi
+          if ! SIMULATOR_DEVICES="$(xcrun simctl list devices available -j \
+            2> artifacts/ios-simulator-list-devices.log)"; then
+            cat artifacts/ios-simulator-list-devices.log
+            exit 1
+          fi
+          printf '%s\n' "$SIMULATOR_DEVICES" > artifacts/ios-simulator-devices.json
+          if ! SIMULATOR_UDID="$(printf '%s\n' "$SIMULATOR_DEVICES" | python3 -c '
           import json, sys
           devices = json.load(sys.stdin)["devices"]
           candidates = [device for runtime, values in devices.items()
@@ -290,9 +301,18 @@ jobs:
           if not candidates:
               raise SystemExit("No available iPhone simulator was found on this macOS runner")
           print(candidates[0]["udid"])
-          ')
-          xcrun simctl boot "$SIMULATOR_UDID" || true
-          xcrun simctl bootstatus "$SIMULATOR_UDID" -b
+          ' 2> artifacts/ios-simulator-selection.log)"; then
+            cat artifacts/ios-simulator-selection.log
+            exit 1
+          fi
+          printf '%s\n' "$SIMULATOR_UDID" > artifacts/ios-simulator-selected-udid.txt
+          xcrun simctl boot "$SIMULATOR_UDID" > artifacts/ios-simulator-boot.log 2>&1 || true
+          xcrun simctl bootstatus "$SIMULATOR_UDID" -b \
+            > artifacts/ios-simulator-bootstatus.log 2>&1 || {
+              cat artifacts/ios-simulator-boot.log
+              cat artifacts/ios-simulator-bootstatus.log
+              exit 1
+            }
           flutter test --no-pub -d "$SIMULATOR_UDID" \
             integration_test/tdlib_native_loader_test.dart 2>&1 \
             | tee artifacts/ios-simulator-tdlib-ffi-smoke.log
