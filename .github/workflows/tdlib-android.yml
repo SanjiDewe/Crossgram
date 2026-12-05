@@ -552,6 +552,12 @@ jobs:
             -n sanovabase-tdlib-ci \
             -k "system-images;android-36;google_apis;x86_64" \
             -d pixel_2
+          if [[ -e /dev/kvm ]]; then
+            sudo chmod a+rw /dev/kvm
+          else
+            echo "::error::Android x86_64 emulator requires /dev/kvm on this runner."
+            exit 1
+          fi
           mkdir -p .ci
           nohup "$SDK_ROOT/emulator/emulator" \
             -avd sanovabase-tdlib-ci -no-window -no-audio -no-boot-anim \
