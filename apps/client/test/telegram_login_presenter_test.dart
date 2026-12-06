@@ -121,10 +121,7 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('Something went wrong. Please try again.'),
-      findsWidgets,
-    );
+    expect(find.text('Something went wrong. Please try again.'), findsWidgets);
     expect(find.textContaining('access'), findsNothing);
     expect(find.textContaining('refresh'), findsNothing);
   });

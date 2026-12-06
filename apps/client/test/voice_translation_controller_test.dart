@@ -101,9 +101,8 @@ final class VoiceTelegramClient implements TelegramClientPort {
       const TelegramAccount(userId: 1, displayName: 'Voice Test');
 
   @override
-  Future<List<TelegramChatSummary>> loadChats({
-    required int limit,
-  }) async => const [];
+  Future<List<TelegramChatSummary>> loadChats({required int limit}) async =>
+      const [];
 
   @override
   Future<TelegramSendReconciliation> reconcileTextSend({
