@@ -1,17 +1,18 @@
 # Sanovabase Implementation Roadmap
 
-Updated: 5 December 2026
+Updated: 6 December 2026
 Product source: [Canonical specification](SANOVABASE_CANONICAL_SPEC.md)
 
-This is a forward-looking implementation plan, not a live CI dashboard. For current code and workflow evidence, use the [development implementation audit](DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-05.md) and [CI handoff](CODEX_HANDOFF.md). Older dated progress reports are historical snapshots.
+This is a forward-looking implementation plan, not a live CI dashboard. For current code and workflow evidence, use the [development implementation audit](DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md) and [CI handoff](CODEX_HANDOFF.md). Older dated progress reports are historical snapshots.
 
 ## Current implementation baseline
 
 - The Python backend has FastAPI routes, PostgreSQL migrations, identity/device-binding foundations, quota and subscription logic, provider-neutral AI boundaries, payment state machines, maintenance workers, and Owner-only Admin Bot operations.
 - The Flutter client has a composed runtime, secure storage, authentication and translation flows, local chat state, voice-to-text orchestration, and a concrete TDLib adapter over Dart FFI.
-- Android TDLib libraries, APK packaging, and emulator FFI passed in [CI run 47534720964](https://github.com/SanjiDewe/TG-Translator/actions/runs/47534720964) on commit `b4a511a`.
-- Windows TDLib packaging has prior successful CI evidence. The latest checked Apple workflow had no final result, so Apple readiness remains unverified.
-- Production credentials, payment-provider configuration, backend deployment, signing, and release/device validation remain external gates.
+- The latest visible CI run per workflow on `main` is successful as of 6 December 2026; the results cover different commits. Only Secret Scan ran on current remote `main` (`56652b1`) because other workflows are path-scoped. Run IDs and SHAs are recorded in the [CI handoff](CODEX_HANDOFF.md).
+- The Apple integration workflow has a successful run on `6ece432`; it supersedes the older timed-out/cancelled attempt. This CI result is not a physical Apple-device E2E result.
+- Local Windows TDLib startup/login still requires a developer run with the Windows TDLib artifact and Telegram API ID/hash. A TDLib startup fix is currently local and has not yet received GitHub CI coverage.
+- Backend deployment health, platform CI, real-device E2E, payment-provider configuration, and signing/release validation are separate readiness gates. The current evidence and distinctions are in the [development audit](DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md).
 
 ## Architecture boundaries
 
@@ -43,7 +44,7 @@ Keep core and product code independent of Telegram and concrete AI/payment provi
 ### 1. Development and integration
 
 - Keep backend, Flutter, and native builds passing on their relevant source changes.
-- Complete Apple TDLib XCFramework, Flutter linking, macOS FFI, and iOS Simulator FFI validation.
+- Maintain Apple TDLib XCFramework, Flutter linking, macOS FFI, and iOS Simulator FFI validation; the latest hosted integration workflow passed, while target-device E2E remains separate.
 - Preserve Android emulator, AVD, and KVM setup as part of the Android native smoke test.
 - Continue validating cancellation, reconnect, per-chat isolation, send reconciliation, and no-content-retention behavior.
 

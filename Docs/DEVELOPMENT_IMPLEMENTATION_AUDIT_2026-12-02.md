@@ -2,7 +2,7 @@
 
 > **Historical snapshot.** The code and workflow state below are from earlier
 > checkpoints and have been superseded. Use the
-> [5 December 2026 implementation audit](DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-05.md)
+> [6 December 2026 implementation audit](DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md)
 > and [current CI handoff](CODEX_HANDOFF.md) for current status. This file is
 > retained as an implementation-history record.
 

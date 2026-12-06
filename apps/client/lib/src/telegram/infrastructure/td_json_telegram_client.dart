@@ -72,6 +72,7 @@ final class TdJsonTelegramClient
   bool _started = false;
   bool _closed = false;
   bool _liveUpdates = false;
+  bool _tdlibParametersRequested = false;
 
   @override
   Stream<TelegramUpdate> get updates => _updates.stream;
@@ -94,8 +95,26 @@ final class TdJsonTelegramClient
     _validateConfiguration(configuration);
     _configuration = configuration;
     _updateSubscription = _router.updates.listen(_handleUpdate);
+    _router.execute({
+      '@type': 'setLogVerbosityLevel',
+      'new_verbosity_level': 1,
+    });
     _receiver.start();
     _started = true;
+    unawaited(_requestInitialAuthorizationState());
+  }
+
+  Future<void> _requestInitialAuthorizationState() async {
+    try {
+      final state = await _request({'@type': 'getAuthorizationState'});
+      _handleAuthorizationState(state);
+    } on TdLibRequestException catch (error) {
+      _setAuthorizationState(TelegramAuthorizationFailure(code: error.code));
+    } on Object {
+      _setAuthorizationState(
+        const TelegramAuthorizationUnsupported('initialization_failed'),
+      );
+    }
   }
 
   @override
@@ -644,7 +663,10 @@ final class TdJsonTelegramClient
     switch (type) {
       case 'authorizationStateWaitTdlibParameters':
         _setAuthorizationState(const TelegramAuthorizationInitializing());
-        unawaited(_setTdlibParameters());
+        if (!_tdlibParametersRequested) {
+          _tdlibParametersRequested = true;
+          unawaited(_setTdlibParameters());
+        }
       case 'authorizationStateWaitPhoneNumber':
         _setAuthorizationState(const TelegramAuthorizationWaitPhoneNumber());
       case 'authorizationStateWaitEmailAddress':

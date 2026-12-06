@@ -4,15 +4,13 @@ Sanovabase is a cross-platform Flutter client backed by a Python 3.14 service. P
 
 ## Current status
 
-The backend foundation, Flutter application layer, and concrete TDLib adapter are implemented. The latest verified Android TDLib workflow built all three Android ABIs, packaged the libraries in the Flutter APK, and passed the Android emulator FFI smoke test. The latest Secret Scan passed as well.
+As of 6 December 2026, GitHub Actions shows the latest run for every workflow on `main` completed successfully. These runs are on different commits: Backend/PostgreSQL and Secret Scan passed on `56652b1`; Apple integration passed on `6ece432`; Android build and TDLib integration passed on `c32b6b2`; Flutter quality and Windows build passed on `42ea40d`. Only Secret Scan ran on the current remote `main` commit `56652b1`; path filters skipped unrelated workflows. See the [current development audit](Docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md) and [CI handoff](Docs/CODEX_HANDOFF.md) for run links and limits.
 
-The Apple TDLib workflow is still running for commit `6ece432`; the latest check found no final result. Secret Scan passed for that commit. Do not treat a running or older workflow as proof for a newer commit. See the [current development audit](Docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-05.md) and [CI handoff](Docs/CODEX_HANDOFF.md) for commit-specific evidence.
-
-The project is not production-ready. Live Telegram OIDC and Admin Bot configuration, payment-provider and chain integrations, production deployment, release signing, and platform release validation remain open gates.
+The backend is deployed at the Hostless URL and `/health` has returned HTTP 200 in the user's reported check. Health status confirms process availability only. A successful CI run does not prove complete Telegram sign-in, live send/receive, production payment, physical-device E2E, or release readiness. The local Windows login flow still needs a fresh run with valid Telegram API ID/hash `dart-define` values; no completed real-device E2E is recorded here. Treat deployment and release readiness as pending until those flows and operational checks are evidenced.
 
 ## Documentation
 
-- [Current development status and readiness](Docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-05.md)
+- [Current development status and readiness](Docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md)
 - [CI handoff and latest workflow evidence](Docs/CODEX_HANDOFF.md)
 - [Security audit findings](SECURITY_AUDIT_REPORT.md)
 - [Security remediation plan](SECURITY_REMEDIATION_PLAN.md)
@@ -59,5 +57,7 @@ cd apps/client
 & ..\..\.tools\flutter\bin\flutter.bat --no-version-check analyze
 & ..\..\.tools\flutter\bin\flutter.bat --no-version-check test
 ```
+
+For Windows runtime setup, including the TDLib DLL artifact and required `dart-define` values, follow the [Flutter client Windows run guide](apps/client/README.md#run-on-windows).
 
 Telegram sessions, TDLib authorization keys, and databases stay on the device. The backend must never receive a Telegram session or TDLib authorization key.

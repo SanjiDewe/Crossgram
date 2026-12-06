@@ -22,13 +22,18 @@ final class _SentRequest {
 
 final class _FakeNative implements TdJsonNativePort {
   final sent = <_SentRequest>[];
+  final executed = <Map<String, dynamic>>[];
   final incoming = Queue<String>();
 
   @override
   int createClientId() => 23;
 
   @override
-  String? execute(String requestJson) => null;
+  String? execute(String requestJson) {
+    final body = jsonDecode(requestJson) as Map<String, dynamic>;
+    executed.add(body);
+    return jsonEncode({'@type': 'ok'});
+  }
 
   @override
   String? receive(Duration timeout) =>
@@ -38,7 +43,16 @@ final class _FakeNative implements TdJsonNativePort {
   void send(int clientId, String requestJson) {
     final body = jsonDecode(requestJson) as Map<String, dynamic>;
     sent.add(_SentRequest(clientId, body));
-    if (body['@type'] == 'close') {
+    if (body['@type'] == 'getAuthorizationState') {
+      incoming.add(
+        jsonEncode({
+          '@type': 'authorizationStateWaitTdlibParameters',
+          '@extra': body['@extra'],
+          '@client_id': clientId,
+        }),
+      );
+    } else if (body['@type'] == 'setTdlibParameters' ||
+        body['@type'] == 'close') {
       incoming.add(
         jsonEncode({
           '@type': 'ok',
@@ -104,15 +118,25 @@ final class _Harness {
   }
 
   Future<_SentRequest> requestAt(int index, String type) async {
+    List<_SentRequest> requests() => native.sent.where((request) {
+      final requestType = request.body['@type'];
+      if (type == 'setTdlibParameters') {
+        return requestType == type;
+      }
+      return requestType != 'getAuthorizationState' &&
+          requestType != 'setTdlibParameters';
+    }).toList();
+
     for (
       var attempt = 0;
-      attempt < 100 && native.sent.length <= index;
+      attempt < 100 && requests().length <= index;
       attempt++
     ) {
       await Future<void>.delayed(const Duration(milliseconds: 2));
     }
-    expect(native.sent.length, greaterThan(index));
-    final request = native.sent[index];
+    final matchingRequests = requests();
+    expect(matchingRequests.length, greaterThan(index));
+    final request = matchingRequests[index];
     expect(request.body['@type'], type);
     return request;
   }
@@ -131,6 +155,22 @@ final class _Harness {
 }
 
 void main() {
+  test(
+    'start requests TDLib auth state and lowers verbose native logging',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+
+      await harness.requestAt(0, 'setTdlibParameters');
+      expect(harness.native.sent.first.body['@type'], 'getAuthorizationState');
+      expect(harness.native.executed, [
+        {'@type': 'setLogVerbosityLevel', 'new_verbosity_level': 1},
+      ]);
+      await _waitForState<TelegramAuthorizationInitializing>(harness.client);
+      await harness.close();
+    },
+  );
+
   test(
     'authorization config is injected and sensitive inputs stay local',
     () async {
@@ -156,7 +196,7 @@ void main() {
       });
       await _waitForState<TelegramAuthorizationWaitPhoneNumber>(harness.client);
       final phoneFuture = harness.client.submitPhoneNumber('+628123456789');
-      final phone = await harness.requestAt(1, 'setAuthenticationPhoneNumber');
+      final phone = await harness.requestAt(0, 'setAuthenticationPhoneNumber');
       expect(phone.body['phone_number'], '+628123456789');
       expect(phone.body['settings'], isNull);
       harness.respond(phone, {'@type': 'ok'});
@@ -168,7 +208,7 @@ void main() {
       });
       await _waitForState<TelegramAuthorizationWaitCode>(harness.client);
       final codeFuture = harness.client.submitAuthenticationCode('24680');
-      final code = await harness.requestAt(2, 'checkAuthenticationCode');
+      final code = await harness.requestAt(1, 'checkAuthenticationCode');
       expect(code.body['code'], '24680');
       harness.respond(code, {'@type': 'ok'});
       await codeFuture;
@@ -189,7 +229,7 @@ void main() {
         'local-only-password',
       );
       final password = await harness.requestAt(
-        3,
+        2,
         'checkAuthenticationPassword',
       );
       expect(password.body['password'], 'local-only-password');

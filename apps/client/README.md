@@ -13,6 +13,31 @@ Provide these values through `--dart-define`; do not hard-code provider credenti
 - `SANOVABASE_BACKEND_URL` (HTTPS in production; loopback HTTP only for local development)
 - `SANOVABASE_REDIRECT_URL` when the callback differs from `sanovabase://auth/callback`
 
+`--dart-define` values are compile-time inputs. Setting similarly named PowerShell environment variables is not enough: pass the API ID/hash to each `flutter run` or `flutter build` command that needs them. Do not paste API hashes, OTPs, or session data into logs, screenshots, or support messages.
+
+## Run on Windows
+
+Windows builds require the official TDLib Windows x64 artifact. Download the artifact from a successful [Flutter Windows build](https://github.com/SanjiDewe/TG-Translator/actions/workflows/flutter-windows.yml), extract it, and set `SANOVABASE_TDLIB_DIR` to the directory that directly contains `tdjson.dll`, `libssl-3-x64.dll`, `libcrypto-3-x64.dll`, and exactly one zlib DLL (`zlib*.dll` or `libz.dll`). The DLL directory must be available on each run; the CMake build intentionally has no machine-specific default path.
+
+From a new PowerShell window, run:
+
+```powershell
+Set-Location 'F:\Telegram Core\apps\client'
+$env:SANOVABASE_TDLIB_DIR = 'F:\path\to\extracted\tdlib-package'
+$telegramApiId = Read-Host 'Telegram API ID'
+$telegramApiHash = Read-Host 'Telegram API Hash'
+
+& ..\..\.tools\flutter\bin\flutter.bat --no-version-check run -d windows `
+  --dart-define=SANOVABASE_BACKEND_URL=https://tg.sanovabase.com `
+  --dart-define=SANOVABASE_CLIENT_ENVIRONMENT=production `
+  --dart-define="SANOVABASE_TELEGRAM_API_ID=$telegramApiId" `
+  --dart-define="SANOVABASE_TELEGRAM_API_HASH=$telegramApiHash"
+```
+
+Replace the TDLib path with the actual extracted directory. Obtain the Telegram API ID/hash from the Telegram developer portal; they are not the Admin Bot credentials. Re-enter both values whenever you start a new Flutter process because `dart-define` values are not persisted by PowerShell. First launch compiles the Windows app and can take several minutes. Once the window opens, the app should proceed from TDLib initialization to its Telegram authorization screen. A blank or stuck initialization screen is not a successful login; check the terminal for a non-secret error and confirm the DLL directory and both compile-time values.
+
+The application stores its TDLib session and database locally. Closing/reopening should reuse the local authorization session when TDLib login has completed; do not delete app data to troubleshoot unless you intentionally want to erase that local session.
+
 ## Local verification
 
 From `apps/client`, use the repository-local Flutter SDK:
@@ -23,4 +48,4 @@ From `apps/client`, use the repository-local Flutter SDK:
 ..\..\.tools\flutter\bin\dart.bat format --output=none --set-exit-if-changed lib test
 ```
 
-The current platform and CI evidence is maintained in [`../../Docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-05.md`](../../Docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-05.md). The native TDLib workflow and its cache strategy are documented in [`../../Docs/TDLIB_ANDROID_BUILD_LOCK.md`](../../Docs/TDLIB_ANDROID_BUILD_LOCK.md).
+The current platform and CI evidence is maintained in [`../../Docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md`](../../Docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md). The native TDLib workflow and its cache strategy are documented in [`../../Docs/TDLIB_ANDROID_BUILD_LOCK.md`](../../Docs/TDLIB_ANDROID_BUILD_LOCK.md).
