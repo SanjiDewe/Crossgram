@@ -121,7 +121,7 @@ class ChatListScreen extends StatelessWidget {
       context: context,
       unlink: accountUnlink!,
     );
-    if (result?.isComplete ?? false) onUnlinked?.call();
+    if (result?.localCleanupComplete ?? false) onUnlinked?.call();
   }
 }
 

@@ -16,11 +16,12 @@ final class AccountUnlinkResult {
   final SecretDeletionResult? secretDeletion;
   final String? errorCode;
 
-  bool get isComplete =>
-      backendRevoked &&
+  bool get localCleanupComplete =>
       (telegramDeletion?.isComplete ?? false) &&
-      (secretDeletion?.isComplete ?? false) &&
-      errorCode == null;
+      (secretDeletion?.isComplete ?? false);
+
+  bool get isComplete =>
+      backendRevoked && localCleanupComplete && errorCode == null;
 }
 
 abstract interface class AccountUnlinkPort {
@@ -49,26 +50,26 @@ final class AccountUnlinkController implements AccountUnlinkPort {
         'destructive unlink requires explicit confirmation',
       );
     }
+    var backendRevoked = true;
+    String? errorCode;
     try {
       await _backend.revokeForUnlink();
     } on Object {
-      return const AccountUnlinkResult(
-        backendRevoked: false,
-        telegramDeletion: null,
-        secretDeletion: null,
-        errorCode: 'backend_revoke_failed',
-      );
+      // Explicit confirmation authorizes local disconnect even when the
+      // backend session cannot be revoked (for example, after an interrupted
+      // login that never stored an app access token). Keep the failure visible.
+      backendRevoked = false;
+      errorCode = 'backend_revoke_failed';
     }
 
     LocalTelegramDeletionResult? telegramDeletion;
-    String? errorCode;
     try {
       telegramDeletion = await _telegram.destroyLocalSession();
       if (!telegramDeletion.isComplete) {
-        errorCode = 'telegram_cleanup_incomplete';
+        errorCode ??= 'telegram_cleanup_incomplete';
       }
     } on Object {
-      errorCode = 'telegram_cleanup_failed';
+      errorCode ??= 'telegram_cleanup_failed';
     }
 
     SecretDeletionResult? secretDeletion;
@@ -81,7 +82,7 @@ final class AccountUnlinkController implements AccountUnlinkPort {
       errorCode ??= 'secret_cleanup_failed';
     }
     return AccountUnlinkResult(
-      backendRevoked: true,
+      backendRevoked: backendRevoked,
       telegramDeletion: telegramDeletion,
       secretDeletion: secretDeletion,
       errorCode: errorCode,

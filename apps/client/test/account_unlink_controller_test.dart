@@ -135,7 +135,7 @@ void main() {
   );
 
   test(
-    'backend failure preserves every local credential and TDLib state',
+    'backend failure still deletes local state after explicit confirmation',
     () async {
       final events = <String>[];
       final storage = UnlinkStorage(events);
@@ -145,11 +145,12 @@ void main() {
         secrets: SecureSecretStore(storage),
       ).unlink(confirmed: true);
 
-      expect(events, ['backend']);
+      expect(events, ['backend', 'telegram', 'secrets']);
       expect(result.backendRevoked, isFalse);
       expect(result.errorCode, 'backend_revoke_failed');
+      expect(result.localCleanupComplete, isTrue);
       expect(result.isComplete, isFalse);
-      expect(storage.values, isNotEmpty);
+      expect(storage.values, isEmpty);
     },
   );
 

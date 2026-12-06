@@ -54,21 +54,28 @@ final class _AccountUnlinkDialogState extends State<AccountUnlinkDialog> {
         ],
       ),
       actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: Text(appLocalizationsOf(context).cancel),
-        ),
-        FilledButton(
-          onPressed: _busy ? null : _confirm,
-          style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.error,
+        if (_result case final result? when result.localCleanupComplete)
+          FilledButton(
+            onPressed: _busy ? null : () => Navigator.of(context).pop(result),
+            child: Text(appLocalizationsOf(context).continueButton),
+          )
+        else ...[
+          TextButton(
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
+            child: Text(appLocalizationsOf(context).cancel),
           ),
-          child: Text(
-            _busy
-                ? appLocalizationsOf(context).disconnecting
-                : appLocalizationsOf(context).disconnectAndDeleteLocalData,
+          FilledButton(
+            onPressed: _busy ? null : _confirm,
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            child: Text(
+              _busy
+                  ? appLocalizationsOf(context).disconnecting
+                  : appLocalizationsOf(context).disconnectAndDeleteLocalData,
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

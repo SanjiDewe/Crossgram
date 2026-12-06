@@ -22,20 +22,30 @@ class SanovabaseRuntimeHost extends StatefulWidget {
 }
 
 final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
-  late final Future<SanovabaseRuntimeSession> _session;
+  Future<SanovabaseRuntimeSession>? _session;
   SanovabaseRuntimeSession? _resolvedSession;
+  int _sessionGeneration = 0;
 
   @override
   void initState() {
     super.initState();
-    _session = (widget.bootstrap ?? SanovabaseRuntimeBootstrap()).start();
-    unawaited(_resolveSession());
+    _startSession();
   }
 
-  Future<void> _resolveSession() async {
+  void _startSession() {
+    final generation = ++_sessionGeneration;
+    final session = (widget.bootstrap ?? SanovabaseRuntimeBootstrap()).start();
+    _session = session;
+    unawaited(_resolveSession(session, generation));
+  }
+
+  Future<void> _resolveSession(
+    Future<SanovabaseRuntimeSession> session,
+    int generation,
+  ) async {
     try {
-      final value = await _session;
-      if (!mounted) {
+      final value = await session;
+      if (!mounted || generation != _sessionGeneration) {
         await value.close();
         return;
       }
@@ -43,6 +53,18 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
     } on Object {
       // FutureBuilder owns the user-visible fail-closed error state.
     }
+  }
+
+  Future<void> _restartAfterUnlink() async {
+    final oldSession = _resolvedSession;
+    _resolvedSession = null;
+    setState(() {
+      _session = null;
+      _sessionGeneration++;
+    });
+    await oldSession?.close();
+    if (!mounted) return;
+    setState(_startSession);
   }
 
   @override
@@ -55,52 +77,59 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<SanovabaseRuntimeSession>(
-    future: _session,
-    builder: (context, snapshot) {
-      if (snapshot.hasError) {
-        return _BootstrapStatusApp(errorCode: _safeErrorCode(snapshot.error));
-      }
-      final session = snapshot.data;
-      if (session == null) {
-        return const _BootstrapStatusApp();
-      }
-      return AnimatedBuilder(
-        animation: Listenable.merge([
-          session.authorization,
-          session.applicationLanguage,
-        ]),
-        builder: (context, _) {
-          final state = session.authorization.state.authorization;
-          if (state is TelegramAuthorizationReady) {
-            return SanovabaseApp(
-              composition: session.composition,
-              deepLinkListener: session.deepLinks,
-              applicationLanguage: session.applicationLanguage,
-            );
-          }
-          return MaterialApp(
-            title: 'Sanovabase',
-            debugShowCheckedModeBanner: false,
-            locale: session.applicationLanguage.locale,
-            supportedLocales: ApplicationLanguageController.supportedLocales,
-            localizationsDelegates: sanovabaseLocalizationsDelegates,
-            theme: ThemeData(
-              colorScheme: ColorScheme.fromSeed(
-                seedColor: const Color(0xFF2AABEE),
+  Widget build(BuildContext context) {
+    final sessionFuture = _session;
+    if (sessionFuture == null) {
+      return const _BootstrapStatusApp();
+    }
+    return FutureBuilder<SanovabaseRuntimeSession>(
+      future: sessionFuture,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return _BootstrapStatusApp(errorCode: _safeErrorCode(snapshot.error));
+        }
+        final session = snapshot.data;
+        if (session == null) {
+          return const _BootstrapStatusApp();
+        }
+        return AnimatedBuilder(
+          animation: Listenable.merge([
+            session.authorization,
+            session.applicationLanguage,
+          ]),
+          builder: (context, _) {
+            final state = session.authorization.state.authorization;
+            if (state is TelegramAuthorizationReady) {
+              return SanovabaseApp(
+                composition: session.composition,
+                deepLinkListener: session.deepLinks,
+                applicationLanguage: session.applicationLanguage,
+                onUnlinked: () => unawaited(_restartAfterUnlink()),
+              );
+            }
+            return MaterialApp(
+              title: 'Sanovabase',
+              debugShowCheckedModeBanner: false,
+              locale: session.applicationLanguage.locale,
+              supportedLocales: ApplicationLanguageController.supportedLocales,
+              localizationsDelegates: sanovabaseLocalizationsDelegates,
+              theme: ThemeData(
+                colorScheme: ColorScheme.fromSeed(
+                  seedColor: const Color(0xFF2AABEE),
+                ),
+                useMaterial3: true,
               ),
-              useMaterial3: true,
-            ),
-            home: TelegramAuthorizationScreen(
-              controller: session.authorization,
-              applicationLanguage: session.applicationLanguage,
-              openExternalLink: const UrlLauncherAuthorizationLauncher().open,
-            ),
-          );
-        },
-      );
-    },
-  );
+              home: TelegramAuthorizationScreen(
+                controller: session.authorization,
+                applicationLanguage: session.applicationLanguage,
+                openExternalLink: const UrlLauncherAuthorizationLauncher().open,
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
 
   static String _safeErrorCode(Object? error) => switch (error) {
     ClientConfigurationException(:final code) => code,

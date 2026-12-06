@@ -129,4 +129,31 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'backend revoke failure lets the user continue after local cleanup',
+    (tester) async {
+      final unlink = DialogUnlink(
+        const AccountUnlinkResult(
+          backendRevoked: false,
+          telegramDeletion: completeTelegramDeletion,
+          secretDeletion: completeSecretDeletion,
+          errorCode: 'backend_revoke_failed',
+        ),
+      );
+      await tester.pumpWidget(host(unlink));
+      await tester.tap(find.text('Buka unlink'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Disconnect and delete local data'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AccountUnlinkDialog), findsOneWidget);
+      expect(find.textContaining('backend_revoke_failed'), findsOneWidget);
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AccountUnlinkDialog), findsNothing);
+    },
+  );
 }
