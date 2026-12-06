@@ -1,4 +1,6 @@
-# Development Implementation Audit — 5 December 2026
+# Development Implementation Audit — 6 December 2026
+
+> Status refresh: use the [CI handoff](CODEX_HANDOFF.md) for current run evidence. The Apple run on commit `6ece432` is pending. Local authentication per-source and voice admission changes have been verified locally but remain uncommitted; their results are recorded in the handoff and do not represent remote CI evidence. The platform evidence below is the historical 5 December snapshot.
 
 ## Executive summary
 

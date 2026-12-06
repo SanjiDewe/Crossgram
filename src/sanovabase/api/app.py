@@ -10,6 +10,7 @@ from sanovabase.api.admin_bot_routes import router as admin_bot_router
 from sanovabase.api.auth_routes import router as auth_router
 from sanovabase.api.auth_runtime import AuthRuntime, build_auth_runtime
 from sanovabase.api.payment_routes import router as payment_router
+from sanovabase.api.source_rate_limit import LoginSourceRateLimitMiddleware
 from sanovabase.api.subscription_routes import router as subscription_router
 from sanovabase.api.translation_routes import router as translation_router
 from sanovabase.api.voice_body_limit import VoiceBodyLimitMiddleware
@@ -49,7 +50,9 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
             await application.state.auth_runtime.close()
 
 
-def create_app(*, auth_runtime: AuthRuntime | None = None) -> FastAPI:
+def create_app(
+    *, auth_runtime: AuthRuntime | None = None, settings=None
+) -> FastAPI:
     """Create an API instance without connecting to external services."""
 
     application = FastAPI(
@@ -58,8 +61,25 @@ def create_app(*, auth_runtime: AuthRuntime | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     application.state.auth_runtime = auth_runtime
+    settings = settings or get_settings()
     application.add_middleware(
-        VoiceBodyLimitMiddleware, max_body_bytes=MAX_TRANSIENT_AUDIO_BYTES
+        LoginSourceRateLimitMiddleware,
+        max_requests=(
+            getattr(
+                auth_runtime,
+                "login_attempts_per_source_per_minute_limit",
+                settings.login_attempts_per_source_per_minute_limit,
+            )
+        ),
+        trusted_proxy_ips=(
+            getattr(auth_runtime, "login_trusted_proxy_ips", settings.login_trusted_proxy_ips)
+        ),
+    )
+    application.add_middleware(
+        VoiceBodyLimitMiddleware,
+        max_body_bytes=MAX_TRANSIENT_AUDIO_BYTES,
+        max_concurrent_uploads=settings.voice_max_concurrent_uploads,
+        admission_timeout_seconds=settings.voice_upload_admission_timeout_seconds,
     )
     application.include_router(admin_bot_router)
     application.include_router(auth_router)

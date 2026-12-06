@@ -1,22 +1,26 @@
 # CI and Development Handoff
 
-Updated: 5 December 2026 (Asia/Jakarta)
+Updated: 6 December 2026 (Asia/Jakarta)
 
-This handoff records the latest evidence retrieved from `origin/main`. A workflow result applies only to the commit shown in its run. A skipped workflow is not evidence for a code path it did not build.
+This handoff records evidence retrieved from `origin/main` and the current local workspace review on 6 December 2026. A workflow result applies only to the commit shown in its run. A skipped workflow is not evidence for a code path it did not build. Local changes may be uncommitted; check `git status` before treating them as part of `origin/main`.
 
 ## Repository state
 
 - Repository: `SanjiDewe/TG-Translator`, branch `main`.
-- The local checkout is synchronized with `origin/main` when this document is published.
+- The last committed local checkout was `6ece432`; the working tree now contains uncommitted login-source and voice-admission changes plus test and documentation updates. See the local workspace state before assuming synchronization with `origin/main`.
 - `.tools/flutter` is local and ignored by Git.
 - CI paths are scoped by workflow. Documentation-only changes are excluded from Secret Scan; manual `workflow_dispatch` remains available.
 
 ## Latest verified CI
 
+- Secret Scan: [run 47607887748](https://github.com/SanjiDewe/TG-Translator/actions/runs/47607887748), commit `6ece432` — **passed**.
+- Apple TDLib and Flutter integration: [run 47607887817](https://github.com/SanjiDewe/TG-Translator/actions/runs/47607887817), commit `6ece432` — **in progress** at the latest check on 6 December 2026; no final conclusion is available.
+- Local backend verification for the uncommitted login-source and voice-admission changes: targeted tests **31 passed**; full backend suite **218 passed, 7 PostgreSQL integration tests skipped**; Ruff and `git diff --check` passed. These results apply only to the local workspace, not a pushed commit. The skipped PostgreSQL tests require `SANOVABASE_RUN_POSTGRES_TESTS=1` and a test database.
+
 - Android TDLib and Flutter integration: [run 47539198077](https://github.com/SanjiDewe/TG-Translator/actions/runs/47539198077), commit `c32b6b2` — **passed**. All three Android ABI libraries passed validation, the APK included the libraries, and the Android emulator FFI smoke test passed. The run took 11m11s, including the initial fill of the expanded emulator SDK cache.
 - Flutter Android build: [run 47539197335](https://github.com/SanjiDewe/TG-Translator/actions/runs/47539197335), commit `c32b6b2` — **passed** in 4m53s.
 - Secret Scan: [run 47539197324](https://github.com/SanjiDewe/TG-Translator/actions/runs/47539197324), commit `c32b6b2` — **passed** in 9s.
-- Apple TDLib and Flutter integration: [run 47524569507](https://github.com/SanjiDewe/TG-Translator/actions/runs/47524569507), commit `4c123ca` — the latest retrieved status was still `in_progress` in the native TDLib/framework build step, with no final conclusion available. Do not count this as a pass until GitHub reports a completed result.
+- Apple TDLib and Flutter integration: older run [47524569507](https://github.com/SanjiDewe/TG-Translator/actions/runs/47524569507), commit `4c123ca`, ended cancelled after reaching its five-hour job timeout while the simulator FFI smoke step was active. The updated workflow at `6ece432` separates native compilation from Flutter verification and bounds the simulator smoke step; its current result remains pending as noted above.
 - Backend, Flutter quality, Flutter Android, and Windows workflows last passed on commit `42ea40d` on 3 December 2026. The 5 December changes were CI and documentation changes; those workflows were not triggered by the relevant path filters.
 
 ## Resolved Android CI failures

@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     api_port: int = 8000
     subscription_maintenance_interval_seconds: int = Field(default=60, ge=5, le=3600)
     login_attempts_per_minute_limit: int = Field(default=60, ge=1, le=1000)
+    login_attempts_per_source_per_minute_limit: int = Field(default=10, ge=1, le=1000)
+    login_trusted_proxy_ips: tuple[str, ...] = ()
+    voice_max_concurrent_uploads: int = Field(default=2, ge=1, le=128)
+    voice_upload_admission_timeout_seconds: float = Field(default=1.0, ge=0.1, le=60)
     ai_global_concurrency_limit: int = Field(default=8, ge=1, le=128)
     ai_per_user_concurrency_limit: int = Field(default=2, ge=1, le=128)
     ai_max_waiters: int = Field(default=32, ge=0, le=1000)

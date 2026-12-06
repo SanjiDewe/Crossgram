@@ -33,6 +33,8 @@ class AuthRuntime:
     issuer: str
     audience: str
     login_attempts_per_minute_limit: int = 60
+    login_attempts_per_source_per_minute_limit: int = 10
+    login_trusted_proxy_ips: tuple[str, ...] = ()
     translation_provider: TranslationProvider | None = None
     speech_provider: SpeechRecognitionProvider | None = None
     audio_probe: AudioProbe | None = None
@@ -111,6 +113,10 @@ def build_auth_runtime(settings: Settings) -> AuthRuntime | None:
         issuer=settings.jwt_issuer,
         audience=settings.jwt_audience,
         login_attempts_per_minute_limit=settings.login_attempts_per_minute_limit,
+        login_attempts_per_source_per_minute_limit=(
+            settings.login_attempts_per_source_per_minute_limit
+        ),
+        login_trusted_proxy_ips=settings.login_trusted_proxy_ips,
         translation_provider=translation_provider,
         speech_provider=speech_provider,
         audio_probe=WavAudioProbe(),

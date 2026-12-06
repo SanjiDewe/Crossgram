@@ -1,5 +1,6 @@
 """Reject oversized voice uploads before FastAPI buffers the request body."""
 
+import asyncio
 from collections import deque
 
 from starlette.responses import JSONResponse
@@ -7,9 +8,18 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 
 class VoiceBodyLimitMiddleware:
-    def __init__(self, app: ASGIApp, *, max_body_bytes: int) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        *,
+        max_body_bytes: int,
+        max_concurrent_uploads: int = 2,
+        admission_timeout_seconds: float = 1.0,
+    ) -> None:
         self.app = app
         self.max_body_bytes = max_body_bytes
+        self._upload_slots = asyncio.Semaphore(max_concurrent_uploads)
+        self._admission_timeout_seconds = admission_timeout_seconds
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if (
@@ -20,6 +30,24 @@ class VoiceBodyLimitMiddleware:
             await self.app(scope, receive, send)
             return
 
+        try:
+            await asyncio.wait_for(
+                self._upload_slots.acquire(), timeout=self._admission_timeout_seconds
+            )
+        except TimeoutError:
+            await JSONResponse(
+                {"detail": "voice upload capacity is temporarily full"},
+                status_code=429,
+                headers={"Retry-After": "1"},
+            )(scope, receive, send)
+            return
+
+        try:
+            await self._handle_voice(scope, receive, send)
+        finally:
+            self._upload_slots.release()
+
+    async def _handle_voice(self, scope: Scope, receive: Receive, send: Send) -> None:
         lengths = [
             value for name, value in scope["headers"] if name.lower() == b"content-length"
         ]
