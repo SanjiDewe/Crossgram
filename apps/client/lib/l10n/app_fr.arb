@@ -21,6 +21,8 @@
   "loadingOlderMessages": "Chargement des anciens messages…",
   "chatHistoryLoadFailedRetry": "Impossible de charger les anciens messages. Réessayez.",
   "archivedChat": "Archivé",
+  "archiveFolderTitle": "Discussions archivées",
+  "searchChatsHint": "Rechercher des discussions",
   "mediaPhoto": "Photo",
   "mediaVideo": "Vidéo",
   "mediaFile": "Fichier",

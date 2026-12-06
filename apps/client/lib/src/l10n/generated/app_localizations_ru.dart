@@ -75,6 +75,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get archivedChat => 'В архиве';
 
   @override
+  String get archiveFolderTitle => 'Архивированные чаты';
+
+  @override
+  String get searchChatsHint => 'Поиск по чатам';
+
+  @override
   String get mediaPhoto => 'Фото';
 
   @override

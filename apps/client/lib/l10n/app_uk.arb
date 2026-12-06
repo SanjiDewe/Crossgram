@@ -21,6 +21,8 @@
   "loadingOlderMessages": "Завантаження старіших повідомлень…",
   "chatHistoryLoadFailedRetry": "Не вдалося завантажити старіші повідомлення. Повторіть спробу.",
   "archivedChat": "В архіві",
+  "archiveFolderTitle": "Архівовані чати",
+  "searchChatsHint": "Пошук чатів",
   "mediaPhoto": "Фото",
   "mediaVideo": "Відео",
   "mediaFile": "Файл",

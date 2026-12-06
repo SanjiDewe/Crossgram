@@ -21,6 +21,8 @@
   "loadingOlderMessages": "Ältere Nachrichten werden geladen…",
   "chatHistoryLoadFailedRetry": "Ältere Nachrichten konnten nicht geladen werden. Erneut versuchen.",
   "archivedChat": "Archiviert",
+  "archiveFolderTitle": "Archivierte Chats",
+  "searchChatsHint": "Chats durchsuchen",
   "mediaPhoto": "Foto",
   "mediaVideo": "Video",
   "mediaFile": "Datei",

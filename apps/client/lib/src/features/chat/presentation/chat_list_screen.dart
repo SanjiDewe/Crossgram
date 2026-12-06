@@ -175,7 +175,7 @@ class _DisconnectedState extends StatelessWidget {
   }
 }
 
-class _ConnectedChatList extends StatelessWidget {
+class _ConnectedChatList extends StatefulWidget {
   const _ConnectedChatList({required this.state, this.chatBuilder});
 
   final ChatListPresentationState state;
@@ -183,8 +183,31 @@ class _ConnectedChatList extends StatelessWidget {
   chatBuilder;
 
   @override
+  State<_ConnectedChatList> createState() => _ConnectedChatListState();
+}
+
+class _ConnectedChatListState extends State<_ConnectedChatList> {
+  static const double _desktopSplitBreakpoint = 900;
+  static const double _chatListWidth = 360;
+
+  bool _showArchived = false;
+  ChatId? _selectedChatId;
+  String _searchQuery = '';
+
+  @override
   Widget build(BuildContext context) {
     final l10n = appLocalizationsOf(context);
+    final state = widget.state;
+    final activeThreads = state.threads
+        .where((thread) => !thread.summary.isArchived)
+        .toList(growable: false);
+    final archivedThreads = state.threads
+        .where((thread) => thread.summary.isArchived)
+        .toList(growable: false);
+    final displayedThreads = (_showArchived ? archivedThreads : activeThreads)
+        .where(_matchesSearch)
+        .toList(growable: false);
+    final selectedThread = _selectedThread(activeThreads);
     final isOffline = state.connectionState == TelegramConnectionState.offline;
     return Column(
       children: [
@@ -195,63 +218,199 @@ class _ConnectedChatList extends StatelessWidget {
             content: Text(l10n.offline),
             actions: const [SizedBox.shrink()],
           ),
-        _AccountHeader(
-          account: state.account!,
-          subscription: state.subscription,
-        ),
         Expanded(
-          child: state.threads.isEmpty
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isDesktop = constraints.maxWidth >= _desktopSplitBreakpoint;
+              final chatPane = _buildChatPane(context, selectedThread, l10n);
+              final listPane = _buildListPane(
+                context,
+                displayedThreads: displayedThreads,
+                archivedCount: archivedThreads.length,
+                selectedThread: selectedThread,
+                isDesktop: isDesktop,
+                l10n: l10n,
+              );
+              if (!isDesktop) return listPane;
+              return Row(
+                children: [
+                  SizedBox(width: _chatListWidth, child: listPane),
+                  const VerticalDivider(width: 1, thickness: 1),
+                  Expanded(child: chatPane),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  bool _matchesSearch(ChatThreadPresentation thread) {
+    final query = _searchQuery.trim().toLowerCase();
+    if (query.isEmpty) return true;
+    final title = thread.summary.title.toLowerCase();
+    final preview = thread.messages.isEmpty
+        ? ''
+        : _messagePreview(
+            thread.messages.last,
+            appLocalizationsOf(context),
+          ).toLowerCase();
+    return title.contains(query) || preview.contains(query);
+  }
+
+  ChatThreadPresentation? _selectedThread(
+    List<ChatThreadPresentation> activeThreads,
+  ) {
+    for (final thread in widget.state.threads) {
+      if (thread.summary.chatId == _selectedChatId) return thread;
+    }
+    return activeThreads.isEmpty ? null : activeThreads.first;
+  }
+
+  Widget _buildListPane(
+    BuildContext context, {
+    required List<ChatThreadPresentation> displayedThreads,
+    required int archivedCount,
+    required ChatThreadPresentation? selectedThread,
+    required bool isDesktop,
+    required AppLocalizations l10n,
+  }) {
+    final state = widget.state;
+    return Column(
+      children: [
+        if (_showArchived)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: l10n.chatListTitle,
+                  onPressed: () => setState(() => _showArchived = false),
+                  icon: const Icon(Icons.arrow_back),
+                ),
+                Expanded(
+                  child: Text(
+                    l10n.archiveFolderTitle,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          _AccountHeader(
+            account: state.account!,
+            subscription: state.subscription,
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+          child: TextField(
+            key: const ValueKey<String>('chat-search-field'),
+            onChanged: (value) => setState(() => _searchQuery = value),
+            decoration: InputDecoration(
+              hintText: l10n.searchChatsHint,
+              prefixIcon: const Icon(Icons.search),
+              isDense: true,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+            ),
+          ),
+        ),
+        if (!_showArchived && archivedCount > 0)
+          ListTile(
+            key: const ValueKey<String>('archive-folder-row'),
+            leading: const CircleAvatar(child: Icon(Icons.archive_outlined)),
+            title: Text(l10n.archiveFolderTitle),
+            trailing: Text('$archivedCount'),
+            onTap: () => setState(() => _showArchived = true),
+          ),
+        Expanded(
+          child: displayedThreads.isEmpty
               ? Center(child: Text(l10n.noChats))
               : ListView.separated(
-                  itemCount: state.threads.length,
+                  itemCount: displayedThreads.length,
                   separatorBuilder: (_, _) =>
                       const Divider(height: 1, indent: 72),
                   itemBuilder: (context, index) {
-                    final thread = state.threads[index];
+                    final thread = displayedThreads[index];
+                    final selected =
+                        isDesktop &&
+                        thread.summary.chatId == selectedThread?.summary.chatId;
                     return ListTile(
                       key: ValueKey<ChatId>(thread.summary.chatId),
-                      leading: _chatAvatar(thread.summary),
+                      selected: selected,
+                      leading: _ConnectedChatListState._chatAvatar(
+                        thread.summary,
+                      ),
                       title: Text(
                         thread.summary.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            [
-                              if (thread.summary.isArchived) l10n.archivedChat,
-                              _chatKindLabel(thread.summary.kind, l10n),
-                            ].join(' • '),
-                          ),
-                          Text(
-                            thread.messages.isEmpty
-                                ? l10n.noMessages
-                                : _messagePreview(thread.messages.last, l10n),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (context) =>
-                              chatBuilder?.call(context, thread) ??
-                              ChatScreen(
-                                title: thread.summary.title,
-                                avatarLocalPath: thread.summary.avatarLocalPath,
-                                connectionState: state.connectionState,
-                                messages: thread.messages,
+                      subtitle: Text(
+                        thread.messages.isEmpty
+                            ? l10n.noMessages
+                            : _ConnectedChatListState._messagePreview(
+                                thread.messages.last,
+                                l10n,
                               ),
-                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
+                      onTap: () => _openThread(context, thread, isDesktop),
                     );
                   },
                 ),
         ),
       ],
+    );
+  }
+
+  Widget _buildChatPane(
+    BuildContext context,
+    ChatThreadPresentation? thread,
+    AppLocalizations l10n,
+  ) {
+    if (thread == null) {
+      return Center(child: Text(l10n.noChats));
+    }
+    return KeyedSubtree(
+      key: ValueKey<ChatId>(thread.summary.chatId),
+      child:
+          widget.chatBuilder?.call(context, thread) ??
+          ChatScreen(
+            title: thread.summary.title,
+            avatarLocalPath: thread.summary.avatarLocalPath,
+            connectionState: widget.state.connectionState,
+            messages: thread.messages,
+          ),
+    );
+  }
+
+  void _openThread(
+    BuildContext context,
+    ChatThreadPresentation thread,
+    bool isDesktop,
+  ) {
+    if (isDesktop) {
+      setState(() {
+        _selectedChatId = thread.summary.chatId;
+      });
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) =>
+            widget.chatBuilder?.call(context, thread) ??
+            ChatScreen(
+              title: thread.summary.title,
+              avatarLocalPath: thread.summary.avatarLocalPath,
+              connectionState: widget.state.connectionState,
+              messages: thread.messages,
+            ),
+      ),
     );
   }
 
@@ -282,14 +441,6 @@ class _ConnectedChatList extends StatelessWidget {
     TelegramChatKind.supergroup => Icons.groups_outlined,
     TelegramChatKind.channel => Icons.campaign_outlined,
   };
-
-  static String _chatKindLabel(TelegramChatKind kind, AppLocalizations l10n) =>
-      switch (kind) {
-        TelegramChatKind.privateChat => l10n.privateChatType,
-        TelegramChatKind.basicGroup => l10n.basicGroupType,
-        TelegramChatKind.supergroup => l10n.supergroupType,
-        TelegramChatKind.channel => l10n.channelType,
-      };
 
   static String _messagePreview(
     LocalMessageState message,

@@ -21,6 +21,8 @@
   "loadingOlderMessages": "Memuat pesan yang lebih lama…",
   "chatHistoryLoadFailedRetry": "Pesan yang lebih lama tidak dapat dimuat. Coba lagi.",
   "archivedChat": "Diarsipkan",
+  "archiveFolderTitle": "Chat yang diarsipkan",
+  "searchChatsHint": "Cari chat",
   "mediaPhoto": "Foto",
   "mediaVideo": "Video",
   "mediaFile": "Berkas",

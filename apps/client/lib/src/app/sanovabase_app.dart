@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'sanovabase_composition_root.dart';
 import 'application_language_controller.dart';
 
-import 'package:sanovabase_client/src/l10n/generated/app_localizations.dart';
+import 'package:sanovabase_client/src/l10n/app_localizations_context.dart';
 
 import '../core/security/telegram_deep_link_listener.dart';
 import '../features/translation/presentation/preferences_screen.dart';
@@ -67,7 +67,7 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
       debugShowCheckedModeBanner: false,
       locale: widget.applicationLanguage?.locale ?? const Locale('en'),
       supportedLocales: ApplicationLanguageController.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: sanovabaseLocalizationsDelegates,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2AABEE)),
         useMaterial3: true,

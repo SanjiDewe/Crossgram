@@ -21,6 +21,8 @@
   "loadingOlderMessages": "جارٍ تحميل رسائل أقدم…",
   "chatHistoryLoadFailedRetry": "تعذّر تحميل الرسائل الأقدم. أعد المحاولة.",
   "archivedChat": "مؤرشفة",
+  "archiveFolderTitle": "المحادثات المؤرشفة",
+  "searchChatsHint": "ابحث في المحادثات",
   "mediaPhoto": "صورة",
   "mediaVideo": "فيديو",
   "mediaFile": "ملف",

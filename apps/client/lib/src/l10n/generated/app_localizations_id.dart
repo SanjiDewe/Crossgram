@@ -75,6 +75,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get archivedChat => 'Diarsipkan';
 
   @override
+  String get archiveFolderTitle => 'Chat yang diarsipkan';
+
+  @override
+  String get searchChatsHint => 'Cari chat';
+
+  @override
   String get mediaPhoto => 'Foto';
 
   @override

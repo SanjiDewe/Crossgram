@@ -21,6 +21,8 @@
   "loadingOlderMessages": "古いメッセージを読み込み中…",
   "chatHistoryLoadFailedRetry": "古いメッセージを読み込めませんでした。再試行してください。",
   "archivedChat": "アーカイブ済み",
+  "archiveFolderTitle": "アーカイブ済みチャット",
+  "searchChatsHint": "チャットを検索",
   "mediaPhoto": "写真",
   "mediaVideo": "動画",
   "mediaFile": "ファイル",

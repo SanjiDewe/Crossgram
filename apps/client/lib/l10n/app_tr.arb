@@ -21,6 +21,8 @@
   "loadingOlderMessages": "Daha eski mesajlar yükleniyor…",
   "chatHistoryLoadFailedRetry": "Daha eski mesajlar yüklenemedi. Yeniden deneyin.",
   "archivedChat": "Arşivlendi",
+  "archiveFolderTitle": "Arşivlenmiş sohbetler",
+  "searchChatsHint": "Sohbetlerde ara",
   "mediaPhoto": "Fotoğraf",
   "mediaVideo": "Video",
   "mediaFile": "Dosya",

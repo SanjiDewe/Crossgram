@@ -77,6 +77,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get archivedChat => 'Archivé';
 
   @override
+  String get archiveFolderTitle => 'Discussions archivées';
+
+  @override
+  String get searchChatsHint => 'Rechercher des discussions';
+
+  @override
   String get mediaPhoto => 'Photo';
 
   @override

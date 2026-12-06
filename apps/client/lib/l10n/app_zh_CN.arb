@@ -21,6 +21,8 @@
   "loadingOlderMessages": "正在加载更早的消息…",
   "chatHistoryLoadFailedRetry": "无法加载更早的消息。请重试。",
   "archivedChat": "已归档",
+  "archiveFolderTitle": "已归档的聊天",
+  "searchChatsHint": "搜索聊天",
   "mediaPhoto": "照片",
   "mediaVideo": "视频",
   "mediaFile": "文件",

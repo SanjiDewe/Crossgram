@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sanovabase_client/src/app/sanovabase_app.dart';
+import 'package:sanovabase_client/src/app/application_language_controller.dart';
 import 'package:sanovabase_client/src/core/security/secure_secret_store.dart';
 import 'package:sanovabase_client/src/features/auth/application/account_unlink_controller.dart';
 import 'package:sanovabase_client/src/features/chat/application/chat_message_reducer.dart';
@@ -35,6 +36,23 @@ final class WidgetUnlink implements AccountUnlinkPort {
         remaining: {},
       ),
     );
+  }
+}
+
+final class _WidgetLanguageStorage implements SecureStoragePort {
+  final Map<String, String> _values = <String, String>{};
+
+  @override
+  Future<String?> read(String key) async => _values[key];
+
+  @override
+  Future<void> write(String key, String value) async {
+    _values[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    _values.remove(key);
   }
 }
 
@@ -113,6 +131,38 @@ void main() {
     expect(find.text('Chats'), findsOneWidget);
     expect(find.text('Telegram is not connected'), findsOneWidget);
     expect(find.text('Loading Telegram chats…'), findsNothing);
+  });
+
+  testWidgets('switching every supported app language keeps Material labels', (
+    WidgetTester tester,
+  ) async {
+    final language = ApplicationLanguageController(_WidgetLanguageStorage());
+    await tester.pumpWidget(
+      AnimatedBuilder(
+        animation: language,
+        builder: (context, _) => SanovabaseApp(applicationLanguage: language),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (final option in ApplicationLanguageController.languages) {
+      await language.setLanguage(option.tag);
+      await tester.pumpAndSettle();
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'Material localization missing for ${option.tag}',
+      );
+      final scaffoldContext = tester.element(find.byType(Scaffold).first);
+      expect(
+        Localizations.of<MaterialLocalizations>(
+          scaffoldContext,
+          MaterialLocalizations,
+        ),
+        isNotNull,
+        reason: 'MaterialLocalizations missing for ${option.tag}',
+      );
+    }
   });
 
   testWidgets(
@@ -459,7 +509,7 @@ void main() {
     expect(loadCalls, 1);
   });
 
-  testWidgets('shows archived Telegram chats with an archived marker', (
+  testWidgets('opens archived chats from a separate archive folder', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -484,8 +534,80 @@ void main() {
       ),
     );
 
+    expect(find.text('Archived Chats'), findsOneWidget);
+    expect(find.text('Archived QA group'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey<String>('archive-folder-row')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Archived Chats'), findsOneWidget);
     expect(find.text('Archived QA group'), findsOneWidget);
-    expect(find.text('Archived • Group'), findsOneWidget);
+    expect(find.text('Archived • Group'), findsNothing);
+  });
+
+  testWidgets('desktop uses a chat list and active conversation side by side', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatListScreen(
+          state: ChatListPresentationState(
+            connectionState: TelegramConnectionState.ready,
+            account: const TelegramAccount(userId: 1, displayName: 'QA'),
+            threads: const [
+              ChatThreadPresentation(
+                summary: TelegramChatSummary(
+                  chatId: ChatId(100),
+                  title: 'Active QA group',
+                  lastActivityUnixMilliseconds: 2,
+                  kind: TelegramChatKind.supergroup,
+                ),
+                messages: [
+                  LocalMessageState(
+                    identity: MessageIdentity(
+                      chatId: ChatId(100),
+                      messageId: 4,
+                    ),
+                    originalText: 'A visible recent message',
+                    isOutgoing: false,
+                    delivery: TelegramUpdateDelivery.synchronized,
+                  ),
+                ],
+              ),
+              ChatThreadPresentation(
+                summary: TelegramChatSummary(
+                  chatId: ChatId(101),
+                  title: 'Archived QA channel',
+                  lastActivityUnixMilliseconds: 1,
+                  kind: TelegramChatKind.channel,
+                  isArchived: true,
+                ),
+              ),
+            ],
+          ),
+          chatBuilder: (_, thread) =>
+              Center(child: Text('Open: ${thread.summary.title}')),
+        ),
+      ),
+    );
+
+    expect(find.text('Active QA group'), findsOneWidget);
+    expect(find.text('A visible recent message'), findsOneWidget);
+    expect(find.text('Open: Active QA group'), findsOneWidget);
+    expect(find.text('Archived QA channel'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey<String>('archive-folder-row')));
+    await tester.pumpAndSettle();
+    expect(find.text('Archived QA channel'), findsOneWidget);
+    expect(find.text('Active QA group'), findsNothing);
+    expect(find.text('Open: Active QA group'), findsOneWidget);
+
+    await tester.tap(find.text('Archived QA channel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open: Archived QA channel'), findsOneWidget);
   });
 
   testWidgets('online composer routes source text to one selected action', (

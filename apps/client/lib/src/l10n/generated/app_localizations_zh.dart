@@ -73,6 +73,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get archivedChat => '已归档';
 
   @override
+  String get archiveFolderTitle => '已归档的聊天';
+
+  @override
+  String get searchChatsHint => '搜索聊天';
+
+  @override
   String get mediaPhoto => '照片';
 
   @override
@@ -567,6 +573,12 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get archivedChat => '已归档';
+
+  @override
+  String get archiveFolderTitle => '已归档的聊天';
+
+  @override
+  String get searchChatsHint => '搜索聊天';
 
   @override
   String get mediaPhoto => '照片';
@@ -1065,6 +1077,12 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
   String get archivedChat => '已封存';
 
   @override
+  String get archiveFolderTitle => '已封存的對話';
+
+  @override
+  String get searchChatsHint => '搜尋對話';
+
+  @override
   String get mediaPhoto => '相片';
 
   @override
@@ -1559,6 +1577,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get archivedChat => '已封存';
+
+  @override
+  String get archiveFolderTitle => '已封存的聊天';
+
+  @override
+  String get searchChatsHint => '搜尋聊天';
 
   @override
   String get mediaPhoto => '照片';

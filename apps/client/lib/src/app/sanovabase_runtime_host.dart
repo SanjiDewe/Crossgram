@@ -10,7 +10,7 @@ import 'sanovabase_app.dart';
 import 'sanovabase_runtime_bootstrap.dart';
 import 'application_language_controller.dart';
 
-import 'package:sanovabase_client/src/l10n/generated/app_localizations.dart';
+import 'package:sanovabase_client/src/l10n/app_localizations_context.dart';
 
 class SanovabaseRuntimeHost extends StatefulWidget {
   const SanovabaseRuntimeHost({super.key, this.bootstrap});
@@ -84,7 +84,7 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
             debugShowCheckedModeBanner: false,
             locale: session.applicationLanguage.locale,
             supportedLocales: ApplicationLanguageController.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            localizationsDelegates: sanovabaseLocalizationsDelegates,
             theme: ThemeData(
               colorScheme: ColorScheme.fromSeed(
                 seedColor: const Color(0xFF2AABEE),
@@ -119,7 +119,7 @@ class _BootstrapStatusApp extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     locale: const Locale('en'),
     supportedLocales: ApplicationLanguageController.supportedLocales,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: sanovabaseLocalizationsDelegates,
     home: Scaffold(
       body: Center(
         child: Padding(

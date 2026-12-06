@@ -75,6 +75,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get archivedChat => 'مؤرشفة';
 
   @override
+  String get archiveFolderTitle => 'المحادثات المؤرشفة';
+
+  @override
+  String get searchChatsHint => 'ابحث في المحادثات';
+
+  @override
   String get mediaPhoto => 'صورة';
 
   @override

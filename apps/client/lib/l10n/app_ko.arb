@@ -21,6 +21,8 @@
   "loadingOlderMessages": "이전 메시지를 불러오는 중…",
   "chatHistoryLoadFailedRetry": "이전 메시지를 불러오지 못했습니다. 다시 시도하세요.",
   "archivedChat": "보관됨",
+  "archiveFolderTitle": "보관된 채팅",
+  "searchChatsHint": "채팅 검색",
   "mediaPhoto": "사진",
   "mediaVideo": "동영상",
   "mediaFile": "파일",

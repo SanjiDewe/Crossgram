@@ -73,6 +73,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get archivedChat => '보관됨';
 
   @override
+  String get archiveFolderTitle => '보관된 채팅';
+
+  @override
+  String get searchChatsHint => '채팅 검색';
+
+  @override
   String get mediaPhoto => '사진';
 
   @override

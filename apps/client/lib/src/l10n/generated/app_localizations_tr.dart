@@ -75,6 +75,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get archivedChat => 'Arşivlendi';
 
   @override
+  String get archiveFolderTitle => 'Arşivlenmiş sohbetler';
+
+  @override
+  String get searchChatsHint => 'Sohbetlerde ara';
+
+  @override
   String get mediaPhoto => 'Fotoğraf';
 
   @override

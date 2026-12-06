@@ -21,6 +21,8 @@
   "loadingOlderMessages": "正在載入較早的訊息…",
   "chatHistoryLoadFailedRetry": "無法載入較早的訊息。請重試。",
   "archivedChat": "已封存",
+  "archiveFolderTitle": "已封存的聊天",
+  "searchChatsHint": "搜尋聊天",
   "mediaPhoto": "照片",
   "mediaVideo": "影片",
   "mediaFile": "檔案",

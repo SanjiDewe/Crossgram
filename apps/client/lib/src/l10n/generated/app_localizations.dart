@@ -2,8 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:intl/intl.dart' as intl;
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
 
 import 'app_localizations_ar.dart';
 import 'app_localizations_de.dart';
@@ -248,6 +252,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Archived'**
   String get archivedChat;
+
+  /// No description provided for @archiveFolderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived Chats'**
+  String get archiveFolderTitle;
+
+  /// No description provided for @searchChatsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search chats'**
+  String get searchChatsHint;
 
   /// No description provided for @mediaPhoto.
   ///
