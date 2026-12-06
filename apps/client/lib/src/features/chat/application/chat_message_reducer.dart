@@ -89,10 +89,42 @@ final class MessageReduction {
 /// Idempotent local projection keyed by Telegram chat and message identity.
 final class ChatMessageReducer {
   final Map<MessageIdentity, LocalMessageState> _messages = {};
+  final Set<MessageIdentity> _deletedMessages = {};
 
   Iterable<LocalMessageState> get messages => _messages.values;
 
   LocalMessageState? message(MessageIdentity identity) => _messages[identity];
+
+  List<LocalMessageState> messagesFor(ChatId chatId) {
+    final result = _messages.values
+        .where((message) => message.identity.chatId == chatId)
+        .toList(growable: false);
+    result.sort((left, right) {
+      final leftId = left.identity.messageId;
+      final rightId = right.identity.messageId;
+      if (leftId < 0 || rightId < 0) {
+        if (leftId < 0 && rightId < 0) return 0;
+        return leftId < 0 ? 1 : -1;
+      }
+      return leftId.compareTo(rightId);
+    });
+    return List<LocalMessageState>.unmodifiable(result);
+  }
+
+  /// Merges history without allowing a late page to overwrite newer live state
+  /// or resurrect a message TDLib has already reported deleted.
+  bool applyHistory(TelegramMessageUpdate update) {
+    final identity = MessageIdentity(
+      chatId: update.chatId,
+      messageId: update.messageId,
+    );
+    if (_deletedMessages.contains(identity) ||
+        _messages[identity]?.delivery == TelegramUpdateDelivery.live) {
+      return false;
+    }
+    apply(update);
+    return true;
+  }
 
   MessageReduction apply(TelegramMessageUpdate update) {
     final identity = MessageIdentity(
@@ -100,6 +132,10 @@ final class ChatMessageReducer {
       messageId: update.messageId,
     );
     final existing = _messages[identity];
+    if (existing?.delivery == TelegramUpdateDelivery.live &&
+        update.delivery == TelegramUpdateDelivery.synchronized) {
+      return MessageReduction(message: existing!, inserted: false);
+    }
     if (existing == null) {
       final inserted = LocalMessageState(
         identity: identity,
@@ -142,9 +178,12 @@ final class ChatMessageReducer {
 
   void removeAll(TelegramMessagesDeletedUpdate update) {
     for (final messageId in update.messageIds) {
-      _messages.remove(
-        MessageIdentity(chatId: update.chatId, messageId: messageId),
+      final identity = MessageIdentity(
+        chatId: update.chatId,
+        messageId: messageId,
       );
+      _deletedMessages.add(identity);
+      _messages.remove(identity);
     }
   }
 

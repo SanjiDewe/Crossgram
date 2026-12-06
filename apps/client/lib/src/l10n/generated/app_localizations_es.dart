@@ -56,6 +56,23 @@ class AppLocalizationsEs extends AppLocalizations {
   String get noMessagesHint => 'Los mensajes de este chat aparecerán aquí.';
 
   @override
+  String get loadingChatHistory => 'Cargando el historial del chat…';
+
+  @override
+  String get chatHistoryLoadFailed =>
+      'No se pudo cargar el historial del chat.';
+
+  @override
+  String get loadOlderMessages => 'Cargar mensajes anteriores';
+
+  @override
+  String get loadingOlderMessages => 'Cargando mensajes anteriores…';
+
+  @override
+  String get chatHistoryLoadFailedRetry =>
+      'No se pudieron cargar los mensajes anteriores. Inténtalo de nuevo.';
+
+  @override
   String get archivedChat => 'Archivado';
 
   @override

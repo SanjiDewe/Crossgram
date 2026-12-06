@@ -213,6 +213,36 @@ abstract class AppLocalizations {
   /// **'Messages from this chat will appear here.'**
   String get noMessagesHint;
 
+  /// No description provided for @loadingChatHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading chat history…'**
+  String get loadingChatHistory;
+
+  /// No description provided for @chatHistoryLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load chat history.'**
+  String get chatHistoryLoadFailed;
+
+  /// No description provided for @loadOlderMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Load older messages'**
+  String get loadOlderMessages;
+
+  /// No description provided for @loadingOlderMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading older messages…'**
+  String get loadingOlderMessages;
+
+  /// No description provided for @chatHistoryLoadFailedRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load older messages. Try again.'**
+  String get chatHistoryLoadFailedRetry;
+
   /// No description provided for @archivedChat.
   ///
   /// In en, this message translates to:

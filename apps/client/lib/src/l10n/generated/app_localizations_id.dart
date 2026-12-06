@@ -56,6 +56,22 @@ class AppLocalizationsId extends AppLocalizations {
   String get noMessagesHint => 'Pesan dari chat ini akan tampil di sini.';
 
   @override
+  String get loadingChatHistory => 'Memuat riwayat chat…';
+
+  @override
+  String get chatHistoryLoadFailed => 'Riwayat chat tidak dapat dimuat.';
+
+  @override
+  String get loadOlderMessages => 'Muat pesan yang lebih lama';
+
+  @override
+  String get loadingOlderMessages => 'Memuat pesan yang lebih lama…';
+
+  @override
+  String get chatHistoryLoadFailedRetry =>
+      'Pesan yang lebih lama tidak dapat dimuat. Coba lagi.';
+
+  @override
   String get archivedChat => 'Diarsipkan';
 
   @override

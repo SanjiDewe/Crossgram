@@ -4,6 +4,7 @@ import 'package:sanovabase_client/src/app/sanovabase_app.dart';
 import 'package:sanovabase_client/src/core/security/secure_secret_store.dart';
 import 'package:sanovabase_client/src/features/auth/application/account_unlink_controller.dart';
 import 'package:sanovabase_client/src/features/chat/application/chat_message_reducer.dart';
+import 'package:sanovabase_client/src/features/chat/application/chat_history_state.dart';
 import 'package:sanovabase_client/src/features/chat/domain/chat_id.dart';
 import 'package:sanovabase_client/src/features/chat/presentation/chat_list_screen.dart';
 import 'package:sanovabase_client/src/features/chat/presentation/chat_screen.dart';
@@ -389,6 +390,73 @@ void main() {
     expect(find.text('Photo'), findsOneWidget);
     expect(find.text('4.0 KB'), findsOneWidget);
     expect(find.text('QA photo caption'), findsOneWidget);
+  });
+
+  testWidgets('history loading and failure are distinct from an empty chat', (
+    WidgetTester tester,
+  ) async {
+    var retryCalls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'History QA',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [],
+          historyState: const ChatHistoryState.loading(),
+          onRetryHistory: () => retryCalls++,
+        ),
+      ),
+    );
+    expect(find.text('Loading chat history…'), findsOneWidget);
+    expect(
+      find.text('Messages from this chat will appear here.'),
+      findsNothing,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'History QA',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [],
+          historyState: const ChatHistoryState.failed(),
+          onRetryHistory: () => retryCalls++,
+        ),
+      ),
+    );
+    expect(find.text('Could not load chat history.'), findsOneWidget);
+    await tester.tap(find.text('Retry'));
+    expect(retryCalls, 1);
+  });
+
+  testWidgets('older messages have an explicit pagination action', (
+    WidgetTester tester,
+  ) async {
+    var loadCalls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'History QA',
+          connectionState: TelegramConnectionState.ready,
+          messages: [
+            LocalMessageState(
+              identity: const MessageIdentity(chatId: ChatId(55), messageId: 1),
+              originalText: 'latest cached message',
+              isOutgoing: false,
+              delivery: TelegramUpdateDelivery.synchronized,
+            ),
+          ],
+          historyState: const ChatHistoryState(
+            phase: ChatHistoryPhase.loaded,
+            hasOlderMessages: true,
+          ),
+          onLoadOlderHistory: () => loadCalls++,
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Load older messages'));
+    expect(loadCalls, 1);
   });
 
   testWidgets('shows archived Telegram chats with an archived marker', (

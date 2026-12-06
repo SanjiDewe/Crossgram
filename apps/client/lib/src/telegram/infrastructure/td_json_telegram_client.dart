@@ -211,14 +211,15 @@ final class TdJsonTelegramClient
   Future<List<TelegramMessageUpdate>> loadHistory({
     required ChatId chatId,
     required int limit,
+    int fromMessageId = 0,
   }) async {
-    if (limit <= 0 || limit > 100) {
-      throw ArgumentError.value(limit, 'limit', 'must be between 1 and 100');
+    if (limit <= 0 || limit > 100 || fromMessageId < 0) {
+      throw ArgumentError('history limit or pagination cursor is invalid');
     }
     final response = await _request({
       '@type': 'getChatHistory',
       'chat_id': chatId.value,
-      'from_message_id': 0,
+      'from_message_id': fromMessageId,
       'offset': 0,
       'limit': limit,
       'only_local': false,

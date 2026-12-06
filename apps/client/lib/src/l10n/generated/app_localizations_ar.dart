@@ -56,6 +56,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noMessagesHint => 'ستظهر رسائل هذه المحادثة هنا.';
 
   @override
+  String get loadingChatHistory => 'جارٍ تحميل سجل المحادثة…';
+
+  @override
+  String get chatHistoryLoadFailed => 'تعذّر تحميل سجل المحادثة.';
+
+  @override
+  String get loadOlderMessages => 'تحميل رسائل أقدم';
+
+  @override
+  String get loadingOlderMessages => 'جارٍ تحميل رسائل أقدم…';
+
+  @override
+  String get chatHistoryLoadFailedRetry =>
+      'تعذّر تحميل الرسائل الأقدم. أعد المحاولة.';
+
+  @override
   String get archivedChat => 'مؤرشفة';
 
   @override

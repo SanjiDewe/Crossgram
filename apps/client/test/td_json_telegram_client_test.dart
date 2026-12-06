@@ -509,6 +509,55 @@ void main() {
     },
   );
 
+  test('uses the oldest loaded message as the TDLib history cursor', () async {
+    final harness = _Harness();
+    await harness.start();
+    final historyFuture = harness.client.loadHistory(
+      chatId: const ChatId(55),
+      limit: 50,
+      fromMessageId: 123456,
+    );
+    final history = await harness.requestAt(0, 'getChatHistory');
+    expect(history.body['chat_id'], 55);
+    expect(history.body['from_message_id'], 123456);
+    expect(history.body['limit'], 50);
+    harness.respond(history, {
+      '@type': 'messages',
+      'total_count': 1,
+      'messages': [_textMessage(id: 123456, isFromOffline: true)],
+    });
+    final messages = await historyFuture;
+    expect(messages.map((message) => message.messageId), [123456]);
+    expect(messages.single.delivery, TelegramUpdateDelivery.synchronized);
+    await harness.close();
+  });
+
+  test(
+    'rejects invalid history limits and negative pagination cursors',
+    () async {
+      final harness = _Harness();
+      await expectLater(
+        harness.client.loadHistory(chatId: const ChatId(55), limit: 101),
+        throwsArgumentError,
+      );
+      await expectLater(
+        harness.client.loadHistory(
+          chatId: const ChatId(55),
+          limit: 20,
+          fromMessageId: -1,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        harness.native.sent.where(
+          (item) => item.body['@type'] == 'getChatHistory',
+        ),
+        isEmpty,
+      );
+      await harness.close();
+    },
+  );
+
   test('maps video, document, audio, and voice-note history entries', () async {
     final harness = _Harness();
     await harness.start();

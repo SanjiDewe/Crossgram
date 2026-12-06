@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../src/telegram/domain/telegram_models.dart';
+import '../application/chat_history_state.dart';
 import '../application/chat_message_reducer.dart';
 import '../../../l10n/app_localizations_context.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -19,6 +20,7 @@ class ChatScreen extends StatefulWidget {
     required this.title,
     required this.connectionState,
     required this.messages,
+    this.historyState = const ChatHistoryState(phase: ChatHistoryPhase.loaded),
     this.avatarLocalPath,
     this.onSendText,
     this.onTranslateDraft,
@@ -34,12 +36,15 @@ class ChatScreen extends StatefulWidget {
     this.onDownloadMedia,
     this.onOpenMedia,
     this.onSendMedia,
+    this.onRetryHistory,
+    this.onLoadOlderHistory,
   });
 
   final String title;
   final String? avatarLocalPath;
   final TelegramConnectionState connectionState;
   final List<LocalMessageState> messages;
+  final ChatHistoryState historyState;
   final ValueChanged<String>? onSendText;
   final ValueChanged<String>? onTranslateDraft;
   final ValueChanged<LocalMessageState>? onTranslateMessage;
@@ -54,6 +59,8 @@ class ChatScreen extends StatefulWidget {
   final ValueChanged<TelegramMediaAttachment>? onDownloadMedia;
   final ValueChanged<String>? onOpenMedia;
   final VoidCallback? onSendMedia;
+  final VoidCallback? onRetryHistory;
+  final VoidCallback? onLoadOlderHistory;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -61,11 +68,16 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final _draftController = TextEditingController();
+  late final ScrollController _messagesController = ScrollController()
+    ..addListener(_checkOlderHistory);
   LocalMessageState? _replyingTo;
 
   @override
   void dispose() {
     _draftController.dispose();
+    _messagesController
+      ..removeListener(_checkOlderHistory)
+      ..dispose();
     super.dispose();
   }
 
@@ -114,17 +126,37 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
       body: Column(
         children: [
+          if (widget.historyState.phase == ChatHistoryPhase.failed &&
+              widget.messages.isNotEmpty)
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.error_outline),
+              title: Text(l10n.chatHistoryLoadFailed),
+              trailing: TextButton(
+                onPressed: widget.onRetryHistory,
+                child: Text(l10n.retry),
+              ),
+            ),
+          if (widget.historyState.phase == ChatHistoryPhase.loading &&
+              widget.messages.isNotEmpty)
+            const LinearProgressIndicator(),
           Expanded(
             child: widget.messages.isEmpty
-                ? Center(child: Text(l10n.noMessagesHint))
+                ? _emptyHistoryState(l10n)
                 : ListView.builder(
+                    controller: _messagesController,
                     reverse: true,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 8,
                     ),
-                    itemCount: widget.messages.length,
+                    itemCount:
+                        widget.messages.length +
+                        (widget.historyState.hasOlderMessages ? 1 : 0),
                     itemBuilder: (context, reverseIndex) {
+                      if (reverseIndex >= widget.messages.length) {
+                        return _olderHistoryControl(l10n);
+                      }
                       final index = widget.messages.length - reverseIndex - 1;
                       final message = widget.messages[index];
                       return _MessageBubble(
@@ -182,6 +214,79 @@ class _ChatScreenState extends State<ChatScreen> {
         ],
       ),
     );
+  }
+
+  Widget _emptyHistoryState(AppLocalizations l10n) =>
+      switch (widget.historyState.phase) {
+        ChatHistoryPhase.notStarted || ChatHistoryPhase.loading => Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(height: 12),
+              Text(l10n.loadingChatHistory),
+            ],
+          ),
+        ),
+        ChatHistoryPhase.failed => Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(l10n.chatHistoryLoadFailed),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: widget.onRetryHistory,
+                child: Text(l10n.retry),
+              ),
+            ],
+          ),
+        ),
+        ChatHistoryPhase.loaded => Center(child: Text(l10n.noMessagesHint)),
+      };
+
+  Widget _olderHistoryControl(AppLocalizations l10n) {
+    if (widget.historyState.isLoadingOlder) {
+      return Padding(
+        padding: const EdgeInsets.all(16),
+        child: Center(
+          child: Column(
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(height: 8),
+              Text(l10n.loadingOlderMessages),
+            ],
+          ),
+        ),
+      );
+    }
+    if (widget.historyState.olderLoadFailed) {
+      return Center(
+        child: TextButton(
+          onPressed: widget.onLoadOlderHistory,
+          child: Text(l10n.chatHistoryLoadFailedRetry),
+        ),
+      );
+    }
+    return Center(
+      child: TextButton(
+        onPressed: widget.onLoadOlderHistory,
+        child: Text(l10n.loadOlderMessages),
+      ),
+    );
+  }
+
+  void _checkOlderHistory() {
+    if (!_messagesController.hasClients ||
+        !widget.historyState.hasOlderMessages ||
+        widget.historyState.isLoadingOlder ||
+        widget.historyState.olderLoadFailed) {
+      return;
+    }
+    final position = _messagesController.position;
+    if (position.maxScrollExtent > 0 &&
+        position.maxScrollExtent - position.pixels < 160) {
+      widget.onLoadOlderHistory?.call();
+    }
   }
 
   static String _connectionLabel(

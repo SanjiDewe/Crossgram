@@ -56,6 +56,22 @@ class AppLocalizationsRu extends AppLocalizations {
   String get noMessagesHint => 'Сообщения этого чата появятся здесь.';
 
   @override
+  String get loadingChatHistory => 'Загрузка истории чата…';
+
+  @override
+  String get chatHistoryLoadFailed => 'Не удалось загрузить историю чата.';
+
+  @override
+  String get loadOlderMessages => 'Загрузить более ранние сообщения';
+
+  @override
+  String get loadingOlderMessages => 'Загрузка более ранних сообщений…';
+
+  @override
+  String get chatHistoryLoadFailedRetry =>
+      'Не удалось загрузить более ранние сообщения. Повторите попытку.';
+
+  @override
   String get archivedChat => 'В архиве';
 
   @override

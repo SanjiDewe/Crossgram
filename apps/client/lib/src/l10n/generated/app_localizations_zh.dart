@@ -55,6 +55,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noMessagesHint => '此聊天的消息会显示在这里。';
 
   @override
+  String get loadingChatHistory => '正在加载聊天记录…';
+
+  @override
+  String get chatHistoryLoadFailed => '无法加载聊天记录。';
+
+  @override
+  String get loadOlderMessages => '加载更早的消息';
+
+  @override
+  String get loadingOlderMessages => '正在加载更早的消息…';
+
+  @override
+  String get chatHistoryLoadFailedRetry => '无法加载更早的消息。请重试。';
+
+  @override
   String get archivedChat => '已归档';
 
   @override
@@ -534,6 +549,21 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get noMessagesHint => '此聊天的消息会显示在这里。';
+
+  @override
+  String get loadingChatHistory => '正在加载聊天记录…';
+
+  @override
+  String get chatHistoryLoadFailed => '无法加载聊天记录。';
+
+  @override
+  String get loadOlderMessages => '加载更早的消息';
+
+  @override
+  String get loadingOlderMessages => '正在加载更早的消息…';
+
+  @override
+  String get chatHistoryLoadFailedRetry => '无法加载更早的消息。请重试。';
 
   @override
   String get archivedChat => '已归档';
@@ -1017,6 +1047,21 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
   String get noMessagesHint => '此對話的訊息會顯示在這裡。';
 
   @override
+  String get loadingChatHistory => '正在載入對話記錄…';
+
+  @override
+  String get chatHistoryLoadFailed => '無法載入對話記錄。';
+
+  @override
+  String get loadOlderMessages => '載入較早的訊息';
+
+  @override
+  String get loadingOlderMessages => '正在載入較早的訊息…';
+
+  @override
+  String get chatHistoryLoadFailedRetry => '無法載入較早的訊息。請重試。';
+
+  @override
   String get archivedChat => '已封存';
 
   @override
@@ -1496,6 +1541,21 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get noMessagesHint => '此聊天的訊息會顯示在這裡。';
+
+  @override
+  String get loadingChatHistory => '正在載入聊天記錄…';
+
+  @override
+  String get chatHistoryLoadFailed => '無法載入聊天記錄。';
+
+  @override
+  String get loadOlderMessages => '載入較早的訊息';
+
+  @override
+  String get loadingOlderMessages => '正在載入較早的訊息…';
+
+  @override
+  String get chatHistoryLoadFailedRetry => '無法載入較早的訊息。請重試。';
 
   @override
   String get archivedChat => '已封存';

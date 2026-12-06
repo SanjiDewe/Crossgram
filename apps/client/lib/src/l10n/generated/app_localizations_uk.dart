@@ -56,6 +56,22 @@ class AppLocalizationsUk extends AppLocalizations {
   String get noMessagesHint => 'Повідомлення цього чату з’являться тут.';
 
   @override
+  String get loadingChatHistory => 'Завантаження історії чату…';
+
+  @override
+  String get chatHistoryLoadFailed => 'Не вдалося завантажити історію чату.';
+
+  @override
+  String get loadOlderMessages => 'Завантажити старіші повідомлення';
+
+  @override
+  String get loadingOlderMessages => 'Завантаження старіших повідомлень…';
+
+  @override
+  String get chatHistoryLoadFailedRetry =>
+      'Не вдалося завантажити старіші повідомлення. Повторіть спробу.';
+
+  @override
   String get archivedChat => 'В архіві';
 
   @override

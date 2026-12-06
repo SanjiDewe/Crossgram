@@ -56,6 +56,22 @@ class AppLocalizationsTr extends AppLocalizations {
   String get noMessagesHint => 'Bu sohbetteki mesajlar burada görünür.';
 
   @override
+  String get loadingChatHistory => 'Sohbet geçmişi yükleniyor…';
+
+  @override
+  String get chatHistoryLoadFailed => 'Sohbet geçmişi yüklenemedi.';
+
+  @override
+  String get loadOlderMessages => 'Daha eski mesajları yükle';
+
+  @override
+  String get loadingOlderMessages => 'Daha eski mesajlar yükleniyor…';
+
+  @override
+  String get chatHistoryLoadFailedRetry =>
+      'Daha eski mesajlar yüklenemedi. Yeniden deneyin.';
+
+  @override
   String get archivedChat => 'Arşivlendi';
 
   @override

@@ -32,6 +32,7 @@ final class _FakeTelegram
       StreamController<TelegramAuthorizationState>.broadcast();
   TelegramClientConfiguration? configuration;
   bool closed = false;
+  int destroyCalls = 0;
 
   @override
   TelegramAuthorizationState get authorizationState =>
@@ -58,21 +59,22 @@ final class _FakeTelegram
   }
 
   @override
-  Future<LocalTelegramDeletionResult> destroyLocalSession() async =>
-      const LocalTelegramDeletionResult(
-        databaseDeleted: true,
-        encryptionKeyDeleted: true,
-        cacheDeleted: true,
-      );
+  Future<LocalTelegramDeletionResult> destroyLocalSession() async {
+    destroyCalls++;
+    return const LocalTelegramDeletionResult(
+      databaseDeleted: true,
+      encryptionKeyDeleted: true,
+      cacheDeleted: true,
+    );
+  }
 
   @override
   Future<TelegramAccount> getMe() async =>
       const TelegramAccount(userId: 1, displayName: 'Test');
 
   @override
-  Future<List<TelegramChatSummary>> loadChats({
-    required int limit,
-  }) async => const [];
+  Future<List<TelegramChatSummary>> loadChats({required int limit}) async =>
+      const [];
 
   @override
   Future<TelegramSendReconciliation> reconcileTextSend({
@@ -186,4 +188,61 @@ void main() {
       expect(telegram.closed, isTrue);
     },
   );
+
+  test('restart reuses the TDLib database path and close preserves local data', () async {
+    final directory = await Directory.systemTemp.createTemp(
+      'sanovabase-tdlib-restart-',
+    );
+    addTearDown(() async {
+      if (await directory.exists()) {
+        await directory.delete(recursive: true);
+      }
+    });
+    final clients = <_FakeTelegram>[];
+    final storage = _MemoryStorage();
+    final bootstrap = SanovabaseRuntimeBootstrap(
+      configuration: ClientRuntimeConfiguration(
+        backendBaseUri: Uri.parse('http://127.0.0.1:8000'),
+        redirectUri: Uri.parse('sanovabase://auth/callback'),
+        telegramApiId: 1,
+        telegramApiHash: 'hash',
+        environment: 'development',
+        defaultTargetLanguage: 'English',
+        applicationVersion: '1.0.0',
+      ),
+      supportDirectoryLoader: () async => directory,
+      secureStorage: storage,
+      telegramFactory: (_) {
+        final client = _FakeTelegram();
+        clients.add(client);
+        return (client: client, authorization: client);
+      },
+      voiceRecorder: TransientWavVoiceRecorder(driver: _FakeCaptureDriver()),
+    );
+
+    final firstSession = await bootstrap.start();
+    final firstConfiguration = clients.first.configuration!;
+    final marker = File(
+      '${firstConfiguration.databaseDirectory}${Platform.pathSeparator}tdlib-state.marker',
+    );
+    await marker.writeAsString('persisted by TDLib');
+    await firstSession.close();
+
+    expect(await marker.exists(), isTrue);
+    expect(clients.first.destroyCalls, 0);
+
+    final secondSession = await bootstrap.start();
+    final secondConfiguration = clients.last.configuration!;
+    expect(
+      secondConfiguration.databaseDirectory,
+      firstConfiguration.databaseDirectory,
+    );
+    expect(
+      secondConfiguration.filesDirectory,
+      firstConfiguration.filesDirectory,
+    );
+    expect(await marker.exists(), isTrue);
+    expect(clients.last.destroyCalls, 0);
+    await secondSession.close();
+  });
 }

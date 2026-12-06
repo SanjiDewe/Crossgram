@@ -55,6 +55,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get noMessagesHint => 'このチャットのメッセージがここに表示されます。';
 
   @override
+  String get loadingChatHistory => 'チャット履歴を読み込み中…';
+
+  @override
+  String get chatHistoryLoadFailed => 'チャット履歴を読み込めませんでした。';
+
+  @override
+  String get loadOlderMessages => '古いメッセージを読み込む';
+
+  @override
+  String get loadingOlderMessages => '古いメッセージを読み込み中…';
+
+  @override
+  String get chatHistoryLoadFailedRetry => '古いメッセージを読み込めませんでした。再試行してください。';
+
+  @override
   String get archivedChat => 'アーカイブ済み';
 
   @override

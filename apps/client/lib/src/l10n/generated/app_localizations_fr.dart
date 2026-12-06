@@ -57,6 +57,23 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les messages de cette discussion s’afficheront ici.';
 
   @override
+  String get loadingChatHistory => 'Chargement de l’historique…';
+
+  @override
+  String get chatHistoryLoadFailed =>
+      'Impossible de charger l’historique de la discussion.';
+
+  @override
+  String get loadOlderMessages => 'Charger les anciens messages';
+
+  @override
+  String get loadingOlderMessages => 'Chargement des anciens messages…';
+
+  @override
+  String get chatHistoryLoadFailedRetry =>
+      'Impossible de charger les anciens messages. Réessayez.';
+
+  @override
   String get archivedChat => 'Archivé';
 
   @override

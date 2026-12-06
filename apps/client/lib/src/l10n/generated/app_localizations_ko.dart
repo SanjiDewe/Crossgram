@@ -55,6 +55,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get noMessagesHint => '이 채팅의 메시지가 여기에 표시됩니다.';
 
   @override
+  String get loadingChatHistory => '채팅 기록을 불러오는 중…';
+
+  @override
+  String get chatHistoryLoadFailed => '채팅 기록을 불러오지 못했습니다.';
+
+  @override
+  String get loadOlderMessages => '이전 메시지 불러오기';
+
+  @override
+  String get loadingOlderMessages => '이전 메시지를 불러오는 중…';
+
+  @override
+  String get chatHistoryLoadFailedRetry => '이전 메시지를 불러오지 못했습니다. 다시 시도하세요.';
+
+  @override
   String get archivedChat => '보관됨';
 
   @override

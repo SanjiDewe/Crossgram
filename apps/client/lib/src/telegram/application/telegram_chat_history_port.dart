@@ -9,5 +9,6 @@ abstract interface class TelegramChatHistoryPort {
   Future<List<TelegramMessageUpdate>> loadHistory({
     required ChatId chatId,
     required int limit,
+    int fromMessageId = 0,
   });
 }
