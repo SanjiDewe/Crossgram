@@ -43,6 +43,12 @@ At most `SANOVABASE_VOICE_MAX_CONCURRENT_UPLOADS` (default 2) voice requests per
 The Owner Admin Bot records command delivery separately from action execution. In its private chat, `/deliveries` lists updates requiring review, `/delivery <update_id>` shows a receipt, and `/retry_reply <update_id>` sends a safe acknowledgement after a reply delivery failure without executing the original command again. It does not recreate confirmation tokens or the original reply text. An action that failed before completion is reported as `action_failed` and cannot use reply retry.
 Receipts created before this distinction are marked `legacy_unknown` because their old `delivery_failed` status could mean either an action error or a transport error; they cannot be retried safely.
 
+## Container deployment
+
+The repository `hostless.yaml` selects Docker builds from the repository root and configures `/health` for Hostless checks. The `Dockerfile` builds the Python API using the versions pinned in `uv.lock`. The container runs as a non-root user and starts Uvicorn on `0.0.0.0`, using the hosting platform's `PORT` value (default `8000`).
+
+Set `SANOVABASE_DATABASE_URL` and other required secrets in the hosting provider's environment settings. Do not copy `.env` into the image or commit production credentials. Apply Alembic migrations as a separately controlled one-off operation before directing production traffic; the application container does not run migrations at startup. The image can be built locally with `docker build -t sanovabase-backend .`.
+
 ## Flutter client development
 
 The client is in `apps/client`. Use the repository-local Flutter SDK:
