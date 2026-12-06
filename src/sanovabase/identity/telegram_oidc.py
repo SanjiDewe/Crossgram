@@ -1,6 +1,7 @@
 """Strict verification and persistence mapping for Telegram OIDC identities."""
 
 import hashlib
+import re
 import secrets
 from dataclasses import dataclass
 from datetime import datetime
@@ -13,6 +14,8 @@ from sqlalchemy.orm import Session
 from sanovabase.db.models import User
 
 TELEGRAM_OIDC_ISSUER = "https://oauth.telegram.org"
+_TELEGRAM_USER_ID_STRING = re.compile(r"^[0-9]+$")
+_MAX_BIGINT = (1 << 63) - 1
 
 
 class InvalidTelegramIdentityError(ValueError):
@@ -56,12 +59,18 @@ def verify_telegram_id_token(
     telegram_user_id = claims.get("id")
     if not isinstance(subject, str) or not subject.strip():
         raise InvalidTelegramIdentityError("OIDC subject must be a non-empty string")
+    if isinstance(telegram_user_id, str) and _TELEGRAM_USER_ID_STRING.fullmatch(
+        telegram_user_id
+    ):
+        telegram_user_id = int(telegram_user_id)
     if (
         not isinstance(telegram_user_id, int)
         or isinstance(telegram_user_id, bool)
-        or telegram_user_id <= 0
+        or not 0 < telegram_user_id <= _MAX_BIGINT
     ):
-        raise InvalidTelegramIdentityError("Telegram user ID must be a positive integer")
+        raise InvalidTelegramIdentityError(
+            "Telegram user ID must be a positive 64-bit integer"
+        )
     return VerifiedTelegramIdentity(
         subject=subject,
         telegram_user_id=telegram_user_id,

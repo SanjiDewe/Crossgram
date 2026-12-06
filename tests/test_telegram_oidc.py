@@ -60,6 +60,19 @@ def test_verifies_signature_issuer_audience_and_identity_claims() -> None:
     assert identity == VerifiedTelegramIdentity("telegram-oidc-subject", 987654321)
 
 
+def test_normalizes_numeric_string_telegram_user_id() -> None:
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+    identity = verify_telegram_id_token(
+        make_token(private_key, telegram_user_id="987654321"),
+        public_key=private_key.public_key(),
+        client_id=CLIENT_ID,
+        expected_nonce_hash=hashlib.sha256(NONCE.encode()).digest(),
+    )
+
+    assert identity == VerifiedTelegramIdentity("telegram-oidc-subject", 987654321)
+
+
 @pytest.mark.parametrize(
     ("override", "error_type"),
     [
@@ -67,6 +80,10 @@ def test_verifies_signature_issuer_audience_and_identity_claims() -> None:
         ({"audience": "another-client"}, InvalidAudienceError),
         ({"subject": ""}, InvalidTelegramIdentityError),
         ({"telegram_user_id": True}, InvalidTelegramIdentityError),
+        ({"telegram_user_id": "not-a-number"}, InvalidTelegramIdentityError),
+        ({"telegram_user_id": "0"}, InvalidTelegramIdentityError),
+        ({"telegram_user_id": -1}, InvalidTelegramIdentityError),
+        ({"telegram_user_id": (1 << 63)}, InvalidTelegramIdentityError),
     ],
 )
 def test_rejects_invalid_trust_or_identity_claims(
