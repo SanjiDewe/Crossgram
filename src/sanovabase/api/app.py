@@ -16,7 +16,7 @@ from sanovabase.api.translation_routes import router as translation_router
 from sanovabase.api.voice_body_limit import VoiceBodyLimitMiddleware
 from sanovabase.api.voice_translation_routes import MAX_TRANSIENT_AUDIO_BYTES
 from sanovabase.api.voice_translation_routes import router as voice_translation_router
-from sanovabase.core.config import get_settings
+from sanovabase.core.config import Settings, get_settings
 from sanovabase.core.logging import configure_logging
 from sanovabase.subscription.maintenance import run_subscription_maintenance_loop
 
@@ -51,7 +51,7 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
 
 
 def create_app(
-    *, auth_runtime: AuthRuntime | None = None, settings=None
+    *, auth_runtime: AuthRuntime | None = None, settings: Settings | None = None
 ) -> FastAPI:
     """Create an API instance without connecting to external services."""
 
@@ -61,7 +61,7 @@ def create_app(
         lifespan=lifespan,
     )
     application.state.auth_runtime = auth_runtime
-    settings = settings or get_settings()
+    settings = settings if settings is not None else get_settings()
     application.add_middleware(
         LoginSourceRateLimitMiddleware,
         max_requests=(
