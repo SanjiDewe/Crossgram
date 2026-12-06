@@ -1,0 +1,211 @@
+{
+  "@@locale": "ko",
+  "appTitle": "Sanovabase",
+  "settings": "설정",
+  "languageSection": "언어",
+  "appLanguage": "앱 언어",
+  "chatListTitle": "채팅",
+  "loadingChats": "Telegram 채팅을 불러오는 중…",
+  "telegramNotConnected": "Telegram이 연결되지 않았습니다",
+  "connectTelegram": "Telegram 연결",
+  "connectService": "Sanovabase 서비스 연결",
+  "invoiceHistory": "청구서 및 결제",
+  "unlinkAccount": "계정 연결 해제",
+  "offline": "오프라인 — 로컬 채팅은 계속 볼 수 있습니다. 새 메시지는 연결될 때까지 대기합니다.",
+  "noChats": "채팅이 없습니다",
+  "noMessages": "로컬 메시지가 없습니다",
+  "noMessagesHint": "이 채팅의 메시지가 여기에 표시됩니다.",
+  "aiInactive": "AI 비활성",
+  "phoneConnectTitle": "Telegram 계정 연결",
+  "phoneNumber": "전화번호",
+  "continueButton": "계속",
+  "cancel": "취소",
+  "qrLogin": "다른 기기의 QR 코드 사용",
+  "firstName": "이름",
+  "lastName": "성",
+  "emailAddress": "이메일 주소",
+  "emailCode": "이메일 코드",
+  "loginCode": "Telegram 로그인 코드",
+  "twoStepPassword": "2단계 인증 비밀번호",
+  "registrationTitle": "가입 완료",
+  "verifyOtherDevice": "다른 기기에서 확인",
+  "starting": "시작 중…",
+  "awaitingCode": "Telegram에서 보낸 코드를 입력하세요",
+  "loginGenericError": "오류가 발생했습니다. 다시 시도하세요.",
+  "savedLocally": "이 기기에 저장되었습니다.",
+  "translationSection": "번역",
+  "targetLanguageLabel": "기본 번역 대상 언어",
+  "targetLanguageHint": "채팅별로 변경할 수 있습니다.",
+  "sendDirectly": "번역 바로 보내기",
+  "sendDirectlyHint": "끄면 번역을 검토한 후 보낼 수 있습니다.",
+  "autoIncoming": "받은 메시지 자동 번역",
+  "autoIncomingHint": "이 채팅의 새 메시지에만 적용됩니다.",
+  "saveSettings": "설정 저장",
+  "settingsSaved": "이 기기에 설정을 저장했습니다.",
+  "settingsSaveFailed": "설정을 저장하지 못했습니다.",
+  "subscriptionSection": "구독",
+  "replyMessage": "답장",
+  "translateMessage": "번역",
+  "copyMessage": "복사",
+  "editMessage": "수정",
+  "forwardMessage": "전달",
+  "deleteMessage": "삭제",
+  "messageActions": "메시지 작업",
+  "sendMessage": "메시지 보내기",
+  "voiceTranslation": "음성 번역",
+  "buyPackage": "플랜 구매",
+  "supportRefund": "지원 및 환불",
+  "refundPolicy": "환불 요청은 수동으로 검토되며 자동으로 승인되지 않습니다.",
+  "contactTelegram": "텔레그램으로 연락하기",
+  "contactEmail": "이메일로 연락하기",
+  "openAppFailed": "요청한 앱을 열 수 없습니다.",
+  "subscriptionNotLoaded": "구독이 로드되지 않았습니다.",
+  "backendSessionStatus": "백엔드 세션이 활성화된 후에 상태가 나타납니다.",
+  "paymentWaitingCapacity": "결제 완료 • 용량 대기 중",
+  "activePlan": "활성 계획: {plan}",
+  "@activePlan": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "noActiveEntitlement": "활성 구독이 없습니다.",
+  "paymentQueuePosition": "결제 대기열 위치: {position}",
+  "@paymentQueuePosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
+  "quotaTypesAvailable": "사용 가능한 {count} 할당량 유형",
+  "@quotaTypesAvailable": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "queuedPlans": "대기 중인 계획: {count}",
+  "@queuedPlans": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "refreshStatus": "새로고침 상태",
+  "fieldRequired": "이 필드는 필수입니다.",
+  "paymentOptionsUnavailable": "결제 옵션을 로드할 수 없습니다. 나중에 다시 시도하세요.",
+  "paymentRoutesUnavailable": "확인된 자산 및 네트워크 조합을 사용할 수 없습니다.",
+  "selectPlan": "요금제 선택",
+  "plan": "계획",
+  "assetAndNetwork": "자산 및 네트워크",
+  "network": "회로망",
+  "asset": "유산",
+  "verifiedInvoiceOnly": "최종 암호화폐 금액, 수수료, 대상 주소 및 환율은 검증된 백엔드 송장에서 나옵니다.",
+  "creatingInvoice": "인보이스 생성 중…",
+  "createInvoice": "송장 생성",
+  "invoiceReady": "송장 준비됨",
+  "amountReceived": "받은 금액",
+  "networkFee": "네트워크 수수료",
+  "finalTransferAmount": "최종 이체금액",
+  "destinationAddress": "목적지 주소",
+  "tokenContract": "토큰 계약/자산 식별자",
+  "invoiceValid30Minutes": "송장은 30분 동안 유효합니다.",
+  "remainingTime": "남은 시간: {time}",
+  "@remainingTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "expiredInvoiceReconcile": "송장이 만료되었습니다. 유효한 결제가 아직 조정되어 있습니다.",
+  "sendOnlyListedNetwork": "나열된 네트워크에 나열된 자산만 보냅니다. 백엔드가 최종 COMPLETE 상태를 확인한 후에 계획이 활성화됩니다.",
+  "retry": "다시 해 보다",
+  "paymentRequestConflict": "송장 요청이 충돌했습니다. 다시 시도하기 전에 새로고침하세요.",
+  "invoiceCreationFailed": "송장을 안전하게 생성할 수 없습니다. 다시 시도해 주세요.",
+  "noInvoices": "아직 인보이스가 없습니다.",
+  "invoiceStatus": "상태: {status}",
+  "@invoiceStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "invoicePending": "결제 대기 중",
+  "invoiceExpired": "송장이 만료되었습니다.",
+  "ownerManualReview": "소유자 매뉴얼 검토",
+  "verificationFailed": "확인 실패",
+  "invoiceCountdownExpired": "송장이 만료되었습니다. 유효한 결제가 아직 조정되어 있습니다.",
+  "waitingPosition": "결제 완료 • 용량 대기 중(위치 {position})",
+  "@waitingPosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
+  "transactions": "거래: {hashes}",
+  "@transactions": {
+    "placeholders": {
+      "hashes": {
+        "type": "String"
+      }
+    }
+  },
+  "planDurationSummary": "{days}일 • {characters}자 • {minutes} STT 분",
+  "@planDurationSummary": {
+    "placeholders": {
+      "days": {
+        "type": "Object"
+      },
+      "characters": {
+        "type": "Object"
+      },
+      "minutes": {
+        "type": "Object"
+      }
+    }
+  },
+  "disconnectDeviceTitle": "이 기기에서 이 계정을 연결 해제하시겠습니까?",
+  "disconnectDeviceDescription": "이렇게 하면 Sanovabase 세션이 취소되고 이 장치에서 로컬 텔레그램 데이터베이스, 암호화 키, 캐시 및 토큰이 삭제됩니다. 송장 및 지불 내역은 백엔드에 남아 있습니다.",
+  "accountDisconnected": "계정이 연결 해제되었습니다.",
+  "disconnectIncomplete": "정리가 완료되지 않았습니다({code}). 이 장치가 깨끗하다고 ​​가정하지 마십시오.",
+  "@disconnectIncomplete": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "disconnecting": "연결 해제 중…",
+  "disconnectAndDeleteLocalData": "로컬 데이터 연결 끊기 및 삭제",
+  "deleteMessagePrompt": "메시지를 삭제하시겠습니까?",
+  "deleteMessageExplanation": "이 메시지를 해당 계정에서만 삭제할지 아니면 텔레그램에서 허용하는 경우 모든 사람에게 삭제할지 선택하세요.",
+  "deleteForMe": "나를 위해 삭제",
+  "deleteForEveryone": "모든 사람에 대해 삭제",
+  "forwardTo": "다음으로 전달",
+  "noForwardTargets": "다른 채팅은 사용할 수 없습니다.",
+  "microphoneStartFailed": "마이크를 시작할 수 없습니다.",
+  "recordingActiveNotice": "녹음이 활성화되었습니다. 오디오는 처리될 때까지 메모리에 유지됩니다.",
+  "cancelRecording": "녹음 취소",
+  "finishRecording": "녹음 종료",
+  "translationPreview": "번역 미리보기",
+  "textToSend": "보낼 문자",
+  "send": "보내다",
+  "operationFailed": "작업이 실패했습니다. 다시 시도해 주세요.",
+  "cancelUnconfirmed": "취소를 확인할 수 없습니다.",
+  "messageSent": "메시지가 전송되었습니다.",
+  "messageNotSent": "텔레그램에서는 메시지가 전송되지 않았음을 확인했습니다.",
+  "sendStatusUnknown": "전송 상태를 알 수 없습니다. 메시지가 자동으로 다시 전송되지 않았습니다.",
+  "translationSent": "번역이 전송되었습니다.",
+  "doNotRetryUnknownSend": "전송 상태를 알 수 없습니다. 조정될 때까지 다시 시도하지 마세요.",
+  "translationFailed": "번역에 실패했습니다.",
+  "voiceSentAsText": "음성 번역이 텍스트로 전송됩니다.",
+  "voiceSendNotRetried": "전송 상태를 알 수 없습니다. 음성 번역이 다시 전송되지 않았습니다.",
+  "voiceSendFailed": "음성 번역을 보낼 수 없습니다."
+}

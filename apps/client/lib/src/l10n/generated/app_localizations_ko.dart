@@ -1,0 +1,431 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Korean (`ko`).
+class AppLocalizationsKo extends AppLocalizations {
+  AppLocalizationsKo([String locale = 'ko']) : super(locale);
+
+  @override
+  String get appTitle => 'Sanovabase';
+
+  @override
+  String get settings => '설정';
+
+  @override
+  String get languageSection => '언어';
+
+  @override
+  String get appLanguage => '앱 언어';
+
+  @override
+  String get chatListTitle => '채팅';
+
+  @override
+  String get loadingChats => 'Telegram 채팅을 불러오는 중…';
+
+  @override
+  String get telegramNotConnected => 'Telegram이 연결되지 않았습니다';
+
+  @override
+  String get connectTelegram => 'Telegram 연결';
+
+  @override
+  String get connectService => 'Sanovabase 서비스 연결';
+
+  @override
+  String get invoiceHistory => '청구서 및 결제';
+
+  @override
+  String get unlinkAccount => '계정 연결 해제';
+
+  @override
+  String get offline => '오프라인 — 로컬 채팅은 계속 볼 수 있습니다. 새 메시지는 연결될 때까지 대기합니다.';
+
+  @override
+  String get noChats => '채팅이 없습니다';
+
+  @override
+  String get noMessages => '로컬 메시지가 없습니다';
+
+  @override
+  String get noMessagesHint => '이 채팅의 메시지가 여기에 표시됩니다.';
+
+  @override
+  String get aiInactive => 'AI 비활성';
+
+  @override
+  String get phoneConnectTitle => 'Telegram 계정 연결';
+
+  @override
+  String get phoneNumber => '전화번호';
+
+  @override
+  String get continueButton => '계속';
+
+  @override
+  String get cancel => '취소';
+
+  @override
+  String get qrLogin => '다른 기기의 QR 코드 사용';
+
+  @override
+  String get firstName => '이름';
+
+  @override
+  String get lastName => '성';
+
+  @override
+  String get emailAddress => '이메일 주소';
+
+  @override
+  String get emailCode => '이메일 코드';
+
+  @override
+  String get loginCode => 'Telegram 로그인 코드';
+
+  @override
+  String get twoStepPassword => '2단계 인증 비밀번호';
+
+  @override
+  String get registrationTitle => '가입 완료';
+
+  @override
+  String get verifyOtherDevice => '다른 기기에서 확인';
+
+  @override
+  String get starting => '시작 중…';
+
+  @override
+  String get awaitingCode => 'Telegram에서 보낸 코드를 입력하세요';
+
+  @override
+  String get loginGenericError => '오류가 발생했습니다. 다시 시도하세요.';
+
+  @override
+  String get savedLocally => '이 기기에 저장되었습니다.';
+
+  @override
+  String get translationSection => '번역';
+
+  @override
+  String get targetLanguageLabel => '기본 번역 대상 언어';
+
+  @override
+  String get targetLanguageHint => '채팅별로 변경할 수 있습니다.';
+
+  @override
+  String get sendDirectly => '번역 바로 보내기';
+
+  @override
+  String get sendDirectlyHint => '끄면 번역을 검토한 후 보낼 수 있습니다.';
+
+  @override
+  String get autoIncoming => '받은 메시지 자동 번역';
+
+  @override
+  String get autoIncomingHint => '이 채팅의 새 메시지에만 적용됩니다.';
+
+  @override
+  String get saveSettings => '설정 저장';
+
+  @override
+  String get settingsSaved => '이 기기에 설정을 저장했습니다.';
+
+  @override
+  String get settingsSaveFailed => '설정을 저장하지 못했습니다.';
+
+  @override
+  String get subscriptionSection => '구독';
+
+  @override
+  String get replyMessage => '답장';
+
+  @override
+  String get translateMessage => '번역';
+
+  @override
+  String get copyMessage => '복사';
+
+  @override
+  String get editMessage => '수정';
+
+  @override
+  String get forwardMessage => '전달';
+
+  @override
+  String get deleteMessage => '삭제';
+
+  @override
+  String get messageActions => '메시지 작업';
+
+  @override
+  String get sendMessage => '메시지 보내기';
+
+  @override
+  String get voiceTranslation => '음성 번역';
+
+  @override
+  String get buyPackage => '플랜 구매';
+
+  @override
+  String get supportRefund => '지원 및 환불';
+
+  @override
+  String get refundPolicy => '환불 요청은 수동으로 검토되며 자동으로 승인되지 않습니다.';
+
+  @override
+  String get contactTelegram => '텔레그램으로 연락하기';
+
+  @override
+  String get contactEmail => '이메일로 연락하기';
+
+  @override
+  String get openAppFailed => '요청한 앱을 열 수 없습니다.';
+
+  @override
+  String get subscriptionNotLoaded => '구독이 로드되지 않았습니다.';
+
+  @override
+  String get backendSessionStatus => '백엔드 세션이 활성화된 후에 상태가 나타납니다.';
+
+  @override
+  String get paymentWaitingCapacity => '결제 완료 • 용량 대기 중';
+
+  @override
+  String activePlan(String plan) {
+    return '활성 계획: $plan';
+  }
+
+  @override
+  String get noActiveEntitlement => '활성 구독이 없습니다.';
+
+  @override
+  String paymentQueuePosition(Object position) {
+    return '결제 대기열 위치: $position';
+  }
+
+  @override
+  String quotaTypesAvailable(Object count) {
+    return '사용 가능한 $count 할당량 유형';
+  }
+
+  @override
+  String queuedPlans(Object count) {
+    return '대기 중인 계획: $count';
+  }
+
+  @override
+  String get refreshStatus => '새로고침 상태';
+
+  @override
+  String get fieldRequired => '이 필드는 필수입니다.';
+
+  @override
+  String get paymentOptionsUnavailable => '결제 옵션을 로드할 수 없습니다. 나중에 다시 시도하세요.';
+
+  @override
+  String get paymentRoutesUnavailable => '확인된 자산 및 네트워크 조합을 사용할 수 없습니다.';
+
+  @override
+  String get selectPlan => '요금제 선택';
+
+  @override
+  String get plan => '계획';
+
+  @override
+  String get assetAndNetwork => '자산 및 네트워크';
+
+  @override
+  String get network => '회로망';
+
+  @override
+  String get asset => '유산';
+
+  @override
+  String get verifiedInvoiceOnly =>
+      '최종 암호화폐 금액, 수수료, 대상 주소 및 환율은 검증된 백엔드 송장에서 나옵니다.';
+
+  @override
+  String get creatingInvoice => '인보이스 생성 중…';
+
+  @override
+  String get createInvoice => '송장 생성';
+
+  @override
+  String get invoiceReady => '송장 준비됨';
+
+  @override
+  String get amountReceived => '받은 금액';
+
+  @override
+  String get networkFee => '네트워크 수수료';
+
+  @override
+  String get finalTransferAmount => '최종 이체금액';
+
+  @override
+  String get destinationAddress => '목적지 주소';
+
+  @override
+  String get tokenContract => '토큰 계약/자산 식별자';
+
+  @override
+  String get invoiceValid30Minutes => '송장은 30분 동안 유효합니다.';
+
+  @override
+  String remainingTime(String time) {
+    return '남은 시간: $time';
+  }
+
+  @override
+  String get expiredInvoiceReconcile => '송장이 만료되었습니다. 유효한 결제가 아직 조정되어 있습니다.';
+
+  @override
+  String get sendOnlyListedNetwork =>
+      '나열된 네트워크에 나열된 자산만 보냅니다. 백엔드가 최종 COMPLETE 상태를 확인한 후에 계획이 활성화됩니다.';
+
+  @override
+  String get retry => '다시 해 보다';
+
+  @override
+  String get paymentRequestConflict => '송장 요청이 충돌했습니다. 다시 시도하기 전에 새로고침하세요.';
+
+  @override
+  String get invoiceCreationFailed => '송장을 안전하게 생성할 수 없습니다. 다시 시도해 주세요.';
+
+  @override
+  String get noInvoices => '아직 인보이스가 없습니다.';
+
+  @override
+  String invoiceStatus(String status) {
+    return '상태: $status';
+  }
+
+  @override
+  String get invoicePending => '결제 대기 중';
+
+  @override
+  String get invoiceExpired => '송장이 만료되었습니다.';
+
+  @override
+  String get ownerManualReview => '소유자 매뉴얼 검토';
+
+  @override
+  String get verificationFailed => '확인 실패';
+
+  @override
+  String get invoiceCountdownExpired => '송장이 만료되었습니다. 유효한 결제가 아직 조정되어 있습니다.';
+
+  @override
+  String waitingPosition(Object position) {
+    return '결제 완료 • 용량 대기 중(위치 $position)';
+  }
+
+  @override
+  String transactions(String hashes) {
+    return '거래: $hashes';
+  }
+
+  @override
+  String planDurationSummary(Object days, Object characters, Object minutes) {
+    return '$days일 • $characters자 • $minutes STT 분';
+  }
+
+  @override
+  String get disconnectDeviceTitle => '이 기기에서 이 계정을 연결 해제하시겠습니까?';
+
+  @override
+  String get disconnectDeviceDescription =>
+      '이렇게 하면 Sanovabase 세션이 취소되고 이 장치에서 로컬 텔레그램 데이터베이스, 암호화 키, 캐시 및 토큰이 삭제됩니다. 송장 및 지불 내역은 백엔드에 남아 있습니다.';
+
+  @override
+  String get accountDisconnected => '계정이 연결 해제되었습니다.';
+
+  @override
+  String disconnectIncomplete(String code) {
+    return '정리가 완료되지 않았습니다($code). 이 장치가 깨끗하다고 ​​가정하지 마십시오.';
+  }
+
+  @override
+  String get disconnecting => '연결 해제 중…';
+
+  @override
+  String get disconnectAndDeleteLocalData => '로컬 데이터 연결 끊기 및 삭제';
+
+  @override
+  String get deleteMessagePrompt => '메시지를 삭제하시겠습니까?';
+
+  @override
+  String get deleteMessageExplanation =>
+      '이 메시지를 해당 계정에서만 삭제할지 아니면 텔레그램에서 허용하는 경우 모든 사람에게 삭제할지 선택하세요.';
+
+  @override
+  String get deleteForMe => '나를 위해 삭제';
+
+  @override
+  String get deleteForEveryone => '모든 사람에 대해 삭제';
+
+  @override
+  String get forwardTo => '다음으로 전달';
+
+  @override
+  String get noForwardTargets => '다른 채팅은 사용할 수 없습니다.';
+
+  @override
+  String get microphoneStartFailed => '마이크를 시작할 수 없습니다.';
+
+  @override
+  String get recordingActiveNotice => '녹음이 활성화되었습니다. 오디오는 처리될 때까지 메모리에 유지됩니다.';
+
+  @override
+  String get cancelRecording => '녹음 취소';
+
+  @override
+  String get finishRecording => '녹음 종료';
+
+  @override
+  String get translationPreview => '번역 미리보기';
+
+  @override
+  String get textToSend => '보낼 문자';
+
+  @override
+  String get send => '보내다';
+
+  @override
+  String get operationFailed => '작업이 실패했습니다. 다시 시도해 주세요.';
+
+  @override
+  String get cancelUnconfirmed => '취소를 확인할 수 없습니다.';
+
+  @override
+  String get messageSent => '메시지가 전송되었습니다.';
+
+  @override
+  String get messageNotSent => '텔레그램에서는 메시지가 전송되지 않았음을 확인했습니다.';
+
+  @override
+  String get sendStatusUnknown => '전송 상태를 알 수 없습니다. 메시지가 자동으로 다시 전송되지 않았습니다.';
+
+  @override
+  String get translationSent => '번역이 전송되었습니다.';
+
+  @override
+  String get doNotRetryUnknownSend => '전송 상태를 알 수 없습니다. 조정될 때까지 다시 시도하지 마세요.';
+
+  @override
+  String get translationFailed => '번역에 실패했습니다.';
+
+  @override
+  String get voiceSentAsText => '음성 번역이 텍스트로 전송됩니다.';
+
+  @override
+  String get voiceSendNotRetried => '전송 상태를 알 수 없습니다. 음성 번역이 다시 전송되지 않았습니다.';
+
+  @override
+  String get voiceSendFailed => '음성 번역을 보낼 수 없습니다.';
+}

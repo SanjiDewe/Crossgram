@@ -1,0 +1,451 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Russian (`ru`).
+class AppLocalizationsRu extends AppLocalizations {
+  AppLocalizationsRu([String locale = 'ru']) : super(locale);
+
+  @override
+  String get appTitle => 'Sanovabase';
+
+  @override
+  String get settings => 'Настройки';
+
+  @override
+  String get languageSection => 'Язык';
+
+  @override
+  String get appLanguage => 'Язык приложения';
+
+  @override
+  String get chatListTitle => 'Чаты';
+
+  @override
+  String get loadingChats => 'Загрузка чатов Telegram…';
+
+  @override
+  String get telegramNotConnected => 'Telegram не подключён';
+
+  @override
+  String get connectTelegram => 'Подключить Telegram';
+
+  @override
+  String get connectService => 'Подключить сервисы Sanovabase';
+
+  @override
+  String get invoiceHistory => 'Счета и платежи';
+
+  @override
+  String get unlinkAccount => 'Отключить аккаунт';
+
+  @override
+  String get offline =>
+      'Нет подключения — локальные чаты доступны. Новые сообщения будут ждать подключения.';
+
+  @override
+  String get noChats => 'Пока нет чатов';
+
+  @override
+  String get noMessages => 'Нет локальных сообщений';
+
+  @override
+  String get noMessagesHint => 'Сообщения этого чата появятся здесь.';
+
+  @override
+  String get aiInactive => 'ИИ не активен';
+
+  @override
+  String get phoneConnectTitle => 'Подключите аккаунт Telegram';
+
+  @override
+  String get phoneNumber => 'Номер телефона';
+
+  @override
+  String get continueButton => 'Продолжить';
+
+  @override
+  String get cancel => 'Отмена';
+
+  @override
+  String get qrLogin => 'Использовать QR-код с другого устройства';
+
+  @override
+  String get firstName => 'Имя';
+
+  @override
+  String get lastName => 'Фамилия';
+
+  @override
+  String get emailAddress => 'Адрес электронной почты';
+
+  @override
+  String get emailCode => 'Код из письма';
+
+  @override
+  String get loginCode => 'Код входа Telegram';
+
+  @override
+  String get twoStepPassword => 'Пароль двухэтапной проверки';
+
+  @override
+  String get registrationTitle => 'Завершить регистрацию';
+
+  @override
+  String get verifyOtherDevice => 'Подтвердить на другом устройстве';
+
+  @override
+  String get starting => 'Запуск…';
+
+  @override
+  String get awaitingCode => 'Введите код, отправленный Telegram';
+
+  @override
+  String get loginGenericError => 'Произошла ошибка. Попробуйте ещё раз.';
+
+  @override
+  String get savedLocally => 'Сохранено на этом устройстве.';
+
+  @override
+  String get translationSection => 'Перевод';
+
+  @override
+  String get targetLanguageLabel => 'Язык перевода по умолчанию';
+
+  @override
+  String get targetLanguageHint => 'Можно изменить для каждого чата.';
+
+  @override
+  String get sendDirectly => 'Отправлять переводы сразу';
+
+  @override
+  String get sendDirectlyHint =>
+      'Если выключено, перевод можно проверить перед отправкой.';
+
+  @override
+  String get autoIncoming => 'Автоматически переводить входящие сообщения';
+
+  @override
+  String get autoIncomingHint =>
+      'Применяется только к новым сообщениям в этом чате.';
+
+  @override
+  String get saveSettings => 'Сохранить настройки';
+
+  @override
+  String get settingsSaved => 'Настройки сохранены на этом устройстве.';
+
+  @override
+  String get settingsSaveFailed => 'Не удалось сохранить настройки.';
+
+  @override
+  String get subscriptionSection => 'Подписка';
+
+  @override
+  String get replyMessage => 'Ответить';
+
+  @override
+  String get translateMessage => 'Перевести';
+
+  @override
+  String get copyMessage => 'Копировать';
+
+  @override
+  String get editMessage => 'Изменить';
+
+  @override
+  String get forwardMessage => 'Переслать';
+
+  @override
+  String get deleteMessage => 'Удалить';
+
+  @override
+  String get messageActions => 'Действия с сообщением';
+
+  @override
+  String get sendMessage => 'Отправить сообщение';
+
+  @override
+  String get voiceTranslation => 'Голосовой перевод';
+
+  @override
+  String get buyPackage => 'Купить план';
+
+  @override
+  String get supportRefund => 'Поддержка и возврат средств';
+
+  @override
+  String get refundPolicy =>
+      'Запросы на возврат средств рассматриваются вручную и не одобряются автоматически.';
+
+  @override
+  String get contactTelegram => 'Связаться через Telegram';
+
+  @override
+  String get contactEmail => 'Контакт по электронной почте';
+
+  @override
+  String get openAppFailed => 'Не удалось открыть запрошенное приложение.';
+
+  @override
+  String get subscriptionNotLoaded => 'Подписка не загружена';
+
+  @override
+  String get backendSessionStatus =>
+      'Статус появляется после того, как серверная сессия активна.';
+
+  @override
+  String get paymentWaitingCapacity =>
+      'Оплата завершена • ожидается наличие свободных мест';
+
+  @override
+  String activePlan(String plan) {
+    return 'Активный план: $plan';
+  }
+
+  @override
+  String get noActiveEntitlement => 'Нет активной подписки.';
+
+  @override
+  String paymentQueuePosition(Object position) {
+    return 'Позиция в очереди платежей: $position';
+  }
+
+  @override
+  String quotaTypesAvailable(Object count) {
+    return 'Доступные типы квот $count';
+  }
+
+  @override
+  String queuedPlans(Object count) {
+    return 'Планы в очереди: $count';
+  }
+
+  @override
+  String get refreshStatus => 'Обновить статус';
+
+  @override
+  String get fieldRequired => 'Это поле обязательно к заполнению.';
+
+  @override
+  String get paymentOptionsUnavailable =>
+      'Не удалось загрузить варианты оплаты. Повторите попытку позже.';
+
+  @override
+  String get paymentRoutesUnavailable =>
+      'Нет проверенных комбинаций активов и сетей.';
+
+  @override
+  String get selectPlan => 'Выберите план';
+
+  @override
+  String get plan => 'План';
+
+  @override
+  String get assetAndNetwork => 'Актив и сеть';
+
+  @override
+  String get network => 'Сеть';
+
+  @override
+  String get asset => 'Объект';
+
+  @override
+  String get verifiedInvoiceOnly =>
+      'Окончательная сумма криптовалюты, комиссии, адрес назначения и обменный курс берутся из проверенного внутреннего счета.';
+
+  @override
+  String get creatingInvoice => 'Создание счета…';
+
+  @override
+  String get createInvoice => 'Создать счет';
+
+  @override
+  String get invoiceReady => 'Счет готов';
+
+  @override
+  String get amountReceived => 'Полученная сумма';
+
+  @override
+  String get networkFee => 'Сетевая плата';
+
+  @override
+  String get finalTransferAmount => 'Окончательная сумма перевода';
+
+  @override
+  String get destinationAddress => 'Адрес назначения';
+
+  @override
+  String get tokenContract => 'Контракт токена/идентификатор актива';
+
+  @override
+  String get invoiceValid30Minutes => 'Счет действителен в течение 30 минут.';
+
+  @override
+  String remainingTime(String time) {
+    return 'Оставшееся время: $time';
+  }
+
+  @override
+  String get expiredInvoiceReconcile =>
+      'Срок действия счета истек — действительные платежи все еще сверяются.';
+
+  @override
+  String get sendOnlyListedNetwork =>
+      'Отправляйте только указанный актив в указанной сети. План активируется после того, как серверная часть проверит окончательный статус ЗАВЕРШЕНО.';
+
+  @override
+  String get retry => 'Повторить попытку';
+
+  @override
+  String get paymentRequestConflict =>
+      'Запрос на выставление счета противоречит. Обновите перед повторной попыткой.';
+
+  @override
+  String get invoiceCreationFailed =>
+      'Не удалось безопасно создать счет-фактуру. Пожалуйста, попробуйте еще раз.';
+
+  @override
+  String get noInvoices => 'Счетов-фактур пока нет.';
+
+  @override
+  String invoiceStatus(String status) {
+    return 'Статус: $status';
+  }
+
+  @override
+  String get invoicePending => 'Ожидание оплаты';
+
+  @override
+  String get invoiceExpired => 'Срок действия счета истек';
+
+  @override
+  String get ownerManualReview => 'Обзор руководства пользователя';
+
+  @override
+  String get verificationFailed => 'Проверка не удалась';
+
+  @override
+  String get invoiceCountdownExpired =>
+      'Срок действия счета истек — действительные платежи все еще сверяются.';
+
+  @override
+  String waitingPosition(Object position) {
+    return 'Платеж ЗАВЕРШЕН • ожидание мощности (позиция $position)';
+  }
+
+  @override
+  String transactions(String hashes) {
+    return 'Транзакции: $hashes';
+  }
+
+  @override
+  String planDurationSummary(Object days, Object characters, Object minutes) {
+    return '$days дни • символы $characters • минуты $minutes STT';
+  }
+
+  @override
+  String get disconnectDeviceTitle =>
+      'Отключить этот аккаунт от этого устройства?';
+
+  @override
+  String get disconnectDeviceDescription =>
+      'Это отменяет сеанс Sanovabase и удаляет локальную базу данных Telegram, ключ шифрования, кеш и токены с этого устройства. История счетов и платежей остается на сервере.';
+
+  @override
+  String get accountDisconnected => 'Аккаунт отключен.';
+
+  @override
+  String disconnectIncomplete(String code) {
+    return 'Очистка не завершена ($code). Не думайте, что это устройство чистое.';
+  }
+
+  @override
+  String get disconnecting => 'Отключение…';
+
+  @override
+  String get disconnectAndDeleteLocalData =>
+      'Отключите и удалите локальные данные';
+
+  @override
+  String get deleteMessagePrompt => 'Удалить сообщение?';
+
+  @override
+  String get deleteMessageExplanation =>
+      'Выберите, удалить ли это сообщение только для этой учетной записи или для всех, если Telegram это позволяет.';
+
+  @override
+  String get deleteForMe => 'Удалить для меня';
+
+  @override
+  String get deleteForEveryone => 'Удалить для всех';
+
+  @override
+  String get forwardTo => 'Переслать на';
+
+  @override
+  String get noForwardTargets => 'Других чатов нет.';
+
+  @override
+  String get microphoneStartFailed => 'Не удалось запустить микрофон.';
+
+  @override
+  String get recordingActiveNotice =>
+      'Запись активна. Аудио остается в памяти до тех пор, пока не будет обработано.';
+
+  @override
+  String get cancelRecording => 'Отменить запись';
+
+  @override
+  String get finishRecording => 'Завершить запись';
+
+  @override
+  String get translationPreview => 'Предварительный просмотр перевода';
+
+  @override
+  String get textToSend => 'Текст для отправки';
+
+  @override
+  String get send => 'Отправлять';
+
+  @override
+  String get operationFailed =>
+      'Операция провалилась. Пожалуйста, попробуйте еще раз.';
+
+  @override
+  String get cancelUnconfirmed => 'Отмена не может быть подтверждена.';
+
+  @override
+  String get messageSent => 'Сообщение отправлено.';
+
+  @override
+  String get messageNotSent =>
+      'Telegram подтвердил, что сообщение не было отправлено.';
+
+  @override
+  String get sendStatusUnknown =>
+      'Статус отправки неизвестен. Сообщение не было отправлено повторно автоматически.';
+
+  @override
+  String get translationSent => 'Перевод отправлен.';
+
+  @override
+  String get doNotRetryUnknownSend =>
+      'Статус отправки неизвестен. Не повторяйте попытку, пока все не будет согласовано.';
+
+  @override
+  String get translationFailed => 'Перевод не удался.';
+
+  @override
+  String get voiceSentAsText => 'Голосовой перевод отправляется в виде текста.';
+
+  @override
+  String get voiceSendNotRetried =>
+      'Статус отправки неизвестен. Голосовой перевод повторно не был отправлен.';
+
+  @override
+  String get voiceSendFailed => 'Голосовой перевод не удалось отправить.';
+}

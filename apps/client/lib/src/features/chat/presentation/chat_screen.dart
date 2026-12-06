@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../src/telegram/domain/telegram_models.dart';
 import '../application/chat_message_reducer.dart';
+import '../../../l10n/app_localizations_context.dart';
 
 typedef ReplyTextCallback = void Function(
   String text,
@@ -59,6 +60,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = appLocalizationsOf(context);
     final canSend = widget.connectionState == TelegramConnectionState.ready;
     return Scaffold(
       appBar: AppBar(
@@ -76,7 +78,7 @@ class _ChatScreenState extends State<ChatScreen> {
           if (widget.onOpenSettings != null)
             IconButton(
               onPressed: widget.onOpenSettings,
-              tooltip: 'Pengaturan chat',
+              tooltip: l10n.settings,
               icon: const Icon(Icons.settings_outlined),
             ),
         ],
@@ -85,9 +87,7 @@ class _ChatScreenState extends State<ChatScreen> {
         children: [
           Expanded(
             child: widget.messages.isEmpty
-                ? const Center(
-                    child: Text('Belum ada pesan di chat lokal ini.'),
-                  )
+                ? Center(child: Text(l10n.noMessagesHint))
                 : ListView.builder(
                     reverse: true,
                     padding: const EdgeInsets.symmetric(
@@ -117,7 +117,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 child: TextButton.icon(
                   onPressed: widget.onCancelOperation,
                   icon: const Icon(Icons.close),
-                  label: const Text('Batalkan operasi'),
+                  label: Text(l10n.cancel),
                 ),
               ),
           ],
@@ -127,7 +127,7 @@ class _ChatScreenState extends State<ChatScreen> {
               child: ListTile(
                 dense: true,
                 leading: const Icon(Icons.reply),
-                title: const Text('Membalas pesan'),
+                title: Text(l10n.replyMessage),
                 subtitle: Text(
                   message.originalText,
                   maxLines: 1,
@@ -135,7 +135,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
                 trailing: IconButton(
                   onPressed: () => setState(() => _replyingTo = null),
-                  tooltip: 'Batalkan balasan',
+                  tooltip: l10n.cancel,
                   icon: const Icon(Icons.close),
                 ),
               ),
@@ -179,61 +179,56 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _openMessageActions(LocalMessageState message) async {
+    final l10n = appLocalizationsOf(context);
+    final actions = <({IconData icon, String label, _MessageAction action})>[
+      if (widget.onReplyText != null)
+        (
+          icon: Icons.reply,
+          label: l10n.replyMessage,
+          action: _MessageAction.reply,
+        ),
+      if (!message.isOutgoing && widget.onTranslateMessage != null)
+        (
+          icon: Icons.translate,
+          label: l10n.translateMessage,
+          action: _MessageAction.translate,
+        ),
+      (
+        icon: Icons.copy_outlined,
+        label: l10n.copyMessage,
+        action: _MessageAction.copy,
+      ),
+      if (message.isOutgoing && widget.onEditMessage != null)
+        (
+          icon: Icons.edit_outlined,
+          label: l10n.editMessage,
+          action: _MessageAction.edit,
+        ),
+      if (widget.onForwardMessage != null)
+        (
+          icon: Icons.forward,
+          label: l10n.forwardMessage,
+          action: _MessageAction.forward,
+        ),
+      if (widget.onDeleteMessage != null)
+        (
+          icon: Icons.delete_outline,
+          label: l10n.deleteMessage,
+          action: _MessageAction.delete,
+        ),
+    ];
     final action = await showModalBottomSheet<_MessageAction>(
       context: context,
       builder: (context) => SafeArea(
         child: Wrap(
-          children:
-              [
-                    if (widget.onReplyText != null)
-                      const ListTile(
-                        leading: Icon(Icons.reply),
-                        title: Text('Balas'),
-                        onTap: null,
-                      ),
-                    if (!message.isOutgoing &&
-                        widget.onTranslateMessage != null)
-                      const ListTile(
-                        leading: Icon(Icons.translate),
-                        title: Text('Terjemahkan'),
-                        onTap: null,
-                      ),
-                    const ListTile(
-                      leading: Icon(Icons.copy_outlined),
-                      title: Text('Salin'),
-                      onTap: null,
-                    ),
-                    if (message.isOutgoing && widget.onEditMessage != null)
-                      const ListTile(
-                        leading: Icon(Icons.edit_outlined),
-                        title: Text('Edit'),
-                        onTap: null,
-                      ),
-                    if (widget.onForwardMessage != null)
-                      const ListTile(
-                        leading: Icon(Icons.forward),
-                        title: Text('Teruskan'),
-                        onTap: null,
-                      ),
-                    if (widget.onDeleteMessage != null)
-                      const ListTile(
-                        leading: Icon(Icons.delete_outline),
-                        title: Text('Hapus'),
-                        onTap: null,
-                      ),
-                  ]
-                  .map((tile) {
-                    final label = (tile.title! as Text).data!;
-                    final value = _MessageAction.values.firstWhere(
-                      (item) => item.label == label,
-                    );
-                    return ListTile(
-                      leading: tile.leading,
-                      title: tile.title,
-                      onTap: () => Navigator.of(context).pop(value),
-                    );
-                  })
-                  .toList(growable: false),
+          children: [
+            for (final item in actions)
+              ListTile(
+                leading: Icon(item.icon),
+                title: Text(item.label),
+                onTap: () => Navigator.of(context).pop(item.action),
+              ),
+          ],
         ),
       ),
     );
@@ -247,7 +242,7 @@ class _ChatScreenState extends State<ChatScreen> {
         await Clipboard.setData(ClipboardData(text: message.originalText));
         if (mounted) {
           ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text('Pesan disalin.')));
+              .showSnackBar(SnackBar(content: Text(l10n.copyMessage)));
         }
       case _MessageAction.edit:
         widget.onEditMessage?.call(message);
@@ -259,17 +254,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 }
 
-enum _MessageAction {
-  reply('Balas'),
-  translate('Terjemahkan'),
-  copy('Salin'),
-  edit('Edit'),
-  forward('Teruskan'),
-  delete('Hapus');
-
-  const _MessageAction(this.label);
-  final String label;
-}
+enum _MessageAction { reply, translate, copy, edit, forward, delete }
 
 class _MessageBubble extends StatelessWidget {
   const _MessageBubble({
@@ -285,6 +270,7 @@ class _MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = appLocalizationsOf(context);
     final translated = message.translatedText;
     return Align(
       alignment: message.isOutgoing
@@ -312,7 +298,7 @@ class _MessageBubble extends StatelessWidget {
                   IconButton(
                     visualDensity: VisualDensity.compact,
                     onPressed: onOpenActions,
-                    tooltip: 'Aksi pesan',
+                    tooltip: l10n.messageActions,
                     icon: const Icon(Icons.more_vert, size: 18),
                   ),
                 ],
@@ -342,7 +328,7 @@ class _MessageBubble extends StatelessWidget {
                   onTranslate != null)
                 TextButton(
                   onPressed: onTranslate,
-                  child: const Text('Terjemahkan'),
+                  child: Text(l10n.translateMessage),
                 ),
               if (message.isOutgoing)
                 Align(
@@ -392,6 +378,7 @@ class _Composer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = appLocalizationsOf(context);
     return SafeArea(
       top: false,
       child: Material(
@@ -402,7 +389,7 @@ class _Composer extends StatelessWidget {
             children: [
               IconButton(
                 onPressed: canSend ? onStartVoiceTranslation : null,
-                tooltip: 'Voice Translation',
+                tooltip: l10n.voiceTranslation,
                 icon: const Icon(Icons.mic_none),
               ),
               Expanded(
@@ -411,8 +398,8 @@ class _Composer extends StatelessWidget {
                   enabled: canSend,
                   minLines: 1,
                   maxLines: 5,
-                  decoration: const InputDecoration(
-                    hintText: 'Pesan',
+                  decoration: InputDecoration(
+                    hintText: l10n.sendMessage,
                     border: InputBorder.none,
                   ),
                 ),
@@ -421,14 +408,14 @@ class _Composer extends StatelessWidget {
                 onPressed: canSend && onTranslateDraft != null
                     ? () => _submit(onTranslateDraft!, clear: false)
                     : null,
-                tooltip: 'Terjemahkan sebelum kirim',
+                tooltip: l10n.translateMessage,
                 icon: const Icon(Icons.translate),
               ),
               IconButton.filled(
                 onPressed: canSend && onSendText != null
                     ? () => _submit(onSendText!, clear: true)
                     : null,
-                tooltip: 'Kirim teks',
+                tooltip: l10n.sendMessage,
                 icon: const Icon(Icons.send),
               ),
             ],

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/app_localizations_context.dart';
 import '../infrastructure/backend_payment_api.dart';
 
 final class PaymentHistoryScreen extends StatefulWidget {
@@ -45,9 +46,9 @@ final class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
   Widget build(BuildContext context) {
     final serverNow = widget.clock().toUtc().add(_serverOffset);
     return Scaffold(
-      appBar: AppBar(title: const Text('Invoice dan pembayaran')),
+      appBar: AppBar(title: Text(appLocalizationsOf(context).invoiceHistory)),
       body: widget.history.invoices.isEmpty
-          ? const Center(child: Text('Belum ada invoice.'))
+          ? Center(child: Text(appLocalizationsOf(context).noInvoices))
           : ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: widget.history.invoices.length,
@@ -86,25 +87,34 @@ final class _InvoiceCard extends StatelessWidget {
             Text(
               '${invoice.transferAmount} ${invoice.asset} • ${invoice.network}',
             ),
-            Text('Status: ${_statusLabel(invoice)}'),
+            Text(
+              appLocalizationsOf(context)
+                  .invoiceStatus(_statusLabel(invoice.status, context)),
+            ),
             if (invoice.status == 'pending') ...[
               const SizedBox(height: 8),
-              const Text('Invoice berlaku selama 30 menit'),
+              Text(appLocalizationsOf(context).invoiceValid30Minutes),
               Text(
-                pendingAndValid ? 'Sisa waktu: ${_duration(remaining)}' : 'Invoice kedaluwarsa — pembayaran valid tetap direkonsiliasi.',
+                pendingAndValid
+                    ? appLocalizationsOf(context)
+                          .remainingTime(_duration(remaining))
+                    : appLocalizationsOf(context).invoiceCountdownExpired,
                 key: ValueKey('invoice-timer-${invoice.id}'),
               ),
             ],
             if (invoice.entitlementStatus == 'paid_waiting_capacity') ...[
               const SizedBox(height: 8),
               Text(
-                'Pembayaran COMPLETE • menunggu kapasitas '
-                '(urutan ${invoice.waitingPosition})',
+                appLocalizationsOf(context)
+                    .waitingPosition(invoice.waitingPosition ?? 0),
               ),
             ],
             if (invoice.transactionHashes.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text('Transaksi: ${invoice.transactionHashes.join(', ')}'),
+              Text(
+                appLocalizationsOf(context)
+                    .transactions(invoice.transactionHashes.join(', ')),
+              ),
             ],
           ],
         ),
@@ -112,14 +122,15 @@ final class _InvoiceCard extends StatelessWidget {
     );
   }
 
-  static String _statusLabel(PaymentInvoiceSnapshot invoice) {
-    return switch (invoice.status) {
-      'pending' => 'Menunggu pembayaran',
-      'expired' => 'Invoice kedaluwarsa',
+  static String _statusLabel(String status, BuildContext context) {
+    final l10n = appLocalizationsOf(context);
+    return switch (status) {
+      'pending' => l10n.invoicePending,
+      'expired' => l10n.invoiceExpired,
       'complete' => 'COMPLETE',
-      'manual_review' => 'Pemeriksaan manual Owner',
-      'verification_failed' => 'Verifikasi gagal',
-      _ => invoice.status,
+      'manual_review' => l10n.ownerManualReview,
+      'verification_failed' => l10n.verificationFailed,
+      _ => status,
     };
   }
 

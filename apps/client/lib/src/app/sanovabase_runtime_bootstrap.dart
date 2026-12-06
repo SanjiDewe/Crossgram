@@ -18,6 +18,7 @@ import '../telegram/infrastructure/local_telegram_session_destroyer.dart';
 import '../telegram/infrastructure/td_json_telegram_client.dart';
 import '../telegram/infrastructure/tdlib_encryption_key_manager.dart';
 import 'client_runtime_configuration.dart';
+import 'application_language_controller.dart';
 import 'sanovabase_composition_root.dart';
 
 typedef ApplicationSupportDirectoryLoader = Future<Directory> Function();
@@ -60,6 +61,8 @@ final class SanovabaseRuntimeBootstrap {
     await filesDirectory.create(recursive: true);
 
     final storage = _secureStorage ?? FlutterSecureStoragePort();
+    final applicationLanguage = ApplicationLanguageController(storage);
+    await applicationLanguage.load();
     final secrets = SecureSecretStore(storage);
     final preferencesRepository = TranslationPreferencesRepository(storage);
     final preferences = await preferencesRepository.load(
@@ -110,6 +113,7 @@ final class SanovabaseRuntimeBootstrap {
       return SanovabaseRuntimeSession(
         composition: composition,
         authorization: authorization,
+        applicationLanguage: applicationLanguage,
         deepLinks: deepLinks,
         transport: transport,
         recorder: recorder,
@@ -140,6 +144,7 @@ final class SanovabaseRuntimeSession {
   SanovabaseRuntimeSession({
     required this.composition,
     required this.authorization,
+    required this.applicationLanguage,
     required this.deepLinks,
     required IoJsonHttpTransport transport,
     required TransientWavVoiceRecorder recorder,
@@ -148,6 +153,7 @@ final class SanovabaseRuntimeSession {
 
   final SanovabaseCompositionRoot composition;
   final TelegramAuthorizationController authorization;
+  final ApplicationLanguageController applicationLanguage;
   final TelegramDeepLinkListener deepLinks;
   final IoJsonHttpTransport _transport;
   final TransientWavVoiceRecorder _recorder;
@@ -160,6 +166,7 @@ final class SanovabaseRuntimeSession {
     _closed = true;
     await deepLinks.stop();
     authorization.dispose();
+    applicationLanguage.dispose();
     await composition.runtime.close();
     await _recorder.dispose();
     _transport.close();

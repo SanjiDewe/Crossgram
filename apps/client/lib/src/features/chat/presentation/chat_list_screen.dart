@@ -9,6 +9,7 @@ import '../../subscription/infrastructure/backend_subscription_api.dart';
 import '../application/chat_message_reducer.dart';
 import '../domain/chat_id.dart';
 import 'chat_screen.dart';
+import '../../../l10n/app_localizations_context.dart';
 
 final class ChatThreadPresentation {
   const ChatThreadPresentation({
@@ -62,6 +63,7 @@ class ChatListScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = appLocalizationsOf(context);
     final accountUnavailable = state.account == null;
     final isDisconnected =
         accountUnavailable &&
@@ -69,14 +71,14 @@ class ChatListScreen extends StatelessWidget {
             state.connectionState == TelegramConnectionState.offline);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sanovabase'),
+        title: Text(l10n.chatListTitle),
         actions: [
           if (state.account != null &&
               state.subscription == null &&
               onConnectBackend != null)
             IconButton(
               onPressed: onConnectBackend,
-              tooltip: 'Hubungkan layanan Sanovabase',
+              tooltip: l10n.connectService,
               icon: const Icon(Icons.cloud_off_outlined),
             ),
           if (state.account != null && state.paymentHistory != null)
@@ -87,18 +89,18 @@ class ChatListScreen extends StatelessWidget {
                       PaymentHistoryScreen(history: state.paymentHistory!),
                 ),
               ),
-              tooltip: 'Invoice dan pembayaran',
+              tooltip: l10n.invoiceHistory,
               icon: const Icon(Icons.receipt_long_outlined),
             ),
           if (state.account != null && accountUnlink != null)
             IconButton(
               onPressed: () => _unlink(context),
-              tooltip: 'Putuskan akun',
+              tooltip: l10n.unlinkAccount,
               icon: const Icon(Icons.link_off_outlined),
             ),
           IconButton(
             onPressed: onOpenSettings,
-            tooltip: 'Pengaturan',
+            tooltip: l10n.settings,
             icon: const Icon(Icons.settings_outlined),
           ),
         ],
@@ -124,13 +126,13 @@ class _LoadingAccountState extends StatelessWidget {
   const _LoadingAccountState();
 
   @override
-  Widget build(BuildContext context) => const Center(
+  Widget build(BuildContext context) => Center(
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        CircularProgressIndicator(),
-        SizedBox(height: 16),
-        Text('Memuat akun dan chat Telegram lokal…'),
+        const CircularProgressIndicator(),
+        const SizedBox(height: 16),
+        Text(appLocalizationsOf(context).loadingChats),
       ],
     ),
   );
@@ -151,10 +153,8 @@ class _DisconnectedState extends StatelessWidget {
           children: [
             const Icon(Icons.lock_outline, size: 40),
             const SizedBox(height: 16),
-            const Text('Telegram belum terhubung', textAlign: TextAlign.center),
-            const SizedBox(height: 8),
-            const Text(
-              'Chat akan dimuat dari TDLib lokal setelah autentikasi tersedia.',
+            Text(
+              appLocalizationsOf(context).telegramNotConnected,
               textAlign: TextAlign.center,
             ),
             if (onReconnect != null) ...[
@@ -162,7 +162,7 @@ class _DisconnectedState extends StatelessWidget {
               FilledButton.icon(
                 onPressed: onReconnect,
                 icon: const Icon(Icons.login),
-                label: const Text('Hubungkan Telegram'),
+                label: Text(appLocalizationsOf(context).connectTelegram),
               ),
             ],
           ],
@@ -181,6 +181,7 @@ class _ConnectedChatList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = appLocalizationsOf(context);
     final isOffline = state.connectionState == TelegramConnectionState.offline;
     return Column(
       children: [
@@ -188,9 +189,7 @@ class _ConnectedChatList extends StatelessWidget {
           const LinearProgressIndicator(),
         if (isOffline)
           MaterialBanner(
-            content: const Text(
-              'Offline — chat lokal tetap terlihat. Pesan baru menunggu koneksi.',
-            ),
+            content: Text(l10n.offline),
             actions: const [SizedBox.shrink()],
           ),
         _AccountHeader(
@@ -199,7 +198,7 @@ class _ConnectedChatList extends StatelessWidget {
         ),
         Expanded(
           child: state.threads.isEmpty
-              ? const Center(child: Text('Belum ada chat dari TDLib lokal.'))
+              ? Center(child: Text(l10n.noChats))
               : ListView.separated(
                   itemCount: state.threads.length,
                   separatorBuilder: (_, _) =>
@@ -218,7 +217,7 @@ class _ConnectedChatList extends StatelessWidget {
                       ),
                       subtitle: Text(
                         thread.messages.isEmpty
-                            ? 'Belum ada pesan lokal'
+                            ? l10n.noMessages
                             : thread.messages.last.originalText,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -292,7 +291,7 @@ class _AccountHeader extends StatelessWidget {
                     ? active.planCode
                     : isPaidWaiting
                     ? 'Pembayaran selesai • menunggu kapasitas'
-                    : 'AI tidak aktif',
+                    : appLocalizationsOf(context).aiInactive,
               ),
             ),
           ],

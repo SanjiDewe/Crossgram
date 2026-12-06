@@ -1,0 +1,455 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for German (`de`).
+class AppLocalizationsDe extends AppLocalizations {
+  AppLocalizationsDe([String locale = 'de']) : super(locale);
+
+  @override
+  String get appTitle => 'Sanovabase';
+
+  @override
+  String get settings => 'Einstellungen';
+
+  @override
+  String get languageSection => 'Sprache';
+
+  @override
+  String get appLanguage => 'App-Sprache';
+
+  @override
+  String get chatListTitle => 'Chats';
+
+  @override
+  String get loadingChats => 'Telegram-Chats werden geladen…';
+
+  @override
+  String get telegramNotConnected => 'Telegram ist nicht verbunden';
+
+  @override
+  String get connectTelegram => 'Telegram verbinden';
+
+  @override
+  String get connectService => 'Sanovabase-Dienste verbinden';
+
+  @override
+  String get invoiceHistory => 'Rechnungen und Zahlungen';
+
+  @override
+  String get unlinkAccount => 'Konto trennen';
+
+  @override
+  String get offline =>
+      'Offline — lokale Chats bleiben verfügbar. Neue Nachrichten warten auf die Verbindung.';
+
+  @override
+  String get noChats => 'Noch keine Chats';
+
+  @override
+  String get noMessages => 'Keine lokalen Nachrichten';
+
+  @override
+  String get noMessagesHint => 'Nachrichten aus diesem Chat erscheinen hier.';
+
+  @override
+  String get aiInactive => 'KI inaktiv';
+
+  @override
+  String get phoneConnectTitle => 'Telegram-Konto verbinden';
+
+  @override
+  String get phoneNumber => 'Telefonnummer';
+
+  @override
+  String get continueButton => 'Weiter';
+
+  @override
+  String get cancel => 'Abbrechen';
+
+  @override
+  String get qrLogin => 'QR-Code eines anderen Geräts verwenden';
+
+  @override
+  String get firstName => 'Vorname';
+
+  @override
+  String get lastName => 'Nachname';
+
+  @override
+  String get emailAddress => 'E-Mail-Adresse';
+
+  @override
+  String get emailCode => 'E-Mail-Code';
+
+  @override
+  String get loginCode => 'Telegram-Anmeldecode';
+
+  @override
+  String get twoStepPassword => 'Passwort für die Zwei-Schritt-Verifizierung';
+
+  @override
+  String get registrationTitle => 'Registrierung abschließen';
+
+  @override
+  String get verifyOtherDevice => 'Auf anderem Gerät bestätigen';
+
+  @override
+  String get starting => 'Wird gestartet…';
+
+  @override
+  String get awaitingCode => 'Gib den von Telegram gesendeten Code ein';
+
+  @override
+  String get loginGenericError =>
+      'Ein Fehler ist aufgetreten. Bitte versuche es erneut.';
+
+  @override
+  String get savedLocally => 'Auf diesem Gerät gespeichert.';
+
+  @override
+  String get translationSection => 'Übersetzung';
+
+  @override
+  String get targetLanguageLabel => 'Standardsprache für Übersetzungen';
+
+  @override
+  String get targetLanguageHint => 'Kann für jeden Chat geändert werden.';
+
+  @override
+  String get sendDirectly => 'Übersetzungen direkt senden';
+
+  @override
+  String get sendDirectlyHint =>
+      'Wenn deaktiviert, werden Übersetzungen vor dem Senden zur Prüfung angezeigt.';
+
+  @override
+  String get autoIncoming => 'Eingehende Nachrichten automatisch übersetzen';
+
+  @override
+  String get autoIncomingHint =>
+      'Gilt nur für neue Nachrichten in diesem Chat.';
+
+  @override
+  String get saveSettings => 'Einstellungen speichern';
+
+  @override
+  String get settingsSaved => 'Einstellungen auf diesem Gerät gespeichert.';
+
+  @override
+  String get settingsSaveFailed =>
+      'Einstellungen konnten nicht gespeichert werden.';
+
+  @override
+  String get subscriptionSection => 'Abonnement';
+
+  @override
+  String get replyMessage => 'Antworten';
+
+  @override
+  String get translateMessage => 'Übersetzen';
+
+  @override
+  String get copyMessage => 'Kopieren';
+
+  @override
+  String get editMessage => 'Bearbeiten';
+
+  @override
+  String get forwardMessage => 'Weiterleiten';
+
+  @override
+  String get deleteMessage => 'Löschen';
+
+  @override
+  String get messageActions => 'Nachrichtenaktionen';
+
+  @override
+  String get sendMessage => 'Nachricht senden';
+
+  @override
+  String get voiceTranslation => 'Sprachübersetzung';
+
+  @override
+  String get buyPackage => 'Kaufen Sie einen Plan';
+
+  @override
+  String get supportRefund => 'Support und Rückerstattungen';
+
+  @override
+  String get refundPolicy =>
+      'Rückerstattungsanträge werden manuell überprüft und nicht automatisch genehmigt.';
+
+  @override
+  String get contactTelegram => 'Kontakt per Telegram';
+
+  @override
+  String get contactEmail => 'Kontakt per E-Mail';
+
+  @override
+  String get openAppFailed =>
+      'Die angeforderte App konnte nicht geöffnet werden.';
+
+  @override
+  String get subscriptionNotLoaded => 'Abonnement nicht geladen';
+
+  @override
+  String get backendSessionStatus =>
+      'Der Status wird angezeigt, nachdem die Backend-Sitzung aktiv ist.';
+
+  @override
+  String get paymentWaitingCapacity =>
+      'Zahlung abgeschlossen • Warten auf Kapazität';
+
+  @override
+  String activePlan(String plan) {
+    return 'Aktiver Plan: $plan';
+  }
+
+  @override
+  String get noActiveEntitlement => 'Kein aktives Abonnement.';
+
+  @override
+  String paymentQueuePosition(Object position) {
+    return 'Position der Zahlungswarteschlange: $position';
+  }
+
+  @override
+  String quotaTypesAvailable(Object count) {
+    return '$count-Kontingenttypen verfügbar';
+  }
+
+  @override
+  String queuedPlans(Object count) {
+    return 'Pläne in der Warteschlange: $count';
+  }
+
+  @override
+  String get refreshStatus => 'Status aktualisieren';
+
+  @override
+  String get fieldRequired => 'Dieses Feld ist erforderlich.';
+
+  @override
+  String get paymentOptionsUnavailable =>
+      'Zahlungsoptionen konnten nicht geladen werden. Versuchen Sie es später noch einmal.';
+
+  @override
+  String get paymentRoutesUnavailable =>
+      'Es sind keine verifizierten Asset- und Netzwerkkombinationen verfügbar.';
+
+  @override
+  String get selectPlan => 'Wählen Sie einen Plan aus';
+
+  @override
+  String get plan => 'Planen';
+
+  @override
+  String get assetAndNetwork => 'Asset und Netzwerk';
+
+  @override
+  String get network => 'Netzwerk';
+
+  @override
+  String get asset => 'Vermögenswert';
+
+  @override
+  String get verifiedInvoiceOnly =>
+      'Der endgültige Kryptobetrag, die Gebühren, die Zieladresse und der Wechselkurs stammen aus der verifizierten Backend-Rechnung.';
+
+  @override
+  String get creatingInvoice => 'Rechnung erstellen…';
+
+  @override
+  String get createInvoice => 'Rechnung erstellen';
+
+  @override
+  String get invoiceReady => 'Rechnung fertig';
+
+  @override
+  String get amountReceived => 'Erhaltener Betrag';
+
+  @override
+  String get networkFee => 'Netzwerkgebühr';
+
+  @override
+  String get finalTransferAmount => 'Endgültiger Überweisungsbetrag';
+
+  @override
+  String get destinationAddress => 'Zieladresse';
+
+  @override
+  String get tokenContract => 'Token-Vertrag/Asset-ID';
+
+  @override
+  String get invoiceValid30Minutes => 'Die Rechnung ist 30 Minuten gültig';
+
+  @override
+  String remainingTime(String time) {
+    return 'Verbleibende Zeit: $time';
+  }
+
+  @override
+  String get expiredInvoiceReconcile =>
+      'Rechnung abgelaufen – gültige Zahlungen werden noch abgeglichen.';
+
+  @override
+  String get sendOnlyListedNetwork =>
+      'Senden Sie nur das aufgelistete Asset im aufgelisteten Netzwerk. Der Plan wird aktiviert, nachdem das Backend den endgültigen Status „ABGESCHLOSSEN“ überprüft hat.';
+
+  @override
+  String get retry => 'Wiederholen';
+
+  @override
+  String get paymentRequestConflict =>
+      'Bei der Rechnungsanforderung gab es einen Konflikt. Aktualisieren Sie die Datei, bevor Sie es erneut versuchen.';
+
+  @override
+  String get invoiceCreationFailed =>
+      'Die Rechnung konnte nicht sicher erstellt werden. Bitte versuchen Sie es erneut.';
+
+  @override
+  String get noInvoices => 'Noch keine Rechnungen.';
+
+  @override
+  String invoiceStatus(String status) {
+    return 'Status: $status';
+  }
+
+  @override
+  String get invoicePending => 'Warten auf Zahlung';
+
+  @override
+  String get invoiceExpired => 'Rechnung abgelaufen';
+
+  @override
+  String get ownerManualReview => 'Überprüfung der Bedienungsanleitung';
+
+  @override
+  String get verificationFailed => 'Die Überprüfung ist fehlgeschlagen';
+
+  @override
+  String get invoiceCountdownExpired =>
+      'Rechnung abgelaufen – gültige Zahlungen werden noch abgeglichen.';
+
+  @override
+  String waitingPosition(Object position) {
+    return 'Zahlung ABGESCHLOSSEN • Warten auf Kapazität (Position $position)';
+  }
+
+  @override
+  String transactions(String hashes) {
+    return 'Transaktionen: $hashes';
+  }
+
+  @override
+  String planDurationSummary(Object days, Object characters, Object minutes) {
+    return '$days Tage • $characters Zeichen • $minutes STT Minuten';
+  }
+
+  @override
+  String get disconnectDeviceTitle => 'Dieses Konto von diesem Gerät trennen?';
+
+  @override
+  String get disconnectDeviceDescription =>
+      'Dadurch wird die Sanovabase-Sitzung widerrufen und die lokale Telegram-Datenbank, der Verschlüsselungsschlüssel, der Cache und die Token von diesem Gerät gelöscht. Der Rechnungs- und Zahlungsverlauf bleibt im Backend.';
+
+  @override
+  String get accountDisconnected => 'Konto getrennt.';
+
+  @override
+  String disconnectIncomplete(String code) {
+    return 'Die Bereinigung ist unvollständig ($code). Gehen Sie nicht davon aus, dass dieses Gerät sauber ist.';
+  }
+
+  @override
+  String get disconnecting => 'Verbindung trennen…';
+
+  @override
+  String get disconnectAndDeleteLocalData => 'Lokale Daten trennen und löschen';
+
+  @override
+  String get deleteMessagePrompt => 'Nachricht löschen?';
+
+  @override
+  String get deleteMessageExplanation =>
+      'Wählen Sie, ob diese Nachricht nur für dieses Konto oder für alle gelöscht werden soll, wenn Telegram dies zulässt.';
+
+  @override
+  String get deleteForMe => 'Für mich löschen';
+
+  @override
+  String get deleteForEveryone => 'Für alle löschen';
+
+  @override
+  String get forwardTo => 'Weiterleiten an';
+
+  @override
+  String get noForwardTargets => 'Es sind keine anderen Chats verfügbar.';
+
+  @override
+  String get microphoneStartFailed =>
+      'Das Mikrofon konnte nicht gestartet werden.';
+
+  @override
+  String get recordingActiveNotice =>
+      'Die Aufnahme ist aktiv. Audio bleibt im Speicher, bis es verarbeitet wird.';
+
+  @override
+  String get cancelRecording => 'Aufnahme abbrechen';
+
+  @override
+  String get finishRecording => 'Beenden Sie die Aufnahme';
+
+  @override
+  String get translationPreview => 'Übersetzungsvorschau';
+
+  @override
+  String get textToSend => 'Text zum Senden';
+
+  @override
+  String get send => 'Schicken';
+
+  @override
+  String get operationFailed =>
+      'Der Vorgang ist fehlgeschlagen. Bitte versuchen Sie es erneut.';
+
+  @override
+  String get cancelUnconfirmed =>
+      'Die Stornierung konnte nicht bestätigt werden.';
+
+  @override
+  String get messageSent => 'Nachricht gesendet.';
+
+  @override
+  String get messageNotSent =>
+      'Telegram bestätigte, dass die Nachricht nicht gesendet wurde.';
+
+  @override
+  String get sendStatusUnknown =>
+      'Der Sendestatus ist unbekannt. Die Nachricht wurde nicht automatisch erneut gesendet.';
+
+  @override
+  String get translationSent => 'Übersetzung gesendet.';
+
+  @override
+  String get doNotRetryUnknownSend =>
+      'Der Sendestatus ist unbekannt. Versuchen Sie es nicht erneut, bis der Abgleich erfolgt ist.';
+
+  @override
+  String get translationFailed => 'Die Übersetzung ist fehlgeschlagen.';
+
+  @override
+  String get voiceSentAsText => 'Sprachübersetzung als Text gesendet.';
+
+  @override
+  String get voiceSendNotRetried =>
+      'Der Sendestatus ist unbekannt. Die Sprachübersetzung wurde nicht erneut gesendet.';
+
+  @override
+  String get voiceSendFailed =>
+      'Die Sprachübersetzung konnte nicht gesendet werden.';
+}

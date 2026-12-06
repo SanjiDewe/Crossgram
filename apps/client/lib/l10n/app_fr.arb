@@ -1,0 +1,211 @@
+{
+  "@@locale": "fr",
+  "appTitle": "Sanovabase",
+  "settings": "Paramètres",
+  "languageSection": "Langue",
+  "appLanguage": "Langue de l’application",
+  "chatListTitle": "Discussions",
+  "loadingChats": "Chargement des discussions Telegram…",
+  "telegramNotConnected": "Telegram n’est pas connecté",
+  "connectTelegram": "Connecter Telegram",
+  "connectService": "Connecter les services Sanovabase",
+  "invoiceHistory": "Factures et paiements",
+  "unlinkAccount": "Déconnecter le compte",
+  "offline": "Hors ligne — les discussions locales restent disponibles. Les nouveaux messages attendront la reconnexion.",
+  "noChats": "Aucune discussion",
+  "noMessages": "Aucun message local",
+  "noMessagesHint": "Les messages de cette discussion s’afficheront ici.",
+  "aiInactive": "IA inactive",
+  "phoneConnectTitle": "Connectez votre compte Telegram",
+  "phoneNumber": "Numéro de téléphone",
+  "continueButton": "Continuer",
+  "cancel": "Annuler",
+  "qrLogin": "Utiliser le QR code d’un autre appareil",
+  "firstName": "Prénom",
+  "lastName": "Nom",
+  "emailAddress": "Adresse e-mail",
+  "emailCode": "Code e-mail",
+  "loginCode": "Code de connexion Telegram",
+  "twoStepPassword": "Mot de passe de vérification en deux étapes",
+  "registrationTitle": "Terminer l’inscription",
+  "verifyOtherDevice": "Confirmer sur un autre appareil",
+  "starting": "Démarrage…",
+  "awaitingCode": "Saisissez le code envoyé par Telegram",
+  "loginGenericError": "Une erreur s’est produite. Réessayez.",
+  "savedLocally": "Enregistré sur cet appareil.",
+  "translationSection": "Traduction",
+  "targetLanguageLabel": "Langue cible par défaut",
+  "targetLanguageHint": "Peut être modifiée pour chaque discussion.",
+  "sendDirectly": "Envoyer directement les traductions",
+  "sendDirectlyHint": "Si cette option est désactivée, les traductions s’affichent pour vérification avant l’envoi.",
+  "autoIncoming": "Traduire automatiquement les messages entrants",
+  "autoIncomingHint": "S’applique uniquement aux nouveaux messages de cette discussion.",
+  "saveSettings": "Enregistrer les paramètres",
+  "settingsSaved": "Paramètres enregistrés sur cet appareil.",
+  "settingsSaveFailed": "Impossible d’enregistrer les paramètres.",
+  "subscriptionSection": "Abonnement",
+  "replyMessage": "Répondre",
+  "translateMessage": "Traduire",
+  "copyMessage": "Copier",
+  "editMessage": "Modifier",
+  "forwardMessage": "Transférer",
+  "deleteMessage": "Supprimer",
+  "messageActions": "Actions du message",
+  "sendMessage": "Envoyer le message",
+  "voiceTranslation": "Traduction vocale",
+  "buyPackage": "Acheter un forfait",
+  "supportRefund": "Assistance et remboursements",
+  "refundPolicy": "Les demandes de remboursement sont examinées manuellement et ne sont pas automatiquement approuvées.",
+  "contactTelegram": "Contact par télégramme",
+  "contactEmail": "Contacter par email",
+  "openAppFailed": "Impossible d'ouvrir l'application demandée.",
+  "subscriptionNotLoaded": "Abonnement non chargé",
+  "backendSessionStatus": "Le statut apparaît une fois la session backend active.",
+  "paymentWaitingCapacity": "Paiement terminé • en attente de capacité",
+  "activePlan": "Forfait actif : {plan}",
+  "@activePlan": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "noActiveEntitlement": "Aucun abonnement actif.",
+  "paymentQueuePosition": "Position dans la file d'attente de paiement : {position}",
+  "@paymentQueuePosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
+  "quotaTypesAvailable": "Types de quotas {count} disponibles",
+  "@quotaTypesAvailable": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "queuedPlans": "Forfaits en file d'attente : {count}",
+  "@queuedPlans": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "refreshStatus": "Actualiser l'état",
+  "fieldRequired": "Ce champ est obligatoire.",
+  "paymentOptionsUnavailable": "Les options de paiement n'ont pas pu être chargées. Réessayez plus tard.",
+  "paymentRoutesUnavailable": "Aucune combinaison d'actif et de réseau vérifiée n'est disponible.",
+  "selectPlan": "Sélectionnez un forfait",
+  "plan": "Plan",
+  "assetAndNetwork": "Actif et réseau",
+  "network": "Réseau",
+  "asset": "Actif",
+  "verifiedInvoiceOnly": "Le montant final de la cryptographie, les frais, l'adresse de destination et le taux de change proviennent de la facture backend vérifiée.",
+  "creatingInvoice": "Création d'une facture…",
+  "createInvoice": "Créer une facture",
+  "invoiceReady": "Facture prête",
+  "amountReceived": "Montant reçu",
+  "networkFee": "Frais de réseau",
+  "finalTransferAmount": "Montant final du transfert",
+  "destinationAddress": "Adresse de destination",
+  "tokenContract": "Contrat de jeton/identifiant d'actif",
+  "invoiceValid30Minutes": "La facture est valable 30 minutes",
+  "remainingTime": "Temps restant : {time}",
+  "@remainingTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "expiredInvoiceReconcile": "Facture expirée : les paiements valides sont toujours rapprochés.",
+  "sendOnlyListedNetwork": "Envoyez uniquement l’actif répertorié sur le réseau répertorié. Le plan s'active une fois que le backend a vérifié le statut final COMPLET.",
+  "retry": "Réessayer",
+  "paymentRequestConflict": "La demande de facture est en conflit. Actualisez avant de réessayer.",
+  "invoiceCreationFailed": "La facture n'a pas pu être créée en toute sécurité. Veuillez réessayer.",
+  "noInvoices": "Pas encore de factures.",
+  "invoiceStatus": "Statut : {status}",
+  "@invoiceStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "invoicePending": "En attente de paiement",
+  "invoiceExpired": "Facture expirée",
+  "ownerManualReview": "Révision du manuel du propriétaire",
+  "verificationFailed": "La vérification a échoué",
+  "invoiceCountdownExpired": "Facture expirée : les paiements valides sont toujours rapprochés.",
+  "waitingPosition": "Paiement COMPLET • en attente de capacité (position {position})",
+  "@waitingPosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
+  "transactions": "Transactions : {hashes}",
+  "@transactions": {
+    "placeholders": {
+      "hashes": {
+        "type": "String"
+      }
+    }
+  },
+  "planDurationSummary": "Jours {days} • Caractères {characters} • Minutes {minutes} STT",
+  "@planDurationSummary": {
+    "placeholders": {
+      "days": {
+        "type": "Object"
+      },
+      "characters": {
+        "type": "Object"
+      },
+      "minutes": {
+        "type": "Object"
+      }
+    }
+  },
+  "disconnectDeviceTitle": "Déconnecter ce compte de cet appareil ?",
+  "disconnectDeviceDescription": "Cela révoque la session Sanovabase et supprime la base de données Telegram locale, la clé de cryptage, le cache et les jetons de cet appareil. L’historique des factures et des paiements reste sur le backend.",
+  "accountDisconnected": "Compte déconnecté.",
+  "disconnectIncomplete": "Le nettoyage est incomplet ({code}). Ne présumez pas que cet appareil est propre.",
+  "@disconnectIncomplete": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "disconnecting": "Déconnexion…",
+  "disconnectAndDeleteLocalData": "Déconnecter et supprimer les données locales",
+  "deleteMessagePrompt": "Supprimer le message ?",
+  "deleteMessageExplanation": "Choisissez si vous souhaitez supprimer ce message uniquement pour ce compte ou pour tout le monde si Telegram le permet.",
+  "deleteForMe": "Supprimer pour moi",
+  "deleteForEveryone": "Supprimer pour tout le monde",
+  "forwardTo": "Envoyer à",
+  "noForwardTargets": "Aucun autre chat n'est disponible.",
+  "microphoneStartFailed": "Impossible de démarrer le microphone.",
+  "recordingActiveNotice": "L'enregistrement est actif. L'audio reste en mémoire jusqu'à ce qu'il soit traité.",
+  "cancelRecording": "Annuler l'enregistrement",
+  "finishRecording": "Terminer l'enregistrement",
+  "translationPreview": "Aperçu de la traduction",
+  "textToSend": "Texte à envoyer",
+  "send": "Envoyer",
+  "operationFailed": "L'opération a échoué. Veuillez réessayer.",
+  "cancelUnconfirmed": "L'annulation n'a pas pu être confirmée.",
+  "messageSent": "Message envoyé.",
+  "messageNotSent": "Telegram a confirmé que le message n'avait pas été envoyé.",
+  "sendStatusUnknown": "Le statut d'envoi est inconnu. Le message n'a pas été renvoyé automatiquement.",
+  "translationSent": "Traduction envoyée.",
+  "doNotRetryUnknownSend": "Le statut d'envoi est inconnu. Ne réessayez pas tant qu'il n'est pas réconcilié.",
+  "translationFailed": "La traduction a échoué.",
+  "voiceSentAsText": "Traduction vocale envoyée sous forme de texte.",
+  "voiceSendNotRetried": "Le statut d'envoi est inconnu. La traduction vocale n’a pas été renvoyée.",
+  "voiceSendFailed": "La traduction vocale n'a pas pu être envoyée."
+}

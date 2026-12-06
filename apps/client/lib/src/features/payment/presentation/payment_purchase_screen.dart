@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/app_localizations_context.dart';
 import '../infrastructure/backend_payment_api.dart';
 import '../infrastructure/backend_invoice_issuance_api.dart';
 import '../infrastructure/backend_payment_options_api.dart';
@@ -54,7 +55,7 @@ final class _PaymentPurchaseScreenState extends State<PaymentPurchaseScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Beli paket')),
+    appBar: AppBar(title: Text(appLocalizationsOf(context).buyPackage)),
     body: SafeArea(
       child: _invoice == null
           ? _buildSelection(context)
@@ -69,26 +70,29 @@ final class _PaymentPurchaseScreenState extends State<PaymentPurchaseScreen> {
     final options = _options;
     if (_errorCode != null || options == null) {
       return _StatusPanel(
-        message: 'Pilihan pembayaran belum dapat dimuat.',
+        message: appLocalizationsOf(context).paymentOptionsUnavailable,
         onRetry: _load,
       );
     }
     if (options.routes.isEmpty) {
       return _StatusPanel(
-        message: 'Belum ada kombinasi aset dan network yang aktif serta terverifikasi.',
+        message: appLocalizationsOf(context).paymentRoutesUnavailable,
         onRetry: _load,
       );
     }
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('Pilih paket', style: Theme.of(context).textTheme.titleLarge),
+        Text(
+          appLocalizationsOf(context).selectPlan,
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           key: const ValueKey('payment-plan'),
           initialValue: _selectedPlan?.code,
-          decoration: const InputDecoration(
-            labelText: 'Paket',
+          decoration: InputDecoration(
+            labelText: appLocalizationsOf(context).plan,
             border: OutlineInputBorder(),
           ),
           items: [
@@ -107,8 +111,8 @@ final class _PaymentPurchaseScreenState extends State<PaymentPurchaseScreen> {
         DropdownButtonFormField<String>(
           key: const ValueKey('payment-route'),
           initialValue: _selectedRoute?.identity,
-          decoration: const InputDecoration(
-            labelText: 'Aset dan network',
+          decoration: InputDecoration(
+            labelText: appLocalizationsOf(context).assetAndNetwork,
             border: OutlineInputBorder(),
           ),
           items: [
@@ -127,9 +131,7 @@ final class _PaymentPurchaseScreenState extends State<PaymentPurchaseScreen> {
                 ),
         ),
         const SizedBox(height: 16),
-        const Text(
-          'Nominal crypto, fee, alamat tujuan, dan kurs final hanya berasal dari invoice backend yang terverifikasi.',
-        ),
+        Text(appLocalizationsOf(context).verifiedInvoiceOnly),
         if (_errorCode != null) ...[
           const SizedBox(height: 12),
           Text(
@@ -142,7 +144,11 @@ final class _PaymentPurchaseScreenState extends State<PaymentPurchaseScreen> {
           onPressed: _issuing || _selectedPlan == null || _selectedRoute == null
               ? null
               : _issue,
-          child: Text(_issuing ? 'Membuat invoice…' : 'Buat invoice'),
+          child: Text(
+            _issuing
+                ? appLocalizationsOf(context).creatingInvoice
+                : appLocalizationsOf(context).createInvoice,
+          ),
         ),
       ],
     );
@@ -161,47 +167,54 @@ final class _PaymentPurchaseScreenState extends State<PaymentPurchaseScreen> {
         ),
         const SizedBox(height: 12),
         Text(
-          'Invoice siap',
+          appLocalizationsOf(context).invoiceReady,
           style: Theme.of(context).textTheme.headlineSmall,
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 20),
-        _InvoiceLine(label: 'Paket', value: invoice.planCode),
-        _InvoiceLine(label: 'Network', value: invoice.network),
-        _InvoiceLine(label: 'Aset', value: invoice.asset),
         _InvoiceLine(
-          label: 'Nominal diterima',
+          label: appLocalizationsOf(context).plan,
+          value: invoice.planCode,
+        ),
+        _InvoiceLine(
+          label: appLocalizationsOf(context).network,
+          value: invoice.network,
+        ),
+        _InvoiceLine(
+          label: appLocalizationsOf(context).asset,
+          value: invoice.asset,
+        ),
+        _InvoiceLine(
+          label: appLocalizationsOf(context).amountReceived,
           value: '${invoice.expectedReceivedAmount} ${invoice.asset}',
         ),
         _InvoiceLine(
-          label: 'Fee',
+          label: appLocalizationsOf(context).networkFee,
           value: '${invoice.networkFeeAmount} ${invoice.asset}',
         ),
         _InvoiceLine(
-          label: 'Jumlah transfer final',
+          label: appLocalizationsOf(context).finalTransferAmount,
           value: '${invoice.transferAmount} ${invoice.asset}',
           emphasized: true,
         ),
         const SizedBox(height: 12),
-        const Text('Alamat tujuan'),
+        Text(appLocalizationsOf(context).destinationAddress),
         SelectableText(invoice.recipientAddress),
         if (invoice.tokenContract != null) ...[
           const SizedBox(height: 12),
-          const Text('Token contract / asset identifier'),
+          Text(appLocalizationsOf(context).tokenContract),
           SelectableText(invoice.tokenContract!),
         ],
         const SizedBox(height: 20),
-        const Text('Invoice berlaku selama 30 menit'),
+        Text(appLocalizationsOf(context).invoiceValid30Minutes),
         Text(
           remaining > Duration.zero
-              ? 'Sisa waktu: ${_duration(remaining)}'
-              : 'Invoice kedaluwarsa — pembayaran valid tetap direkonsiliasi.',
+              ? appLocalizationsOf(context).remainingTime(_duration(remaining))
+              : appLocalizationsOf(context).expiredInvoiceReconcile,
           key: const ValueKey('issued-invoice-countdown'),
         ),
         const SizedBox(height: 12),
-        const Text(
-          'Kirim hanya aset dan network yang tertera. Paket aktif hanya setelah backend memverifikasi status final COMPLETE.',
-        ),
+        Text(appLocalizationsOf(context).sendOnlyListedNetwork),
       ],
     );
   }
@@ -273,10 +286,11 @@ final class _PaymentPurchaseScreenState extends State<PaymentPurchaseScreen> {
     return backendValidity - widget.clock().toUtc().difference(receivedAt);
   }
 
-  static String _planLabel(PaymentPlanOption plan) {
+  String _planLabel(PaymentPlanOption plan) {
     final days = plan.durationSeconds ~/ Duration.secondsPerDay;
     final sttMinutes = plan.sttSecondsQuota ~/ Duration.secondsPerMinute;
-    return '$days hari • ${plan.textCharacterQuota} karakter • $sttMinutes menit STT';
+    return appLocalizationsOf(context)
+        .planDurationSummary(days, plan.textCharacterQuota, sttMinutes);
   }
 
   static String _duration(Duration value) {
@@ -287,12 +301,14 @@ final class _PaymentPurchaseScreenState extends State<PaymentPurchaseScreen> {
         '${remainder.toString().padLeft(2, '0')}';
   }
 
-  static String _safeIssueError(String code) => switch (code) {
-    'payment_options_unavailable' =>
-      'Pilihan pembayaran belum tersedia. Coba kembali nanti.',
-    'invoice_issuance_conflict' =>
-      'Permintaan invoice bentrok. Muat ulang sebelum mencoba lagi.',
-    _ => 'Invoice belum dapat dibuat dengan aman. Silakan coba kembali.',
+  String _safeIssueError(String code) => switch (code) {
+    'payment_options_unavailable' => appLocalizationsOf(
+      context,
+    ).paymentOptionsUnavailable,
+    'invoice_issuance_conflict' => appLocalizationsOf(
+      context,
+    ).paymentRequestConflict,
+    _ => appLocalizationsOf(context).invoiceCreationFailed,
   };
 }
 
@@ -313,7 +329,7 @@ final class _StatusPanel extends StatelessWidget {
           const SizedBox(height: 12),
           FilledButton(
             onPressed: () => unawaited(onRetry()),
-            child: const Text('Coba lagi'),
+            child: Text(appLocalizationsOf(context).retry),
           ),
         ],
       ),

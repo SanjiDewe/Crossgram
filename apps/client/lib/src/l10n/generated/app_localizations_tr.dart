@@ -1,0 +1,448 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Turkish (`tr`).
+class AppLocalizationsTr extends AppLocalizations {
+  AppLocalizationsTr([String locale = 'tr']) : super(locale);
+
+  @override
+  String get appTitle => 'Sanovabase';
+
+  @override
+  String get settings => 'Ayarlar';
+
+  @override
+  String get languageSection => 'Dil';
+
+  @override
+  String get appLanguage => 'Uygulama dili';
+
+  @override
+  String get chatListTitle => 'Sohbetler';
+
+  @override
+  String get loadingChats => 'Telegram sohbetleri yükleniyor…';
+
+  @override
+  String get telegramNotConnected => 'Telegram bağlı değil';
+
+  @override
+  String get connectTelegram => 'Telegram\'ı bağla';
+
+  @override
+  String get connectService => 'Sanovabase hizmetlerine bağlan';
+
+  @override
+  String get invoiceHistory => 'Faturalar ve ödemeler';
+
+  @override
+  String get unlinkAccount => 'Hesabın bağlantısını kes';
+
+  @override
+  String get offline =>
+      'Çevrimdışı — yerel sohbetler kullanılabilir. Yeni mesajlar bağlantı kurulana kadar bekler.';
+
+  @override
+  String get noChats => 'Henüz sohbet yok';
+
+  @override
+  String get noMessages => 'Yerel mesaj yok';
+
+  @override
+  String get noMessagesHint => 'Bu sohbetteki mesajlar burada görünür.';
+
+  @override
+  String get aiInactive => 'Yapay zekâ etkin değil';
+
+  @override
+  String get phoneConnectTitle => 'Telegram hesabınızı bağlayın';
+
+  @override
+  String get phoneNumber => 'Telefon numarası';
+
+  @override
+  String get continueButton => 'Devam et';
+
+  @override
+  String get cancel => 'İptal';
+
+  @override
+  String get qrLogin => 'Başka bir cihazdan QR kodu kullan';
+
+  @override
+  String get firstName => 'Ad';
+
+  @override
+  String get lastName => 'Soyad';
+
+  @override
+  String get emailAddress => 'E-posta adresi';
+
+  @override
+  String get emailCode => 'E-posta kodu';
+
+  @override
+  String get loginCode => 'Telegram giriş kodu';
+
+  @override
+  String get twoStepPassword => 'İki adımlı doğrulama parolası';
+
+  @override
+  String get registrationTitle => 'Kaydı tamamla';
+
+  @override
+  String get verifyOtherDevice => 'Başka bir cihazda onayla';
+
+  @override
+  String get starting => 'Başlatılıyor…';
+
+  @override
+  String get awaitingCode => 'Telegram tarafından gönderilen kodu girin';
+
+  @override
+  String get loginGenericError => 'Bir hata oluştu. Lütfen tekrar deneyin.';
+
+  @override
+  String get savedLocally => 'Bu cihaza kaydedildi.';
+
+  @override
+  String get translationSection => 'Çeviri';
+
+  @override
+  String get targetLanguageLabel => 'Varsayılan hedef dil';
+
+  @override
+  String get targetLanguageHint => 'Her sohbet için değiştirilebilir.';
+
+  @override
+  String get sendDirectly => 'Çevirileri doğrudan gönder';
+
+  @override
+  String get sendDirectlyHint =>
+      'Kapalıysa çeviriler gönderilmeden önce incelenmek üzere gösterilir.';
+
+  @override
+  String get autoIncoming => 'Gelen mesajları otomatik çevir';
+
+  @override
+  String get autoIncomingHint =>
+      'Yalnızca bu sohbetteki yeni mesajlara uygulanır.';
+
+  @override
+  String get saveSettings => 'Ayarları kaydet';
+
+  @override
+  String get settingsSaved => 'Ayarlar bu cihaza kaydedildi.';
+
+  @override
+  String get settingsSaveFailed => 'Ayarlar kaydedilemedi.';
+
+  @override
+  String get subscriptionSection => 'Abonelik';
+
+  @override
+  String get replyMessage => 'Yanıtla';
+
+  @override
+  String get translateMessage => 'Çevir';
+
+  @override
+  String get copyMessage => 'Kopyala';
+
+  @override
+  String get editMessage => 'Düzenle';
+
+  @override
+  String get forwardMessage => 'İlet';
+
+  @override
+  String get deleteMessage => 'Sil';
+
+  @override
+  String get messageActions => 'Mesaj işlemleri';
+
+  @override
+  String get sendMessage => 'Mesaj gönder';
+
+  @override
+  String get voiceTranslation => 'Sesli çeviri';
+
+  @override
+  String get buyPackage => 'Bir plan satın al';
+
+  @override
+  String get supportRefund => 'Destek ve geri ödemeler';
+
+  @override
+  String get refundPolicy =>
+      'Geri ödeme talepleri manuel olarak incelenir ve otomatik olarak onaylanmaz.';
+
+  @override
+  String get contactTelegram => 'Telegram aracılığıyla iletişim kurun';
+
+  @override
+  String get contactEmail => 'E-posta yoluyla iletişim kurun';
+
+  @override
+  String get openAppFailed => 'İstenen uygulama açılamadı.';
+
+  @override
+  String get subscriptionNotLoaded => 'Abonelik yüklenmedi';
+
+  @override
+  String get backendSessionStatus =>
+      'Durum, arka uç oturumu etkinleştirildikten sonra görünür.';
+
+  @override
+  String get paymentWaitingCapacity => 'Ödeme tamamlandı • kapasite bekleniyor';
+
+  @override
+  String activePlan(String plan) {
+    return 'Aktif plan: $plan';
+  }
+
+  @override
+  String get noActiveEntitlement => 'Aktif abonelik yok.';
+
+  @override
+  String paymentQueuePosition(Object position) {
+    return 'Ödeme kuyruğu konumu: $position';
+  }
+
+  @override
+  String quotaTypesAvailable(Object count) {
+    return '$count kota türleri mevcut';
+  }
+
+  @override
+  String queuedPlans(Object count) {
+    return 'Sıraya alınan planlar: $count';
+  }
+
+  @override
+  String get refreshStatus => 'Durumu yenile';
+
+  @override
+  String get fieldRequired => 'Bu alan gereklidir.';
+
+  @override
+  String get paymentOptionsUnavailable =>
+      'Ödeme seçenekleri yüklenemedi. Daha sonra tekrar deneyin.';
+
+  @override
+  String get paymentRoutesUnavailable =>
+      'Doğrulanmış varlık ve ağ kombinasyonu mevcut değil.';
+
+  @override
+  String get selectPlan => 'Bir plan seçin';
+
+  @override
+  String get plan => 'Planı';
+
+  @override
+  String get assetAndNetwork => 'Varlık ve ağ';
+
+  @override
+  String get network => 'Ağ';
+
+  @override
+  String get asset => 'Varlık';
+
+  @override
+  String get verifiedInvoiceOnly =>
+      'Nihai kripto tutarı, ücretler, hedef adres ve döviz kuru, doğrulanmış arka uç faturasından gelir.';
+
+  @override
+  String get creatingInvoice => 'Fatura oluşturuluyor…';
+
+  @override
+  String get createInvoice => 'Fatura oluştur';
+
+  @override
+  String get invoiceReady => 'Fatura hazır';
+
+  @override
+  String get amountReceived => 'Alınan tutar';
+
+  @override
+  String get networkFee => 'Ağ ücreti';
+
+  @override
+  String get finalTransferAmount => 'Nihai transfer tutarı';
+
+  @override
+  String get destinationAddress => 'Hedef adresi';
+
+  @override
+  String get tokenContract => 'Token sözleşmesi/varlık tanımlayıcı';
+
+  @override
+  String get invoiceValid30Minutes => 'Fatura 30 dakika süreyle geçerlidir';
+
+  @override
+  String remainingTime(String time) {
+    return 'Kalan süre: $time';
+  }
+
+  @override
+  String get expiredInvoiceReconcile =>
+      'Faturanın süresi doldu — geçerli ödemelerin mutabakatı hâlâ yapılıyor.';
+
+  @override
+  String get sendOnlyListedNetwork =>
+      'Listelenen ağda yalnızca listelenen varlığı gönderin. Plan, arka uç son TAMAM durumunu doğruladıktan sonra etkinleştirilir.';
+
+  @override
+  String get retry => 'Yeniden dene';
+
+  @override
+  String get paymentRequestConflict =>
+      'Fatura isteği çakıştı. Tekrar denemeden önce yenileyin.';
+
+  @override
+  String get invoiceCreationFailed =>
+      'Fatura güvenli bir şekilde oluşturulamadı. Lütfen tekrar deneyin.';
+
+  @override
+  String get noInvoices => 'Henüz fatura yok.';
+
+  @override
+  String invoiceStatus(String status) {
+    return 'Durum: $status';
+  }
+
+  @override
+  String get invoicePending => 'Ödeme bekleniyor';
+
+  @override
+  String get invoiceExpired => 'Faturanın süresi doldu';
+
+  @override
+  String get ownerManualReview => 'Kullanıcı el kitabı incelemesi';
+
+  @override
+  String get verificationFailed => 'Doğrulama başarısız oldu';
+
+  @override
+  String get invoiceCountdownExpired =>
+      'Faturanın süresi doldu — geçerli ödemelerin mutabakatı hâlâ yapılıyor.';
+
+  @override
+  String waitingPosition(Object position) {
+    return 'Ödeme TAMAMLANDI • kapasite bekleniyor ($position konumu)';
+  }
+
+  @override
+  String transactions(String hashes) {
+    return 'İşlemler: $hashes';
+  }
+
+  @override
+  String planDurationSummary(Object days, Object characters, Object minutes) {
+    return '$days günler • $characters karakterler • $minutes STT dakikalar';
+  }
+
+  @override
+  String get disconnectDeviceTitle =>
+      'Bu hesabın bu cihazla bağlantısı kesilsin mi?';
+
+  @override
+  String get disconnectDeviceDescription =>
+      'Bu, Sanovabase oturumunu iptal eder ve yerel Telegram veritabanını, şifreleme anahtarını, önbelleği ve belirteçleri bu cihazdan siler. Fatura ve ödeme geçmişi arka uçta kalır.';
+
+  @override
+  String get accountDisconnected => 'Hesabın bağlantısı kesildi.';
+
+  @override
+  String disconnectIncomplete(String code) {
+    return 'Temizleme tamamlanmadı ($code). Bu cihazın temiz olduğunu varsaymayın.';
+  }
+
+  @override
+  String get disconnecting => 'Bağlantı kesiliyor…';
+
+  @override
+  String get disconnectAndDeleteLocalData =>
+      'Yerel verilerin bağlantısını kesin ve silin';
+
+  @override
+  String get deleteMessagePrompt => 'Mesaj silinsin mi?';
+
+  @override
+  String get deleteMessageExplanation =>
+      'Bu mesajı yalnızca bu hesap için mi yoksa Telegram izin veriyorsa herkes için mi silmek istediğinizi seçin.';
+
+  @override
+  String get deleteForMe => 'Benim için sil';
+
+  @override
+  String get deleteForEveryone => 'Herkes için sil';
+
+  @override
+  String get forwardTo => 'Şuraya ilet:';
+
+  @override
+  String get noForwardTargets => 'Başka sohbet mevcut değil.';
+
+  @override
+  String get microphoneStartFailed => 'Mikrofon başlatılamadı.';
+
+  @override
+  String get recordingActiveNotice =>
+      'Kayıt aktif. Ses, işlenene kadar bellekte kalır.';
+
+  @override
+  String get cancelRecording => 'Kaydı iptal et';
+
+  @override
+  String get finishRecording => 'Kaydı bitir';
+
+  @override
+  String get translationPreview => 'Çeviri önizlemesi';
+
+  @override
+  String get textToSend => 'Gönderilecek metin';
+
+  @override
+  String get send => 'Göndermek';
+
+  @override
+  String get operationFailed => 'İşlem başarısız oldu. Lütfen tekrar deneyin.';
+
+  @override
+  String get cancelUnconfirmed => 'İptal onaylanamadı.';
+
+  @override
+  String get messageSent => 'Mesaj gönderildi.';
+
+  @override
+  String get messageNotSent => 'Telegram mesajın gönderilmediğini doğruladı.';
+
+  @override
+  String get sendStatusUnknown =>
+      'Gönderme durumu bilinmiyor. Mesaj otomatik olarak tekrar gönderilmedi.';
+
+  @override
+  String get translationSent => 'Çeviri gönderildi.';
+
+  @override
+  String get doNotRetryUnknownSend =>
+      'Gönderme durumu bilinmiyor. Uzlaşıncaya kadar yeniden denemeyin.';
+
+  @override
+  String get translationFailed => 'Çeviri başarısız oldu.';
+
+  @override
+  String get voiceSentAsText => 'Sesli çeviri metin olarak gönderilir.';
+
+  @override
+  String get voiceSendNotRetried =>
+      'Gönderme durumu bilinmiyor. Sesli çeviri tekrar gönderilmedi.';
+
+  @override
+  String get voiceSendFailed => 'Sesli çeviri gönderilemedi.';
+}

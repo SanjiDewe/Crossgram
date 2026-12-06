@@ -1,0 +1,211 @@
+{
+  "@@locale": "ja",
+  "appTitle": "Sanovabase",
+  "settings": "設定",
+  "languageSection": "言語",
+  "appLanguage": "アプリの言語",
+  "chatListTitle": "チャット",
+  "loadingChats": "Telegram のチャットを読み込み中…",
+  "telegramNotConnected": "Telegram に接続されていません",
+  "connectTelegram": "Telegram に接続",
+  "connectService": "Sanovabase サービスに接続",
+  "invoiceHistory": "請求と支払い",
+  "unlinkAccount": "アカウントを切断",
+  "offline": "オフライン — ローカルのチャットは引き続き利用できます。新しいメッセージは接続を待ちます。",
+  "noChats": "チャットはありません",
+  "noMessages": "ローカルメッセージはありません",
+  "noMessagesHint": "このチャットのメッセージがここに表示されます。",
+  "aiInactive": "AI は無効です",
+  "phoneConnectTitle": "Telegram アカウントを接続",
+  "phoneNumber": "電話番号",
+  "continueButton": "続行",
+  "cancel": "キャンセル",
+  "qrLogin": "別の端末の QR コードを使用",
+  "firstName": "名",
+  "lastName": "姓",
+  "emailAddress": "メールアドレス",
+  "emailCode": "メールコード",
+  "loginCode": "Telegram ログインコード",
+  "twoStepPassword": "2 段階認証パスワード",
+  "registrationTitle": "登録を完了",
+  "verifyOtherDevice": "別の端末で確認",
+  "starting": "開始中…",
+  "awaitingCode": "Telegram から届いたコードを入力",
+  "loginGenericError": "エラーが発生しました。もう一度お試しください。",
+  "savedLocally": "この端末に保存しました。",
+  "translationSection": "翻訳",
+  "targetLanguageLabel": "既定の翻訳先言語",
+  "targetLanguageHint": "チャットごとに変更できます。",
+  "sendDirectly": "翻訳を直接送信",
+  "sendDirectlyHint": "オフの場合、送信前に翻訳を確認できます。",
+  "autoIncoming": "受信メッセージを自動翻訳",
+  "autoIncomingHint": "このチャットの新しいメッセージのみ対象です。",
+  "saveSettings": "設定を保存",
+  "settingsSaved": "設定をこの端末に保存しました。",
+  "settingsSaveFailed": "設定を保存できませんでした。",
+  "subscriptionSection": "サブスクリプション",
+  "replyMessage": "返信",
+  "translateMessage": "翻訳",
+  "copyMessage": "コピー",
+  "editMessage": "編集",
+  "forwardMessage": "転送",
+  "deleteMessage": "削除",
+  "messageActions": "メッセージの操作",
+  "sendMessage": "メッセージを送信",
+  "voiceTranslation": "音声翻訳",
+  "buyPackage": "プランを購入する",
+  "supportRefund": "サポートと返金",
+  "refundPolicy": "払い戻しリクエストは手動で確認され、自動的には承認されません。",
+  "contactTelegram": "電報でのお問い合わせ",
+  "contactEmail": "メールでのお問い合わせ",
+  "openAppFailed": "要求されたアプリを開けませんでした。",
+  "subscriptionNotLoaded": "サブスクリプションがロードされていません",
+  "backendSessionStatus": "バックエンド セッションがアクティブになると、ステータスが表示されます。",
+  "paymentWaitingCapacity": "支払い完了、定員待ち",
+  "activePlan": "アクティブなプラン: {plan}",
+  "@activePlan": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "noActiveEntitlement": "アクティブなサブスクリプションはありません。",
+  "paymentQueuePosition": "支払いキューの位置: {position}",
+  "@paymentQueuePosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
+  "quotaTypesAvailable": "利用可能な {count} クォータ タイプ",
+  "@quotaTypesAvailable": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "queuedPlans": "キューに入れられたプラン: {count}",
+  "@queuedPlans": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "refreshStatus": "ステータスの更新",
+  "fieldRequired": "この項目は必須です。",
+  "paymentOptionsUnavailable": "支払いオプションを読み込めませんでした。後でもう一度試してください。",
+  "paymentRoutesUnavailable": "利用できる検証済みのアセットとネットワークの組み合わせはありません。",
+  "selectPlan": "プランを選択してください",
+  "plan": "プラン",
+  "assetAndNetwork": "資産とネットワーク",
+  "network": "ネットワーク",
+  "asset": "資産",
+  "verifiedInvoiceOnly": "最終的な暗号通貨の金額、手数料、宛先アドレス、および為替レートは、検証されたバックエンドの請求書から取得されます。",
+  "creatingInvoice": "請求書を作成中…",
+  "createInvoice": "請求書の作成",
+  "invoiceReady": "請求書の準備ができました",
+  "amountReceived": "受取金​​額",
+  "networkFee": "ネットワーク料金",
+  "finalTransferAmount": "最終送金額",
+  "destinationAddress": "宛先アドレス",
+  "tokenContract": "トークンコントラクト/資産識別子",
+  "invoiceValid30Minutes": "請求書の有効期限は 30 分間です",
+  "remainingTime": "残り時間: {time}",
+  "@remainingTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "expiredInvoiceReconcile": "請求書の有効期限が切れました - 有効な支払いはまだ調整されています。",
+  "sendOnlyListedNetwork": "リストされたネットワーク上でリストされたアセットのみを送信します。プランは、バックエンドが最終的な COMPLETE ステータスを確認した後にアクティブ化されます。",
+  "retry": "リトライ",
+  "paymentRequestConflict": "請求書のリクエストが競合しました。再試行する前に更新してください。",
+  "invoiceCreationFailed": "請求書を安全に作成できませんでした。もう一度試してください。",
+  "noInvoices": "まだ請求書はありません。",
+  "invoiceStatus": "ステータス: {status}",
+  "@invoiceStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "invoicePending": "支払い待ち",
+  "invoiceExpired": "請求書の有効期限が切れました",
+  "ownerManualReview": "オーナーマニュアルのレビュー",
+  "verificationFailed": "検証に失敗しました",
+  "invoiceCountdownExpired": "請求書の有効期限が切れました - 有効な支払いはまだ調整されています。",
+  "waitingPosition": "支払い完了 • キャパシティ待ち (ポジション {position})",
+  "@waitingPosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
+  "transactions": "トランザクション: {hashes}",
+  "@transactions": {
+    "placeholders": {
+      "hashes": {
+        "type": "String"
+      }
+    }
+  },
+  "planDurationSummary": "{days} 日 • {characters} 文字数 • {minutes} STT 分",
+  "@planDurationSummary": {
+    "placeholders": {
+      "days": {
+        "type": "Object"
+      },
+      "characters": {
+        "type": "Object"
+      },
+      "minutes": {
+        "type": "Object"
+      }
+    }
+  },
+  "disconnectDeviceTitle": "このアカウントをこのデバイスから切断しますか?",
+  "disconnectDeviceDescription": "これにより、Sanovabase セッションが取り消され、ローカル Telegram データベース、暗号化キー、キャッシュ、およびトークンがこのデバイスから削除されます。請求書と支払いの履歴はバックエンドに残ります。",
+  "accountDisconnected": "アカウントが切断されました。",
+  "disconnectIncomplete": "クリーンアップが不完全です ({code})。このデバイスがきれいであるとは考えないでください。",
+  "@disconnectIncomplete": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "disconnecting": "切断中…",
+  "disconnectAndDeleteLocalData": "ローカルデータの切断と削除",
+  "deleteMessagePrompt": "メッセージを削除しますか?",
+  "deleteMessageExplanation": "このメッセージをこのアカウントのみ削除するか、Telegram で許可されている場合は全員に対して削除するかを選択します。",
+  "deleteForMe": "私のために削除してください",
+  "deleteForEveryone": "全員に削除",
+  "forwardTo": "に転送",
+  "noForwardTargets": "他のチャットは利用できません。",
+  "microphoneStartFailed": "マイクを開始できませんでした。",
+  "recordingActiveNotice": "録音はアクティブです。オーディオは処理されるまでメモリ内に残ります。",
+  "cancelRecording": "録音をキャンセルする",
+  "finishRecording": "録音を終了する",
+  "translationPreview": "翻訳プレビュー",
+  "textToSend": "送信するテキスト",
+  "send": "送信",
+  "operationFailed": "操作は失敗しました。もう一度試してください。",
+  "cancelUnconfirmed": "キャンセルは確認できませんでした。",
+  "messageSent": "メッセージが送信されました。",
+  "messageNotSent": "電報はメッセージが送信されていないことを確認した。",
+  "sendStatusUnknown": "送信ステータスが不明です。メッセージは自動的に再送信されませんでした。",
+  "translationSent": "翻訳を送信しました。",
+  "doNotRetryUnknownSend": "送信ステータスが不明です。調整されるまで再試行しないでください。",
+  "translationFailed": "翻訳に失敗しました。",
+  "voiceSentAsText": "音声翻訳をテキストとして送信します。",
+  "voiceSendNotRetried": "送信ステータスが不明です。音声翻訳は再送信されませんでした。",
+  "voiceSendFailed": "音声翻訳を送信できませんでした。"
+}

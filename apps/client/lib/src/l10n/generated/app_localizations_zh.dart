@@ -1,0 +1,1702 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Chinese (`zh`).
+class AppLocalizationsZh extends AppLocalizations {
+  AppLocalizationsZh([String locale = 'zh']) : super(locale);
+
+  @override
+  String get appTitle => 'Sanovabase';
+
+  @override
+  String get settings => '设置';
+
+  @override
+  String get languageSection => '语言';
+
+  @override
+  String get appLanguage => '应用语言';
+
+  @override
+  String get chatListTitle => '聊天';
+
+  @override
+  String get loadingChats => '正在加载 Telegram 聊天…';
+
+  @override
+  String get telegramNotConnected => 'Telegram 未连接';
+
+  @override
+  String get connectTelegram => '连接 Telegram';
+
+  @override
+  String get connectService => '连接 Sanovabase 服务';
+
+  @override
+  String get invoiceHistory => '账单和付款';
+
+  @override
+  String get unlinkAccount => '断开账号';
+
+  @override
+  String get offline => '离线 — 本地聊天仍可查看。新消息将在恢复连接后处理。';
+
+  @override
+  String get noChats => '暂无聊天';
+
+  @override
+  String get noMessages => '没有本地消息';
+
+  @override
+  String get noMessagesHint => '此聊天的消息会显示在这里。';
+
+  @override
+  String get aiInactive => 'AI 未启用';
+
+  @override
+  String get phoneConnectTitle => '连接你的 Telegram 账号';
+
+  @override
+  String get phoneNumber => '电话号码';
+
+  @override
+  String get continueButton => '继续';
+
+  @override
+  String get cancel => '取消';
+
+  @override
+  String get qrLogin => '使用另一台设备上的二维码';
+
+  @override
+  String get firstName => '名字';
+
+  @override
+  String get lastName => '姓氏';
+
+  @override
+  String get emailAddress => '电子邮箱';
+
+  @override
+  String get emailCode => '邮箱验证码';
+
+  @override
+  String get loginCode => 'Telegram 登录验证码';
+
+  @override
+  String get twoStepPassword => '两步验证密码';
+
+  @override
+  String get registrationTitle => '完成注册';
+
+  @override
+  String get verifyOtherDevice => '在另一台设备上确认';
+
+  @override
+  String get starting => '正在启动…';
+
+  @override
+  String get awaitingCode => '请输入 Telegram 发送的验证码';
+
+  @override
+  String get loginGenericError => '发生错误，请重试。';
+
+  @override
+  String get savedLocally => '已保存在此设备。';
+
+  @override
+  String get translationSection => '翻译';
+
+  @override
+  String get targetLanguageLabel => '默认目标语言';
+
+  @override
+  String get targetLanguageHint => '可针对每个聊天单独更改。';
+
+  @override
+  String get sendDirectly => '直接发送译文';
+
+  @override
+  String get sendDirectlyHint => '关闭时，译文会先显示供你检查，再发送。';
+
+  @override
+  String get autoIncoming => '自动翻译收到的消息';
+
+  @override
+  String get autoIncomingHint => '仅适用于此聊天的新消息。';
+
+  @override
+  String get saveSettings => '保存设置';
+
+  @override
+  String get settingsSaved => '设置已保存在此设备。';
+
+  @override
+  String get settingsSaveFailed => '无法保存设置。';
+
+  @override
+  String get subscriptionSection => '订阅';
+
+  @override
+  String get replyMessage => '回复';
+
+  @override
+  String get translateMessage => '翻译';
+
+  @override
+  String get copyMessage => '复制';
+
+  @override
+  String get editMessage => '编辑';
+
+  @override
+  String get forwardMessage => '转发';
+
+  @override
+  String get deleteMessage => '删除';
+
+  @override
+  String get messageActions => '消息操作';
+
+  @override
+  String get sendMessage => '发送消息';
+
+  @override
+  String get voiceTranslation => '语音翻译';
+
+  @override
+  String get buyPackage => '购买计划';
+
+  @override
+  String get supportRefund => '支持和退款';
+
+  @override
+  String get refundPolicy => '退款请求是手动审核的，不会自动批准。';
+
+  @override
+  String get contactTelegram => '通过电报联系';
+
+  @override
+  String get contactEmail => '通过电子邮件联系';
+
+  @override
+  String get openAppFailed => '无法打开请求的应用程序。';
+
+  @override
+  String get subscriptionNotLoaded => '订阅未加载';
+
+  @override
+  String get backendSessionStatus => '后端会话处于活动状态后会显示状态。';
+
+  @override
+  String get paymentWaitingCapacity => '付款完成·等待容量';
+
+  @override
+  String activePlan(String plan) {
+    return '活动计划：$plan';
+  }
+
+  @override
+  String get noActiveEntitlement => '没有活跃的订阅。';
+
+  @override
+  String paymentQueuePosition(Object position) {
+    return '支付队列位置：$position';
+  }
+
+  @override
+  String quotaTypesAvailable(Object count) {
+    return '$count 可用配额类型';
+  }
+
+  @override
+  String queuedPlans(Object count) {
+    return '排队计划：$count';
+  }
+
+  @override
+  String get refreshStatus => '刷新状态';
+
+  @override
+  String get fieldRequired => '此字段是必需的。';
+
+  @override
+  String get paymentOptionsUnavailable => '无法加载付款选项。稍后再试。';
+
+  @override
+  String get paymentRoutesUnavailable => '没有经过验证的资产和网络组合可用。';
+
+  @override
+  String get selectPlan => '选择一个计划';
+
+  @override
+  String get plan => '计划';
+
+  @override
+  String get assetAndNetwork => '资产与网络';
+
+  @override
+  String get network => '网络';
+
+  @override
+  String get asset => '资产';
+
+  @override
+  String get verifiedInvoiceOnly => '最终的加密金额、费用、目的地地址和汇率来自经过验证的后端发票。';
+
+  @override
+  String get creatingInvoice => '创建发票...';
+
+  @override
+  String get createInvoice => '创建发票';
+
+  @override
+  String get invoiceReady => '发票已准备好';
+
+  @override
+  String get amountReceived => '收到金额';
+
+  @override
+  String get networkFee => '网络费';
+
+  @override
+  String get finalTransferAmount => '最终转账金额';
+
+  @override
+  String get destinationAddress => '目的地地址';
+
+  @override
+  String get tokenContract => '代币合约/资产标识符';
+
+  @override
+  String get invoiceValid30Minutes => '发票有效期为30分钟';
+
+  @override
+  String remainingTime(String time) {
+    return '剩余时间：$time';
+  }
+
+  @override
+  String get expiredInvoiceReconcile => '发票已过期 - 有效付款仍可核对。';
+
+  @override
+  String get sendOnlyListedNetwork =>
+      '仅发送列出的网络上的列出的资产。该计划在后端验证最终的 COMPLETE 状态后激活。';
+
+  @override
+  String get retry => '重试';
+
+  @override
+  String get paymentRequestConflict => '发票请求有冲突。重试之前先刷新一下。';
+
+  @override
+  String get invoiceCreationFailed => '无法安全创建发票。请再试一次。';
+
+  @override
+  String get noInvoices => '还没有发票。';
+
+  @override
+  String invoiceStatus(String status) {
+    return '状态：$status';
+  }
+
+  @override
+  String get invoicePending => '等待付款';
+
+  @override
+  String get invoiceExpired => '发票已过期';
+
+  @override
+  String get ownerManualReview => '车主手册审核';
+
+  @override
+  String get verificationFailed => '验证失败';
+
+  @override
+  String get invoiceCountdownExpired => '发票已过期 - 有效付款仍可核对。';
+
+  @override
+  String waitingPosition(Object position) {
+    return '付款完成 • 等待容量（位置 $position）';
+  }
+
+  @override
+  String transactions(String hashes) {
+    return '交易：$hashes';
+  }
+
+  @override
+  String planDurationSummary(Object days, Object characters, Object minutes) {
+    return '$days 天 • $characters 字符 • $minutes STT 分钟';
+  }
+
+  @override
+  String get disconnectDeviceTitle => '断开此帐户与该设备的连接吗？';
+
+  @override
+  String get disconnectDeviceDescription =>
+      '这将撤销 Sanovabase 会话并从该设备中删除本地 Telegram 数据库、加密密钥、缓存和令牌。发票和付款历史记录保留在后端。';
+
+  @override
+  String get accountDisconnected => '帐户已断开连接。';
+
+  @override
+  String disconnectIncomplete(String code) {
+    return '清理不完整 ($code)。不要假设该设备是干净的。';
+  }
+
+  @override
+  String get disconnecting => '正在断开连接...';
+
+  @override
+  String get disconnectAndDeleteLocalData => '断开连接并删除本地数据';
+
+  @override
+  String get deleteMessagePrompt => '删除消息？';
+
+  @override
+  String get deleteMessageExplanation =>
+      '选择是仅为该帐户删除该消息，还是为所有人（如果 Telegram 允许）删除该消息。';
+
+  @override
+  String get deleteForMe => '为我删除';
+
+  @override
+  String get deleteForEveryone => '为大家删除';
+
+  @override
+  String get forwardTo => '转发至';
+
+  @override
+  String get noForwardTargets => '没有其他聊天可用。';
+
+  @override
+  String get microphoneStartFailed => '无法启动麦克风。';
+
+  @override
+  String get recordingActiveNotice => '录音处于活动状态。音频在被处理之前一直保留在内存中。';
+
+  @override
+  String get cancelRecording => '取消录音';
+
+  @override
+  String get finishRecording => '完成录音';
+
+  @override
+  String get translationPreview => '翻译预览';
+
+  @override
+  String get textToSend => '要发送的文本';
+
+  @override
+  String get send => '发送';
+
+  @override
+  String get operationFailed => '操作失败。请再试一次。';
+
+  @override
+  String get cancelUnconfirmed => '无法确认取消。';
+
+  @override
+  String get messageSent => '消息已发送。';
+
+  @override
+  String get messageNotSent => 'Telegram 确认消息未发送。';
+
+  @override
+  String get sendStatusUnknown => '发送状态未知。该消息不会自动再次发送。';
+
+  @override
+  String get translationSent => '翻译已发送。';
+
+  @override
+  String get doNotRetryUnknownSend => '发送状态未知。在协调之前请勿重试。';
+
+  @override
+  String get translationFailed => '翻译失败。';
+
+  @override
+  String get voiceSentAsText => '语音翻译以文本形式发送。';
+
+  @override
+  String get voiceSendNotRetried => '发送状态未知。语音翻译没有再次发送。';
+
+  @override
+  String get voiceSendFailed => '无法发送语音翻译。';
+}
+
+/// The translations for Chinese, as used in China (`zh_CN`).
+class AppLocalizationsZhCn extends AppLocalizationsZh {
+  AppLocalizationsZhCn() : super('zh_CN');
+
+  @override
+  String get appTitle => 'Sanovabase';
+
+  @override
+  String get settings => '设置';
+
+  @override
+  String get languageSection => '语言';
+
+  @override
+  String get appLanguage => '应用语言';
+
+  @override
+  String get chatListTitle => '聊天';
+
+  @override
+  String get loadingChats => '正在加载 Telegram 聊天…';
+
+  @override
+  String get telegramNotConnected => 'Telegram 未连接';
+
+  @override
+  String get connectTelegram => '连接 Telegram';
+
+  @override
+  String get connectService => '连接 Sanovabase 服务';
+
+  @override
+  String get invoiceHistory => '账单和付款';
+
+  @override
+  String get unlinkAccount => '断开账号';
+
+  @override
+  String get offline => '离线 — 本地聊天仍可查看。新消息将在恢复连接后处理。';
+
+  @override
+  String get noChats => '暂无聊天';
+
+  @override
+  String get noMessages => '没有本地消息';
+
+  @override
+  String get noMessagesHint => '此聊天的消息会显示在这里。';
+
+  @override
+  String get aiInactive => 'AI 未启用';
+
+  @override
+  String get phoneConnectTitle => '连接你的 Telegram 账号';
+
+  @override
+  String get phoneNumber => '电话号码';
+
+  @override
+  String get continueButton => '继续';
+
+  @override
+  String get cancel => '取消';
+
+  @override
+  String get qrLogin => '使用另一台设备上的二维码';
+
+  @override
+  String get firstName => '名字';
+
+  @override
+  String get lastName => '姓氏';
+
+  @override
+  String get emailAddress => '电子邮箱';
+
+  @override
+  String get emailCode => '邮箱验证码';
+
+  @override
+  String get loginCode => 'Telegram 登录验证码';
+
+  @override
+  String get twoStepPassword => '两步验证密码';
+
+  @override
+  String get registrationTitle => '完成注册';
+
+  @override
+  String get verifyOtherDevice => '在另一台设备上确认';
+
+  @override
+  String get starting => '正在启动…';
+
+  @override
+  String get awaitingCode => '请输入 Telegram 发送的验证码';
+
+  @override
+  String get loginGenericError => '发生错误，请重试。';
+
+  @override
+  String get savedLocally => '已保存在此设备。';
+
+  @override
+  String get translationSection => '翻译';
+
+  @override
+  String get targetLanguageLabel => '默认目标语言';
+
+  @override
+  String get targetLanguageHint => '可针对每个聊天单独更改。';
+
+  @override
+  String get sendDirectly => '直接发送译文';
+
+  @override
+  String get sendDirectlyHint => '关闭时，译文会先显示供你检查，再发送。';
+
+  @override
+  String get autoIncoming => '自动翻译收到的消息';
+
+  @override
+  String get autoIncomingHint => '仅适用于此聊天的新消息。';
+
+  @override
+  String get saveSettings => '保存设置';
+
+  @override
+  String get settingsSaved => '设置已保存在此设备。';
+
+  @override
+  String get settingsSaveFailed => '无法保存设置。';
+
+  @override
+  String get subscriptionSection => '订阅';
+
+  @override
+  String get replyMessage => '回复';
+
+  @override
+  String get translateMessage => '翻译';
+
+  @override
+  String get copyMessage => '复制';
+
+  @override
+  String get editMessage => '编辑';
+
+  @override
+  String get forwardMessage => '转发';
+
+  @override
+  String get deleteMessage => '删除';
+
+  @override
+  String get messageActions => '消息操作';
+
+  @override
+  String get sendMessage => '发送消息';
+
+  @override
+  String get voiceTranslation => '语音翻译';
+
+  @override
+  String get buyPackage => '购买计划';
+
+  @override
+  String get supportRefund => '支持和退款';
+
+  @override
+  String get refundPolicy => '退款请求是手动审核的，不会自动批准。';
+
+  @override
+  String get contactTelegram => '通过电报联系';
+
+  @override
+  String get contactEmail => '通过电子邮件联系';
+
+  @override
+  String get openAppFailed => '无法打开请求的应用程序。';
+
+  @override
+  String get subscriptionNotLoaded => '订阅未加载';
+
+  @override
+  String get backendSessionStatus => '后端会话处于活动状态后会显示状态。';
+
+  @override
+  String get paymentWaitingCapacity => '付款完成·等待容量';
+
+  @override
+  String activePlan(String plan) {
+    return '活动计划：$plan';
+  }
+
+  @override
+  String get noActiveEntitlement => '没有活跃的订阅。';
+
+  @override
+  String paymentQueuePosition(Object position) {
+    return '支付队列位置：$position';
+  }
+
+  @override
+  String quotaTypesAvailable(Object count) {
+    return '$count 可用配额类型';
+  }
+
+  @override
+  String queuedPlans(Object count) {
+    return '排队计划：$count';
+  }
+
+  @override
+  String get refreshStatus => '刷新状态';
+
+  @override
+  String get fieldRequired => '此字段是必需的。';
+
+  @override
+  String get paymentOptionsUnavailable => '无法加载付款选项。稍后再试。';
+
+  @override
+  String get paymentRoutesUnavailable => '没有经过验证的资产和网络组合可用。';
+
+  @override
+  String get selectPlan => '选择一个计划';
+
+  @override
+  String get plan => '计划';
+
+  @override
+  String get assetAndNetwork => '资产与网络';
+
+  @override
+  String get network => '网络';
+
+  @override
+  String get asset => '资产';
+
+  @override
+  String get verifiedInvoiceOnly => '最终的加密金额、费用、目的地地址和汇率来自经过验证的后端发票。';
+
+  @override
+  String get creatingInvoice => '创建发票...';
+
+  @override
+  String get createInvoice => '创建发票';
+
+  @override
+  String get invoiceReady => '发票已准备好';
+
+  @override
+  String get amountReceived => '收到金额';
+
+  @override
+  String get networkFee => '网络费';
+
+  @override
+  String get finalTransferAmount => '最终转账金额';
+
+  @override
+  String get destinationAddress => '目的地地址';
+
+  @override
+  String get tokenContract => '代币合约/资产标识符';
+
+  @override
+  String get invoiceValid30Minutes => '发票有效期为30分钟';
+
+  @override
+  String remainingTime(String time) {
+    return '剩余时间：$time';
+  }
+
+  @override
+  String get expiredInvoiceReconcile => '发票已过期 - 有效付款仍可核对。';
+
+  @override
+  String get sendOnlyListedNetwork =>
+      '仅发送列出的网络上的列出的资产。该计划在后端验证最终的 COMPLETE 状态后激活。';
+
+  @override
+  String get retry => '重试';
+
+  @override
+  String get paymentRequestConflict => '发票请求有冲突。重试之前先刷新一下。';
+
+  @override
+  String get invoiceCreationFailed => '无法安全创建发票。请再试一次。';
+
+  @override
+  String get noInvoices => '还没有发票。';
+
+  @override
+  String invoiceStatus(String status) {
+    return '状态：$status';
+  }
+
+  @override
+  String get invoicePending => '等待付款';
+
+  @override
+  String get invoiceExpired => '发票已过期';
+
+  @override
+  String get ownerManualReview => '车主手册审核';
+
+  @override
+  String get verificationFailed => '验证失败';
+
+  @override
+  String get invoiceCountdownExpired => '发票已过期 - 有效付款仍可核对。';
+
+  @override
+  String waitingPosition(Object position) {
+    return '付款完成 • 等待容量（位置 $position）';
+  }
+
+  @override
+  String transactions(String hashes) {
+    return '交易：$hashes';
+  }
+
+  @override
+  String planDurationSummary(Object days, Object characters, Object minutes) {
+    return '$days 天 • $characters 字符 • $minutes STT 分钟';
+  }
+
+  @override
+  String get disconnectDeviceTitle => '断开此帐户与该设备的连接吗？';
+
+  @override
+  String get disconnectDeviceDescription =>
+      '这将撤销 Sanovabase 会话并从该设备中删除本地 Telegram 数据库、加密密钥、缓存和令牌。发票和付款历史记录保留在后端。';
+
+  @override
+  String get accountDisconnected => '帐户已断开连接。';
+
+  @override
+  String disconnectIncomplete(String code) {
+    return '清理不完整 ($code)。不要假设该设备是干净的。';
+  }
+
+  @override
+  String get disconnecting => '正在断开连接...';
+
+  @override
+  String get disconnectAndDeleteLocalData => '断开连接并删除本地数据';
+
+  @override
+  String get deleteMessagePrompt => '删除消息？';
+
+  @override
+  String get deleteMessageExplanation =>
+      '选择是仅为该帐户删除该消息，还是为所有人（如果 Telegram 允许）删除该消息。';
+
+  @override
+  String get deleteForMe => '为我删除';
+
+  @override
+  String get deleteForEveryone => '为大家删除';
+
+  @override
+  String get forwardTo => '转发至';
+
+  @override
+  String get noForwardTargets => '没有其他聊天可用。';
+
+  @override
+  String get microphoneStartFailed => '无法启动麦克风。';
+
+  @override
+  String get recordingActiveNotice => '录音处于活动状态。音频在被处理之前一直保留在内存中。';
+
+  @override
+  String get cancelRecording => '取消录音';
+
+  @override
+  String get finishRecording => '完成录音';
+
+  @override
+  String get translationPreview => '翻译预览';
+
+  @override
+  String get textToSend => '要发送的文本';
+
+  @override
+  String get send => '发送';
+
+  @override
+  String get operationFailed => '操作失败。请再试一次。';
+
+  @override
+  String get cancelUnconfirmed => '无法确认取消。';
+
+  @override
+  String get messageSent => '消息已发送。';
+
+  @override
+  String get messageNotSent => 'Telegram 确认消息未发送。';
+
+  @override
+  String get sendStatusUnknown => '发送状态未知。该消息不会自动再次发送。';
+
+  @override
+  String get translationSent => '翻译已发送。';
+
+  @override
+  String get doNotRetryUnknownSend => '发送状态未知。在协调之前请勿重试。';
+
+  @override
+  String get translationFailed => '翻译失败。';
+
+  @override
+  String get voiceSentAsText => '语音翻译以文本形式发送。';
+
+  @override
+  String get voiceSendNotRetried => '发送状态未知。语音翻译没有再次发送。';
+
+  @override
+  String get voiceSendFailed => '无法发送语音翻译。';
+}
+
+/// The translations for Chinese, as used in Hong Kong (`zh_HK`).
+class AppLocalizationsZhHk extends AppLocalizationsZh {
+  AppLocalizationsZhHk() : super('zh_HK');
+
+  @override
+  String get appTitle => 'Sanovabase';
+
+  @override
+  String get settings => '設定';
+
+  @override
+  String get languageSection => '語言';
+
+  @override
+  String get appLanguage => '應用程式語言';
+
+  @override
+  String get chatListTitle => '對話';
+
+  @override
+  String get loadingChats => '正在載入 Telegram 對話…';
+
+  @override
+  String get telegramNotConnected => 'Telegram 尚未連線';
+
+  @override
+  String get connectTelegram => '連接 Telegram';
+
+  @override
+  String get connectService => '連接 Sanovabase 服務';
+
+  @override
+  String get invoiceHistory => '帳單及付款';
+
+  @override
+  String get unlinkAccount => '解除帳戶連線';
+
+  @override
+  String get offline => '離線 — 本機對話仍可使用。新訊息會等待重新連線。';
+
+  @override
+  String get noChats => '暫無對話';
+
+  @override
+  String get noMessages => '沒有本機訊息';
+
+  @override
+  String get noMessagesHint => '此對話的訊息會顯示在這裡。';
+
+  @override
+  String get aiInactive => 'AI 未啟用';
+
+  @override
+  String get phoneConnectTitle => '連接你的 Telegram 帳戶';
+
+  @override
+  String get phoneNumber => '電話號碼';
+
+  @override
+  String get continueButton => '繼續';
+
+  @override
+  String get cancel => '取消';
+
+  @override
+  String get qrLogin => '使用另一部裝置上的 QR 碼';
+
+  @override
+  String get firstName => '名字';
+
+  @override
+  String get lastName => '姓氏';
+
+  @override
+  String get emailAddress => '電郵地址';
+
+  @override
+  String get emailCode => '電郵驗證碼';
+
+  @override
+  String get loginCode => 'Telegram 登入驗證碼';
+
+  @override
+  String get twoStepPassword => '兩步驗證密碼';
+
+  @override
+  String get registrationTitle => '完成註冊';
+
+  @override
+  String get verifyOtherDevice => '在另一部裝置確認';
+
+  @override
+  String get starting => '正在啟動…';
+
+  @override
+  String get awaitingCode => '請輸入 Telegram 傳送的驗證碼';
+
+  @override
+  String get loginGenericError => '發生錯誤，請再試一次。';
+
+  @override
+  String get savedLocally => '已儲存在此裝置。';
+
+  @override
+  String get translationSection => '翻譯';
+
+  @override
+  String get targetLanguageLabel => '預設目標語言';
+
+  @override
+  String get targetLanguageHint => '可為每個對話個別更改。';
+
+  @override
+  String get sendDirectly => '直接傳送譯文';
+
+  @override
+  String get sendDirectlyHint => '關閉時，譯文會先顯示供你檢查，再傳送。';
+
+  @override
+  String get autoIncoming => '自動翻譯收到的訊息';
+
+  @override
+  String get autoIncomingHint => '只適用於此對話的新訊息。';
+
+  @override
+  String get saveSettings => '儲存設定';
+
+  @override
+  String get settingsSaved => '設定已儲存在此裝置。';
+
+  @override
+  String get settingsSaveFailed => '無法儲存設定。';
+
+  @override
+  String get subscriptionSection => '訂閱';
+
+  @override
+  String get replyMessage => '回覆';
+
+  @override
+  String get translateMessage => '翻譯';
+
+  @override
+  String get copyMessage => '複製';
+
+  @override
+  String get editMessage => '編輯';
+
+  @override
+  String get forwardMessage => '轉發';
+
+  @override
+  String get deleteMessage => '刪除';
+
+  @override
+  String get messageActions => '訊息操作';
+
+  @override
+  String get sendMessage => '傳送訊息';
+
+  @override
+  String get voiceTranslation => '語音翻譯';
+
+  @override
+  String get buyPackage => '購買計劃';
+
+  @override
+  String get supportRefund => '支持和退款';
+
+  @override
+  String get refundPolicy => '退款請求是手動審核的，不會自動批准。';
+
+  @override
+  String get contactTelegram => '透過電報聯繫';
+
+  @override
+  String get contactEmail => '透過電子郵件聯繫';
+
+  @override
+  String get openAppFailed => '無法開啟請求的應用程式。';
+
+  @override
+  String get subscriptionNotLoaded => '訂閱未載入';
+
+  @override
+  String get backendSessionStatus => '後端會話處於活動狀態後會顯示狀態。';
+
+  @override
+  String get paymentWaitingCapacity => '付款完成·等待容量';
+
+  @override
+  String activePlan(String plan) {
+    return '活動計畫：$plan';
+  }
+
+  @override
+  String get noActiveEntitlement => '沒有活躍的訂閱。';
+
+  @override
+  String paymentQueuePosition(Object position) {
+    return '支付佇列位置：$position';
+  }
+
+  @override
+  String quotaTypesAvailable(Object count) {
+    return '$count 可用配額類型';
+  }
+
+  @override
+  String queuedPlans(Object count) {
+    return '排隊計劃：$count';
+  }
+
+  @override
+  String get refreshStatus => '刷新狀態';
+
+  @override
+  String get fieldRequired => '此欄位是必需的。';
+
+  @override
+  String get paymentOptionsUnavailable => '无法加载付款选项。稍後再試。';
+
+  @override
+  String get paymentRoutesUnavailable => '沒有經過驗證的資產和網路組合可用。';
+
+  @override
+  String get selectPlan => '選擇一個計劃';
+
+  @override
+  String get plan => '計劃';
+
+  @override
+  String get assetAndNetwork => '資產與網絡';
+
+  @override
+  String get network => '網路';
+
+  @override
+  String get asset => '資產';
+
+  @override
+  String get verifiedInvoiceOnly => '最終的加密金額、費用、目的地地址和匯率來自經過驗證的後端發票。';
+
+  @override
+  String get creatingInvoice => '建立發票...';
+
+  @override
+  String get createInvoice => '建立發票';
+
+  @override
+  String get invoiceReady => '發票已準備好';
+
+  @override
+  String get amountReceived => '收到金額';
+
+  @override
+  String get networkFee => '網路費';
+
+  @override
+  String get finalTransferAmount => '最終轉帳金額';
+
+  @override
+  String get destinationAddress => '目的地地址';
+
+  @override
+  String get tokenContract => '代幣合約/資產標識符';
+
+  @override
+  String get invoiceValid30Minutes => '發票有效期限為30分鐘';
+
+  @override
+  String remainingTime(String time) {
+    return '剩餘時間：$time';
+  }
+
+  @override
+  String get expiredInvoiceReconcile => '發票已過期 - 有效付款仍可核對。';
+
+  @override
+  String get sendOnlyListedNetwork =>
+      '僅發送列出的網路上的列出的資產。該計劃在後端驗證最終的 COMPLETE 狀態後啟動。';
+
+  @override
+  String get retry => '重試';
+
+  @override
+  String get paymentRequestConflict => '發票請求有衝突。重試之前先刷新一下。';
+
+  @override
+  String get invoiceCreationFailed => '無法安全地建立發票。請再試一次。';
+
+  @override
+  String get noInvoices => '還沒有發票。';
+
+  @override
+  String invoiceStatus(String status) {
+    return '狀態：$status';
+  }
+
+  @override
+  String get invoicePending => '等待付款';
+
+  @override
+  String get invoiceExpired => '發票已過期';
+
+  @override
+  String get ownerManualReview => '車主手冊審核';
+
+  @override
+  String get verificationFailed => '驗證失敗';
+
+  @override
+  String get invoiceCountdownExpired => '發票已過期 - 有效付款仍可核對。';
+
+  @override
+  String waitingPosition(Object position) {
+    return '付款完成 • 等待容量（位置 $position）';
+  }
+
+  @override
+  String transactions(String hashes) {
+    return '交易：$hashes';
+  }
+
+  @override
+  String planDurationSummary(Object days, Object characters, Object minutes) {
+    return '$days 天 • $characters 字元 • $minutes STT 分鐘';
+  }
+
+  @override
+  String get disconnectDeviceTitle => '中斷此帳戶與該裝置的連線嗎？';
+
+  @override
+  String get disconnectDeviceDescription =>
+      '這將撤銷 Sanovabase 會話並從該裝置中刪除本機 Telegram 資料庫、加密金鑰、快取和令牌。發票和付款記錄保留在後端。';
+
+  @override
+  String get accountDisconnected => '帳戶已中斷連線。';
+
+  @override
+  String disconnectIncomplete(String code) {
+    return '清理不完整 ($code)。不要假設該設備是乾淨的。';
+  }
+
+  @override
+  String get disconnecting => '正在斷開連接...';
+
+  @override
+  String get disconnectAndDeleteLocalData => '斷開連接並刪除本地數據';
+
+  @override
+  String get deleteMessagePrompt => '刪除訊息？';
+
+  @override
+  String get deleteMessageExplanation =>
+      '選擇是僅為該帳戶刪除該訊息，還是為所有人（如果 Telegram 允許）刪除該訊息。';
+
+  @override
+  String get deleteForMe => '為我刪除';
+
+  @override
+  String get deleteForEveryone => '為大家刪除';
+
+  @override
+  String get forwardTo => '轉發至';
+
+  @override
+  String get noForwardTargets => '沒有其他聊天可用。';
+
+  @override
+  String get microphoneStartFailed => '無法啟動麥克風。';
+
+  @override
+  String get recordingActiveNotice => '錄音處於活動狀態。音訊在被處理之前一直保留在記憶體中。';
+
+  @override
+  String get cancelRecording => '取消錄音';
+
+  @override
+  String get finishRecording => '完成錄音';
+
+  @override
+  String get translationPreview => '翻譯預覽';
+
+  @override
+  String get textToSend => '要發送的文字';
+
+  @override
+  String get send => '傳送';
+
+  @override
+  String get operationFailed => '操作失敗。請再試一次。';
+
+  @override
+  String get cancelUnconfirmed => '無法確認取消。';
+
+  @override
+  String get messageSent => '訊息已發送。';
+
+  @override
+  String get messageNotSent => 'Telegram 確認訊息未發送。';
+
+  @override
+  String get sendStatusUnknown => '發送狀態未知。該訊息不會自動再次發送。';
+
+  @override
+  String get translationSent => '翻譯已發送。';
+
+  @override
+  String get doNotRetryUnknownSend => '發送狀態未知。在協調之前請勿重試。';
+
+  @override
+  String get translationFailed => '翻譯失敗。';
+
+  @override
+  String get voiceSentAsText => '語音翻譯以文字形式發送。';
+
+  @override
+  String get voiceSendNotRetried => '發送狀態未知。語音翻譯沒有再發送。';
+
+  @override
+  String get voiceSendFailed => '無法傳送語音翻譯。';
+}
+
+/// The translations for Chinese, as used in Taiwan (`zh_TW`).
+class AppLocalizationsZhTw extends AppLocalizationsZh {
+  AppLocalizationsZhTw() : super('zh_TW');
+
+  @override
+  String get appTitle => 'Sanovabase';
+
+  @override
+  String get settings => '設定';
+
+  @override
+  String get languageSection => '語言';
+
+  @override
+  String get appLanguage => '應用程式語言';
+
+  @override
+  String get chatListTitle => '聊天';
+
+  @override
+  String get loadingChats => '正在載入 Telegram 聊天…';
+
+  @override
+  String get telegramNotConnected => 'Telegram 尚未連線';
+
+  @override
+  String get connectTelegram => '連結 Telegram';
+
+  @override
+  String get connectService => '連結 Sanovabase 服務';
+
+  @override
+  String get invoiceHistory => '帳單與付款';
+
+  @override
+  String get unlinkAccount => '解除帳戶連結';
+
+  @override
+  String get offline => '離線 — 本機聊天仍可使用。新訊息會等待重新連線。';
+
+  @override
+  String get noChats => '目前沒有聊天';
+
+  @override
+  String get noMessages => '沒有本機訊息';
+
+  @override
+  String get noMessagesHint => '此聊天的訊息會顯示在這裡。';
+
+  @override
+  String get aiInactive => 'AI 未啟用';
+
+  @override
+  String get phoneConnectTitle => '連結你的 Telegram 帳戶';
+
+  @override
+  String get phoneNumber => '電話號碼';
+
+  @override
+  String get continueButton => '繼續';
+
+  @override
+  String get cancel => '取消';
+
+  @override
+  String get qrLogin => '使用其他裝置上的 QR 碼';
+
+  @override
+  String get firstName => '名字';
+
+  @override
+  String get lastName => '姓氏';
+
+  @override
+  String get emailAddress => '電子郵件地址';
+
+  @override
+  String get emailCode => '電子郵件驗證碼';
+
+  @override
+  String get loginCode => 'Telegram 登入驗證碼';
+
+  @override
+  String get twoStepPassword => '兩步驟驗證密碼';
+
+  @override
+  String get registrationTitle => '完成註冊';
+
+  @override
+  String get verifyOtherDevice => '在其他裝置上確認';
+
+  @override
+  String get starting => '正在啟動…';
+
+  @override
+  String get awaitingCode => '請輸入 Telegram 傳送的驗證碼';
+
+  @override
+  String get loginGenericError => '發生錯誤，請再試一次。';
+
+  @override
+  String get savedLocally => '已儲存在此裝置。';
+
+  @override
+  String get translationSection => '翻譯';
+
+  @override
+  String get targetLanguageLabel => '預設目標語言';
+
+  @override
+  String get targetLanguageHint => '可針對每個聊天個別更改。';
+
+  @override
+  String get sendDirectly => '直接傳送譯文';
+
+  @override
+  String get sendDirectlyHint => '關閉時，譯文會先顯示供你檢查，再傳送。';
+
+  @override
+  String get autoIncoming => '自動翻譯收到的訊息';
+
+  @override
+  String get autoIncomingHint => '僅適用於此聊天的新訊息。';
+
+  @override
+  String get saveSettings => '儲存設定';
+
+  @override
+  String get settingsSaved => '設定已儲存在此裝置。';
+
+  @override
+  String get settingsSaveFailed => '無法儲存設定。';
+
+  @override
+  String get subscriptionSection => '訂閱';
+
+  @override
+  String get replyMessage => '回覆';
+
+  @override
+  String get translateMessage => '翻譯';
+
+  @override
+  String get copyMessage => '複製';
+
+  @override
+  String get editMessage => '編輯';
+
+  @override
+  String get forwardMessage => '轉傳';
+
+  @override
+  String get deleteMessage => '刪除';
+
+  @override
+  String get messageActions => '訊息操作';
+
+  @override
+  String get sendMessage => '傳送訊息';
+
+  @override
+  String get voiceTranslation => '語音翻譯';
+
+  @override
+  String get buyPackage => '購買計劃';
+
+  @override
+  String get supportRefund => '支持和退款';
+
+  @override
+  String get refundPolicy => '退款請求是手動審核的，不會自動批准。';
+
+  @override
+  String get contactTelegram => '透過電報聯繫';
+
+  @override
+  String get contactEmail => '透過電子郵件聯繫';
+
+  @override
+  String get openAppFailed => '無法開啟請求的應用程式。';
+
+  @override
+  String get subscriptionNotLoaded => '訂閱未載入';
+
+  @override
+  String get backendSessionStatus => '後端會話處於活動狀態後會顯示狀態。';
+
+  @override
+  String get paymentWaitingCapacity => '付款完成·等待容量';
+
+  @override
+  String activePlan(String plan) {
+    return '活動計畫：$plan';
+  }
+
+  @override
+  String get noActiveEntitlement => '沒有活躍的訂閱。';
+
+  @override
+  String paymentQueuePosition(Object position) {
+    return '支付佇列位置：$position';
+  }
+
+  @override
+  String quotaTypesAvailable(Object count) {
+    return '$count 可用配額類型';
+  }
+
+  @override
+  String queuedPlans(Object count) {
+    return '排隊計劃：$count';
+  }
+
+  @override
+  String get refreshStatus => '刷新狀態';
+
+  @override
+  String get fieldRequired => '此欄位是必需的。';
+
+  @override
+  String get paymentOptionsUnavailable => '無法載入付款選項。稍後再試。';
+
+  @override
+  String get paymentRoutesUnavailable => '沒有經過驗證的資產和網路組合可用。';
+
+  @override
+  String get selectPlan => '選擇一個計劃';
+
+  @override
+  String get plan => '計劃';
+
+  @override
+  String get assetAndNetwork => '資產與網絡';
+
+  @override
+  String get network => '網路';
+
+  @override
+  String get asset => '資產';
+
+  @override
+  String get verifiedInvoiceOnly => '最終的加密金額、費用、目的地地址和匯率來自經過驗證的後端發票。';
+
+  @override
+  String get creatingInvoice => '建立發票...';
+
+  @override
+  String get createInvoice => '建立發票';
+
+  @override
+  String get invoiceReady => '發票已準備好';
+
+  @override
+  String get amountReceived => '收到金額';
+
+  @override
+  String get networkFee => '網路費';
+
+  @override
+  String get finalTransferAmount => '最終轉帳金額';
+
+  @override
+  String get destinationAddress => '目的地地址';
+
+  @override
+  String get tokenContract => '代幣合約/資產標識符';
+
+  @override
+  String get invoiceValid30Minutes => '發票有效期限為30分鐘';
+
+  @override
+  String remainingTime(String time) {
+    return '剩餘時間：$time';
+  }
+
+  @override
+  String get expiredInvoiceReconcile => '發票已過期 - 有效付款仍可核對。';
+
+  @override
+  String get sendOnlyListedNetwork =>
+      '僅發送列出的網路上的列出的資產。該計劃在後端驗證最終的 COMPLETE 狀態後啟動。';
+
+  @override
+  String get retry => '重試';
+
+  @override
+  String get paymentRequestConflict => '發票請求有衝突。重試之前先刷新一下。';
+
+  @override
+  String get invoiceCreationFailed => '無法安全地建立發票。請再試一次。';
+
+  @override
+  String get noInvoices => '還沒有發票。';
+
+  @override
+  String invoiceStatus(String status) {
+    return '狀態：$status';
+  }
+
+  @override
+  String get invoicePending => '等待付款';
+
+  @override
+  String get invoiceExpired => '發票已過期';
+
+  @override
+  String get ownerManualReview => '車主手冊審核';
+
+  @override
+  String get verificationFailed => '驗證失敗';
+
+  @override
+  String get invoiceCountdownExpired => '發票已過期 - 有效付款仍可核對。';
+
+  @override
+  String waitingPosition(Object position) {
+    return '付款完成 • 等待容量（位置 $position）';
+  }
+
+  @override
+  String transactions(String hashes) {
+    return '交易：$hashes';
+  }
+
+  @override
+  String planDurationSummary(Object days, Object characters, Object minutes) {
+    return '$days 天 • $characters 字元 • $minutes STT 分鐘';
+  }
+
+  @override
+  String get disconnectDeviceTitle => '中斷此帳戶與該裝置的連線嗎？';
+
+  @override
+  String get disconnectDeviceDescription =>
+      '這將撤銷 Sanovabase 會話並從該裝置中刪除本機 Telegram 資料庫、加密金鑰、快取和令牌。發票和付款記錄保留在後端。';
+
+  @override
+  String get accountDisconnected => '帳戶已中斷連線。';
+
+  @override
+  String disconnectIncomplete(String code) {
+    return '清理不完整 ($code)。不要假設該設備是乾淨的。';
+  }
+
+  @override
+  String get disconnecting => '正在斷開連接...';
+
+  @override
+  String get disconnectAndDeleteLocalData => '斷開連接並刪除本地數據';
+
+  @override
+  String get deleteMessagePrompt => '刪除訊息？';
+
+  @override
+  String get deleteMessageExplanation =>
+      '選擇是僅為該帳戶刪除該訊息，還是為所有人（如果 Telegram 允許）刪除該訊息。';
+
+  @override
+  String get deleteForMe => '為我刪除';
+
+  @override
+  String get deleteForEveryone => '為大家刪除';
+
+  @override
+  String get forwardTo => '轉發至';
+
+  @override
+  String get noForwardTargets => '沒有其他聊天可用。';
+
+  @override
+  String get microphoneStartFailed => '無法啟動麥克風。';
+
+  @override
+  String get recordingActiveNotice => '錄音處於活動狀態。音訊在被處理之前一直保留在記憶體中。';
+
+  @override
+  String get cancelRecording => '取消錄音';
+
+  @override
+  String get finishRecording => '完成錄音';
+
+  @override
+  String get translationPreview => '翻譯預覽';
+
+  @override
+  String get textToSend => '要發送的文字';
+
+  @override
+  String get send => '傳送';
+
+  @override
+  String get operationFailed => '操作失敗。請再試一次。';
+
+  @override
+  String get cancelUnconfirmed => '無法確認取消。';
+
+  @override
+  String get messageSent => '訊息已發送。';
+
+  @override
+  String get messageNotSent => 'Telegram 確認訊息未發送。';
+
+  @override
+  String get sendStatusUnknown => '發送狀態未知。該訊息不會自動再次發送。';
+
+  @override
+  String get translationSent => '翻譯已發送。';
+
+  @override
+  String get doNotRetryUnknownSend => '發送狀態未知。在協調之前請勿重試。';
+
+  @override
+  String get translationFailed => '翻譯失敗。';
+
+  @override
+  String get voiceSentAsText => '語音翻譯以文字形式發送。';
+
+  @override
+  String get voiceSendNotRetried => '發送狀態未知。語音翻譯沒有再發送。';
+
+  @override
+  String get voiceSendFailed => '無法傳送語音翻譯。';
+}

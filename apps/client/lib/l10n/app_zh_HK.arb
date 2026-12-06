@@ -1,0 +1,211 @@
+{
+  "@@locale": "zh_HK",
+  "appTitle": "Sanovabase",
+  "settings": "設定",
+  "languageSection": "語言",
+  "appLanguage": "應用程式語言",
+  "chatListTitle": "對話",
+  "loadingChats": "正在載入 Telegram 對話…",
+  "telegramNotConnected": "Telegram 尚未連線",
+  "connectTelegram": "連接 Telegram",
+  "connectService": "連接 Sanovabase 服務",
+  "invoiceHistory": "帳單及付款",
+  "unlinkAccount": "解除帳戶連線",
+  "offline": "離線 — 本機對話仍可使用。新訊息會等待重新連線。",
+  "noChats": "暫無對話",
+  "noMessages": "沒有本機訊息",
+  "noMessagesHint": "此對話的訊息會顯示在這裡。",
+  "aiInactive": "AI 未啟用",
+  "phoneConnectTitle": "連接你的 Telegram 帳戶",
+  "phoneNumber": "電話號碼",
+  "continueButton": "繼續",
+  "cancel": "取消",
+  "qrLogin": "使用另一部裝置上的 QR 碼",
+  "firstName": "名字",
+  "lastName": "姓氏",
+  "emailAddress": "電郵地址",
+  "emailCode": "電郵驗證碼",
+  "loginCode": "Telegram 登入驗證碼",
+  "twoStepPassword": "兩步驗證密碼",
+  "registrationTitle": "完成註冊",
+  "verifyOtherDevice": "在另一部裝置確認",
+  "starting": "正在啟動…",
+  "awaitingCode": "請輸入 Telegram 傳送的驗證碼",
+  "loginGenericError": "發生錯誤，請再試一次。",
+  "savedLocally": "已儲存在此裝置。",
+  "translationSection": "翻譯",
+  "targetLanguageLabel": "預設目標語言",
+  "targetLanguageHint": "可為每個對話個別更改。",
+  "sendDirectly": "直接傳送譯文",
+  "sendDirectlyHint": "關閉時，譯文會先顯示供你檢查，再傳送。",
+  "autoIncoming": "自動翻譯收到的訊息",
+  "autoIncomingHint": "只適用於此對話的新訊息。",
+  "saveSettings": "儲存設定",
+  "settingsSaved": "設定已儲存在此裝置。",
+  "settingsSaveFailed": "無法儲存設定。",
+  "subscriptionSection": "訂閱",
+  "replyMessage": "回覆",
+  "translateMessage": "翻譯",
+  "copyMessage": "複製",
+  "editMessage": "編輯",
+  "forwardMessage": "轉發",
+  "deleteMessage": "刪除",
+  "messageActions": "訊息操作",
+  "sendMessage": "傳送訊息",
+  "voiceTranslation": "語音翻譯",
+  "buyPackage": "購買計劃",
+  "supportRefund": "支持和退款",
+  "refundPolicy": "退款請求是手動審核的，不會自動批准。",
+  "contactTelegram": "透過電報聯繫",
+  "contactEmail": "透過電子郵件聯繫",
+  "openAppFailed": "無法開啟請求的應用程式。",
+  "subscriptionNotLoaded": "訂閱未載入",
+  "backendSessionStatus": "後端會話處於活動狀態後會顯示狀態。",
+  "paymentWaitingCapacity": "付款完成·等待容量",
+  "activePlan": "活動計畫：{plan}",
+  "@activePlan": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "noActiveEntitlement": "沒有活躍的訂閱。",
+  "paymentQueuePosition": "支付佇列位置：{position}",
+  "@paymentQueuePosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
+  "quotaTypesAvailable": "{count} 可用配額類型",
+  "@quotaTypesAvailable": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "queuedPlans": "排隊計劃：{count}",
+  "@queuedPlans": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "refreshStatus": "刷新狀態",
+  "fieldRequired": "此欄位是必需的。",
+  "paymentOptionsUnavailable": "无法加载付款选项。稍後再試。",
+  "paymentRoutesUnavailable": "沒有經過驗證的資產和網路組合可用。",
+  "selectPlan": "選擇一個計劃",
+  "plan": "計劃",
+  "assetAndNetwork": "資產與網絡",
+  "network": "網路",
+  "asset": "資產",
+  "verifiedInvoiceOnly": "最終的加密金額、費用、目的地地址和匯率來自經過驗證的後端發票。",
+  "creatingInvoice": "建立發票...",
+  "createInvoice": "建立發票",
+  "invoiceReady": "發票已準備好",
+  "amountReceived": "收到金額",
+  "networkFee": "網路費",
+  "finalTransferAmount": "最終轉帳金額",
+  "destinationAddress": "目的地地址",
+  "tokenContract": "代幣合約/資產標識符",
+  "invoiceValid30Minutes": "發票有效期限為30分鐘",
+  "remainingTime": "剩餘時間：{time}",
+  "@remainingTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "expiredInvoiceReconcile": "發票已過期 - 有效付款仍可核對。",
+  "sendOnlyListedNetwork": "僅發送列出的網路上的列出的資產。該計劃在後端驗證最終的 COMPLETE 狀態後啟動。",
+  "retry": "重試",
+  "paymentRequestConflict": "發票請求有衝突。重試之前先刷新一下。",
+  "invoiceCreationFailed": "無法安全地建立發票。請再試一次。",
+  "noInvoices": "還沒有發票。",
+  "invoiceStatus": "狀態：{status}",
+  "@invoiceStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "invoicePending": "等待付款",
+  "invoiceExpired": "發票已過期",
+  "ownerManualReview": "車主手冊審核",
+  "verificationFailed": "驗證失敗",
+  "invoiceCountdownExpired": "發票已過期 - 有效付款仍可核對。",
+  "waitingPosition": "付款完成 • 等待容量（位置 {position}）",
+  "@waitingPosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
+  "transactions": "交易：{hashes}",
+  "@transactions": {
+    "placeholders": {
+      "hashes": {
+        "type": "String"
+      }
+    }
+  },
+  "planDurationSummary": "{days} 天 • {characters} 字元 • {minutes} STT 分鐘",
+  "@planDurationSummary": {
+    "placeholders": {
+      "days": {
+        "type": "Object"
+      },
+      "characters": {
+        "type": "Object"
+      },
+      "minutes": {
+        "type": "Object"
+      }
+    }
+  },
+  "disconnectDeviceTitle": "中斷此帳戶與該裝置的連線嗎？",
+  "disconnectDeviceDescription": "這將撤銷 Sanovabase 會話並從該裝置中刪除本機 Telegram 資料庫、加密金鑰、快取和令牌。發票和付款記錄保留在後端。",
+  "accountDisconnected": "帳戶已中斷連線。",
+  "disconnectIncomplete": "清理不完整 ({code})。不要假設該設備是乾淨的。",
+  "@disconnectIncomplete": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "disconnecting": "正在斷開連接...",
+  "disconnectAndDeleteLocalData": "斷開連接並刪除本地數據",
+  "deleteMessagePrompt": "刪除訊息？",
+  "deleteMessageExplanation": "選擇是僅為該帳戶刪除該訊息，還是為所有人（如果 Telegram 允許）刪除該訊息。",
+  "deleteForMe": "為我刪除",
+  "deleteForEveryone": "為大家刪除",
+  "forwardTo": "轉發至",
+  "noForwardTargets": "沒有其他聊天可用。",
+  "microphoneStartFailed": "無法啟動麥克風。",
+  "recordingActiveNotice": "錄音處於活動狀態。音訊在被處理之前一直保留在記憶體中。",
+  "cancelRecording": "取消錄音",
+  "finishRecording": "完成錄音",
+  "translationPreview": "翻譯預覽",
+  "textToSend": "要發送的文字",
+  "send": "傳送",
+  "operationFailed": "操作失敗。請再試一次。",
+  "cancelUnconfirmed": "無法確認取消。",
+  "messageSent": "訊息已發送。",
+  "messageNotSent": "Telegram 確認訊息未發送。",
+  "sendStatusUnknown": "發送狀態未知。該訊息不會自動再次發送。",
+  "translationSent": "翻譯已發送。",
+  "doNotRetryUnknownSend": "發送狀態未知。在協調之前請勿重試。",
+  "translationFailed": "翻譯失敗。",
+  "voiceSentAsText": "語音翻譯以文字形式發送。",
+  "voiceSendNotRetried": "發送狀態未知。語音翻譯沒有再發送。",
+  "voiceSendFailed": "無法傳送語音翻譯。"
+}

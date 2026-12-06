@@ -1,0 +1,431 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Japanese (`ja`).
+class AppLocalizationsJa extends AppLocalizations {
+  AppLocalizationsJa([String locale = 'ja']) : super(locale);
+
+  @override
+  String get appTitle => 'Sanovabase';
+
+  @override
+  String get settings => '設定';
+
+  @override
+  String get languageSection => '言語';
+
+  @override
+  String get appLanguage => 'アプリの言語';
+
+  @override
+  String get chatListTitle => 'チャット';
+
+  @override
+  String get loadingChats => 'Telegram のチャットを読み込み中…';
+
+  @override
+  String get telegramNotConnected => 'Telegram に接続されていません';
+
+  @override
+  String get connectTelegram => 'Telegram に接続';
+
+  @override
+  String get connectService => 'Sanovabase サービスに接続';
+
+  @override
+  String get invoiceHistory => '請求と支払い';
+
+  @override
+  String get unlinkAccount => 'アカウントを切断';
+
+  @override
+  String get offline => 'オフライン — ローカルのチャットは引き続き利用できます。新しいメッセージは接続を待ちます。';
+
+  @override
+  String get noChats => 'チャットはありません';
+
+  @override
+  String get noMessages => 'ローカルメッセージはありません';
+
+  @override
+  String get noMessagesHint => 'このチャットのメッセージがここに表示されます。';
+
+  @override
+  String get aiInactive => 'AI は無効です';
+
+  @override
+  String get phoneConnectTitle => 'Telegram アカウントを接続';
+
+  @override
+  String get phoneNumber => '電話番号';
+
+  @override
+  String get continueButton => '続行';
+
+  @override
+  String get cancel => 'キャンセル';
+
+  @override
+  String get qrLogin => '別の端末の QR コードを使用';
+
+  @override
+  String get firstName => '名';
+
+  @override
+  String get lastName => '姓';
+
+  @override
+  String get emailAddress => 'メールアドレス';
+
+  @override
+  String get emailCode => 'メールコード';
+
+  @override
+  String get loginCode => 'Telegram ログインコード';
+
+  @override
+  String get twoStepPassword => '2 段階認証パスワード';
+
+  @override
+  String get registrationTitle => '登録を完了';
+
+  @override
+  String get verifyOtherDevice => '別の端末で確認';
+
+  @override
+  String get starting => '開始中…';
+
+  @override
+  String get awaitingCode => 'Telegram から届いたコードを入力';
+
+  @override
+  String get loginGenericError => 'エラーが発生しました。もう一度お試しください。';
+
+  @override
+  String get savedLocally => 'この端末に保存しました。';
+
+  @override
+  String get translationSection => '翻訳';
+
+  @override
+  String get targetLanguageLabel => '既定の翻訳先言語';
+
+  @override
+  String get targetLanguageHint => 'チャットごとに変更できます。';
+
+  @override
+  String get sendDirectly => '翻訳を直接送信';
+
+  @override
+  String get sendDirectlyHint => 'オフの場合、送信前に翻訳を確認できます。';
+
+  @override
+  String get autoIncoming => '受信メッセージを自動翻訳';
+
+  @override
+  String get autoIncomingHint => 'このチャットの新しいメッセージのみ対象です。';
+
+  @override
+  String get saveSettings => '設定を保存';
+
+  @override
+  String get settingsSaved => '設定をこの端末に保存しました。';
+
+  @override
+  String get settingsSaveFailed => '設定を保存できませんでした。';
+
+  @override
+  String get subscriptionSection => 'サブスクリプション';
+
+  @override
+  String get replyMessage => '返信';
+
+  @override
+  String get translateMessage => '翻訳';
+
+  @override
+  String get copyMessage => 'コピー';
+
+  @override
+  String get editMessage => '編集';
+
+  @override
+  String get forwardMessage => '転送';
+
+  @override
+  String get deleteMessage => '削除';
+
+  @override
+  String get messageActions => 'メッセージの操作';
+
+  @override
+  String get sendMessage => 'メッセージを送信';
+
+  @override
+  String get voiceTranslation => '音声翻訳';
+
+  @override
+  String get buyPackage => 'プランを購入する';
+
+  @override
+  String get supportRefund => 'サポートと返金';
+
+  @override
+  String get refundPolicy => '払い戻しリクエストは手動で確認され、自動的には承認されません。';
+
+  @override
+  String get contactTelegram => '電報でのお問い合わせ';
+
+  @override
+  String get contactEmail => 'メールでのお問い合わせ';
+
+  @override
+  String get openAppFailed => '要求されたアプリを開けませんでした。';
+
+  @override
+  String get subscriptionNotLoaded => 'サブスクリプションがロードされていません';
+
+  @override
+  String get backendSessionStatus => 'バックエンド セッションがアクティブになると、ステータスが表示されます。';
+
+  @override
+  String get paymentWaitingCapacity => '支払い完了、定員待ち';
+
+  @override
+  String activePlan(String plan) {
+    return 'アクティブなプラン: $plan';
+  }
+
+  @override
+  String get noActiveEntitlement => 'アクティブなサブスクリプションはありません。';
+
+  @override
+  String paymentQueuePosition(Object position) {
+    return '支払いキューの位置: $position';
+  }
+
+  @override
+  String quotaTypesAvailable(Object count) {
+    return '利用可能な $count クォータ タイプ';
+  }
+
+  @override
+  String queuedPlans(Object count) {
+    return 'キューに入れられたプラン: $count';
+  }
+
+  @override
+  String get refreshStatus => 'ステータスの更新';
+
+  @override
+  String get fieldRequired => 'この項目は必須です。';
+
+  @override
+  String get paymentOptionsUnavailable => '支払いオプションを読み込めませんでした。後でもう一度試してください。';
+
+  @override
+  String get paymentRoutesUnavailable => '利用できる検証済みのアセットとネットワークの組み合わせはありません。';
+
+  @override
+  String get selectPlan => 'プランを選択してください';
+
+  @override
+  String get plan => 'プラン';
+
+  @override
+  String get assetAndNetwork => '資産とネットワーク';
+
+  @override
+  String get network => 'ネットワーク';
+
+  @override
+  String get asset => '資産';
+
+  @override
+  String get verifiedInvoiceOnly =>
+      '最終的な暗号通貨の金額、手数料、宛先アドレス、および為替レートは、検証されたバックエンドの請求書から取得されます。';
+
+  @override
+  String get creatingInvoice => '請求書を作成中…';
+
+  @override
+  String get createInvoice => '請求書の作成';
+
+  @override
+  String get invoiceReady => '請求書の準備ができました';
+
+  @override
+  String get amountReceived => '受取金​​額';
+
+  @override
+  String get networkFee => 'ネットワーク料金';
+
+  @override
+  String get finalTransferAmount => '最終送金額';
+
+  @override
+  String get destinationAddress => '宛先アドレス';
+
+  @override
+  String get tokenContract => 'トークンコントラクト/資産識別子';
+
+  @override
+  String get invoiceValid30Minutes => '請求書の有効期限は 30 分間です';
+
+  @override
+  String remainingTime(String time) {
+    return '残り時間: $time';
+  }
+
+  @override
+  String get expiredInvoiceReconcile => '請求書の有効期限が切れました - 有効な支払いはまだ調整されています。';
+
+  @override
+  String get sendOnlyListedNetwork =>
+      'リストされたネットワーク上でリストされたアセットのみを送信します。プランは、バックエンドが最終的な COMPLETE ステータスを確認した後にアクティブ化されます。';
+
+  @override
+  String get retry => 'リトライ';
+
+  @override
+  String get paymentRequestConflict => '請求書のリクエストが競合しました。再試行する前に更新してください。';
+
+  @override
+  String get invoiceCreationFailed => '請求書を安全に作成できませんでした。もう一度試してください。';
+
+  @override
+  String get noInvoices => 'まだ請求書はありません。';
+
+  @override
+  String invoiceStatus(String status) {
+    return 'ステータス: $status';
+  }
+
+  @override
+  String get invoicePending => '支払い待ち';
+
+  @override
+  String get invoiceExpired => '請求書の有効期限が切れました';
+
+  @override
+  String get ownerManualReview => 'オーナーマニュアルのレビュー';
+
+  @override
+  String get verificationFailed => '検証に失敗しました';
+
+  @override
+  String get invoiceCountdownExpired => '請求書の有効期限が切れました - 有効な支払いはまだ調整されています。';
+
+  @override
+  String waitingPosition(Object position) {
+    return '支払い完了 • キャパシティ待ち (ポジション $position)';
+  }
+
+  @override
+  String transactions(String hashes) {
+    return 'トランザクション: $hashes';
+  }
+
+  @override
+  String planDurationSummary(Object days, Object characters, Object minutes) {
+    return '$days 日 • $characters 文字数 • $minutes STT 分';
+  }
+
+  @override
+  String get disconnectDeviceTitle => 'このアカウントをこのデバイスから切断しますか?';
+
+  @override
+  String get disconnectDeviceDescription =>
+      'これにより、Sanovabase セッションが取り消され、ローカル Telegram データベース、暗号化キー、キャッシュ、およびトークンがこのデバイスから削除されます。請求書と支払いの履歴はバックエンドに残ります。';
+
+  @override
+  String get accountDisconnected => 'アカウントが切断されました。';
+
+  @override
+  String disconnectIncomplete(String code) {
+    return 'クリーンアップが不完全です ($code)。このデバイスがきれいであるとは考えないでください。';
+  }
+
+  @override
+  String get disconnecting => '切断中…';
+
+  @override
+  String get disconnectAndDeleteLocalData => 'ローカルデータの切断と削除';
+
+  @override
+  String get deleteMessagePrompt => 'メッセージを削除しますか?';
+
+  @override
+  String get deleteMessageExplanation =>
+      'このメッセージをこのアカウントのみ削除するか、Telegram で許可されている場合は全員に対して削除するかを選択します。';
+
+  @override
+  String get deleteForMe => '私のために削除してください';
+
+  @override
+  String get deleteForEveryone => '全員に削除';
+
+  @override
+  String get forwardTo => 'に転送';
+
+  @override
+  String get noForwardTargets => '他のチャットは利用できません。';
+
+  @override
+  String get microphoneStartFailed => 'マイクを開始できませんでした。';
+
+  @override
+  String get recordingActiveNotice => '録音はアクティブです。オーディオは処理されるまでメモリ内に残ります。';
+
+  @override
+  String get cancelRecording => '録音をキャンセルする';
+
+  @override
+  String get finishRecording => '録音を終了する';
+
+  @override
+  String get translationPreview => '翻訳プレビュー';
+
+  @override
+  String get textToSend => '送信するテキスト';
+
+  @override
+  String get send => '送信';
+
+  @override
+  String get operationFailed => '操作は失敗しました。もう一度試してください。';
+
+  @override
+  String get cancelUnconfirmed => 'キャンセルは確認できませんでした。';
+
+  @override
+  String get messageSent => 'メッセージが送信されました。';
+
+  @override
+  String get messageNotSent => '電報はメッセージが送信されていないことを確認した。';
+
+  @override
+  String get sendStatusUnknown => '送信ステータスが不明です。メッセージは自動的に再送信されませんでした。';
+
+  @override
+  String get translationSent => '翻訳を送信しました。';
+
+  @override
+  String get doNotRetryUnknownSend => '送信ステータスが不明です。調整されるまで再試行しないでください。';
+
+  @override
+  String get translationFailed => '翻訳に失敗しました。';
+
+  @override
+  String get voiceSentAsText => '音声翻訳をテキストとして送信します。';
+
+  @override
+  String get voiceSendNotRetried => '送信ステータスが不明です。音声翻訳は再送信されませんでした。';
+
+  @override
+  String get voiceSendFailed => '音声翻訳を送信できませんでした。';
+}

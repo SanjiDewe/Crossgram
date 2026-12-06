@@ -1,0 +1,211 @@
+{
+  "@@locale": "id",
+  "appTitle": "Sanovabase",
+  "settings": "Pengaturan",
+  "languageSection": "Bahasa",
+  "appLanguage": "Bahasa aplikasi",
+  "chatListTitle": "Chat",
+  "loadingChats": "Memuat chat Telegram…",
+  "telegramNotConnected": "Telegram belum terhubung",
+  "connectTelegram": "Hubungkan Telegram",
+  "connectService": "Hubungkan layanan Sanovabase",
+  "invoiceHistory": "Invoice dan pembayaran",
+  "unlinkAccount": "Putuskan akun",
+  "offline": "Offline — chat lokal tetap tersedia. Pesan baru menunggu koneksi.",
+  "noChats": "Belum ada chat",
+  "noMessages": "Belum ada pesan lokal",
+  "noMessagesHint": "Pesan dari chat ini akan tampil di sini.",
+  "aiInactive": "AI tidak aktif",
+  "phoneConnectTitle": "Hubungkan akun Telegram Anda",
+  "phoneNumber": "Nomor telepon",
+  "continueButton": "Lanjutkan",
+  "cancel": "Batalkan",
+  "qrLogin": "Gunakan QR dari perangkat lain",
+  "firstName": "Nama depan",
+  "lastName": "Nama belakang",
+  "emailAddress": "Alamat email",
+  "emailCode": "Kode email",
+  "loginCode": "Kode login Telegram",
+  "twoStepPassword": "Password verifikasi dua langkah",
+  "registrationTitle": "Selesaikan pendaftaran",
+  "verifyOtherDevice": "Konfirmasi di perangkat lain",
+  "starting": "Memulai…",
+  "awaitingCode": "Masukkan kode yang dikirim Telegram",
+  "loginGenericError": "Terjadi kesalahan. Silakan coba lagi.",
+  "savedLocally": "Tersimpan di perangkat ini.",
+  "translationSection": "Terjemahan",
+  "targetLanguageLabel": "Bahasa target default",
+  "targetLanguageHint": "Dapat diubah untuk setiap chat.",
+  "sendDirectly": "Kirim terjemahan langsung",
+  "sendDirectlyHint": "Jika nonaktif, hasil terjemahan ditampilkan untuk ditinjau sebelum dikirim.",
+  "autoIncoming": "Terjemahkan pesan masuk otomatis",
+  "autoIncomingHint": "Hanya berlaku untuk pesan baru di chat ini.",
+  "saveSettings": "Simpan pengaturan",
+  "settingsSaved": "Pengaturan tersimpan di perangkat ini.",
+  "settingsSaveFailed": "Pengaturan tidak dapat disimpan.",
+  "subscriptionSection": "Langganan",
+  "replyMessage": "Balas",
+  "translateMessage": "Terjemahkan",
+  "copyMessage": "Salin",
+  "editMessage": "Edit",
+  "forwardMessage": "Teruskan",
+  "deleteMessage": "Hapus",
+  "messageActions": "Aksi pesan",
+  "sendMessage": "Kirim pesan",
+  "voiceTranslation": "Terjemahan suara",
+  "buyPackage": "Beli rencana",
+  "supportRefund": "Dukungan dan pengembalian dana",
+  "refundPolicy": "Permintaan pengembalian dana ditinjau secara manual dan tidak disetujui secara otomatis.",
+  "contactTelegram": "Hubungi melalui Telegram",
+  "contactEmail": "Hubungi melalui email",
+  "openAppFailed": "Tidak dapat membuka aplikasi yang diminta.",
+  "subscriptionNotLoaded": "Langganan tidak dimuat",
+  "backendSessionStatus": "Status muncul setelah sesi backend aktif.",
+  "paymentWaitingCapacity": "Pembayaran selesai • menunggu kapasitas",
+  "activePlan": "Paket aktif: {plan}",
+  "@activePlan": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "noActiveEntitlement": "Tidak ada langganan aktif.",
+  "paymentQueuePosition": "Posisi antrian pembayaran : {position}",
+  "@paymentQueuePosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
+  "quotaTypesAvailable": "Tersedia jenis kuota {count}",
+  "@quotaTypesAvailable": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "queuedPlans": "Paket antri: {count}",
+  "@queuedPlans": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "refreshStatus": "Segarkan status",
+  "fieldRequired": "Bidang ini wajib diisi.",
+  "paymentOptionsUnavailable": "Opsi pembayaran tidak dapat dimuat. Coba lagi nanti.",
+  "paymentRoutesUnavailable": "Tidak ada kombinasi aset dan jaringan terverifikasi yang tersedia.",
+  "selectPlan": "Pilih rencana",
+  "plan": "Rencana",
+  "assetAndNetwork": "Aset dan jaringan",
+  "network": "Jaringan",
+  "asset": "Aset",
+  "verifiedInvoiceOnly": "Jumlah kripto akhir, biaya, alamat tujuan, dan nilai tukar berasal dari faktur backend yang terverifikasi.",
+  "creatingInvoice": "Membuat faktur…",
+  "createInvoice": "Buat faktur",
+  "invoiceReady": "Faktur sudah siap",
+  "amountReceived": "Jumlah yang diterima",
+  "networkFee": "Biaya jaringan",
+  "finalTransferAmount": "Jumlah transfer akhir",
+  "destinationAddress": "Alamat tujuan",
+  "tokenContract": "Kontrak token/pengidentifikasi aset",
+  "invoiceValid30Minutes": "Faktur berlaku selama 30 menit",
+  "remainingTime": "Sisa waktu: {time}",
+  "@remainingTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "expiredInvoiceReconcile": "Faktur sudah habis masa berlakunya — pembayaran yang sah masih direkonsiliasi.",
+  "sendOnlyListedNetwork": "Kirim hanya aset melalui jaringan yang tercantum. Paket aktif setelah backend memverifikasi status final COMPLETE.",
+  "retry": "Mencoba kembali",
+  "paymentRequestConflict": "Permintaan faktur bertentangan. Segarkan sebelum mencoba lagi.",
+  "invoiceCreationFailed": "Faktur tidak dapat dibuat dengan aman. Silakan coba lagi.",
+  "noInvoices": "Belum ada faktur.",
+  "invoiceStatus": "Status: {status}",
+  "@invoiceStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "invoicePending": "Menunggu pembayaran",
+  "invoiceExpired": "Faktur sudah habis masa berlakunya",
+  "ownerManualReview": "Tinjauan manual pemilik",
+  "verificationFailed": "Verifikasi gagal",
+  "invoiceCountdownExpired": "Faktur sudah habis masa berlakunya — pembayaran yang sah masih direkonsiliasi.",
+  "waitingPosition": "Pembayaran SELESAI • menunggu kapasitas (posisi {position})",
+  "@waitingPosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
+  "transactions": "Transaksi: {hashes}",
+  "@transactions": {
+    "placeholders": {
+      "hashes": {
+        "type": "String"
+      }
+    }
+  },
+  "planDurationSummary": "{days} hari • {characters} karakter • {minutes} menit STT",
+  "@planDurationSummary": {
+    "placeholders": {
+      "days": {
+        "type": "Object"
+      },
+      "characters": {
+        "type": "Object"
+      },
+      "minutes": {
+        "type": "Object"
+      }
+    }
+  },
+  "disconnectDeviceTitle": "Putuskan sambungan akun ini dari perangkat ini?",
+  "disconnectDeviceDescription": "Tindakan ini akan mencabut sesi Sanovabase dan menghapus database Telegram lokal, kunci enkripsi, cache, dan token dari perangkat ini. Riwayat faktur dan pembayaran tetap ada di backend.",
+  "accountDisconnected": "Akun terputus.",
+  "disconnectIncomplete": "Pembersihan tidak lengkap ({code}). Jangan menganggap perangkat ini bersih.",
+  "@disconnectIncomplete": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "disconnecting": "Memutuskan sambungan…",
+  "disconnectAndDeleteLocalData": "Putuskan sambungan dan hapus data lokal",
+  "deleteMessagePrompt": "Hapus pesan?",
+  "deleteMessageExplanation": "Pilih apakah akan menghapus pesan ini hanya untuk akun ini atau untuk semua orang jika Telegram mengizinkannya.",
+  "deleteForMe": "Hapus untuk saya",
+  "deleteForEveryone": "Hapus untuk semua orang",
+  "forwardTo": "Teruskan ke",
+  "noForwardTargets": "Tidak ada obrolan lain yang tersedia.",
+  "microphoneStartFailed": "Tidak dapat memulai mikrofon.",
+  "recordingActiveNotice": "Perekaman aktif. Audio tetap berada di memori sampai diproses.",
+  "cancelRecording": "Batalkan perekaman",
+  "finishRecording": "Selesaikan perekaman",
+  "translationPreview": "Pratinjau terjemahan",
+  "textToSend": "Teks untuk dikirim",
+  "send": "Kirim",
+  "operationFailed": "Operasi gagal. Silakan coba lagi.",
+  "cancelUnconfirmed": "Pembatalan tidak dapat dikonfirmasi.",
+  "messageSent": "Pesan terkirim.",
+  "messageNotSent": "Telegram mengonfirmasi pesan tersebut tidak terkirim.",
+  "sendStatusUnknown": "Status pengiriman tidak diketahui. Pesan tidak terkirim lagi secara otomatis.",
+  "translationSent": "Terjemahan terkirim.",
+  "doNotRetryUnknownSend": "Status pengiriman tidak diketahui. Jangan mencoba lagi sampai direkonsiliasi.",
+  "translationFailed": "Terjemahan gagal.",
+  "voiceSentAsText": "Terjemahan suara dikirim sebagai teks.",
+  "voiceSendNotRetried": "Status pengiriman tidak diketahui. Terjemahan suara tidak dikirim lagi.",
+  "voiceSendFailed": "Terjemahan suara tidak dapat dikirim."
+}

@@ -1,0 +1,211 @@
+{
+  "@@locale": "tr",
+  "appTitle": "Sanovabase",
+  "settings": "Ayarlar",
+  "languageSection": "Dil",
+  "appLanguage": "Uygulama dili",
+  "chatListTitle": "Sohbetler",
+  "loadingChats": "Telegram sohbetleri yükleniyor…",
+  "telegramNotConnected": "Telegram bağlı değil",
+  "connectTelegram": "Telegram'ı bağla",
+  "connectService": "Sanovabase hizmetlerine bağlan",
+  "invoiceHistory": "Faturalar ve ödemeler",
+  "unlinkAccount": "Hesabın bağlantısını kes",
+  "offline": "Çevrimdışı — yerel sohbetler kullanılabilir. Yeni mesajlar bağlantı kurulana kadar bekler.",
+  "noChats": "Henüz sohbet yok",
+  "noMessages": "Yerel mesaj yok",
+  "noMessagesHint": "Bu sohbetteki mesajlar burada görünür.",
+  "aiInactive": "Yapay zekâ etkin değil",
+  "phoneConnectTitle": "Telegram hesabınızı bağlayın",
+  "phoneNumber": "Telefon numarası",
+  "continueButton": "Devam et",
+  "cancel": "İptal",
+  "qrLogin": "Başka bir cihazdan QR kodu kullan",
+  "firstName": "Ad",
+  "lastName": "Soyad",
+  "emailAddress": "E-posta adresi",
+  "emailCode": "E-posta kodu",
+  "loginCode": "Telegram giriş kodu",
+  "twoStepPassword": "İki adımlı doğrulama parolası",
+  "registrationTitle": "Kaydı tamamla",
+  "verifyOtherDevice": "Başka bir cihazda onayla",
+  "starting": "Başlatılıyor…",
+  "awaitingCode": "Telegram tarafından gönderilen kodu girin",
+  "loginGenericError": "Bir hata oluştu. Lütfen tekrar deneyin.",
+  "savedLocally": "Bu cihaza kaydedildi.",
+  "translationSection": "Çeviri",
+  "targetLanguageLabel": "Varsayılan hedef dil",
+  "targetLanguageHint": "Her sohbet için değiştirilebilir.",
+  "sendDirectly": "Çevirileri doğrudan gönder",
+  "sendDirectlyHint": "Kapalıysa çeviriler gönderilmeden önce incelenmek üzere gösterilir.",
+  "autoIncoming": "Gelen mesajları otomatik çevir",
+  "autoIncomingHint": "Yalnızca bu sohbetteki yeni mesajlara uygulanır.",
+  "saveSettings": "Ayarları kaydet",
+  "settingsSaved": "Ayarlar bu cihaza kaydedildi.",
+  "settingsSaveFailed": "Ayarlar kaydedilemedi.",
+  "subscriptionSection": "Abonelik",
+  "replyMessage": "Yanıtla",
+  "translateMessage": "Çevir",
+  "copyMessage": "Kopyala",
+  "editMessage": "Düzenle",
+  "forwardMessage": "İlet",
+  "deleteMessage": "Sil",
+  "messageActions": "Mesaj işlemleri",
+  "sendMessage": "Mesaj gönder",
+  "voiceTranslation": "Sesli çeviri",
+  "buyPackage": "Bir plan satın al",
+  "supportRefund": "Destek ve geri ödemeler",
+  "refundPolicy": "Geri ödeme talepleri manuel olarak incelenir ve otomatik olarak onaylanmaz.",
+  "contactTelegram": "Telegram aracılığıyla iletişim kurun",
+  "contactEmail": "E-posta yoluyla iletişim kurun",
+  "openAppFailed": "İstenen uygulama açılamadı.",
+  "subscriptionNotLoaded": "Abonelik yüklenmedi",
+  "backendSessionStatus": "Durum, arka uç oturumu etkinleştirildikten sonra görünür.",
+  "paymentWaitingCapacity": "Ödeme tamamlandı • kapasite bekleniyor",
+  "activePlan": "Aktif plan: {plan}",
+  "@activePlan": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "noActiveEntitlement": "Aktif abonelik yok.",
+  "paymentQueuePosition": "Ödeme kuyruğu konumu: {position}",
+  "@paymentQueuePosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
+  "quotaTypesAvailable": "{count} kota türleri mevcut",
+  "@quotaTypesAvailable": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "queuedPlans": "Sıraya alınan planlar: {count}",
+  "@queuedPlans": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "refreshStatus": "Durumu yenile",
+  "fieldRequired": "Bu alan gereklidir.",
+  "paymentOptionsUnavailable": "Ödeme seçenekleri yüklenemedi. Daha sonra tekrar deneyin.",
+  "paymentRoutesUnavailable": "Doğrulanmış varlık ve ağ kombinasyonu mevcut değil.",
+  "selectPlan": "Bir plan seçin",
+  "plan": "Planı",
+  "assetAndNetwork": "Varlık ve ağ",
+  "network": "Ağ",
+  "asset": "Varlık",
+  "verifiedInvoiceOnly": "Nihai kripto tutarı, ücretler, hedef adres ve döviz kuru, doğrulanmış arka uç faturasından gelir.",
+  "creatingInvoice": "Fatura oluşturuluyor…",
+  "createInvoice": "Fatura oluştur",
+  "invoiceReady": "Fatura hazır",
+  "amountReceived": "Alınan tutar",
+  "networkFee": "Ağ ücreti",
+  "finalTransferAmount": "Nihai transfer tutarı",
+  "destinationAddress": "Hedef adresi",
+  "tokenContract": "Token sözleşmesi/varlık tanımlayıcı",
+  "invoiceValid30Minutes": "Fatura 30 dakika süreyle geçerlidir",
+  "remainingTime": "Kalan süre: {time}",
+  "@remainingTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "expiredInvoiceReconcile": "Faturanın süresi doldu — geçerli ödemelerin mutabakatı hâlâ yapılıyor.",
+  "sendOnlyListedNetwork": "Listelenen ağda yalnızca listelenen varlığı gönderin. Plan, arka uç son TAMAM durumunu doğruladıktan sonra etkinleştirilir.",
+  "retry": "Yeniden dene",
+  "paymentRequestConflict": "Fatura isteği çakıştı. Tekrar denemeden önce yenileyin.",
+  "invoiceCreationFailed": "Fatura güvenli bir şekilde oluşturulamadı. Lütfen tekrar deneyin.",
+  "noInvoices": "Henüz fatura yok.",
+  "invoiceStatus": "Durum: {status}",
+  "@invoiceStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "invoicePending": "Ödeme bekleniyor",
+  "invoiceExpired": "Faturanın süresi doldu",
+  "ownerManualReview": "Kullanıcı el kitabı incelemesi",
+  "verificationFailed": "Doğrulama başarısız oldu",
+  "invoiceCountdownExpired": "Faturanın süresi doldu — geçerli ödemelerin mutabakatı hâlâ yapılıyor.",
+  "waitingPosition": "Ödeme TAMAMLANDI • kapasite bekleniyor ({position} konumu)",
+  "@waitingPosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
+  "transactions": "İşlemler: {hashes}",
+  "@transactions": {
+    "placeholders": {
+      "hashes": {
+        "type": "String"
+      }
+    }
+  },
+  "planDurationSummary": "{days} günler • {characters} karakterler • {minutes} STT dakikalar",
+  "@planDurationSummary": {
+    "placeholders": {
+      "days": {
+        "type": "Object"
+      },
+      "characters": {
+        "type": "Object"
+      },
+      "minutes": {
+        "type": "Object"
+      }
+    }
+  },
+  "disconnectDeviceTitle": "Bu hesabın bu cihazla bağlantısı kesilsin mi?",
+  "disconnectDeviceDescription": "Bu, Sanovabase oturumunu iptal eder ve yerel Telegram veritabanını, şifreleme anahtarını, önbelleği ve belirteçleri bu cihazdan siler. Fatura ve ödeme geçmişi arka uçta kalır.",
+  "accountDisconnected": "Hesabın bağlantısı kesildi.",
+  "disconnectIncomplete": "Temizleme tamamlanmadı ({code}). Bu cihazın temiz olduğunu varsaymayın.",
+  "@disconnectIncomplete": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "disconnecting": "Bağlantı kesiliyor…",
+  "disconnectAndDeleteLocalData": "Yerel verilerin bağlantısını kesin ve silin",
+  "deleteMessagePrompt": "Mesaj silinsin mi?",
+  "deleteMessageExplanation": "Bu mesajı yalnızca bu hesap için mi yoksa Telegram izin veriyorsa herkes için mi silmek istediğinizi seçin.",
+  "deleteForMe": "Benim için sil",
+  "deleteForEveryone": "Herkes için sil",
+  "forwardTo": "Şuraya ilet:",
+  "noForwardTargets": "Başka sohbet mevcut değil.",
+  "microphoneStartFailed": "Mikrofon başlatılamadı.",
+  "recordingActiveNotice": "Kayıt aktif. Ses, işlenene kadar bellekte kalır.",
+  "cancelRecording": "Kaydı iptal et",
+  "finishRecording": "Kaydı bitir",
+  "translationPreview": "Çeviri önizlemesi",
+  "textToSend": "Gönderilecek metin",
+  "send": "Göndermek",
+  "operationFailed": "İşlem başarısız oldu. Lütfen tekrar deneyin.",
+  "cancelUnconfirmed": "İptal onaylanamadı.",
+  "messageSent": "Mesaj gönderildi.",
+  "messageNotSent": "Telegram mesajın gönderilmediğini doğruladı.",
+  "sendStatusUnknown": "Gönderme durumu bilinmiyor. Mesaj otomatik olarak tekrar gönderilmedi.",
+  "translationSent": "Çeviri gönderildi.",
+  "doNotRetryUnknownSend": "Gönderme durumu bilinmiyor. Uzlaşıncaya kadar yeniden denemeyin.",
+  "translationFailed": "Çeviri başarısız oldu.",
+  "voiceSentAsText": "Sesli çeviri metin olarak gönderilir.",
+  "voiceSendNotRetried": "Gönderme durumu bilinmiyor. Sesli çeviri tekrar gönderilmedi.",
+  "voiceSendFailed": "Sesli çeviri gönderilemedi."
+}

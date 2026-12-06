@@ -1,0 +1,211 @@
+{
+  "@@locale": "uk",
+  "appTitle": "Sanovabase",
+  "settings": "Налаштування",
+  "languageSection": "Мова",
+  "appLanguage": "Мова застосунку",
+  "chatListTitle": "Чати",
+  "loadingChats": "Завантаження чатів Telegram…",
+  "telegramNotConnected": "Telegram не підключено",
+  "connectTelegram": "Підключити Telegram",
+  "connectService": "Підключити служби Sanovabase",
+  "invoiceHistory": "Рахунки й платежі",
+  "unlinkAccount": "Від’єднати обліковий запис",
+  "offline": "Офлайн — локальні чати доступні. Нові повідомлення чекатимуть на з’єднання.",
+  "noChats": "Чатів поки немає",
+  "noMessages": "Немає локальних повідомлень",
+  "noMessagesHint": "Повідомлення цього чату з’являться тут.",
+  "aiInactive": "ШІ неактивний",
+  "phoneConnectTitle": "Підключіть обліковий запис Telegram",
+  "phoneNumber": "Номер телефону",
+  "continueButton": "Продовжити",
+  "cancel": "Скасувати",
+  "qrLogin": "Використати QR-код з іншого пристрою",
+  "firstName": "Ім’я",
+  "lastName": "Прізвище",
+  "emailAddress": "Електронна адреса",
+  "emailCode": "Код з електронної пошти",
+  "loginCode": "Код входу Telegram",
+  "twoStepPassword": "Пароль двоетапної перевірки",
+  "registrationTitle": "Завершити реєстрацію",
+  "verifyOtherDevice": "Підтвердити на іншому пристрої",
+  "starting": "Запуск…",
+  "awaitingCode": "Введіть код, надісланий Telegram",
+  "loginGenericError": "Сталася помилка. Спробуйте ще раз.",
+  "savedLocally": "Збережено на цьому пристрої.",
+  "translationSection": "Переклад",
+  "targetLanguageLabel": "Мова перекладу за замовчуванням",
+  "targetLanguageHint": "Можна змінити для кожного чату.",
+  "sendDirectly": "Надсилати переклади одразу",
+  "sendDirectlyHint": "Якщо вимкнено, переклад можна перевірити перед надсиланням.",
+  "autoIncoming": "Автоматично перекладати вхідні повідомлення",
+  "autoIncomingHint": "Діє лише для нових повідомлень у цьому чаті.",
+  "saveSettings": "Зберегти налаштування",
+  "settingsSaved": "Налаштування збережено на цьому пристрої.",
+  "settingsSaveFailed": "Не вдалося зберегти налаштування.",
+  "subscriptionSection": "Підписка",
+  "replyMessage": "Відповісти",
+  "translateMessage": "Перекласти",
+  "copyMessage": "Копіювати",
+  "editMessage": "Редагувати",
+  "forwardMessage": "Переслати",
+  "deleteMessage": "Видалити",
+  "messageActions": "Дії з повідомленням",
+  "sendMessage": "Надіслати повідомлення",
+  "voiceTranslation": "Голосовий переклад",
+  "buyPackage": "Купити план",
+  "supportRefund": "Підтримка та відшкодування",
+  "refundPolicy": "Запити на відшкодування розглядаються вручну й не затверджуються автоматично.",
+  "contactTelegram": "Зв'язок через Telegram",
+  "contactEmail": "Зв'яжіться через електронну пошту",
+  "openAppFailed": "Не вдалося відкрити потрібну програму.",
+  "subscriptionNotLoaded": "Підписка не завантажена",
+  "backendSessionStatus": "Статус з’являється після того, як серверний сеанс активний.",
+  "paymentWaitingCapacity": "Оплата завершена • очікуємо на потужність",
+  "activePlan": "Активний план: {plan}",
+  "@activePlan": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "noActiveEntitlement": "Немає активної підписки.",
+  "paymentQueuePosition": "Позиція в черзі оплати: {position}",
+  "@paymentQueuePosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
+  "quotaTypesAvailable": "Доступні типи квот {count}",
+  "@quotaTypesAvailable": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "queuedPlans": "Плани в черзі: {count}",
+  "@queuedPlans": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "refreshStatus": "Оновити статус",
+  "fieldRequired": "Це поле є обов'язковим для заповнення.",
+  "paymentOptionsUnavailable": "Не вдалося завантажити варіанти оплати. Повторіть спробу пізніше.",
+  "paymentRoutesUnavailable": "Немає доступних перевірених комбінацій активів і мереж.",
+  "selectPlan": "Виберіть план",
+  "plan": "План",
+  "assetAndNetwork": "Актив і мережа",
+  "network": "Мережа",
+  "asset": "Актив",
+  "verifiedInvoiceOnly": "Остаточна сума криптовалюти, комісії, адреса призначення та обмінний курс надходять із підтвердженого рахунку-фактури.",
+  "creatingInvoice": "Створення рахунку-фактури…",
+  "createInvoice": "Створити рахунок-фактуру",
+  "invoiceReady": "Рахунок готовий",
+  "amountReceived": "Отримана сума",
+  "networkFee": "Плата за мережу",
+  "finalTransferAmount": "Кінцева сума переказу",
+  "destinationAddress": "Адреса призначення",
+  "tokenContract": "Контракт токена / ідентифікатор активу",
+  "invoiceValid30Minutes": "Рахунок дійсний 30 хвилин",
+  "remainingTime": "Залишився час: {time}",
+  "@remainingTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "expiredInvoiceReconcile": "Термін дії рахунка минув — дійсні платежі все ще звіряються.",
+  "sendOnlyListedNetwork": "Надіслати лише вказаний актив у вказаній мережі. План активується після того, як серверна частина перевірить остаточний статус ЗАВЕРШЕНО.",
+  "retry": "Повторіть спробу",
+  "paymentRequestConflict": "Запит на рахунок-фактуру конфліктує. Оновіть перед повторною спробою.",
+  "invoiceCreationFailed": "Не вдалося безпечно створити рахунок-фактуру. Спробуйте ще раз.",
+  "noInvoices": "Ще немає рахунків-фактур.",
+  "invoiceStatus": "Статус: {status}",
+  "@invoiceStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "invoicePending": "В очікуванні оплати",
+  "invoiceExpired": "Термін дії рахунку минув",
+  "ownerManualReview": "Огляд керівництва користувача",
+  "verificationFailed": "Не вдалося перевірити",
+  "invoiceCountdownExpired": "Термін дії рахунка минув — дійсні платежі все ще звіряються.",
+  "waitingPosition": "Платіж ЗАВЕРШЕНО • очікується потужність (позиція {position})",
+  "@waitingPosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
+  "transactions": "Транзакції: {hashes}",
+  "@transactions": {
+    "placeholders": {
+      "hashes": {
+        "type": "String"
+      }
+    }
+  },
+  "planDurationSummary": "{days} днів • {characters} символів • {minutes} STT хвилин",
+  "@planDurationSummary": {
+    "placeholders": {
+      "days": {
+        "type": "Object"
+      },
+      "characters": {
+        "type": "Object"
+      },
+      "minutes": {
+        "type": "Object"
+      }
+    }
+  },
+  "disconnectDeviceTitle": "Від’єднати обліковий запис від пристрою?",
+  "disconnectDeviceDescription": "Це скасовує сеанс Sanovabase і видаляє локальну базу даних Telegram, ключ шифрування, кеш і токени з цього пристрою. Історія рахунків-фактур і платежів залишається на сервері.",
+  "accountDisconnected": "Обліковий запис відключено.",
+  "disconnectIncomplete": "Очищення не завершено ({code}). Не вважайте, що цей пристрій чистий.",
+  "@disconnectIncomplete": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "disconnecting": "Відключення…",
+  "disconnectAndDeleteLocalData": "Від’єднайте та видаліть локальні дані",
+  "deleteMessagePrompt": "Видалити повідомлення?",
+  "deleteMessageExplanation": "Виберіть, чи видалити це повідомлення лише для цього облікового запису чи для всіх, якщо Telegram це дозволяє.",
+  "deleteForMe": "Видалити для мене",
+  "deleteForEveryone": "Видалити для всіх",
+  "forwardTo": "Переслати до",
+  "noForwardTargets": "Інші чати недоступні.",
+  "microphoneStartFailed": "Не вдалося запустити мікрофон.",
+  "recordingActiveNotice": "Запис активний. Аудіо залишається в пам’яті, доки не буде оброблено.",
+  "cancelRecording": "Скасувати запис",
+  "finishRecording": "Завершіть запис",
+  "translationPreview": "Попередній перегляд перекладу",
+  "textToSend": "Текст для надсилання",
+  "send": "Надіслати",
+  "operationFailed": "Операція не вдалася. Спробуйте ще раз.",
+  "cancelUnconfirmed": "Не вдалося підтвердити скасування.",
+  "messageSent": "Повідомлення надіслано.",
+  "messageNotSent": "Telegram підтвердив, що повідомлення не було відправлено.",
+  "sendStatusUnknown": "Статус надсилання невідомий. Повідомлення не було надіслано знову автоматично.",
+  "translationSent": "Переклад надіслано.",
+  "doNotRetryUnknownSend": "Статус надсилання невідомий. Не повторюйте спробу, доки не буде узгоджено.",
+  "translationFailed": "Помилка перекладу.",
+  "voiceSentAsText": "Голосовий переклад, надісланий як текст.",
+  "voiceSendNotRetried": "Статус надсилання невідомий. Голосовий переклад знову не надіслано.",
+  "voiceSendFailed": "Не вдалося надіслати голосовий переклад."
+}

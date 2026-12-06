@@ -1,0 +1,211 @@
+{
+  "@@locale": "ar",
+  "appTitle": "سانوفابيز",
+  "settings": "الإعدادات",
+  "languageSection": "اللغة",
+  "appLanguage": "لغة التطبيق",
+  "chatListTitle": "المحادثات",
+  "loadingChats": "جارٍ تحميل محادثات تيليجرام…",
+  "telegramNotConnected": "تيليجرام غير متصل",
+  "connectTelegram": "اتصال بتيليجرام",
+  "connectService": "اتصال بخدمات سانوفابيز",
+  "invoiceHistory": "الفواتير والمدفوعات",
+  "unlinkAccount": "فصل الحساب",
+  "offline": "غير متصل — ما تزال المحادثات المحلية متاحة. ستنتظر الرسائل الجديدة عودة الاتصال.",
+  "noChats": "لا توجد محادثات بعد",
+  "noMessages": "لا توجد رسائل محلية",
+  "noMessagesHint": "ستظهر رسائل هذه المحادثة هنا.",
+  "aiInactive": "الذكاء الاصطناعي غير نشط",
+  "phoneConnectTitle": "اربط حساب تيليجرام",
+  "phoneNumber": "رقم الهاتف",
+  "continueButton": "متابعة",
+  "cancel": "إلغاء",
+  "qrLogin": "استخدم رمز QR من جهاز آخر",
+  "firstName": "الاسم الأول",
+  "lastName": "اسم العائلة",
+  "emailAddress": "عنوان البريد الإلكتروني",
+  "emailCode": "رمز البريد الإلكتروني",
+  "loginCode": "رمز تسجيل دخول تيليجرام",
+  "twoStepPassword": "كلمة مرور التحقق بخطوتين",
+  "registrationTitle": "إكمال التسجيل",
+  "verifyOtherDevice": "تأكيد على جهاز آخر",
+  "starting": "جارٍ البدء…",
+  "awaitingCode": "أدخل الرمز الذي أرسله تيليجرام",
+  "loginGenericError": "حدث خطأ. يُرجى المحاولة مرة أخرى.",
+  "savedLocally": "تم الحفظ على هذا الجهاز.",
+  "translationSection": "الترجمة",
+  "targetLanguageLabel": "اللغة المستهدفة الافتراضية",
+  "targetLanguageHint": "يمكن تغييرها لكل محادثة.",
+  "sendDirectly": "إرسال الترجمات مباشرة",
+  "sendDirectlyHint": "عند إيقاف هذا الخيار، تظهر الترجمات للمراجعة قبل الإرسال.",
+  "autoIncoming": "ترجمة الرسائل الواردة تلقائيًا",
+  "autoIncomingHint": "ينطبق على الرسائل الجديدة في هذه المحادثة فقط.",
+  "saveSettings": "حفظ الإعدادات",
+  "settingsSaved": "تم حفظ الإعدادات على هذا الجهاز.",
+  "settingsSaveFailed": "تعذر حفظ الإعدادات.",
+  "subscriptionSection": "الاشتراك",
+  "replyMessage": "رد",
+  "translateMessage": "ترجمة",
+  "copyMessage": "نسخ",
+  "editMessage": "تعديل",
+  "forwardMessage": "إعادة توجيه",
+  "deleteMessage": "حذف",
+  "messageActions": "إجراءات الرسالة",
+  "sendMessage": "إرسال رسالة",
+  "voiceTranslation": "ترجمة صوتية",
+  "buyPackage": "شراء خطة",
+  "supportRefund": "الدعم والمبالغ المستردة",
+  "refundPolicy": "تتم مراجعة طلبات استرداد الأموال يدويًا ولا تتم الموافقة عليها تلقائيًا.",
+  "contactTelegram": "التواصل عبر التليجرام",
+  "contactEmail": "الاتصال عبر البريد الإلكتروني",
+  "openAppFailed": "تعذر فتح التطبيق المطلوب.",
+  "subscriptionNotLoaded": "لم يتم تحميل الاشتراك",
+  "backendSessionStatus": "تظهر الحالة بعد أن تكون جلسة الواجهة الخلفية نشطة.",
+  "paymentWaitingCapacity": "اكتمل الدفع • في انتظار السعة",
+  "activePlan": "الخطة النشطة: {plan}",
+  "@activePlan": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "noActiveEntitlement": "لا يوجد اشتراك نشط.",
+  "paymentQueuePosition": "موضع قائمة انتظار الدفع: {position}",
+  "@paymentQueuePosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
+  "quotaTypesAvailable": "تتوفر أنواع الحصص {count}",
+  "@quotaTypesAvailable": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "queuedPlans": "الخطط في قائمة الانتظار: {count}",
+  "@queuedPlans": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "refreshStatus": "تحديث الحالة",
+  "fieldRequired": "هذه الخانة مطلوبه.",
+  "paymentOptionsUnavailable": "لا يمكن تحميل خيارات الدفع. حاول مرة أخرى لاحقًا.",
+  "paymentRoutesUnavailable": "لا تتوفر مجموعات أصول وشبكات تم التحقق منها.",
+  "selectPlan": "حدد خطة",
+  "plan": "يخطط",
+  "assetAndNetwork": "الأصول والشبكة",
+  "network": "شبكة",
+  "asset": "أصل",
+  "verifiedInvoiceOnly": "يأتي مبلغ التشفير النهائي والرسوم وعنوان الوجهة وسعر الصرف من الفاتورة الخلفية التي تم التحقق منها.",
+  "creatingInvoice": "جارٍ إنشاء الفاتورة…",
+  "createInvoice": "إنشاء فاتورة",
+  "invoiceReady": "الفاتورة جاهزة",
+  "amountReceived": "المبلغ المستلم",
+  "networkFee": "رسوم الشبكة",
+  "finalTransferAmount": "مبلغ التحويل النهائي",
+  "destinationAddress": "عنوان الوجهة",
+  "tokenContract": "عقد الرمز المميز / معرف الأصول",
+  "invoiceValid30Minutes": "الفاتورة صالحة لمدة 30 دقيقة",
+  "remainingTime": "الوقت المتبقي: {time}",
+  "@remainingTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "expiredInvoiceReconcile": "انتهت صلاحية الفاتورة — لا تزال تتم تسوية الدفعات الصالحة.",
+  "sendOnlyListedNetwork": "قم بإرسال الأصول المدرجة فقط على الشبكة المدرجة. يتم تنشيط الخطة بعد أن تتحقق الواجهة الخلفية من حالة الاكتمال النهائية.",
+  "retry": "أعد المحاولة",
+  "paymentRequestConflict": "تعارض طلب الفاتورة. قم بالتحديث قبل المحاولة مرة أخرى.",
+  "invoiceCreationFailed": "لا يمكن إنشاء الفاتورة بشكل آمن. يرجى المحاولة مرة أخرى.",
+  "noInvoices": "لا توجد فواتير بعد.",
+  "invoiceStatus": "الحالة: {status}",
+  "@invoiceStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "invoicePending": "في انتظار الدفع",
+  "invoiceExpired": "انتهت الفاتورة",
+  "ownerManualReview": "مراجعة دليل المالك",
+  "verificationFailed": "فشل التحقق",
+  "invoiceCountdownExpired": "انتهت صلاحية الفاتورة — لا تزال تتم تسوية الدفعات الصالحة.",
+  "waitingPosition": "اكتمل الدفع • في انتظار السعة (الموضع {position})",
+  "@waitingPosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
+  "transactions": "المعاملات: {hashes}",
+  "@transactions": {
+    "placeholders": {
+      "hashes": {
+        "type": "String"
+      }
+    }
+  },
+  "planDurationSummary": "أيام {days} • أحرف {characters} • دقائق {minutes} STT",
+  "@planDurationSummary": {
+    "placeholders": {
+      "days": {
+        "type": "Object"
+      },
+      "characters": {
+        "type": "Object"
+      },
+      "minutes": {
+        "type": "Object"
+      }
+    }
+  },
+  "disconnectDeviceTitle": "هل تريد إلغاء ربط هذا الحساب بهذا الجهاز؟",
+  "disconnectDeviceDescription": "يؤدي هذا إلى إلغاء جلسة Sanovabase وحذف قاعدة بيانات Telegram المحلية ومفتاح التشفير وذاكرة التخزين المؤقت والرموز المميزة من هذا الجهاز. يظل سجل الفاتورة والدفع في الواجهة الخلفية.",
+  "accountDisconnected": "تم قطع الاتصال بالحساب.",
+  "disconnectIncomplete": "عملية التنظيف غير كاملة ({code}). لا تفترض أن هذا الجهاز نظيف.",
+  "@disconnectIncomplete": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "disconnecting": "جارٍ قطع الاتصال…",
+  "disconnectAndDeleteLocalData": "قطع الاتصال وحذف البيانات المحلية",
+  "deleteMessagePrompt": "هل تريد حذف الرسالة؟",
+  "deleteMessageExplanation": "اختر ما إذا كنت تريد حذف هذه الرسالة لهذا الحساب فقط أو للجميع إذا سمح Telegram بذلك.",
+  "deleteForMe": "حذف بالنسبة لي",
+  "deleteForEveryone": "الحذف للجميع",
+  "forwardTo": "إلى الأمام ل",
+  "noForwardTargets": "لا توجد محادثات أخرى متاحة.",
+  "microphoneStartFailed": "تعذر تشغيل الميكروفون.",
+  "recordingActiveNotice": "التسجيل نشط. يبقى الصوت في الذاكرة حتى تتم معالجته.",
+  "cancelRecording": "إلغاء التسجيل",
+  "finishRecording": "إنهاء التسجيل",
+  "translationPreview": "معاينة الترجمة",
+  "textToSend": "إرسال رسالة نصية",
+  "send": "يرسل",
+  "operationFailed": "فشلت العملية. يرجى المحاولة مرة أخرى.",
+  "cancelUnconfirmed": "لا يمكن تأكيد الإلغاء.",
+  "messageSent": "تم إرسال الرسالة.",
+  "messageNotSent": "وأكدت Telegram أن الرسالة لم يتم إرسالها.",
+  "sendStatusUnknown": "حالة الإرسال غير معروفة. ولم يتم إرسال الرسالة مرة أخرى تلقائيًا.",
+  "translationSent": "تم إرسال الترجمة.",
+  "doNotRetryUnknownSend": "حالة الإرسال غير معروفة. لا تقم بإعادة المحاولة حتى يتم التوفيق.",
+  "translationFailed": "فشلت الترجمة.",
+  "voiceSentAsText": "الترجمة الصوتية أرسلت كنص.",
+  "voiceSendNotRetried": "حالة الإرسال غير معروفة. ولم يتم إرسال الترجمة الصوتية مرة أخرى.",
+  "voiceSendFailed": "لا يمكن إرسال الترجمة الصوتية."
+}

@@ -15,6 +15,18 @@ Provide these values through `--dart-define`; do not hard-code provider credenti
 
 `--dart-define` values are compile-time inputs. Setting similarly named PowerShell environment variables is not enough: pass the API ID/hash to each `flutter run` or `flutter build` command that needs them. Do not paste API hashes, OTPs, or session data into logs, screenshots, or support messages.
 
+## Application language localization
+
+The app defaults to English (`en`) and stores the selected language on the device. The language picker is available on the Telegram authorization screen and in Settings. UI messages live in `lib/l10n/app_<locale>.arb`; Flutter generates the typed lookup API under `lib/src/l10n/generated/` from `l10n.yaml`.
+
+To add another language, add its ARB file using `app_<locale>.arb`, translate the message keys from `app_en.arb`, and add its native display name plus `Locale` mapping to `ApplicationLanguageController.languages`. Then run:
+
+```powershell
+..\..\.tools\flutter\bin\flutter.bat --no-version-check gen-l10n
+```
+
+For a region-specific language, include a base language ARB as the generator fallback when required. Keep distinct variants such as `zh-cn`, `zh-hk`, and `zh-tw` mapped to their own country-specific `Locale` values.
+
 ## Run on Windows
 
 Windows builds require the official TDLib Windows x64 artifact. Download the artifact from a successful [Flutter Windows build](https://github.com/SanjiDewe/TG-Translator/actions/workflows/flutter-windows.yml), extract it, and set `SANOVABASE_TDLIB_DIR` to the directory that directly contains `tdjson.dll`, `libssl-3-x64.dll`, `libcrypto-3-x64.dll`, and exactly one zlib DLL (`zlib*.dll` or `libz.dll`). The DLL directory must be available on each run; the CMake build intentionally has no machine-specific default path.

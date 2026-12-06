@@ -3,6 +3,10 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'sanovabase_composition_root.dart';
+import 'application_language_controller.dart';
+
+import 'package:sanovabase_client/src/l10n/generated/app_localizations.dart';
+
 import '../core/security/telegram_deep_link_listener.dart';
 import '../features/translation/presentation/preferences_screen.dart';
 import '../features/payment/presentation/payment_purchase_screen.dart';
@@ -23,6 +27,7 @@ class SanovabaseApp extends StatefulWidget {
     this.composition,
     this.deepLinkListener,
     this.chatState = const ChatListPresentationState.disconnected(),
+    this.applicationLanguage,
   });
 
   final TelegramLoginPresenter? loginPresenter;
@@ -32,6 +37,7 @@ class SanovabaseApp extends StatefulWidget {
   final SanovabaseCompositionRoot? composition;
   final TelegramDeepLinkListener? deepLinkListener;
   final ChatListPresentationState chatState;
+  final ApplicationLanguageController? applicationLanguage;
 
   @override
   State<SanovabaseApp> createState() => _SanovabaseAppState();
@@ -59,6 +65,9 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
     return MaterialApp(
       title: 'Sanovabase',
       debugShowCheckedModeBanner: false,
+      locale: widget.applicationLanguage?.locale ?? const Locale('en'),
+      supportedLocales: ApplicationLanguageController.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2AABEE)),
         useMaterial3: true,
@@ -118,6 +127,7 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
                     MaterialPageRoute<void>(
                       builder: (_) => PreferencesScreen(
                         preferences: widget.composition!.preferences,
+                        applicationLanguage: widget.applicationLanguage,
                         subscription: runtime.presentationState.subscription,
                         onRefreshSubscription: runtime.refreshSubscription,
                         onSave: widget.composition!.persistPreferences,

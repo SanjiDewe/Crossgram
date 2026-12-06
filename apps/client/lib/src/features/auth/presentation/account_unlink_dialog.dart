@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/app_localizations_context.dart';
 import '../application/account_unlink_controller.dart';
 
 Future<AccountUnlinkResult?> showAccountUnlinkDialog({
@@ -29,23 +30,19 @@ final class _AccountUnlinkDialogState extends State<AccountUnlinkDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Putuskan akun dari perangkat ini?'),
+      title: Text(appLocalizationsOf(context).disconnectDeviceTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Tindakan ini mencabut sesi Sanovabase dan menghapus database '
-            'Telegram lokal, encryption key, cache, serta token pada perangkat '
-            'ini. Riwayat invoice dan pembayaran di backend tetap disimpan.',
-          ),
+          Text(appLocalizationsOf(context).disconnectDeviceDescription),
           if (_result case final result?) ...[
             const SizedBox(height: 16),
             Text(
               result.isComplete
-                  ? 'Akun berhasil diputuskan.'
-                  : 'Penghapusan belum lengkap (${result.errorCode}). '
-                        'Jangan menganggap perangkat sudah bersih.',
+                  ? appLocalizationsOf(context).accountDisconnected
+                  : appLocalizationsOf(context)
+                        .disconnectIncomplete(result.errorCode ?? 'unknown'),
               key: const ValueKey('unlink-result'),
               style: TextStyle(
                 color: result.isComplete
@@ -59,14 +56,18 @@ final class _AccountUnlinkDialogState extends State<AccountUnlinkDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: const Text('Batalkan'),
+          child: Text(appLocalizationsOf(context).cancel),
         ),
         FilledButton(
           onPressed: _busy ? null : _confirm,
           style: FilledButton.styleFrom(
             backgroundColor: Theme.of(context).colorScheme.error,
           ),
-          child: Text(_busy ? 'Menghapus…' : 'Putuskan dan hapus data lokal'),
+          child: Text(
+            _busy
+                ? appLocalizationsOf(context).disconnecting
+                : appLocalizationsOf(context).disconnectAndDeleteLocalData,
+          ),
         ),
       ],
     );

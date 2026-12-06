@@ -2,15 +2,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../telegram/application/telegram_authorization_port.dart';
 import '../application/telegram_authorization_controller.dart';
+import '../../../app/application_language_controller.dart';
+import '../../../l10n/generated/app_localizations.dart';
+import '../../../l10n/app_localizations_context.dart';
 
 class TelegramAuthorizationScreen extends StatefulWidget {
   const TelegramAuthorizationScreen({
     super.key,
     required this.controller,
+    this.applicationLanguage,
     this.openExternalLink,
   });
 
   final TelegramAuthorizationController controller;
+  final ApplicationLanguageController? applicationLanguage;
   final Future<bool> Function(Uri link)? openExternalLink;
 
   @override
@@ -61,8 +66,14 @@ class _TelegramAuthorizationScreenState
   Widget build(BuildContext context) {
     final view = widget.controller.state;
     final state = view.authorization;
+    final l10n = appLocalizationsOf(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Hubungkan sesi Telegram lokal')),
+      appBar: AppBar(
+        title: Text(appLocalizationsOf(context).phoneConnectTitle),
+        actions: [
+          if (widget.applicationLanguage != null) _languageMenu(context),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -76,18 +87,18 @@ class _TelegramAuthorizationScreenState
                   const Icon(Icons.telegram, size: 56),
                   const SizedBox(height: 20),
                   Text(
-                    _title(state),
+                    _title(state, l10n),
                     style: Theme.of(context).textTheme.headlineSmall,
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 12),
-                  Text(_description(state), textAlign: TextAlign.center),
+                  Text(_description(state, l10n), textAlign: TextAlign.center),
                   const SizedBox(height: 24),
                   ..._fields(state),
                   if (view.errorCode != null) ...[
                     const SizedBox(height: 12),
                     Text(
-                      _safeError(view.errorCode!),
+                      _safeError(view.errorCode!, l10n),
                       key: const ValueKey('tdlib-authorization-error'),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.error,
@@ -110,6 +121,20 @@ class _TelegramAuthorizationScreenState
     );
   }
 
+  Widget _languageMenu(BuildContext context) => PopupMenuButton<String>(
+    tooltip: appLocalizationsOf(context).appLanguage,
+    initialValue: widget.applicationLanguage!.language.tag,
+    onSelected: (tag) => widget.applicationLanguage!.setLanguage(tag),
+    itemBuilder: (context) => [
+      for (final language in ApplicationLanguageController.languages)
+        PopupMenuItem<String>(
+          value: language.tag,
+          child: Text(language.nativeName),
+        ),
+    ],
+    icon: const Icon(Icons.language),
+  );
+
   List<Widget> _fields(TelegramAuthorizationState state) {
     if (state is TelegramAuthorizationWaitRegistration) {
       return [
@@ -117,14 +142,18 @@ class _TelegramAuthorizationScreenState
           key: const ValueKey('tdlib-first-name'),
           controller: _primary,
           textInputAction: TextInputAction.next,
-          decoration: const InputDecoration(labelText: 'Nama depan'),
+          decoration: InputDecoration(
+            labelText: appLocalizationsOf(context).firstName,
+          ),
         ),
         const SizedBox(height: 12),
         TextField(
           key: const ValueKey('tdlib-last-name'),
           controller: _secondary,
           textInputAction: TextInputAction.done,
-          decoration: const InputDecoration(labelText: 'Nama belakang'),
+          decoration: InputDecoration(
+            labelText: appLocalizationsOf(context).lastName,
+          ),
         ),
         if (state.termsOfServiceText.isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -135,33 +164,33 @@ class _TelegramAuthorizationScreenState
     final field = switch (state) {
       TelegramAuthorizationWaitPhoneNumber() => (
         key: 'tdlib-phone',
-        label: 'Nomor telepon Telegram',
+        label: appLocalizationsOf(context).phoneNumber,
         obscure: false,
         keyboard: TextInputType.phone,
       ),
       TelegramAuthorizationWaitEmailAddress() => (
         key: 'tdlib-email',
-        label: 'Alamat email',
+        label: appLocalizationsOf(context).emailAddress,
         obscure: false,
         keyboard: TextInputType.emailAddress,
       ),
       TelegramAuthorizationWaitEmailCode() => (
         key: 'tdlib-email-code',
-        label: 'Kode email',
+        label: appLocalizationsOf(context).emailCode,
         obscure: false,
         keyboard: TextInputType.number,
       ),
       TelegramAuthorizationWaitCode() => (
         key: 'tdlib-code',
-        label: 'Kode autentikasi Telegram',
+        label: appLocalizationsOf(context).loginCode,
         obscure: false,
         keyboard: TextInputType.number,
       ),
       TelegramAuthorizationWaitPassword() => (
         key: 'tdlib-password',
         label: state.hint.isEmpty
-            ? 'Password verifikasi dua langkah'
-            : 'Password (${state.hint})',
+            ? appLocalizationsOf(context).twoStepPassword
+            : '${appLocalizationsOf(context).twoStepPassword} (${state.hint})',
         obscure: true,
         keyboard: TextInputType.visiblePassword,
       ),
@@ -197,7 +226,7 @@ class _TelegramAuthorizationScreenState
               ? null
               : () => widget.openExternalLink!(state.link),
           icon: const Icon(Icons.open_in_new),
-          label: const Text('Konfirmasi di perangkat lain'),
+          label: Text(appLocalizationsOf(context).verifyOtherDevice),
         ),
         const SizedBox(height: 8),
         SelectableText(state.link.toString(), textAlign: TextAlign.center),
@@ -217,8 +246,8 @@ class _TelegramAuthorizationScreenState
         onPressed: busy ? null : () => _submit(state),
         child: Text(
           state is TelegramAuthorizationWaitRegistration
-              ? 'Setujui dan daftarkan'
-              : 'Lanjutkan',
+              ? appLocalizationsOf(context).registrationTitle
+              : appLocalizationsOf(context).continueButton,
         ),
       ),
       if (state is TelegramAuthorizationWaitPhoneNumber) ...[
@@ -228,7 +257,7 @@ class _TelegramAuthorizationScreenState
               ? null
               : widget.controller.requestQrCodeAuthentication,
           icon: const Icon(Icons.qr_code),
-          label: const Text('Gunakan QR dari perangkat lain'),
+          label: Text(appLocalizationsOf(context).qrLogin),
         ),
       ],
     ];
@@ -254,41 +283,41 @@ class _TelegramAuthorizationScreenState
     }
   }
 
-  static String _title(TelegramAuthorizationState state) => switch (state) {
-    TelegramAuthorizationInitializing() => 'Menyiapkan TDLib…',
-    TelegramAuthorizationWaitPhoneNumber() => 'Masukkan nomor Telegram',
-    TelegramAuthorizationWaitEmailAddress() => 'Masukkan email Telegram',
-    TelegramAuthorizationWaitEmailCode() => 'Masukkan kode dari email',
-    TelegramAuthorizationWaitCode() => 'Masukkan kode Telegram',
-    TelegramAuthorizationWaitPassword() => 'Verifikasi dua langkah',
-    TelegramAuthorizationWaitOtherDevice() => 'Konfirmasi perangkat',
-    TelegramAuthorizationWaitRegistration() => 'Selesaikan pendaftaran',
-    TelegramAuthorizationReady() => 'Sesi Telegram siap',
-    TelegramAuthorizationClosing() => 'Menutup sesi Telegram…',
-    TelegramAuthorizationClosed() => 'Sesi Telegram ditutup',
-    TelegramAuthorizationUnsupported() => 'State TDLib belum didukung',
-    TelegramAuthorizationFailure() => 'Autentikasi belum berhasil',
+  static String _title(
+    TelegramAuthorizationState state,
+    AppLocalizations l10n,
+  ) => switch (state) {
+    TelegramAuthorizationInitializing() => l10n.starting,
+    TelegramAuthorizationWaitPhoneNumber() => l10n.phoneConnectTitle,
+    TelegramAuthorizationWaitEmailAddress() => l10n.emailAddress,
+    TelegramAuthorizationWaitEmailCode() => l10n.emailCode,
+    TelegramAuthorizationWaitCode() => l10n.loginCode,
+    TelegramAuthorizationWaitPassword() => l10n.twoStepPassword,
+    TelegramAuthorizationWaitOtherDevice() => l10n.verifyOtherDevice,
+    TelegramAuthorizationWaitRegistration() => l10n.registrationTitle,
+    TelegramAuthorizationReady() => l10n.connectTelegram,
+    TelegramAuthorizationClosing() => l10n.starting,
+    TelegramAuthorizationClosed() => l10n.telegramNotConnected,
+    TelegramAuthorizationUnsupported() => l10n.loginGenericError,
+    TelegramAuthorizationFailure() => l10n.loginGenericError,
   };
 
   static String _description(
     TelegramAuthorizationState state,
+    AppLocalizations l10n,
   ) => switch (state) {
-    TelegramAuthorizationWaitOtherDevice() =>
-      'Buka tautan aman ini pada perangkat Telegram yang sudah aktif.',
+    TelegramAuthorizationWaitOtherDevice() => l10n.verifyOtherDevice,
     TelegramAuthorizationWaitRegistration(:final minimumUserAge) =>
-      'Dengan melanjutkan, Anda menyetujui ketentuan Telegram. Usia minimum: $minimumUserAge.',
+      '${l10n.registrationTitle}. Minimum age: $minimumUserAge.',
     TelegramAuthorizationUnsupported(:final tdlibState) =>
-      'TDLib mengirim state yang belum dikenali: $tdlibState.',
-    _ => 'OTP dan password dikirim langsung ke TDLib lokal dan tidak pernah dikirim ke backend Sanovabase.',
+      '${l10n.loginGenericError}: $tdlibState',
+    _ => l10n.phoneConnectTitle,
   };
 
-  static String _safeError(String code) {
+  static String _safeError(String code, AppLocalizations l10n) {
     if (code == 'input_invalid') {
-      return 'Input tidak valid atau masih kosong.';
+      return l10n.loginGenericError;
     }
-    if (code.startsWith('tdlib_')) {
-      return 'Telegram menolak permintaan autentikasi. Periksa input dan coba kembali.';
-    }
-    return 'Permintaan autentikasi gagal dengan aman. Silakan coba kembali.';
+    return l10n.loginGenericError;
   }
 }

@@ -3,11 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../chat/domain/chat_id.dart';
 import '../../subscription/infrastructure/backend_subscription_api.dart';
 import '../application/translation_preferences.dart';
+import '../../../app/application_language_controller.dart';
+import '../../../l10n/app_localizations_context.dart';
 
 final class PreferencesScreen extends StatefulWidget {
   const PreferencesScreen({
     super.key,
     required this.preferences,
+    this.applicationLanguage,
     this.chatId,
     this.subscription,
     this.onRefreshSubscription,
@@ -18,6 +21,7 @@ final class PreferencesScreen extends StatefulWidget {
   });
 
   final TranslationPreferences preferences;
+  final ApplicationLanguageController? applicationLanguage;
   final ChatId? chatId;
   final SubscriptionOverview? subscription;
   final Future<void> Function()? onRefreshSubscription;
@@ -61,37 +65,60 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   @override
   Widget build(BuildContext context) {
     final chatId = widget.chatId;
+    final l10n = appLocalizationsOf(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Pengaturan')),
+      appBar: AppBar(title: Text(l10n.settings)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('Terjemahan', style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            l10n.languageSection,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 12),
+          if (widget.applicationLanguage case final applicationLanguage?)
+            DropdownButtonFormField<String>(
+              initialValue: applicationLanguage.language.tag,
+              decoration: InputDecoration(labelText: l10n.appLanguage),
+              items: [
+                for (final language in ApplicationLanguageController.languages)
+                  DropdownMenuItem<String>(
+                    value: language.tag,
+                    child: Text(language.nativeName),
+                  ),
+              ],
+              onChanged: (tag) {
+                if (tag != null) {
+                  applicationLanguage.setLanguage(tag);
+                }
+              },
+            ),
+          const SizedBox(height: 24),
+          Text(
+            l10n.translationSection,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           const SizedBox(height: 12),
           TextField(
             controller: _languageController,
-            decoration: const InputDecoration(
-              labelText: 'Bahasa target default',
-              helperText: 'Dapat diganti untuk chat tertentu.',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: l10n.targetLanguageLabel,
+              helperText: l10n.targetLanguageHint,
+              border: const OutlineInputBorder(),
             ),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Kirim terjemahan langsung'),
-            subtitle: const Text(
-              'Jika nonaktif, hasil terjemahan selalu ditampilkan sebagai preview.',
-            ),
+            title: Text(l10n.sendDirectly),
+            subtitle: Text(l10n.sendDirectlyHint),
             value: _sendDirectly,
             onChanged: (value) => setState(() => _sendDirectly = value),
           ),
           if (chatId != null)
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Terjemahkan pesan masuk otomatis'),
-              subtitle: const Text(
-                'Hanya berlaku untuk pesan baru di chat ini.',
-              ),
+              title: Text(l10n.autoIncoming),
+              subtitle: Text(l10n.autoIncomingHint),
               value: _autoTranslateIncoming,
               onChanged: (value) =>
                   setState(() => _autoTranslateIncoming = value),
@@ -99,10 +126,13 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
           const SizedBox(height: 8),
           FilledButton(
             onPressed: _saving ? null : _save,
-            child: Text(_saving ? 'Menyimpan…' : 'Simpan pengaturan'),
+            child: Text(_saving ? l10n.starting : l10n.saveSettings),
           ),
           const SizedBox(height: 28),
-          Text('Subscription', style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            l10n.subscriptionSection,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           const SizedBox(height: 8),
           SubscriptionOverviewCard(
             overview: widget.subscription,
@@ -116,20 +146,18 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
             FilledButton.icon(
               onPressed: widget.onOpenPaymentPurchase,
               icon: const Icon(Icons.shopping_bag_outlined),
-              label: const Text('Beli paket'),
+              label: Text(l10n.buyPackage),
             ),
           ],
           if (widget.onOpenSupportTelegram != null ||
               widget.onOpenSupportEmail != null) ...[
             const SizedBox(height: 28),
             Text(
-              'Dukungan dan refund',
+              l10n.supportRefund,
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Permintaan refund diperiksa secara manual dan tidak berarti otomatis disetujui.',
-            ),
+            Text(l10n.refundPolicy),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -141,14 +169,14 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                     onPressed: () =>
                         _openSupport(widget.onOpenSupportTelegram!),
                     icon: const Icon(Icons.telegram),
-                    label: const Text('Hubungi via Telegram'),
+                    label: Text(l10n.contactTelegram),
                   ),
                 if (widget.onOpenSupportEmail != null)
                   OutlinedButton.icon(
                     key: const ValueKey('support-email'),
                     onPressed: () => _openSupport(widget.onOpenSupportEmail!),
                     icon: const Icon(Icons.email_outlined),
-                    label: const Text('Hubungi via email'),
+                    label: Text(l10n.contactEmail),
                   ),
               ],
             ),
@@ -162,7 +190,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     final language = _languageController.text.trim();
     if (language.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Bahasa target tidak boleh kosong.')),
+        SnackBar(content: Text(appLocalizationsOf(context).fieldRequired)),
       );
       return;
     }
@@ -184,13 +212,15 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       await widget.onSave?.call();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Pengaturan tersimpan secara lokal.')),
+          SnackBar(content: Text(appLocalizationsOf(context).settingsSaved)),
         );
       }
     } on Object {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Pengaturan belum dapat disimpan.')),
+          SnackBar(
+            content: Text(appLocalizationsOf(context).settingsSaveFailed),
+          ),
         );
       }
     } finally {
@@ -216,7 +246,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     }
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Aplikasi tujuan tidak dapat dibuka.')),
+        SnackBar(content: Text(appLocalizationsOf(context).openAppFailed)),
       );
     }
   }
@@ -238,11 +268,11 @@ final class SubscriptionOverviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final value = overview;
     if (value == null) {
-      return const Card(
+      return Card(
         child: ListTile(
           leading: Icon(Icons.info_outline),
-          title: Text('Subscription belum dimuat'),
-          subtitle: Text('Status akan tampil setelah sesi backend aktif.'),
+          title: Text(appLocalizationsOf(context).subscriptionNotLoaded),
+          subtitle: Text(appLocalizationsOf(context).backendSessionStatus),
         ),
       );
     }
@@ -262,16 +292,19 @@ final class SubscriptionOverviewCard extends StatelessWidget {
               title: Text(
                 active == null
                     ? waiting.isEmpty
-                          ? 'AI tidak aktif'
-                          : 'Pembayaran selesai • menunggu kapasitas'
-                    : 'Paket aktif: ${active.planCode}',
+                          ? appLocalizationsOf(context).aiInactive
+                          : appLocalizationsOf(context).paymentWaitingCapacity
+                    : appLocalizationsOf(context).activePlan(active.planCode),
               ),
               subtitle: Text(
                 active == null
                     ? waiting.isEmpty
-                          ? 'Belum ada entitlement aktif.'
-                          : 'Posisi antrean pembayaran: ${waiting.first.waitingPosition}'
-                    : '${active.quotas.length} jenis kuota tersedia',
+                          ? appLocalizationsOf(context).noActiveEntitlement
+                          : appLocalizationsOf(context).paymentQueuePosition(
+                              waiting.first.waitingPosition,
+                            )
+                    : appLocalizationsOf(context)
+                          .quotaTypesAvailable(active.quotas.length),
               ),
             ),
             if (value.queued.isNotEmpty)
@@ -279,7 +312,10 @@ final class SubscriptionOverviewCard extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Text('Paket queued: ${value.queued.length}'),
+                  child: Text(
+                    appLocalizationsOf(context)
+                        .queuedPlans(value.queued.length),
+                  ),
                 ),
               ),
             if (onRefresh != null)
@@ -291,7 +327,7 @@ final class SubscriptionOverviewCard extends StatelessWidget {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.refresh),
-                label: const Text('Muat ulang status'),
+                label: Text(appLocalizationsOf(context).refreshStatus),
               ),
           ],
         ),

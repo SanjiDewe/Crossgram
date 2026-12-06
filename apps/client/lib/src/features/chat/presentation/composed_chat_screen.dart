@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/app_localizations_context.dart';
 import '../../../app/sanovabase_composition_root.dart';
 import '../../../telegram/application/telegram_message_actions_port.dart';
 import '../../../telegram/application/telegram_send_reconciliation.dart';
@@ -141,7 +142,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       if (state.phase == OutgoingTranslationPhase.preview &&
           state.previewText != null) {
         final edited = await _editPreview(
-          title: 'Preview terjemahan',
+          title: appLocalizationsOf(context).translationPreview,
           source: state.sourceText,
           initialValue: state.previewText!,
         );
@@ -182,7 +183,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     final actions = _messageActions;
     if (actions == null || !message.isOutgoing) return;
     final edited = await _editPreview(
-      title: 'Edit pesan',
+      title: appLocalizationsOf(context).editMessage,
       source: null,
       initialValue: message.originalText,
     );
@@ -202,22 +203,20 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     final revoke = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Hapus pesan?'),
-        content: const Text(
-          'Pilih apakah pesan dihapus hanya dari akun ini atau untuk semua pihak jika Telegram mengizinkan.',
-        ),
+        title: Text(appLocalizationsOf(context).deleteMessagePrompt),
+        content: Text(appLocalizationsOf(context).deleteMessageExplanation),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Batal'),
+            child: Text(appLocalizationsOf(context).cancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Hapus untuk saya'),
+            child: Text(appLocalizationsOf(context).deleteForMe),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Hapus untuk semua'),
+            child: Text(appLocalizationsOf(context).deleteForEveryone),
           ),
         ],
       ),
@@ -239,13 +238,13 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         .where((item) => item.summary.chatId != _chatId)
         .toList(growable: false);
     if (targets.isEmpty) {
-      _showSafeMessage('Belum ada chat tujuan lain yang tersedia.');
+      _showSafeMessage(appLocalizationsOf(context).noForwardTargets);
       return;
     }
     final target = await showDialog<ChatId>(
       context: context,
       builder: (dialogContext) => SimpleDialog(
-        title: const Text('Teruskan ke'),
+        title: Text(appLocalizationsOf(context).forwardTo),
         children: [
           for (final thread in targets)
             SimpleDialogOption(
@@ -271,26 +270,24 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       await _voice.pressMic();
       if (!mounted) return;
       if (_voice.state.phase != VoiceTranslationPhase.recording) {
-        _showSafeMessage('Mikrofon tidak dapat dimulai.');
+        _showSafeMessage(appLocalizationsOf(context).microphoneStartFailed);
         return;
       }
       final shouldProcess = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('Voice Translation'),
-          content: const Text(
-            'Perekaman aktif. Audio hanya berada di memori hingga diproses.',
-          ),
+          title: Text(appLocalizationsOf(context).voiceTranslation),
+          content: Text(appLocalizationsOf(context).recordingActiveNotice),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Batalkan'),
+              child: Text(appLocalizationsOf(context).cancelRecording),
             ),
             FilledButton.icon(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               icon: const Icon(Icons.stop),
-              label: const Text('Selesai merekam'),
+              label: Text(appLocalizationsOf(context).finishRecording),
             ),
           ],
         ),
@@ -304,11 +301,11 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       final state = _voice.state;
       if (state.phase != VoiceTranslationPhase.preview ||
           state.translatedText == null) {
-        _showSafeMessage('Voice Translation belum berhasil diproses.');
+        _showSafeMessage(appLocalizationsOf(context).translationFailed);
         return;
       }
       final edited = await _editPreview(
-        title: 'Preview Voice Translation',
+        title: appLocalizationsOf(context).voiceTranslation,
         source: state.transcript,
         initialValue: state.translatedText!,
       );
@@ -345,8 +342,8 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
                   controller: controller,
                   minLines: 2,
                   maxLines: 8,
-                  decoration: const InputDecoration(
-                    labelText: 'Teks yang akan dikirim',
+                  decoration: InputDecoration(
+                    labelText: appLocalizationsOf(context).textToSend,
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -356,7 +353,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Batal'),
+              child: Text(appLocalizationsOf(context).cancel),
             ),
             FilledButton(
               onPressed: () {
@@ -365,7 +362,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
                   Navigator.of(dialogContext).pop(value);
                 }
               },
-              child: const Text('Kirim'),
+              child: Text(appLocalizationsOf(context).send),
             ),
           ],
         ),
@@ -388,7 +385,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       await operation();
     } on Object {
       if (mounted) {
-        _showSafeMessage('Operasi gagal dengan aman. Silakan coba kembali.');
+        _showSafeMessage(appLocalizationsOf(context).operationFailed);
       }
     } finally {
       if (mounted) {
@@ -408,7 +405,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       await cancel();
     } on Object {
       if (mounted) {
-        _showSafeMessage('Pembatalan belum dapat dikonfirmasi.');
+        _showSafeMessage(appLocalizationsOf(context).cancelUnconfirmed);
       }
     }
   }
@@ -416,26 +413,22 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   void _showSendResult(SafeTelegramSendStatus status) {
     switch (status) {
       case SafeTelegramSendStatus.sent:
-        _showSafeMessage('Pesan terkirim.');
+        _showSafeMessage(appLocalizationsOf(context).messageSent);
       case SafeTelegramSendStatus.confirmedNotSent:
-        _showSafeMessage('Telegram memastikan pesan belum terkirim.');
+        _showSafeMessage(appLocalizationsOf(context).messageNotSent);
       case SafeTelegramSendStatus.unknown:
-        _showSafeMessage(
-          'Status pengiriman belum pasti. Pesan tidak dikirim ulang otomatis.',
-        );
+        _showSafeMessage(appLocalizationsOf(context).sendStatusUnknown);
     }
   }
 
   void _showOutgoingState(OutgoingTranslationState state) {
     switch (state.phase) {
       case OutgoingTranslationPhase.sent:
-        _showSafeMessage('Terjemahan terkirim.');
+        _showSafeMessage(appLocalizationsOf(context).translationSent);
       case OutgoingTranslationPhase.sendUncertain:
-        _showSafeMessage(
-          'Status pengiriman belum pasti. Jangan kirim ulang sebelum rekonsiliasi.',
-        );
+        _showSafeMessage(appLocalizationsOf(context).doNotRetryUnknownSend);
       case OutgoingTranslationPhase.failed:
-        _showSafeMessage('Terjemahan belum berhasil.');
+        _showSafeMessage(appLocalizationsOf(context).translationFailed);
       default:
         break;
     }
@@ -444,13 +437,11 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   void _showVoiceState(VoiceTranslationState state) {
     switch (state.phase) {
       case VoiceTranslationPhase.sent:
-        _showSafeMessage('Voice Translation dikirim sebagai teks.');
+        _showSafeMessage(appLocalizationsOf(context).voiceSentAsText);
       case VoiceTranslationPhase.sendUncertain:
-        _showSafeMessage(
-          'Status pengiriman belum pasti. Tidak dilakukan pengiriman ulang.',
-        );
+        _showSafeMessage(appLocalizationsOf(context).voiceSendNotRetried);
       case VoiceTranslationPhase.failed:
-        _showSafeMessage('Voice Translation belum berhasil dikirim.');
+        _showSafeMessage(appLocalizationsOf(context).voiceSendFailed);
       default:
         break;
     }

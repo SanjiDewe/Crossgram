@@ -1,0 +1,1002 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_ar.dart';
+import 'app_localizations_de.dart';
+import 'app_localizations_en.dart';
+import 'app_localizations_es.dart';
+import 'app_localizations_fr.dart';
+import 'app_localizations_id.dart';
+import 'app_localizations_ja.dart';
+import 'app_localizations_ko.dart';
+import 'app_localizations_pt.dart';
+import 'app_localizations_ru.dart';
+import 'app_localizations_tr.dart';
+import 'app_localizations_uk.dart';
+import 'app_localizations_zh.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'generated/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('de'),
+    Locale('en'),
+    Locale('es'),
+    Locale('fr'),
+    Locale('id'),
+    Locale('ja'),
+    Locale('ko'),
+    Locale('pt'),
+    Locale('ru'),
+    Locale('tr'),
+    Locale('uk'),
+    Locale('zh'),
+    Locale('zh', 'CN'),
+    Locale('zh', 'HK'),
+    Locale('zh', 'TW'),
+  ];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sanovabase'**
+  String get appTitle;
+
+  /// No description provided for @settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settings;
+
+  /// No description provided for @languageSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get languageSection;
+
+  /// No description provided for @appLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'App language'**
+  String get appLanguage;
+
+  /// No description provided for @chatListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get chatListTitle;
+
+  /// No description provided for @loadingChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading Telegram chats…'**
+  String get loadingChats;
+
+  /// No description provided for @telegramNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram is not connected'**
+  String get telegramNotConnected;
+
+  /// No description provided for @connectTelegram.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Telegram'**
+  String get connectTelegram;
+
+  /// No description provided for @connectService.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Sanovabase services'**
+  String get connectService;
+
+  /// No description provided for @invoiceHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices and payments'**
+  String get invoiceHistory;
+
+  /// No description provided for @unlinkAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect account'**
+  String get unlinkAccount;
+
+  /// No description provided for @offline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline — local chats remain available. New messages will wait for connection.'**
+  String get offline;
+
+  /// No description provided for @noChats.
+  ///
+  /// In en, this message translates to:
+  /// **'No chats yet'**
+  String get noChats;
+
+  /// No description provided for @noMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'No local messages'**
+  String get noMessages;
+
+  /// No description provided for @noMessagesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages from this chat will appear here.'**
+  String get noMessagesHint;
+
+  /// No description provided for @aiInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'AI inactive'**
+  String get aiInactive;
+
+  /// No description provided for @phoneConnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your Telegram account'**
+  String get phoneConnectTitle;
+
+  /// No description provided for @phoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get phoneNumber;
+
+  /// No description provided for @continueButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueButton;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @qrLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Use QR code from another device'**
+  String get qrLogin;
+
+  /// No description provided for @firstName.
+  ///
+  /// In en, this message translates to:
+  /// **'First name'**
+  String get firstName;
+
+  /// No description provided for @lastName.
+  ///
+  /// In en, this message translates to:
+  /// **'Last name'**
+  String get lastName;
+
+  /// No description provided for @emailAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get emailAddress;
+
+  /// No description provided for @emailCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Email code'**
+  String get emailCode;
+
+  /// No description provided for @loginCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram login code'**
+  String get loginCode;
+
+  /// No description provided for @twoStepPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-step verification password'**
+  String get twoStepPassword;
+
+  /// No description provided for @registrationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete registration'**
+  String get registrationTitle;
+
+  /// No description provided for @verifyOtherDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm on another device'**
+  String get verifyOtherDevice;
+
+  /// No description provided for @starting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting…'**
+  String get starting;
+
+  /// No description provided for @awaitingCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code sent by Telegram'**
+  String get awaitingCode;
+
+  /// No description provided for @loginGenericError.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get loginGenericError;
+
+  /// No description provided for @savedLocally.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device.'**
+  String get savedLocally;
+
+  /// No description provided for @translationSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation'**
+  String get translationSection;
+
+  /// No description provided for @targetLanguageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Default target language'**
+  String get targetLanguageLabel;
+
+  /// No description provided for @targetLanguageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Can be changed for each chat.'**
+  String get targetLanguageHint;
+
+  /// No description provided for @sendDirectly.
+  ///
+  /// In en, this message translates to:
+  /// **'Send translations directly'**
+  String get sendDirectly;
+
+  /// No description provided for @sendDirectlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, translations are shown for review before sending.'**
+  String get sendDirectlyHint;
+
+  /// No description provided for @autoIncoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically translate incoming messages'**
+  String get autoIncoming;
+
+  /// No description provided for @autoIncomingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies only to new messages in this chat.'**
+  String get autoIncomingHint;
+
+  /// No description provided for @saveSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Save settings'**
+  String get saveSettings;
+
+  /// No description provided for @settingsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings saved on this device.'**
+  String get settingsSaved;
+
+  /// No description provided for @settingsSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save settings.'**
+  String get settingsSaveFailed;
+
+  /// No description provided for @subscriptionSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription'**
+  String get subscriptionSection;
+
+  /// No description provided for @replyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get replyMessage;
+
+  /// No description provided for @translateMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate'**
+  String get translateMessage;
+
+  /// No description provided for @copyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copyMessage;
+
+  /// No description provided for @editMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get editMessage;
+
+  /// No description provided for @forwardMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward'**
+  String get forwardMessage;
+
+  /// No description provided for @deleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteMessage;
+
+  /// No description provided for @messageActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Message actions'**
+  String get messageActions;
+
+  /// No description provided for @sendMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Send message'**
+  String get sendMessage;
+
+  /// No description provided for @voiceTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice translation'**
+  String get voiceTranslation;
+
+  /// No description provided for @buyPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy a plan'**
+  String get buyPackage;
+
+  /// No description provided for @supportRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Support and refunds'**
+  String get supportRefund;
+
+  /// No description provided for @refundPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund requests are reviewed manually and are not automatically approved.'**
+  String get refundPolicy;
+
+  /// No description provided for @contactTelegram.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact via Telegram'**
+  String get contactTelegram;
+
+  /// No description provided for @contactEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact via email'**
+  String get contactEmail;
+
+  /// No description provided for @openAppFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the requested app.'**
+  String get openAppFailed;
+
+  /// No description provided for @subscriptionNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription not loaded'**
+  String get subscriptionNotLoaded;
+
+  /// No description provided for @backendSessionStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status appears after the backend session is active.'**
+  String get backendSessionStatus;
+
+  /// No description provided for @paymentWaitingCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment complete • waiting for capacity'**
+  String get paymentWaitingCapacity;
+
+  /// No description provided for @activePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Active plan: {plan}'**
+  String activePlan(String plan);
+
+  /// No description provided for @noActiveEntitlement.
+  ///
+  /// In en, this message translates to:
+  /// **'No active subscription.'**
+  String get noActiveEntitlement;
+
+  /// No description provided for @paymentQueuePosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment queue position: {position}'**
+  String paymentQueuePosition(Object position);
+
+  /// No description provided for @quotaTypesAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} quota types available'**
+  String quotaTypesAvailable(Object count);
+
+  /// No description provided for @queuedPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued plans: {count}'**
+  String queuedPlans(Object count);
+
+  /// No description provided for @refreshStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh status'**
+  String get refreshStatus;
+
+  /// No description provided for @fieldRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required.'**
+  String get fieldRequired;
+
+  /// No description provided for @paymentOptionsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment options could not be loaded. Try again later.'**
+  String get paymentOptionsUnavailable;
+
+  /// No description provided for @paymentRoutesUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No verified asset and network combinations are available.'**
+  String get paymentRoutesUnavailable;
+
+  /// No description provided for @selectPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a plan'**
+  String get selectPlan;
+
+  /// No description provided for @plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get plan;
+
+  /// No description provided for @assetAndNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset and network'**
+  String get assetAndNetwork;
+
+  /// No description provided for @network.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get network;
+
+  /// No description provided for @asset.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset'**
+  String get asset;
+
+  /// No description provided for @verifiedInvoiceOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Final crypto amount, fees, destination address, and exchange rate come from the verified backend invoice.'**
+  String get verifiedInvoiceOnly;
+
+  /// No description provided for @creatingInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating invoice…'**
+  String get creatingInvoice;
+
+  /// No description provided for @createInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Create invoice'**
+  String get createInvoice;
+
+  /// No description provided for @invoiceReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice ready'**
+  String get invoiceReady;
+
+  /// No description provided for @amountReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount received'**
+  String get amountReceived;
+
+  /// No description provided for @networkFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Network fee'**
+  String get networkFee;
+
+  /// No description provided for @finalTransferAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Final transfer amount'**
+  String get finalTransferAmount;
+
+  /// No description provided for @destinationAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Destination address'**
+  String get destinationAddress;
+
+  /// No description provided for @tokenContract.
+  ///
+  /// In en, this message translates to:
+  /// **'Token contract / asset identifier'**
+  String get tokenContract;
+
+  /// No description provided for @invoiceValid30Minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice is valid for 30 minutes'**
+  String get invoiceValid30Minutes;
+
+  /// No description provided for @remainingTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time remaining: {time}'**
+  String remainingTime(String time);
+
+  /// No description provided for @expiredInvoiceReconcile.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice expired — valid payments are still reconciled.'**
+  String get expiredInvoiceReconcile;
+
+  /// No description provided for @sendOnlyListedNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Send only the listed asset on the listed network. The plan activates after the backend verifies the final COMPLETE status.'**
+  String get sendOnlyListedNetwork;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @paymentRequestConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice request conflicted. Refresh before trying again.'**
+  String get paymentRequestConflict;
+
+  /// No description provided for @invoiceCreationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice could not be created safely. Please try again.'**
+  String get invoiceCreationFailed;
+
+  /// No description provided for @noInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'No invoices yet.'**
+  String get noInvoices;
+
+  /// No description provided for @invoiceStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status: {status}'**
+  String invoiceStatus(String status);
+
+  /// No description provided for @invoicePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting payment'**
+  String get invoicePending;
+
+  /// No description provided for @invoiceExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice expired'**
+  String get invoiceExpired;
+
+  /// No description provided for @ownerManualReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner manual review'**
+  String get ownerManualReview;
+
+  /// No description provided for @verificationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification failed'**
+  String get verificationFailed;
+
+  /// No description provided for @invoiceCountdownExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice expired — valid payments are still reconciled.'**
+  String get invoiceCountdownExpired;
+
+  /// No description provided for @waitingPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment COMPLETE • waiting for capacity (position {position})'**
+  String waitingPosition(Object position);
+
+  /// No description provided for @transactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions: {hashes}'**
+  String transactions(String hashes);
+
+  /// No description provided for @planDurationSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days • {characters} characters • {minutes} STT minutes'**
+  String planDurationSummary(Object days, Object characters, Object minutes);
+
+  /// No description provided for @disconnectDeviceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect this account from this device?'**
+  String get disconnectDeviceTitle;
+
+  /// No description provided for @disconnectDeviceDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'This revokes the Sanovabase session and deletes the local Telegram database, encryption key, cache, and tokens from this device. Invoice and payment history remains on the backend.'**
+  String get disconnectDeviceDescription;
+
+  /// No description provided for @accountDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Account disconnected.'**
+  String get accountDisconnected;
+
+  /// No description provided for @disconnectIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleanup is incomplete ({code}). Do not assume this device is clean.'**
+  String disconnectIncomplete(String code);
+
+  /// No description provided for @disconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnecting…'**
+  String get disconnecting;
+
+  /// No description provided for @disconnectAndDeleteLocalData.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect and delete local data'**
+  String get disconnectAndDeleteLocalData;
+
+  /// No description provided for @deleteMessagePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete message?'**
+  String get deleteMessagePrompt;
+
+  /// No description provided for @deleteMessageExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose whether to delete this message only for this account or for everyone if Telegram allows it.'**
+  String get deleteMessageExplanation;
+
+  /// No description provided for @deleteForMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete for me'**
+  String get deleteForMe;
+
+  /// No description provided for @deleteForEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete for everyone'**
+  String get deleteForEveryone;
+
+  /// No description provided for @forwardTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward to'**
+  String get forwardTo;
+
+  /// No description provided for @noForwardTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'No other chats are available.'**
+  String get noForwardTargets;
+
+  /// No description provided for @microphoneStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start the microphone.'**
+  String get microphoneStartFailed;
+
+  /// No description provided for @recordingActiveNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording is active. Audio stays in memory until it is processed.'**
+  String get recordingActiveNotice;
+
+  /// No description provided for @cancelRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel recording'**
+  String get cancelRecording;
+
+  /// No description provided for @finishRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish recording'**
+  String get finishRecording;
+
+  /// No description provided for @translationPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation preview'**
+  String get translationPreview;
+
+  /// No description provided for @textToSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Text to send'**
+  String get textToSend;
+
+  /// No description provided for @send.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get send;
+
+  /// No description provided for @operationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The operation failed. Please try again.'**
+  String get operationFailed;
+
+  /// No description provided for @cancelUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation could not be confirmed.'**
+  String get cancelUnconfirmed;
+
+  /// No description provided for @messageSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Message sent.'**
+  String get messageSent;
+
+  /// No description provided for @messageNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram confirmed the message was not sent.'**
+  String get messageNotSent;
+
+  /// No description provided for @sendStatusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Send status is unknown. The message was not sent again automatically.'**
+  String get sendStatusUnknown;
+
+  /// No description provided for @translationSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation sent.'**
+  String get translationSent;
+
+  /// No description provided for @doNotRetryUnknownSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send status is unknown. Do not retry until it is reconciled.'**
+  String get doNotRetryUnknownSend;
+
+  /// No description provided for @translationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation failed.'**
+  String get translationFailed;
+
+  /// No description provided for @voiceSentAsText.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice translation sent as text.'**
+  String get voiceSentAsText;
+
+  /// No description provided for @voiceSendNotRetried.
+  ///
+  /// In en, this message translates to:
+  /// **'Send status is unknown. The voice translation was not sent again.'**
+  String get voiceSendNotRetried;
+
+  /// No description provided for @voiceSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice translation could not be sent.'**
+  String get voiceSendFailed;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) => <String>[
+    'ar',
+    'de',
+    'en',
+    'es',
+    'fr',
+    'id',
+    'ja',
+    'ko',
+    'pt',
+    'ru',
+    'tr',
+    'uk',
+    'zh',
+  ].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when language+country codes are specified.
+  switch (locale.languageCode) {
+    case 'zh':
+      {
+        switch (locale.countryCode) {
+          case 'CN':
+            return AppLocalizationsZhCn();
+          case 'HK':
+            return AppLocalizationsZhHk();
+          case 'TW':
+            return AppLocalizationsZhTw();
+        }
+        break;
+      }
+  }
+
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'ar':
+      return AppLocalizationsAr();
+    case 'de':
+      return AppLocalizationsDe();
+    case 'en':
+      return AppLocalizationsEn();
+    case 'es':
+      return AppLocalizationsEs();
+    case 'fr':
+      return AppLocalizationsFr();
+    case 'id':
+      return AppLocalizationsId();
+    case 'ja':
+      return AppLocalizationsJa();
+    case 'ko':
+      return AppLocalizationsKo();
+    case 'pt':
+      return AppLocalizationsPt();
+    case 'ru':
+      return AppLocalizationsRu();
+    case 'tr':
+      return AppLocalizationsTr();
+    case 'uk':
+      return AppLocalizationsUk();
+    case 'zh':
+      return AppLocalizationsZh();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

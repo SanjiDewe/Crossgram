@@ -1,0 +1,211 @@
+{
+  "@@locale": "ru",
+  "appTitle": "Sanovabase",
+  "settings": "Настройки",
+  "languageSection": "Язык",
+  "appLanguage": "Язык приложения",
+  "chatListTitle": "Чаты",
+  "loadingChats": "Загрузка чатов Telegram…",
+  "telegramNotConnected": "Telegram не подключён",
+  "connectTelegram": "Подключить Telegram",
+  "connectService": "Подключить сервисы Sanovabase",
+  "invoiceHistory": "Счета и платежи",
+  "unlinkAccount": "Отключить аккаунт",
+  "offline": "Нет подключения — локальные чаты доступны. Новые сообщения будут ждать подключения.",
+  "noChats": "Пока нет чатов",
+  "noMessages": "Нет локальных сообщений",
+  "noMessagesHint": "Сообщения этого чата появятся здесь.",
+  "aiInactive": "ИИ не активен",
+  "phoneConnectTitle": "Подключите аккаунт Telegram",
+  "phoneNumber": "Номер телефона",
+  "continueButton": "Продолжить",
+  "cancel": "Отмена",
+  "qrLogin": "Использовать QR-код с другого устройства",
+  "firstName": "Имя",
+  "lastName": "Фамилия",
+  "emailAddress": "Адрес электронной почты",
+  "emailCode": "Код из письма",
+  "loginCode": "Код входа Telegram",
+  "twoStepPassword": "Пароль двухэтапной проверки",
+  "registrationTitle": "Завершить регистрацию",
+  "verifyOtherDevice": "Подтвердить на другом устройстве",
+  "starting": "Запуск…",
+  "awaitingCode": "Введите код, отправленный Telegram",
+  "loginGenericError": "Произошла ошибка. Попробуйте ещё раз.",
+  "savedLocally": "Сохранено на этом устройстве.",
+  "translationSection": "Перевод",
+  "targetLanguageLabel": "Язык перевода по умолчанию",
+  "targetLanguageHint": "Можно изменить для каждого чата.",
+  "sendDirectly": "Отправлять переводы сразу",
+  "sendDirectlyHint": "Если выключено, перевод можно проверить перед отправкой.",
+  "autoIncoming": "Автоматически переводить входящие сообщения",
+  "autoIncomingHint": "Применяется только к новым сообщениям в этом чате.",
+  "saveSettings": "Сохранить настройки",
+  "settingsSaved": "Настройки сохранены на этом устройстве.",
+  "settingsSaveFailed": "Не удалось сохранить настройки.",
+  "subscriptionSection": "Подписка",
+  "replyMessage": "Ответить",
+  "translateMessage": "Перевести",
+  "copyMessage": "Копировать",
+  "editMessage": "Изменить",
+  "forwardMessage": "Переслать",
+  "deleteMessage": "Удалить",
+  "messageActions": "Действия с сообщением",
+  "sendMessage": "Отправить сообщение",
+  "voiceTranslation": "Голосовой перевод",
+  "buyPackage": "Купить план",
+  "supportRefund": "Поддержка и возврат средств",
+  "refundPolicy": "Запросы на возврат средств рассматриваются вручную и не одобряются автоматически.",
+  "contactTelegram": "Связаться через Telegram",
+  "contactEmail": "Контакт по электронной почте",
+  "openAppFailed": "Не удалось открыть запрошенное приложение.",
+  "subscriptionNotLoaded": "Подписка не загружена",
+  "backendSessionStatus": "Статус появляется после того, как серверная сессия активна.",
+  "paymentWaitingCapacity": "Оплата завершена • ожидается наличие свободных мест",
+  "activePlan": "Активный план: {plan}",
+  "@activePlan": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "noActiveEntitlement": "Нет активной подписки.",
+  "paymentQueuePosition": "Позиция в очереди платежей: {position}",
+  "@paymentQueuePosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
+  "quotaTypesAvailable": "Доступные типы квот {count}",
+  "@quotaTypesAvailable": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "queuedPlans": "Планы в очереди: {count}",
+  "@queuedPlans": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "refreshStatus": "Обновить статус",
+  "fieldRequired": "Это поле обязательно к заполнению.",
+  "paymentOptionsUnavailable": "Не удалось загрузить варианты оплаты. Повторите попытку позже.",
+  "paymentRoutesUnavailable": "Нет проверенных комбинаций активов и сетей.",
+  "selectPlan": "Выберите план",
+  "plan": "План",
+  "assetAndNetwork": "Актив и сеть",
+  "network": "Сеть",
+  "asset": "Объект",
+  "verifiedInvoiceOnly": "Окончательная сумма криптовалюты, комиссии, адрес назначения и обменный курс берутся из проверенного внутреннего счета.",
+  "creatingInvoice": "Создание счета…",
+  "createInvoice": "Создать счет",
+  "invoiceReady": "Счет готов",
+  "amountReceived": "Полученная сумма",
+  "networkFee": "Сетевая плата",
+  "finalTransferAmount": "Окончательная сумма перевода",
+  "destinationAddress": "Адрес назначения",
+  "tokenContract": "Контракт токена/идентификатор актива",
+  "invoiceValid30Minutes": "Счет действителен в течение 30 минут.",
+  "remainingTime": "Оставшееся время: {time}",
+  "@remainingTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "expiredInvoiceReconcile": "Срок действия счета истек — действительные платежи все еще сверяются.",
+  "sendOnlyListedNetwork": "Отправляйте только указанный актив в указанной сети. План активируется после того, как серверная часть проверит окончательный статус ЗАВЕРШЕНО.",
+  "retry": "Повторить попытку",
+  "paymentRequestConflict": "Запрос на выставление счета противоречит. Обновите перед повторной попыткой.",
+  "invoiceCreationFailed": "Не удалось безопасно создать счет-фактуру. Пожалуйста, попробуйте еще раз.",
+  "noInvoices": "Счетов-фактур пока нет.",
+  "invoiceStatus": "Статус: {status}",
+  "@invoiceStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "invoicePending": "Ожидание оплаты",
+  "invoiceExpired": "Срок действия счета истек",
+  "ownerManualReview": "Обзор руководства пользователя",
+  "verificationFailed": "Проверка не удалась",
+  "invoiceCountdownExpired": "Срок действия счета истек — действительные платежи все еще сверяются.",
+  "waitingPosition": "Платеж ЗАВЕРШЕН • ожидание мощности (позиция {position})",
+  "@waitingPosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
+  "transactions": "Транзакции: {hashes}",
+  "@transactions": {
+    "placeholders": {
+      "hashes": {
+        "type": "String"
+      }
+    }
+  },
+  "planDurationSummary": "{days} дни • символы {characters} • минуты {minutes} STT",
+  "@planDurationSummary": {
+    "placeholders": {
+      "days": {
+        "type": "Object"
+      },
+      "characters": {
+        "type": "Object"
+      },
+      "minutes": {
+        "type": "Object"
+      }
+    }
+  },
+  "disconnectDeviceTitle": "Отключить этот аккаунт от этого устройства?",
+  "disconnectDeviceDescription": "Это отменяет сеанс Sanovabase и удаляет локальную базу данных Telegram, ключ шифрования, кеш и токены с этого устройства. История счетов и платежей остается на сервере.",
+  "accountDisconnected": "Аккаунт отключен.",
+  "disconnectIncomplete": "Очистка не завершена ({code}). Не думайте, что это устройство чистое.",
+  "@disconnectIncomplete": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "disconnecting": "Отключение…",
+  "disconnectAndDeleteLocalData": "Отключите и удалите локальные данные",
+  "deleteMessagePrompt": "Удалить сообщение?",
+  "deleteMessageExplanation": "Выберите, удалить ли это сообщение только для этой учетной записи или для всех, если Telegram это позволяет.",
+  "deleteForMe": "Удалить для меня",
+  "deleteForEveryone": "Удалить для всех",
+  "forwardTo": "Переслать на",
+  "noForwardTargets": "Других чатов нет.",
+  "microphoneStartFailed": "Не удалось запустить микрофон.",
+  "recordingActiveNotice": "Запись активна. Аудио остается в памяти до тех пор, пока не будет обработано.",
+  "cancelRecording": "Отменить запись",
+  "finishRecording": "Завершить запись",
+  "translationPreview": "Предварительный просмотр перевода",
+  "textToSend": "Текст для отправки",
+  "send": "Отправлять",
+  "operationFailed": "Операция провалилась. Пожалуйста, попробуйте еще раз.",
+  "cancelUnconfirmed": "Отмена не может быть подтверждена.",
+  "messageSent": "Сообщение отправлено.",
+  "messageNotSent": "Telegram подтвердил, что сообщение не было отправлено.",
+  "sendStatusUnknown": "Статус отправки неизвестен. Сообщение не было отправлено повторно автоматически.",
+  "translationSent": "Перевод отправлен.",
+  "doNotRetryUnknownSend": "Статус отправки неизвестен. Не повторяйте попытку, пока все не будет согласовано.",
+  "translationFailed": "Перевод не удался.",
+  "voiceSentAsText": "Голосовой перевод отправляется в виде текста.",
+  "voiceSendNotRetried": "Статус отправки неизвестен. Голосовой перевод повторно не был отправлен.",
+  "voiceSendFailed": "Голосовой перевод не удалось отправить."
+}

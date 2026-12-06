@@ -8,6 +8,9 @@ import '../telegram/application/telegram_authorization_port.dart';
 import 'client_runtime_configuration.dart';
 import 'sanovabase_app.dart';
 import 'sanovabase_runtime_bootstrap.dart';
+import 'application_language_controller.dart';
+
+import 'package:sanovabase_client/src/l10n/generated/app_localizations.dart';
 
 class SanovabaseRuntimeHost extends StatefulWidget {
   const SanovabaseRuntimeHost({super.key, this.bootstrap});
@@ -63,18 +66,25 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
         return const _BootstrapStatusApp();
       }
       return AnimatedBuilder(
-        animation: session.authorization,
+        animation: Listenable.merge([
+          session.authorization,
+          session.applicationLanguage,
+        ]),
         builder: (context, _) {
           final state = session.authorization.state.authorization;
           if (state is TelegramAuthorizationReady) {
             return SanovabaseApp(
               composition: session.composition,
               deepLinkListener: session.deepLinks,
+              applicationLanguage: session.applicationLanguage,
             );
           }
           return MaterialApp(
             title: 'Sanovabase',
             debugShowCheckedModeBanner: false,
+            locale: session.applicationLanguage.locale,
+            supportedLocales: ApplicationLanguageController.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
             theme: ThemeData(
               colorScheme: ColorScheme.fromSeed(
                 seedColor: const Color(0xFF2AABEE),
@@ -83,6 +93,7 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
             ),
             home: TelegramAuthorizationScreen(
               controller: session.authorization,
+              applicationLanguage: session.applicationLanguage,
               openExternalLink: const UrlLauncherAuthorizationLauncher().open,
             ),
           );
@@ -106,6 +117,9 @@ class _BootstrapStatusApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'Sanovabase',
     debugShowCheckedModeBanner: false,
+    locale: const Locale('en'),
+    supportedLocales: ApplicationLanguageController.supportedLocales,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
     home: Scaffold(
       body: Center(
         child: Padding(

@@ -1,0 +1,448 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Arabic (`ar`).
+class AppLocalizationsAr extends AppLocalizations {
+  AppLocalizationsAr([String locale = 'ar']) : super(locale);
+
+  @override
+  String get appTitle => 'سانوفابيز';
+
+  @override
+  String get settings => 'الإعدادات';
+
+  @override
+  String get languageSection => 'اللغة';
+
+  @override
+  String get appLanguage => 'لغة التطبيق';
+
+  @override
+  String get chatListTitle => 'المحادثات';
+
+  @override
+  String get loadingChats => 'جارٍ تحميل محادثات تيليجرام…';
+
+  @override
+  String get telegramNotConnected => 'تيليجرام غير متصل';
+
+  @override
+  String get connectTelegram => 'اتصال بتيليجرام';
+
+  @override
+  String get connectService => 'اتصال بخدمات سانوفابيز';
+
+  @override
+  String get invoiceHistory => 'الفواتير والمدفوعات';
+
+  @override
+  String get unlinkAccount => 'فصل الحساب';
+
+  @override
+  String get offline =>
+      'غير متصل — ما تزال المحادثات المحلية متاحة. ستنتظر الرسائل الجديدة عودة الاتصال.';
+
+  @override
+  String get noChats => 'لا توجد محادثات بعد';
+
+  @override
+  String get noMessages => 'لا توجد رسائل محلية';
+
+  @override
+  String get noMessagesHint => 'ستظهر رسائل هذه المحادثة هنا.';
+
+  @override
+  String get aiInactive => 'الذكاء الاصطناعي غير نشط';
+
+  @override
+  String get phoneConnectTitle => 'اربط حساب تيليجرام';
+
+  @override
+  String get phoneNumber => 'رقم الهاتف';
+
+  @override
+  String get continueButton => 'متابعة';
+
+  @override
+  String get cancel => 'إلغاء';
+
+  @override
+  String get qrLogin => 'استخدم رمز QR من جهاز آخر';
+
+  @override
+  String get firstName => 'الاسم الأول';
+
+  @override
+  String get lastName => 'اسم العائلة';
+
+  @override
+  String get emailAddress => 'عنوان البريد الإلكتروني';
+
+  @override
+  String get emailCode => 'رمز البريد الإلكتروني';
+
+  @override
+  String get loginCode => 'رمز تسجيل دخول تيليجرام';
+
+  @override
+  String get twoStepPassword => 'كلمة مرور التحقق بخطوتين';
+
+  @override
+  String get registrationTitle => 'إكمال التسجيل';
+
+  @override
+  String get verifyOtherDevice => 'تأكيد على جهاز آخر';
+
+  @override
+  String get starting => 'جارٍ البدء…';
+
+  @override
+  String get awaitingCode => 'أدخل الرمز الذي أرسله تيليجرام';
+
+  @override
+  String get loginGenericError => 'حدث خطأ. يُرجى المحاولة مرة أخرى.';
+
+  @override
+  String get savedLocally => 'تم الحفظ على هذا الجهاز.';
+
+  @override
+  String get translationSection => 'الترجمة';
+
+  @override
+  String get targetLanguageLabel => 'اللغة المستهدفة الافتراضية';
+
+  @override
+  String get targetLanguageHint => 'يمكن تغييرها لكل محادثة.';
+
+  @override
+  String get sendDirectly => 'إرسال الترجمات مباشرة';
+
+  @override
+  String get sendDirectlyHint =>
+      'عند إيقاف هذا الخيار، تظهر الترجمات للمراجعة قبل الإرسال.';
+
+  @override
+  String get autoIncoming => 'ترجمة الرسائل الواردة تلقائيًا';
+
+  @override
+  String get autoIncomingHint =>
+      'ينطبق على الرسائل الجديدة في هذه المحادثة فقط.';
+
+  @override
+  String get saveSettings => 'حفظ الإعدادات';
+
+  @override
+  String get settingsSaved => 'تم حفظ الإعدادات على هذا الجهاز.';
+
+  @override
+  String get settingsSaveFailed => 'تعذر حفظ الإعدادات.';
+
+  @override
+  String get subscriptionSection => 'الاشتراك';
+
+  @override
+  String get replyMessage => 'رد';
+
+  @override
+  String get translateMessage => 'ترجمة';
+
+  @override
+  String get copyMessage => 'نسخ';
+
+  @override
+  String get editMessage => 'تعديل';
+
+  @override
+  String get forwardMessage => 'إعادة توجيه';
+
+  @override
+  String get deleteMessage => 'حذف';
+
+  @override
+  String get messageActions => 'إجراءات الرسالة';
+
+  @override
+  String get sendMessage => 'إرسال رسالة';
+
+  @override
+  String get voiceTranslation => 'ترجمة صوتية';
+
+  @override
+  String get buyPackage => 'شراء خطة';
+
+  @override
+  String get supportRefund => 'الدعم والمبالغ المستردة';
+
+  @override
+  String get refundPolicy =>
+      'تتم مراجعة طلبات استرداد الأموال يدويًا ولا تتم الموافقة عليها تلقائيًا.';
+
+  @override
+  String get contactTelegram => 'التواصل عبر التليجرام';
+
+  @override
+  String get contactEmail => 'الاتصال عبر البريد الإلكتروني';
+
+  @override
+  String get openAppFailed => 'تعذر فتح التطبيق المطلوب.';
+
+  @override
+  String get subscriptionNotLoaded => 'لم يتم تحميل الاشتراك';
+
+  @override
+  String get backendSessionStatus =>
+      'تظهر الحالة بعد أن تكون جلسة الواجهة الخلفية نشطة.';
+
+  @override
+  String get paymentWaitingCapacity => 'اكتمل الدفع • في انتظار السعة';
+
+  @override
+  String activePlan(String plan) {
+    return 'الخطة النشطة: $plan';
+  }
+
+  @override
+  String get noActiveEntitlement => 'لا يوجد اشتراك نشط.';
+
+  @override
+  String paymentQueuePosition(Object position) {
+    return 'موضع قائمة انتظار الدفع: $position';
+  }
+
+  @override
+  String quotaTypesAvailable(Object count) {
+    return 'تتوفر أنواع الحصص $count';
+  }
+
+  @override
+  String queuedPlans(Object count) {
+    return 'الخطط في قائمة الانتظار: $count';
+  }
+
+  @override
+  String get refreshStatus => 'تحديث الحالة';
+
+  @override
+  String get fieldRequired => 'هذه الخانة مطلوبه.';
+
+  @override
+  String get paymentOptionsUnavailable =>
+      'لا يمكن تحميل خيارات الدفع. حاول مرة أخرى لاحقًا.';
+
+  @override
+  String get paymentRoutesUnavailable =>
+      'لا تتوفر مجموعات أصول وشبكات تم التحقق منها.';
+
+  @override
+  String get selectPlan => 'حدد خطة';
+
+  @override
+  String get plan => 'يخطط';
+
+  @override
+  String get assetAndNetwork => 'الأصول والشبكة';
+
+  @override
+  String get network => 'شبكة';
+
+  @override
+  String get asset => 'أصل';
+
+  @override
+  String get verifiedInvoiceOnly =>
+      'يأتي مبلغ التشفير النهائي والرسوم وعنوان الوجهة وسعر الصرف من الفاتورة الخلفية التي تم التحقق منها.';
+
+  @override
+  String get creatingInvoice => 'جارٍ إنشاء الفاتورة…';
+
+  @override
+  String get createInvoice => 'إنشاء فاتورة';
+
+  @override
+  String get invoiceReady => 'الفاتورة جاهزة';
+
+  @override
+  String get amountReceived => 'المبلغ المستلم';
+
+  @override
+  String get networkFee => 'رسوم الشبكة';
+
+  @override
+  String get finalTransferAmount => 'مبلغ التحويل النهائي';
+
+  @override
+  String get destinationAddress => 'عنوان الوجهة';
+
+  @override
+  String get tokenContract => 'عقد الرمز المميز / معرف الأصول';
+
+  @override
+  String get invoiceValid30Minutes => 'الفاتورة صالحة لمدة 30 دقيقة';
+
+  @override
+  String remainingTime(String time) {
+    return 'الوقت المتبقي: $time';
+  }
+
+  @override
+  String get expiredInvoiceReconcile =>
+      'انتهت صلاحية الفاتورة — لا تزال تتم تسوية الدفعات الصالحة.';
+
+  @override
+  String get sendOnlyListedNetwork =>
+      'قم بإرسال الأصول المدرجة فقط على الشبكة المدرجة. يتم تنشيط الخطة بعد أن تتحقق الواجهة الخلفية من حالة الاكتمال النهائية.';
+
+  @override
+  String get retry => 'أعد المحاولة';
+
+  @override
+  String get paymentRequestConflict =>
+      'تعارض طلب الفاتورة. قم بالتحديث قبل المحاولة مرة أخرى.';
+
+  @override
+  String get invoiceCreationFailed =>
+      'لا يمكن إنشاء الفاتورة بشكل آمن. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get noInvoices => 'لا توجد فواتير بعد.';
+
+  @override
+  String invoiceStatus(String status) {
+    return 'الحالة: $status';
+  }
+
+  @override
+  String get invoicePending => 'في انتظار الدفع';
+
+  @override
+  String get invoiceExpired => 'انتهت الفاتورة';
+
+  @override
+  String get ownerManualReview => 'مراجعة دليل المالك';
+
+  @override
+  String get verificationFailed => 'فشل التحقق';
+
+  @override
+  String get invoiceCountdownExpired =>
+      'انتهت صلاحية الفاتورة — لا تزال تتم تسوية الدفعات الصالحة.';
+
+  @override
+  String waitingPosition(Object position) {
+    return 'اكتمل الدفع • في انتظار السعة (الموضع $position)';
+  }
+
+  @override
+  String transactions(String hashes) {
+    return 'المعاملات: $hashes';
+  }
+
+  @override
+  String planDurationSummary(Object days, Object characters, Object minutes) {
+    return 'أيام $days • أحرف $characters • دقائق $minutes STT';
+  }
+
+  @override
+  String get disconnectDeviceTitle =>
+      'هل تريد إلغاء ربط هذا الحساب بهذا الجهاز؟';
+
+  @override
+  String get disconnectDeviceDescription =>
+      'يؤدي هذا إلى إلغاء جلسة Sanovabase وحذف قاعدة بيانات Telegram المحلية ومفتاح التشفير وذاكرة التخزين المؤقت والرموز المميزة من هذا الجهاز. يظل سجل الفاتورة والدفع في الواجهة الخلفية.';
+
+  @override
+  String get accountDisconnected => 'تم قطع الاتصال بالحساب.';
+
+  @override
+  String disconnectIncomplete(String code) {
+    return 'عملية التنظيف غير كاملة ($code). لا تفترض أن هذا الجهاز نظيف.';
+  }
+
+  @override
+  String get disconnecting => 'جارٍ قطع الاتصال…';
+
+  @override
+  String get disconnectAndDeleteLocalData =>
+      'قطع الاتصال وحذف البيانات المحلية';
+
+  @override
+  String get deleteMessagePrompt => 'هل تريد حذف الرسالة؟';
+
+  @override
+  String get deleteMessageExplanation =>
+      'اختر ما إذا كنت تريد حذف هذه الرسالة لهذا الحساب فقط أو للجميع إذا سمح Telegram بذلك.';
+
+  @override
+  String get deleteForMe => 'حذف بالنسبة لي';
+
+  @override
+  String get deleteForEveryone => 'الحذف للجميع';
+
+  @override
+  String get forwardTo => 'إلى الأمام ل';
+
+  @override
+  String get noForwardTargets => 'لا توجد محادثات أخرى متاحة.';
+
+  @override
+  String get microphoneStartFailed => 'تعذر تشغيل الميكروفون.';
+
+  @override
+  String get recordingActiveNotice =>
+      'التسجيل نشط. يبقى الصوت في الذاكرة حتى تتم معالجته.';
+
+  @override
+  String get cancelRecording => 'إلغاء التسجيل';
+
+  @override
+  String get finishRecording => 'إنهاء التسجيل';
+
+  @override
+  String get translationPreview => 'معاينة الترجمة';
+
+  @override
+  String get textToSend => 'إرسال رسالة نصية';
+
+  @override
+  String get send => 'يرسل';
+
+  @override
+  String get operationFailed => 'فشلت العملية. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get cancelUnconfirmed => 'لا يمكن تأكيد الإلغاء.';
+
+  @override
+  String get messageSent => 'تم إرسال الرسالة.';
+
+  @override
+  String get messageNotSent => 'وأكدت Telegram أن الرسالة لم يتم إرسالها.';
+
+  @override
+  String get sendStatusUnknown =>
+      'حالة الإرسال غير معروفة. ولم يتم إرسال الرسالة مرة أخرى تلقائيًا.';
+
+  @override
+  String get translationSent => 'تم إرسال الترجمة.';
+
+  @override
+  String get doNotRetryUnknownSend =>
+      'حالة الإرسال غير معروفة. لا تقم بإعادة المحاولة حتى يتم التوفيق.';
+
+  @override
+  String get translationFailed => 'فشلت الترجمة.';
+
+  @override
+  String get voiceSentAsText => 'الترجمة الصوتية أرسلت كنص.';
+
+  @override
+  String get voiceSendNotRetried =>
+      'حالة الإرسال غير معروفة. ولم يتم إرسال الترجمة الصوتية مرة أخرى.';
+
+  @override
+  String get voiceSendFailed => 'لا يمكن إرسال الترجمة الصوتية.';
+}
