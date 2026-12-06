@@ -26,11 +26,9 @@ class LoginSourceRateLimitMiddleware:
         self._events: dict[str, deque[float]] = {}
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if (scope["type"], scope["method"], scope["path"]) != (
-            "http",
-            "POST",
-            "/v1/auth/telegram/attempts",
-        ):
+        if scope["type"] != "http" or (
+            scope.get("method"), scope.get("path")
+        ) != ("POST", "/v1/auth/telegram/attempts"):
             await self.app(scope, receive, send)
             return
 
