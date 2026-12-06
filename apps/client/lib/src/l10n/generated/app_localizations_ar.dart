@@ -56,6 +56,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noMessagesHint => 'ستظهر رسائل هذه المحادثة هنا.';
 
   @override
+  String get archivedChat => 'مؤرشفة';
+
+  @override
+  String get mediaPhoto => 'صورة';
+
+  @override
+  String get mediaVideo => 'فيديو';
+
+  @override
+  String get mediaFile => 'ملف';
+
+  @override
+  String get mediaAudio => 'صوت';
+
+  @override
+  String get mediaVoiceMessage => 'رسالة صوتية';
+
+  @override
+  String get mediaAnimation => 'رسوم متحركة';
+
+  @override
   String get aiInactive => 'الذكاء الاصطناعي غير نشط';
 
   @override
@@ -170,6 +191,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get voiceTranslation => 'ترجمة صوتية';
+
+  @override
+  String get privateChatType => 'دردشة خاصة';
+
+  @override
+  String get basicGroupType => 'مجموعة';
+
+  @override
+  String get supergroupType => 'المجموعة الفائقة';
+
+  @override
+  String get channelType => 'قناة';
 
   @override
   String get buyPackage => 'شراء خطة';
@@ -445,4 +478,28 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get voiceSendFailed => 'لا يمكن إرسال الترجمة الصوتية.';
+
+  @override
+  String get telegramConnected => 'متصل بتيليجرام';
+
+  @override
+  String get telegramConnecting => 'جارٍ الاتصال بتيليجرام…';
+
+  @override
+  String get telegramOffline => 'تيليجرام غير متصل';
+
+  @override
+  String get telegramDisconnected => 'انقطع اتصال تيليجرام';
+
+  @override
+  String get attachMedia => 'إرفاق ملف';
+
+  @override
+  String get downloadMedia => 'تنزيل الوسائط';
+
+  @override
+  String get openMedia => 'فتح الوسائط';
+
+  @override
+  String get downloadingMedia => 'يتم تنزيل الوسائط…';
 }

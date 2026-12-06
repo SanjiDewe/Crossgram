@@ -1,11 +1,15 @@
 import 'dart:async';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../l10n/app_localizations_context.dart';
 import '../../../app/sanovabase_composition_root.dart';
 import '../../../telegram/application/telegram_message_actions_port.dart';
+import '../../../telegram/application/telegram_media_port.dart';
 import '../../../telegram/application/telegram_send_reconciliation.dart';
+import '../../../telegram/domain/telegram_models.dart';
 import '../../translation/application/outgoing_translation_controller.dart';
 import '../../translation/presentation/preferences_screen.dart';
 import '../../payment/presentation/payment_purchase_screen.dart';
@@ -56,11 +60,26 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       final thread = _findThread(state) ?? widget.initialThread;
       return ChatScreen(
         title: thread.summary.title,
+        avatarLocalPath: thread.summary.avatarLocalPath,
         connectionState: state.connectionState,
         messages: thread.messages,
         onSendText: _operationInProgress
             ? null
             : (text) => unawaited(_sendPlainText(text)),
+        onSendMedia: _operationInProgress
+            ? null
+            : () => unawaited(_pickAndSendMedia()),
+        onDownloadMedia: _operationInProgress
+            ? null
+            : (media) {
+                final fileId = media.fileId;
+                if (fileId != null) {
+                  unawaited(
+                    _runOperation(() => widget.runtime.downloadMedia(fileId)),
+                  );
+                }
+              },
+        onOpenMedia: (path) => unawaited(launchUrl(Uri.file(path))),
         onTranslateDraft: _operationInProgress
             ? null
             : (text) => unawaited(_translateDraft(text)),
@@ -123,6 +142,45 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
 
   TelegramMessageActionsPort? get _messageActions =>
       widget.composition.messageActions;
+
+  Future<void> _pickAndSendMedia() async {
+    final file = await openFile();
+    if (file == null || !mounted) return;
+    final extension = file.name.split('.').last.toLowerCase();
+    final mimeType = file.mimeType ?? '';
+    final kind = switch (mimeType.split('/').first) {
+      'image' => TelegramMediaKind.photo,
+      'video' when extension == 'mp4' => TelegramMediaKind.video,
+      'video' => TelegramMediaKind.document,
+      'audio' => TelegramMediaKind.audio,
+      _ when const {'jpg', 'jpeg', 'png', 'webp', 'bmp'}.contains(extension) =>
+        TelegramMediaKind.photo,
+      _ when extension == 'mp4' => TelegramMediaKind.video,
+      _
+          when const {
+            'mp3',
+            'm4a',
+            'aac',
+            'wav',
+            'flac',
+            'ogg',
+          }.contains(extension) =>
+        TelegramMediaKind.audio,
+      _ => TelegramMediaKind.document,
+    };
+    await _runOperation(() async {
+      final result = await widget.composition.sendMedia(
+        chatId: _chatId,
+        media: TelegramOutgoingMedia(
+          path: file.path,
+          fileName: file.name,
+          mimeType: mimeType,
+          kind: kind,
+        ),
+      );
+      _showSendResult(result.status);
+    });
+  }
 
   Future<void> _sendPlainText(String text) async {
     await _runOperation(() async {

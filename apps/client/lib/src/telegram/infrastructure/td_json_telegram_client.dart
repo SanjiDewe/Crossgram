@@ -7,6 +7,7 @@ import '../application/telegram_authorization_port.dart';
 import '../application/telegram_chat_history_port.dart';
 import '../application/telegram_client_port.dart';
 import '../application/telegram_message_actions_port.dart';
+import '../application/telegram_media_port.dart';
 import '../domain/telegram_models.dart';
 import 'local_telegram_session_destroyer.dart';
 import 'td_json_event_receiver.dart';
@@ -24,7 +25,8 @@ final class TdJsonTelegramClient
         TelegramClientPort,
         TelegramChatHistoryPort,
         TelegramAuthorizationPort,
-        TelegramMessageActionsPort {
+        TelegramMessageActionsPort,
+        TelegramMediaPort {
   TdJsonTelegramClient({
     required TdJsonRequestRouter router,
     required LocalTelegramSessionDestroyer sessionDestroyer,
@@ -129,61 +131,84 @@ final class TdJsonTelegramClient
   }
 
   @override
-  Future<List<TelegramChatSummary>> loadPrivateChats({
-    required int limit,
-  }) async {
+  Future<List<TelegramChatSummary>> loadChats({required int limit}) async {
     if (limit <= 0 || limit > 100) {
       throw ArgumentError.value(limit, 'limit', 'must be between 1 and 100');
     }
-    try {
-      await _request({
-        '@type': 'loadChats',
-        'chat_list': {'@type': 'chatListMain'},
+    final result = <TelegramChatSummary>[];
+    final seenChatIds = <int>{};
+    final avatarFiles = <int>{};
+    for (final list in const [
+      (type: 'chatListMain', archived: false),
+      (type: 'chatListArchive', archived: true),
+    ]) {
+      try {
+        await _request({
+          '@type': 'loadChats',
+          'chat_list': {'@type': list.type},
+          'limit': limit,
+        });
+      } on TdLibRequestException catch (error) {
+        if (error.code != 404) rethrow;
+      }
+      final chats = await _request({
+        '@type': 'getChats',
+        'chat_list': {'@type': list.type},
         'limit': limit,
       });
-    } on TdLibRequestException catch (error) {
-      if (error.code != 404) {
-        rethrow;
+      final chatIds = chats['chat_ids'];
+      if (chatIds is! List<Object?>) {
+        throw const TdJsonProtocolException('chat_ids_not_list');
+      }
+      for (final rawChatId in chatIds) {
+        final chatId = _asInt(rawChatId);
+        if (chatId == null) {
+          throw const TdJsonProtocolException('chat_id_not_integer');
+        }
+        if (!seenChatIds.add(chatId)) continue;
+        final chat = await _request({'@type': 'getChat', 'chat_id': chatId});
+        final type = chat['type'];
+        if (type is! Map<String, dynamic>) continue;
+        final kind = _mapChatKind(type);
+        if (kind == null) continue;
+        final lastMessage = chat['last_message'];
+        final lastActivitySeconds = lastMessage is Map<String, dynamic>
+            ? _asInt(lastMessage['date']) ?? 0
+            : 0;
+        final photo = chat['photo'];
+        final small = photo is Map<String, dynamic> ? photo['small'] : null;
+        final avatar = small is Map<String, dynamic> ? small : null;
+        final avatarLocal = avatar?['local'];
+        final avatarPath =
+            avatarLocal is Map<String, dynamic> &&
+                avatarLocal['is_downloading_completed'] == true
+            ? _nonEmptyString(avatarLocal['path'])
+            : null;
+        final avatarId = _asInt(avatar?['id']);
+        result.add(
+          TelegramChatSummary(
+            chatId: ChatId(chatId),
+            title: _asString(chat['title']),
+            lastActivityUnixMilliseconds: lastActivitySeconds * 1000,
+            kind: kind,
+            isArchived: list.archived,
+            avatarFileId: avatarId,
+            avatarLocalPath: avatarPath,
+          ),
+        );
+        if (avatarId != null && avatarPath == null) {
+          avatarFiles.add(avatarId);
+        }
       }
     }
-    final chats = await _request({
-      '@type': 'getChats',
-      'chat_list': {'@type': 'chatListMain'},
-      'limit': limit,
-    });
-    final chatIds = chats['chat_ids'];
-    if (chatIds is! List<Object?>) {
-      throw const TdJsonProtocolException('chat_ids_not_list');
-    }
-
-    final result = <TelegramChatSummary>[];
-    for (final rawChatId in chatIds) {
-      final chatId = _asInt(rawChatId);
-      if (chatId == null) {
-        throw const TdJsonProtocolException('chat_id_not_integer');
-      }
-      final chat = await _request({'@type': 'getChat', 'chat_id': chatId});
-      final type = chat['type'];
-      if (type is! Map<String, dynamic> || type['@type'] != 'chatTypePrivate') {
-        continue;
-      }
-      final lastMessage = chat['last_message'];
-      final lastActivitySeconds = lastMessage is Map<String, dynamic>
-          ? _asInt(lastMessage['date']) ?? 0
-          : 0;
-      result.add(
-        TelegramChatSummary(
-          chatId: ChatId(chatId),
-          title: _asString(chat['title']),
-          lastActivityUnixMilliseconds: lastActivitySeconds * 1000,
-        ),
-      );
+    for (final fileId in avatarFiles) {
+      unawaited(downloadFile(fileId));
     }
     return result;
   }
 
   @override
-  Future<List<TelegramMessageUpdate>> loadTextHistory({
+  Future<List<TelegramMessageUpdate>> loadHistory({
     required ChatId chatId,
     required int limit,
   }) async {
@@ -208,7 +233,7 @@ final class TdJsonTelegramClient
       if (value is! Map<String, dynamic>) {
         throw const TdJsonProtocolException('history_message_invalid');
       }
-      final mapped = _mapTextMessage(
+      final mapped = _mapMessage(
         value,
         delivery: TelegramUpdateDelivery.synchronized,
       );
@@ -231,13 +256,41 @@ final class TdJsonTelegramClient
     replyToMessageId: null,
   );
 
+  @override
+  Future<void> downloadFile(int fileId) async {
+    if (fileId <= 0) throw ArgumentError.value(fileId, 'fileId');
+    final file = await _request({
+      '@type': 'downloadFile',
+      'file_id': fileId,
+      'priority': 16,
+      'offset': 0,
+      'limit': 0,
+      'synchronous': false,
+    });
+    _emitLocalFileUpdate(file);
+  }
+
+  @override
+  Future<TelegramSendReceipt> sendMedia({
+    required ChatId chatId,
+    required TelegramOutgoingMedia media,
+    required String idempotencyKey,
+  }) => _sendText(
+    chatId: chatId,
+    text: media.caption,
+    idempotencyKey: idempotencyKey,
+    replyToMessageId: null,
+    inputMessageContent: _inputMessageMedia(media),
+  );
+
   Future<TelegramSendReceipt> _sendText({
     required ChatId chatId,
     required String text,
     required String idempotencyKey,
     required int? replyToMessageId,
+    Map<String, dynamic>? inputMessageContent,
   }) async {
-    if (text.isEmpty) {
+    if (text.isEmpty && inputMessageContent == null) {
       throw ArgumentError.value(text, 'text', 'must not be empty');
     }
     if (idempotencyKey.isEmpty) {
@@ -302,16 +355,7 @@ final class TdJsonTelegramClient
           'only_preview': false,
         },
         'reply_markup': null,
-        'input_message_content': {
-          '@type': 'inputMessageText',
-          'text': {
-            '@type': 'formattedText',
-            'text': text,
-            'entities': <Object?>[],
-          },
-          'link_preview_options': null,
-          'clear_draft': false,
-        },
+        'input_message_content': inputMessageContent ?? _inputMessageText(text),
       }).timeout(sendConfirmationTimeout);
     } on TdLibRequestException catch (error) {
       _completeSendFailed(attempt);
@@ -584,6 +628,9 @@ final class TdJsonTelegramClient
         if (state is Map<String, dynamic>) {
           _handleConnectionState(state['@type']);
         }
+      case 'updateFile':
+        final file = update['file'];
+        if (file is Map<String, dynamic>) _emitLocalFileUpdate(file);
       case 'updateNewMessage':
         final message = update['message'];
         if (message is Map<String, dynamic>) {
@@ -784,7 +831,7 @@ final class TdJsonTelegramClient
       }
     }
 
-    final mapped = _mapTextMessage(
+    final mapped = _mapMessage(
       message,
       delivery: message['is_from_offline'] == true || !_liveUpdates
           ? TelegramUpdateDelivery.synchronized
@@ -793,14 +840,14 @@ final class TdJsonTelegramClient
     if (mapped != null) _updates.add(mapped);
   }
 
-  TelegramMessageUpdate? _mapTextMessage(
+  TelegramMessageUpdate? _mapMessage(
     Map<String, dynamic> message, {
     required TelegramUpdateDelivery delivery,
   }) {
     final content = message['content'];
     if (content is! Map<String, dynamic>) return null;
-    final text = _messageText(content);
-    if (text == null) return null;
+    final mappedContent = _mapMessageContent(content);
+    if (mappedContent == null) return null;
     final chatId = _asInt(message['chat_id']);
     final messageId = _asInt(message['id']);
     if (chatId == null || messageId == null) return null;
@@ -809,7 +856,8 @@ final class TdJsonTelegramClient
     return TelegramMessageUpdate(
       chatId: ChatId(chatId),
       messageId: messageId,
-      text: text,
+      text: mappedContent.text,
+      media: mappedContent.media,
       isOutgoing: isOutgoing,
       delivery: delivery,
       status: _messageStatus(message),
@@ -825,8 +873,8 @@ final class TdJsonTelegramClient
         content is! Map<String, dynamic>) {
       return;
     }
-    final text = _messageText(content);
-    if (text == null) return;
+    final mappedContent = _mapMessageContent(content);
+    if (mappedContent == null) return;
     _messageDirections.remove((chatId, oldMessageId));
     _messageDirections[(chatId, messageId)] = true;
     _updates.add(
@@ -836,7 +884,8 @@ final class TdJsonTelegramClient
         message: TelegramMessageUpdate(
           chatId: ChatId(chatId),
           messageId: messageId,
-          text: text,
+          text: mappedContent.text,
+          media: mappedContent.media,
           isOutgoing: true,
           delivery: _liveUpdates
               ? TelegramUpdateDelivery.live
@@ -852,8 +901,8 @@ final class TdJsonTelegramClient
     int messageId,
     Map<String, dynamic> content,
   ) async {
-    final text = _messageText(content);
-    if (text == null) return;
+    final mappedContent = _mapMessageContent(content);
+    if (mappedContent == null) return;
     var isOutgoing = _messageDirections[(chatId, messageId)];
     if (isOutgoing == null) {
       try {
@@ -872,7 +921,8 @@ final class TdJsonTelegramClient
       TelegramMessageUpdate(
         chatId: ChatId(chatId),
         messageId: messageId,
-        text: text,
+        text: mappedContent.text,
+        media: mappedContent.media,
         isOutgoing: isOutgoing,
         delivery: _liveUpdates
             ? TelegramUpdateDelivery.live
@@ -969,13 +1019,218 @@ final class TdJsonTelegramClient
     'clear_draft': false,
   };
 
-  static String? _messageText(Map<String, dynamic> content) {
-    if (content['@type'] != 'messageText') return null;
-    final formatted = content['text'];
-    return formatted is Map<String, dynamic>
-        ? _asString(formatted['text'])
-        : null;
+  static Map<String, dynamic> _inputMessageMedia(TelegramOutgoingMedia media) {
+    final inputFile = {'@type': 'inputFileLocal', 'path': media.path};
+    final caption = {
+      '@type': 'formattedText',
+      'text': media.caption,
+      'entities': <Object?>[],
+    };
+    return switch (media.kind) {
+      TelegramMediaKind.photo => {
+        '@type': 'inputMessagePhoto',
+        'photo': inputFile,
+        'thumbnail': null,
+        'added_sticker_file_ids': <Object?>[],
+        'width': 0,
+        'height': 0,
+        'caption': caption,
+        'show_caption_above_media': false,
+        'self_destruct_type': null,
+        'has_spoiler': false,
+      },
+      TelegramMediaKind.video => {
+        '@type': 'inputMessageVideo',
+        'video': inputFile,
+        'thumbnail': null,
+        'cover': null,
+        'start_timestamp': 0,
+        'added_sticker_file_ids': <Object?>[],
+        'duration': 0,
+        'width': 0,
+        'height': 0,
+        'supports_streaming': true,
+        'caption': caption,
+        'show_caption_above_media': false,
+        'self_destruct_type': null,
+        'has_spoiler': false,
+      },
+      TelegramMediaKind.audio => {
+        '@type': 'inputMessageAudio',
+        'audio': inputFile,
+        'album_cover_thumbnail': null,
+        'duration': 0,
+        'title': media.fileName,
+        'performer': '',
+        'caption': caption,
+      },
+      _ => {
+        '@type': 'inputMessageDocument',
+        'document': inputFile,
+        'thumbnail': null,
+        'disable_content_type_detection': false,
+        'caption': caption,
+        'self_destruct_type': null,
+        'has_spoiler': false,
+      },
+    };
   }
+
+  void _emitLocalFileUpdate(Map<String, dynamic> file) {
+    final fileId = _asInt(file['id']);
+    final local = file['local'];
+    if (fileId == null || local is! Map<String, dynamic>) return;
+    _updates.add(
+      TelegramLocalFileUpdate(
+        fileId: fileId,
+        localPath: _asString(local['path']),
+        isDownloadingCompleted: local['is_downloading_completed'] == true,
+        isDownloadingActive: local['is_downloading_active'] == true,
+      ),
+    );
+  }
+
+  static ({String text, TelegramMediaAttachment? media})? _mapMessageContent(
+    Map<String, dynamic> content,
+  ) {
+    switch (content['@type']) {
+      case 'messageText':
+        final formatted = content['text'];
+        if (formatted is! Map<String, dynamic>) return null;
+        return (text: _asString(formatted['text']), media: null);
+      case 'messagePhoto':
+        final photo = content['photo'];
+        return (
+          text: _formattedText(content['caption']),
+          media: _mapPhoto(photo),
+        );
+      case 'messageVideo':
+        return _mapNamedMedia(
+          content,
+          field: 'video',
+          fileField: 'video',
+          kind: TelegramMediaKind.video,
+        );
+      case 'messageVideoNote':
+        return _mapNamedMedia(
+          content,
+          field: 'video_note',
+          fileField: 'video',
+          kind: TelegramMediaKind.video,
+        );
+      case 'messageDocument':
+        return _mapNamedMedia(
+          content,
+          field: 'document',
+          fileField: 'document',
+          kind: TelegramMediaKind.document,
+        );
+      case 'messageAudio':
+        return _mapNamedMedia(
+          content,
+          field: 'audio',
+          fileField: 'audio',
+          kind: TelegramMediaKind.audio,
+        );
+      case 'messageVoiceNote':
+        return _mapNamedMedia(
+          content,
+          field: 'voice_note',
+          fileField: 'voice',
+          kind: TelegramMediaKind.voiceNote,
+        );
+      case 'messageAnimation':
+        return _mapNamedMedia(
+          content,
+          field: 'animation',
+          fileField: 'animation',
+          kind: TelegramMediaKind.animation,
+        );
+      default:
+        return null;
+    }
+  }
+
+  static ({String text, TelegramMediaAttachment? media}) _mapNamedMedia(
+    Map<String, dynamic> content, {
+    required String field,
+    required String fileField,
+    required TelegramMediaKind kind,
+  }) {
+    final value = content[field];
+    final details = value is Map<String, dynamic> ? value : null;
+    final fileValue = details?[fileField];
+    final file = fileValue is Map<String, dynamic> ? fileValue : null;
+    return (
+      text: _formattedText(content['caption']),
+      media: _mapFileMedia(kind, file, details),
+    );
+  }
+
+  static TelegramMediaAttachment _mapPhoto(Object? value) {
+    final photo = value is Map<String, dynamic> ? value : null;
+    final sizes = photo?['sizes'];
+    Map<String, dynamic>? largestFile;
+    var largestSize = -1;
+    if (sizes is List<Object?>) {
+      for (final value in sizes) {
+        if (value is! Map<String, dynamic>) continue;
+        final fileValue = value['photo'];
+        if (fileValue is! Map<String, dynamic>) continue;
+        final size = _asInt(fileValue['size']) ?? 0;
+        if (size > largestSize) {
+          largestSize = size;
+          largestFile = fileValue;
+        }
+      }
+    }
+    return _mapFileMedia(TelegramMediaKind.photo, largestFile, null);
+  }
+
+  static TelegramMediaAttachment _mapFileMedia(
+    TelegramMediaKind kind,
+    Map<String, dynamic>? file,
+    Map<String, dynamic>? details,
+  ) {
+    final local = file?['local'];
+    final localFile = local is Map<String, dynamic> ? local : null;
+    final path = localFile?['is_downloading_completed'] == true
+        ? _asString(localFile?['path'])
+        : '';
+    return TelegramMediaAttachment(
+      kind: kind,
+      fileId: _asInt(file?['id']),
+      fileName: _nonEmptyString(details?['file_name']),
+      mimeType: _nonEmptyString(details?['mime_type']),
+      fileSize: _asInt(file?['size']),
+      durationSeconds: _asInt(details?['duration']),
+      width: _asInt(details?['width']),
+      height: _asInt(details?['height']),
+      localPath: path.isEmpty ? null : path,
+      isDownloading: localFile?['is_downloading_active'] == true,
+    );
+  }
+
+  static String _formattedText(Object? value) {
+    if (value is! Map<String, dynamic>) return '';
+    return _asString(value['text']);
+  }
+
+  static String? _nonEmptyString(Object? value) {
+    if (value is! String || value.isEmpty) return null;
+    return value;
+  }
+
+  static TelegramChatKind? _mapChatKind(Map<String, dynamic> type) =>
+      switch (type['@type']) {
+        'chatTypePrivate' => TelegramChatKind.privateChat,
+        'chatTypeBasicGroup' => TelegramChatKind.basicGroup,
+        'chatTypeSupergroup' =>
+          type['is_channel'] == true
+              ? TelegramChatKind.channel
+              : TelegramChatKind.supergroup,
+        _ => null,
+      };
 
   static TelegramMessageStatus _messageStatus(Map<String, dynamic> message) {
     final sendingState = message['sending_state'];

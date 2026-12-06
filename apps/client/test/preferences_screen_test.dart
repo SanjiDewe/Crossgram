@@ -37,18 +37,18 @@ void main() {
     );
 
     expect(
-      find.text('Pembayaran selesai • menunggu kapasitas'),
+      find.text('Payment complete • waiting for capacity'),
       findsOneWidget,
     );
     await tester.enterText(find.byType(TextField), 'Indonesian');
-    await tester.tap(find.text('Kirim terjemahan langsung'));
-    await tester.tap(find.text('Simpan pengaturan'));
+    await tester.tap(find.text('Send translations directly'));
+    await tester.tap(find.text('Save settings'));
     await tester.pump();
 
     expect(preferences.defaultTargetLanguage, 'Indonesian');
     expect(preferences.sendDirectly, isTrue);
     expect(saveCalls, 1);
-    expect(find.text('Pengaturan tersimpan secara lokal.'), findsOneWidget);
+    expect(find.text('Settings saved on this device.'), findsOneWidget);
   });
 
   testWidgets('per-chat save preserves the global target and other chats', (
@@ -68,8 +68,8 @@ void main() {
 
     expect(find.widgetWithText(TextField, 'Japanese'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Indonesian');
-    await tester.tap(find.text('Terjemahkan pesan masuk otomatis'));
-    await tester.tap(find.text('Simpan pengaturan'));
+    await tester.tap(find.text('Automatically translate incoming messages'));
+    await tester.tap(find.text('Save settings'));
     await tester.pump();
 
     expect(preferences.defaultTargetLanguage, 'English');
@@ -120,7 +120,7 @@ void main() {
       await tester.tap(emailFinder);
       await tester.pump();
       expect(emailCalls, 1);
-      expect(find.text('Aplikasi tujuan tidak dapat dibuka.'), findsOneWidget);
+      expect(find.text('Could not open the requested app.'), findsOneWidget);
     },
   );
 }

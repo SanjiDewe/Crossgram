@@ -65,9 +65,12 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.textContaining('7 hari'), findsOneWidget);
+      expect(
+        find.text('7 days • 80000 characters • 60 STT minutes'),
+        findsOneWidget,
+      );
       expect(find.text('USDC • ethereum-mainnet'), findsOneWidget);
-      await tester.tap(find.text('Buat invoice'));
+      await tester.tap(find.text('Create invoice'));
       await tester.pump();
 
       expect(issuedPlan, same(plan));
@@ -75,7 +78,7 @@ void main() {
       expect(refreshCalls, 1);
       expect(find.text('10.100000000000000000 USDC'), findsOneWidget);
       expect(find.text('owner-address'), findsOneWidget);
-      expect(find.text('Sisa waktu: 30:00'), findsOneWidget);
+      expect(find.text('Time remaining: 30:00'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
     },
@@ -103,11 +106,9 @@ void main() {
     await tester.pump();
 
     expect(
-      find.text(
-        'Belum ada kombinasi aset dan network yang aktif serta terverifikasi.',
-      ),
+      find.text('No verified asset and network combinations are available.'),
       findsOneWidget,
     );
-    expect(find.text('Buat invoice'), findsNothing);
+    expect(find.text('Create invoice'), findsNothing);
   });
 }

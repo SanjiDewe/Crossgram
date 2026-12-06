@@ -56,6 +56,27 @@ class AppLocalizationsUk extends AppLocalizations {
   String get noMessagesHint => 'Повідомлення цього чату з’являться тут.';
 
   @override
+  String get archivedChat => 'В архіві';
+
+  @override
+  String get mediaPhoto => 'Фото';
+
+  @override
+  String get mediaVideo => 'Відео';
+
+  @override
+  String get mediaFile => 'Файл';
+
+  @override
+  String get mediaAudio => 'Аудіо';
+
+  @override
+  String get mediaVoiceMessage => 'Голосове повідомлення';
+
+  @override
+  String get mediaAnimation => 'Анімація';
+
+  @override
   String get aiInactive => 'ШІ неактивний';
 
   @override
@@ -169,6 +190,18 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get voiceTranslation => 'Голосовий переклад';
+
+  @override
+  String get privateChatType => 'Приватний чат';
+
+  @override
+  String get basicGroupType => 'Група';
+
+  @override
+  String get supergroupType => 'Супергрупа';
+
+  @override
+  String get channelType => 'Канал';
 
   @override
   String get buyPackage => 'Купити план';
@@ -446,4 +479,28 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get voiceSendFailed => 'Не вдалося надіслати голосовий переклад.';
+
+  @override
+  String get telegramConnected => 'Підключено до Telegram';
+
+  @override
+  String get telegramConnecting => 'Підключення до Telegram…';
+
+  @override
+  String get telegramOffline => 'Telegram не в мережі';
+
+  @override
+  String get telegramDisconnected => 'Telegram від’єднано';
+
+  @override
+  String get attachMedia => 'Додати медіафайл';
+
+  @override
+  String get downloadMedia => 'Завантажити медіа';
+
+  @override
+  String get openMedia => 'Відкрити медіа';
+
+  @override
+  String get downloadingMedia => 'Завантаження медіа…';
 }

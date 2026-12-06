@@ -56,6 +56,27 @@ class AppLocalizationsTr extends AppLocalizations {
   String get noMessagesHint => 'Bu sohbetteki mesajlar burada görünür.';
 
   @override
+  String get archivedChat => 'Arşivlendi';
+
+  @override
+  String get mediaPhoto => 'Fotoğraf';
+
+  @override
+  String get mediaVideo => 'Video';
+
+  @override
+  String get mediaFile => 'Dosya';
+
+  @override
+  String get mediaAudio => 'Ses';
+
+  @override
+  String get mediaVoiceMessage => 'Sesli mesaj';
+
+  @override
+  String get mediaAnimation => 'Animasyon';
+
+  @override
   String get aiInactive => 'Yapay zekâ etkin değil';
 
   @override
@@ -170,6 +191,18 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get voiceTranslation => 'Sesli çeviri';
+
+  @override
+  String get privateChatType => 'Özel sohbet';
+
+  @override
+  String get basicGroupType => 'Grup';
+
+  @override
+  String get supergroupType => 'Süper grup';
+
+  @override
+  String get channelType => 'Kanal';
 
   @override
   String get buyPackage => 'Bir plan satın al';
@@ -445,4 +478,28 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get voiceSendFailed => 'Sesli çeviri gönderilemedi.';
+
+  @override
+  String get telegramConnected => 'Telegram’a bağlandı';
+
+  @override
+  String get telegramConnecting => 'Telegram’a bağlanıyor…';
+
+  @override
+  String get telegramOffline => 'Telegram çevrimdışı';
+
+  @override
+  String get telegramDisconnected => 'Telegram bağlantısı kesildi';
+
+  @override
+  String get attachMedia => 'Medya ekle';
+
+  @override
+  String get downloadMedia => 'Medyayı indir';
+
+  @override
+  String get openMedia => 'Medyayı aç';
+
+  @override
+  String get downloadingMedia => 'Medya indiriliyor…';
 }

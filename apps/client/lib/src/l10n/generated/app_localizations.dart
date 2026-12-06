@@ -213,6 +213,48 @@ abstract class AppLocalizations {
   /// **'Messages from this chat will appear here.'**
   String get noMessagesHint;
 
+  /// No description provided for @archivedChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get archivedChat;
+
+  /// No description provided for @mediaPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get mediaPhoto;
+
+  /// No description provided for @mediaVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get mediaVideo;
+
+  /// No description provided for @mediaFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get mediaFile;
+
+  /// No description provided for @mediaAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get mediaAudio;
+
+  /// No description provided for @mediaVoiceMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice message'**
+  String get mediaVoiceMessage;
+
+  /// No description provided for @mediaAnimation.
+  ///
+  /// In en, this message translates to:
+  /// **'Animation'**
+  String get mediaAnimation;
+
   /// No description provided for @aiInactive.
   ///
   /// In en, this message translates to:
@@ -440,6 +482,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Voice translation'**
   String get voiceTranslation;
+
+  /// No description provided for @privateChatType.
+  ///
+  /// In en, this message translates to:
+  /// **'Private chat'**
+  String get privateChatType;
+
+  /// No description provided for @basicGroupType.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get basicGroupType;
+
+  /// No description provided for @supergroupType.
+  ///
+  /// In en, this message translates to:
+  /// **'Supergroup'**
+  String get supergroupType;
+
+  /// No description provided for @channelType.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel'**
+  String get channelType;
 
   /// No description provided for @buyPackage.
   ///
@@ -914,6 +980,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Voice translation could not be sent.'**
   String get voiceSendFailed;
+
+  /// No description provided for @telegramConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to Telegram'**
+  String get telegramConnected;
+
+  /// No description provided for @telegramConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to Telegram…'**
+  String get telegramConnecting;
+
+  /// No description provided for @telegramOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram offline'**
+  String get telegramOffline;
+
+  /// No description provided for @telegramDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram disconnected'**
+  String get telegramDisconnected;
+
+  /// No description provided for @attachMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach media'**
+  String get attachMedia;
+
+  /// No description provided for @downloadMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Download media'**
+  String get downloadMedia;
+
+  /// No description provided for @openMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Open media'**
+  String get openMedia;
+
+  /// No description provided for @downloadingMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading media…'**
+  String get downloadingMedia;
 }
 
 class _AppLocalizationsDelegate

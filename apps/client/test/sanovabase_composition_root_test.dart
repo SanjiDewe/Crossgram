@@ -112,7 +112,7 @@ final class _FakeTelegram
       const TelegramAccount(userId: 7, displayName: 'Test User');
 
   @override
-  Future<List<TelegramChatSummary>> loadPrivateChats({
+  Future<List<TelegramChatSummary>> loadChats({
     required int limit,
   }) async => const [
     TelegramChatSummary(

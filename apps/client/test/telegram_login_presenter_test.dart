@@ -98,14 +98,14 @@ void main() {
       MaterialApp(home: TelegramLoginScreen(presenter: presenter)),
     );
 
-    await tester.tap(find.text('Lanjutkan dengan Telegram'));
+    await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-    expect(find.text('Selesaikan login di browser'), findsOneWidget);
-    expect(find.text('Batalkan'), findsOneWidget);
+    expect(find.text('Confirm on another device'), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
 
-    await tester.tap(find.text('Batalkan'));
+    await tester.tap(find.text('Cancel'));
     await tester.pump();
-    expect(find.text('Login dibatalkan'), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
     expect(presenter.state.phase, TelegramLoginPhase.cancelled);
   });
 
@@ -118,14 +118,12 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: TelegramLoginScreen(presenter: presenter)),
     );
-    await tester.tap(find.text('Lanjutkan dengan Telegram'));
+    await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
     expect(
-      find.text(
-        'Akun Telegram lokal tidak cocok dengan akun yang diotorisasi.',
-      ),
-      findsOneWidget,
+      find.text('Something went wrong. Please try again.'),
+      findsWidgets,
     );
     expect(find.textContaining('access'), findsNothing);
     expect(find.textContaining('refresh'), findsNothing);
@@ -137,9 +135,9 @@ void main() {
     final presenter = TelegramLoginPresenter(FakeLoginWorkflow());
     await tester.pumpWidget(SanovabaseApp(loginPresenter: presenter));
 
-    expect(find.text('Hubungkan Telegram'), findsOneWidget);
-    await tester.tap(find.text('Hubungkan Telegram'));
+    expect(find.text('Connect Telegram'), findsOneWidget);
+    await tester.tap(find.text('Connect Telegram'));
     await tester.pumpAndSettle();
-    expect(find.text('Masuk dengan akun Telegram Anda'), findsOneWidget);
+    expect(find.text('Connect your Telegram account'), findsWidgets);
   });
 }

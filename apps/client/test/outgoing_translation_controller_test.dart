@@ -72,7 +72,7 @@ final class FakeTelegramClient implements TelegramClientPort {
       const TelegramAccount(userId: 1, displayName: 'Test');
 
   @override
-  Future<List<TelegramChatSummary>> loadPrivateChats({
+  Future<List<TelegramChatSummary>> loadChats({
     required int limit,
   }) async => const [];
 

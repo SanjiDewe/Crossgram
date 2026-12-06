@@ -15,6 +15,13 @@
   "noChats": "No chats yet",
   "noMessages": "No local messages",
   "noMessagesHint": "Messages from this chat will appear here.",
+  "archivedChat": "Archived",
+  "mediaPhoto": "Photo",
+  "mediaVideo": "Video",
+  "mediaFile": "File",
+  "mediaAudio": "Audio",
+  "mediaVoiceMessage": "Voice message",
+  "mediaAnimation": "Animation",
   "aiInactive": "AI inactive",
   "phoneConnectTitle": "Connect your Telegram account",
   "phoneNumber": "Phone number",
@@ -53,6 +60,10 @@
   "messageActions": "Message actions",
   "sendMessage": "Send message",
   "voiceTranslation": "Voice translation",
+  "privateChatType": "Private chat",
+  "basicGroupType": "Group",
+  "supergroupType": "Supergroup",
+  "channelType": "Channel",
   "buyPackage": "Buy a plan",
   "supportRefund": "Support and refunds",
   "refundPolicy": "Refund requests are reviewed manually and are not automatically approved.",
@@ -63,14 +74,38 @@
   "backendSessionStatus": "Status appears after the backend session is active.",
   "paymentWaitingCapacity": "Payment complete • waiting for capacity",
   "activePlan": "Active plan: {plan}",
-  "@activePlan": { "placeholders": { "plan": { "type": "String" } } },
+  "@activePlan": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
   "noActiveEntitlement": "No active subscription.",
   "paymentQueuePosition": "Payment queue position: {position}",
-  "@paymentQueuePosition": { "placeholders": { "position": { "type": "Object" } } },
+  "@paymentQueuePosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
   "quotaTypesAvailable": "{count} quota types available",
-  "@quotaTypesAvailable": { "placeholders": { "count": { "type": "Object" } } },
+  "@quotaTypesAvailable": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
   "queuedPlans": "Queued plans: {count}",
-  "@queuedPlans": { "placeholders": { "count": { "type": "Object" } } },
+  "@queuedPlans": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
   "refreshStatus": "Refresh status",
   "fieldRequired": "This field is required.",
   "paymentOptionsUnavailable": "Payment options could not be loaded. Try again later.",
@@ -91,7 +126,13 @@
   "tokenContract": "Token contract / asset identifier",
   "invoiceValid30Minutes": "Invoice is valid for 30 minutes",
   "remainingTime": "Time remaining: {time}",
-  "@remainingTime": { "placeholders": { "time": { "type": "String" } } },
+  "@remainingTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "expiredInvoiceReconcile": "Invoice expired — valid payments are still reconciled.",
   "sendOnlyListedNetwork": "Send only the listed asset on the listed network. The plan activates after the backend verifies the final COMPLETE status.",
   "retry": "Retry",
@@ -99,23 +140,59 @@
   "invoiceCreationFailed": "Invoice could not be created safely. Please try again.",
   "noInvoices": "No invoices yet.",
   "invoiceStatus": "Status: {status}",
-  "@invoiceStatus": { "placeholders": { "status": { "type": "String" } } },
+  "@invoiceStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "invoicePending": "Awaiting payment",
   "invoiceExpired": "Invoice expired",
   "ownerManualReview": "Owner manual review",
   "verificationFailed": "Verification failed",
   "invoiceCountdownExpired": "Invoice expired — valid payments are still reconciled.",
   "waitingPosition": "Payment COMPLETE • waiting for capacity (position {position})",
-  "@waitingPosition": { "placeholders": { "position": { "type": "Object" } } },
+  "@waitingPosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
   "transactions": "Transactions: {hashes}",
-  "@transactions": { "placeholders": { "hashes": { "type": "String" } } },
+  "@transactions": {
+    "placeholders": {
+      "hashes": {
+        "type": "String"
+      }
+    }
+  },
   "planDurationSummary": "{days} days • {characters} characters • {minutes} STT minutes",
-  "@planDurationSummary": { "placeholders": { "days": { "type": "Object" }, "characters": { "type": "Object" }, "minutes": { "type": "Object" } } },
+  "@planDurationSummary": {
+    "placeholders": {
+      "days": {
+        "type": "Object"
+      },
+      "characters": {
+        "type": "Object"
+      },
+      "minutes": {
+        "type": "Object"
+      }
+    }
+  },
   "disconnectDeviceTitle": "Disconnect this account from this device?",
   "disconnectDeviceDescription": "This revokes the Sanovabase session and deletes the local Telegram database, encryption key, cache, and tokens from this device. Invoice and payment history remains on the backend.",
   "accountDisconnected": "Account disconnected.",
   "disconnectIncomplete": "Cleanup is incomplete ({code}). Do not assume this device is clean.",
-  "@disconnectIncomplete": { "placeholders": { "code": { "type": "String" } } },
+  "@disconnectIncomplete": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "disconnecting": "Disconnecting…",
   "disconnectAndDeleteLocalData": "Disconnect and delete local data",
   "deleteMessagePrompt": "Delete message?",
@@ -141,5 +218,13 @@
   "translationFailed": "Translation failed.",
   "voiceSentAsText": "Voice translation sent as text.",
   "voiceSendNotRetried": "Send status is unknown. The voice translation was not sent again.",
-  "voiceSendFailed": "Voice translation could not be sent."
+  "voiceSendFailed": "Voice translation could not be sent.",
+  "telegramConnected": "Connected to Telegram",
+  "telegramConnecting": "Connecting to Telegram…",
+  "telegramOffline": "Telegram offline",
+  "telegramDisconnected": "Telegram disconnected",
+  "attachMedia": "Attach media",
+  "downloadMedia": "Download media",
+  "openMedia": "Open media",
+  "downloadingMedia": "Downloading media…"
 }

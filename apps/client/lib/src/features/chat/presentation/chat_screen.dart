@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../src/telegram/domain/telegram_models.dart';
 import '../application/chat_message_reducer.dart';
 import '../../../l10n/app_localizations_context.dart';
+import '../../../l10n/generated/app_localizations.dart';
 
 typedef ReplyTextCallback = void Function(
   String text,
@@ -16,6 +19,7 @@ class ChatScreen extends StatefulWidget {
     required this.title,
     required this.connectionState,
     required this.messages,
+    this.avatarLocalPath,
     this.onSendText,
     this.onTranslateDraft,
     this.onTranslateMessage,
@@ -27,9 +31,13 @@ class ChatScreen extends StatefulWidget {
     this.onOpenSettings,
     this.operationInProgress = false,
     this.onCancelOperation,
+    this.onDownloadMedia,
+    this.onOpenMedia,
+    this.onSendMedia,
   });
 
   final String title;
+  final String? avatarLocalPath;
   final TelegramConnectionState connectionState;
   final List<LocalMessageState> messages;
   final ValueChanged<String>? onSendText;
@@ -43,6 +51,9 @@ class ChatScreen extends StatefulWidget {
   final VoidCallback? onOpenSettings;
   final bool operationInProgress;
   final VoidCallback? onCancelOperation;
+  final ValueChanged<TelegramMediaAttachment>? onDownloadMedia;
+  final ValueChanged<String>? onOpenMedia;
+  final VoidCallback? onSendMedia;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -64,13 +75,31 @@ class _ChatScreenState extends State<ChatScreen> {
     final canSend = widget.connectionState == TelegramConnectionState.ready;
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        title: Row(
           children: [
-            Text(widget.title),
-            Text(
-              _connectionLabel(widget.connectionState),
-              style: Theme.of(context).textTheme.labelSmall,
+            if (widget.avatarLocalPath case final path?) ...[
+              CircleAvatar(
+                radius: 18,
+                backgroundImage: FileImage(File(path)),
+                onBackgroundImageError: (_, _) {},
+              ),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    _connectionLabel(widget.connectionState, l10n),
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -104,6 +133,8 @@ class _ChatScreenState extends State<ChatScreen> {
                         onTranslate: widget.onTranslateMessage == null
                             ? null
                             : () => widget.onTranslateMessage!(message),
+                        onDownloadMedia: widget.onDownloadMedia,
+                        onOpenMedia: widget.onOpenMedia,
                         onOpenActions: () => _openMessageActions(message),
                       );
                     },
@@ -146,19 +177,22 @@ class _ChatScreenState extends State<ChatScreen> {
             onSendText: _submitText,
             onTranslateDraft: widget.onTranslateDraft,
             onStartVoiceTranslation: widget.onStartVoiceTranslation,
+            onSendMedia: widget.onSendMedia,
           ),
         ],
       ),
     );
   }
 
-  static String _connectionLabel(TelegramConnectionState state) =>
-      switch (state) {
-        TelegramConnectionState.ready => 'online',
-        TelegramConnectionState.connecting => 'menghubungkan…',
-        TelegramConnectionState.offline => 'offline',
-        TelegramConnectionState.closed => 'terputus',
-      };
+  static String _connectionLabel(
+    TelegramConnectionState state,
+    AppLocalizations l10n,
+  ) => switch (state) {
+    TelegramConnectionState.ready => l10n.telegramConnected,
+    TelegramConnectionState.connecting => l10n.telegramConnecting,
+    TelegramConnectionState.offline => l10n.telegramOffline,
+    TelegramConnectionState.closed => l10n.telegramDisconnected,
+  };
 
   void _submitText(String text) {
     final reply = _replyingTo;
@@ -262,11 +296,15 @@ class _MessageBubble extends StatelessWidget {
     required this.message,
     required this.onOpenActions,
     this.onTranslate,
+    this.onDownloadMedia,
+    this.onOpenMedia,
   });
 
   final LocalMessageState message;
   final VoidCallback? onTranslate;
   final VoidCallback onOpenActions;
+  final ValueChanged<TelegramMediaAttachment>? onDownloadMedia;
+  final ValueChanged<String>? onOpenMedia;
 
   @override
   Widget build(BuildContext context) {
@@ -291,10 +329,26 @@ class _MessageBubble extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (message.media case final media?)
+                _MediaMessageCard(
+                  attachment: media,
+                  label: _mediaLabel(media.kind, l10n),
+                  onDownload:
+                      media.localPath == null &&
+                          media.fileId != null &&
+                          !media.isDownloading
+                      ? () => onDownloadMedia?.call(media)
+                      : null,
+                  onOpen: media.localPath == null
+                      ? null
+                      : () => onOpenMedia?.call(media.localPath!),
+                  isDownloading: media.isDownloading,
+                ),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: SelectableText(message.originalText)),
+                  if (message.originalText.isNotEmpty)
+                    Expanded(child: SelectableText(message.originalText)),
                   IconButton(
                     visualDensity: VisualDensity.compact,
                     onPressed: onOpenActions,
@@ -359,6 +413,130 @@ class _MessageBubble extends StatelessWidget {
     TelegramMessageStatus.failed => 'Gagal menurut Telegram',
     TelegramMessageStatus.read => 'Dibaca menurut Telegram',
   };
+
+  static String _mediaLabel(TelegramMediaKind kind, AppLocalizations l10n) =>
+      switch (kind) {
+        TelegramMediaKind.photo => l10n.mediaPhoto,
+        TelegramMediaKind.video => l10n.mediaVideo,
+        TelegramMediaKind.document => l10n.mediaFile,
+        TelegramMediaKind.audio => l10n.mediaAudio,
+        TelegramMediaKind.voiceNote => l10n.mediaVoiceMessage,
+        TelegramMediaKind.animation => l10n.mediaAnimation,
+      };
+}
+
+class _MediaMessageCard extends StatelessWidget {
+  const _MediaMessageCard({
+    required this.attachment,
+    required this.label,
+    this.onDownload,
+    this.onOpen,
+    this.isDownloading = false,
+  });
+
+  final TelegramMediaAttachment attachment;
+  final String label;
+  final VoidCallback? onDownload;
+  final VoidCallback? onOpen;
+  final bool isDownloading;
+
+  @override
+  Widget build(BuildContext context) {
+    final details = <String>[
+      ?attachment.fileName,
+      if (attachment.fileSize case final size?) _formatBytes(size),
+      if (attachment.durationSeconds case final seconds?) '${seconds}s',
+    ];
+    return Container(
+      constraints: const BoxConstraints(minWidth: 180, maxWidth: 340),
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (attachment.kind == TelegramMediaKind.photo &&
+              attachment.localPath != null)
+            GestureDetector(
+              onTap: onOpen,
+              child: Image.file(
+                File(attachment.localPath!),
+                width: 260,
+                height: 220,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) =>
+                    Icon(_mediaIcon(attachment.kind), size: 56),
+              ),
+            )
+          else
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(_mediaIcon(attachment.kind), size: 28),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      if (isDownloading)
+                        Text(appLocalizationsOf(context).downloadingMedia),
+                      if (details.isNotEmpty)
+                        Text(
+                          details.join(' • '),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          if (isDownloading)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(appLocalizationsOf(context).downloadingMedia),
+            )
+          else if (onDownload != null || onOpen != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: onOpen ?? onDownload,
+                icon: Icon(onOpen != null ? Icons.open_in_new : Icons.download),
+                label: Text(
+                  onOpen != null
+                      ? appLocalizationsOf(context).openMedia
+                      : appLocalizationsOf(context).downloadMedia,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static IconData _mediaIcon(TelegramMediaKind kind) => switch (kind) {
+    TelegramMediaKind.photo => Icons.photo_outlined,
+    TelegramMediaKind.video => Icons.play_circle_outline,
+    TelegramMediaKind.document => Icons.insert_drive_file_outlined,
+    TelegramMediaKind.audio => Icons.music_note_outlined,
+    TelegramMediaKind.voiceNote => Icons.mic_none,
+    TelegramMediaKind.animation => Icons.gif_box_outlined,
+  };
+
+  static String _formatBytes(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
 }
 
 class _Composer extends StatelessWidget {
@@ -368,6 +546,7 @@ class _Composer extends StatelessWidget {
     required this.onSendText,
     required this.onTranslateDraft,
     required this.onStartVoiceTranslation,
+    required this.onSendMedia,
   });
 
   final TextEditingController controller;
@@ -375,6 +554,7 @@ class _Composer extends StatelessWidget {
   final ValueChanged<String>? onSendText;
   final ValueChanged<String>? onTranslateDraft;
   final VoidCallback? onStartVoiceTranslation;
+  final VoidCallback? onSendMedia;
 
   @override
   Widget build(BuildContext context) {
@@ -391,6 +571,11 @@ class _Composer extends StatelessWidget {
                 onPressed: canSend ? onStartVoiceTranslation : null,
                 tooltip: l10n.voiceTranslation,
                 icon: const Icon(Icons.mic_none),
+              ),
+              IconButton(
+                onPressed: canSend ? onSendMedia : null,
+                tooltip: l10n.attachMedia,
+                icon: const Icon(Icons.attach_file),
               ),
               Expanded(
                 child: TextField(

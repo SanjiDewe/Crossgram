@@ -60,17 +60,17 @@ void main() {
       ),
     );
 
-    expect(find.text('Invoice berlaku selama 30 menit'), findsOneWidget);
-    expect(find.text('Sisa waktu: 30:00'), findsOneWidget);
+    expect(find.text('Invoice is valid for 30 minutes'), findsOneWidget);
+    expect(find.text('Time remaining: 30:00'), findsOneWidget);
 
     clock.value = DateTime.utc(2026, 11, 30, 0, 10);
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Sisa waktu: 20:00'), findsOneWidget);
+    expect(find.text('Time remaining: 20:00'), findsOneWidget);
 
     clock.value = DateTime.utc(2026, 11, 30, 0, 31);
     await tester.pump(const Duration(seconds: 1));
     expect(
-      find.text('Invoice kedaluwarsa — pembayaran valid tetap direkonsiliasi.'),
+      find.text('Invoice expired — valid payments are still reconciled.'),
       findsOneWidget,
     );
   });
@@ -98,10 +98,10 @@ void main() {
 
       expect(find.text('Status: COMPLETE'), findsOneWidget);
       expect(
-        find.text('Pembayaran COMPLETE • menunggu kapasitas (urutan 2)'),
+        find.text('Payment COMPLETE • waiting for capacity (position 2)'),
         findsOneWidget,
       );
-      expect(find.text('Transaksi: 0xtransaction'), findsOneWidget);
+      expect(find.text('Transactions: 0xtransaction'), findsOneWidget);
     },
   );
 
@@ -117,6 +117,6 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Belum ada invoice.'), findsOneWidget);
+    expect(find.text('No invoices yet.'), findsOneWidget);
   });
 }

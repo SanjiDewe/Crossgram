@@ -69,7 +69,7 @@ final class UnlinkTelegram implements TelegramClientPort {
   Future<TelegramAccount> getMe() => throw UnimplementedError();
 
   @override
-  Future<List<TelegramChatSummary>> loadPrivateChats({required int limit}) =>
+  Future<List<TelegramChatSummary>> loadChats({required int limit}) =>
       throw UnimplementedError();
 
   @override

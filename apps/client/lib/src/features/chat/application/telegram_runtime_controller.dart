@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../telegram/application/telegram_chat_history_port.dart';
 import '../../../telegram/application/telegram_client_port.dart';
+import '../../../telegram/application/telegram_media_port.dart';
 import '../../../telegram/domain/telegram_models.dart';
 import '../../payment/infrastructure/backend_payment_api.dart';
 import '../../subscription/infrastructure/backend_subscription_api.dart';
@@ -175,10 +176,7 @@ final class TelegramRuntimeController extends ChangeNotifier {
       return;
     }
     try {
-      final messages = await history.loadTextHistory(
-        chatId: chatId,
-        limit: limit,
-      );
+      final messages = await history.loadHistory(chatId: chatId, limit: limit);
       for (final message in messages) {
         if (message.chatId != chatId ||
             message.delivery != TelegramUpdateDelivery.synchronized) {
@@ -194,6 +192,15 @@ final class TelegramRuntimeController extends ChangeNotifier {
     }
   }
 
+  Future<void> downloadMedia(int fileId) async {
+    _ensureUsable();
+    final media = _telegramClient;
+    if (media is! TelegramMediaPort) {
+      throw StateError('Telegram media download is unavailable');
+    }
+    await (media as TelegramMediaPort).downloadFile(fileId);
+  }
+
   Future<void> _hydrate() {
     return _hydrateFuture ??= _hydrateOnce().whenComplete(() {
       _hydrateFuture = null;
@@ -203,7 +210,7 @@ final class TelegramRuntimeController extends ChangeNotifier {
   Future<void> _hydrateOnce() async {
     try {
       _account = await _telegramClient.getMe();
-      final summaries = await _telegramClient.loadPrivateChats(limit: 100);
+      final summaries = await _telegramClient.loadChats(limit: 100);
       for (final summary in summaries) {
         _threads.putIfAbsent(
           summary.chatId,
@@ -233,6 +240,28 @@ final class TelegramRuntimeController extends ChangeNotifier {
   }
 
   void _onUpdate(TelegramUpdate update) {
+    if (update is TelegramLocalFileUpdate) {
+      _messages.applyLocalFileUpdate(update);
+      for (final entry in _threads.entries.toList(growable: false)) {
+        final thread = entry.value;
+        final summary = thread.summary;
+        _threads[entry.key] = ChatThreadPresentation(
+          summary:
+              summary.avatarFileId == update.fileId &&
+                  update.isDownloadingCompleted &&
+                  update.localPath.isNotEmpty
+              ? summary.copyWith(avatarLocalPath: update.localPath)
+              : summary,
+          messages: List<LocalMessageState>.unmodifiable(
+            _messages.messages.where(
+              (message) => message.identity.chatId == entry.key,
+            ),
+          ),
+        );
+      }
+      notifyListeners();
+      return;
+    }
     if (update is TelegramConnectionUpdate) {
       _connectionState = update.state;
       notifyListeners();
@@ -280,7 +309,7 @@ final class TelegramRuntimeController extends ChangeNotifier {
   Future<void> _loadMissingThread(ChatId chatId) async {
     if (!_threadLoads.add(chatId)) return;
     try {
-      final summaries = await _telegramClient.loadPrivateChats(limit: 100);
+      final summaries = await _telegramClient.loadChats(limit: 100);
       for (final summary in summaries) {
         if (summary.chatId != chatId) continue;
         _threads[chatId] = ChatThreadPresentation(

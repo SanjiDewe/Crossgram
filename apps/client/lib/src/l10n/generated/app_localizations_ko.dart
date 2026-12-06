@@ -55,6 +55,27 @@ class AppLocalizationsKo extends AppLocalizations {
   String get noMessagesHint => '이 채팅의 메시지가 여기에 표시됩니다.';
 
   @override
+  String get archivedChat => '보관됨';
+
+  @override
+  String get mediaPhoto => '사진';
+
+  @override
+  String get mediaVideo => '동영상';
+
+  @override
+  String get mediaFile => '파일';
+
+  @override
+  String get mediaAudio => '오디오';
+
+  @override
+  String get mediaVoiceMessage => '음성 메시지';
+
+  @override
+  String get mediaAnimation => '애니메이션';
+
+  @override
   String get aiInactive => 'AI 비활성';
 
   @override
@@ -167,6 +188,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get voiceTranslation => '음성 번역';
+
+  @override
+  String get privateChatType => '비공개 채팅';
+
+  @override
+  String get basicGroupType => '그룹';
+
+  @override
+  String get supergroupType => '슈퍼그룹';
+
+  @override
+  String get channelType => '채널';
 
   @override
   String get buyPackage => '플랜 구매';
@@ -428,4 +461,28 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get voiceSendFailed => '음성 번역을 보낼 수 없습니다.';
+
+  @override
+  String get telegramConnected => 'Telegram에 연결됨';
+
+  @override
+  String get telegramConnecting => 'Telegram에 연결 중…';
+
+  @override
+  String get telegramOffline => 'Telegram 오프라인';
+
+  @override
+  String get telegramDisconnected => 'Telegram 연결이 끊겼습니다';
+
+  @override
+  String get attachMedia => '미디어 첨부';
+
+  @override
+  String get downloadMedia => '미디어 다운로드';
+
+  @override
+  String get openMedia => '미디어 열기';
+
+  @override
+  String get downloadingMedia => '미디어 다운로드 중…';
 }

@@ -38,19 +38,80 @@ final class WidgetUnlink implements AccountUnlinkPort {
 }
 
 void main() {
+  testWidgets('offers a download action for a Telegram photo', (
+    WidgetTester tester,
+  ) async {
+    var requestedFileId = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Photo chat',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [
+            LocalMessageState(
+              identity: MessageIdentity(chatId: ChatId(500), messageId: 501),
+              originalText: '',
+              isOutgoing: false,
+              delivery: TelegramUpdateDelivery.synchronized,
+              media: TelegramMediaAttachment(
+                kind: TelegramMediaKind.photo,
+                fileId: 502,
+              ),
+            ),
+          ],
+          onDownloadMedia: (media) => requestedFileId = media.fileId!,
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Download media'));
+    expect(requestedFileId, 502);
+  });
+
+  testWidgets('offers attachment sending on a connected chat', (
+    WidgetTester tester,
+  ) async {
+    var called = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Photo chat',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [],
+          onSendMedia: () => called++,
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Attach media'));
+    expect(called, 1);
+  });
+
+  testWidgets('labels TDLib readiness as connection, not user presence', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ChatScreen(
+          title: 'Alice',
+          connectionState: TelegramConnectionState.ready,
+          messages: [],
+        ),
+      ),
+    );
+
+    expect(find.text('Connected to Telegram'), findsOneWidget);
+    expect(find.text('online'), findsNothing);
+  });
+
   testWidgets('shows an honest disconnected Telegram state', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const SanovabaseApp());
 
-    expect(find.text('Sanovabase'), findsOneWidget);
-    expect(find.text('Telegram belum terhubung'), findsOneWidget);
-    expect(
-      find.text(
-        'Chat akan dimuat dari TDLib lokal setelah autentikasi tersedia.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Chats'), findsOneWidget);
+    expect(find.text('Telegram is not connected'), findsOneWidget);
+    expect(find.text('Loading Telegram chats…'), findsNothing);
   });
 
   testWidgets(
@@ -66,7 +127,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Memuat akun dan chat Telegram lokal…'), findsOneWidget);
+      expect(find.text('Loading Telegram chats…'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -87,7 +148,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byTooltip('Hubungkan layanan Sanovabase'));
+    await tester.tap(find.byTooltip('Connect Sanovabase services'));
 
     expect(calls, 1);
   });
@@ -109,7 +170,7 @@ void main() {
     );
 
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
-    await tester.tap(find.text('Batalkan operasi'));
+    await tester.tap(find.text('Cancel'));
     expect(calls, 1);
   });
 
@@ -146,7 +207,7 @@ void main() {
 
       expect(find.text('Sano User'), findsOneWidget);
       expect(find.text('Alice'), findsOneWidget);
-      expect(find.text('AI tidak aktif'), findsOneWidget);
+      expect(find.text('AI inactive'), findsOneWidget);
       await tester.tap(find.text('Alice'));
       await tester.pumpAndSettle();
 
@@ -189,10 +250,10 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: ChatListScreen(state: state)));
 
     expect(
-      find.text('Pembayaran selesai • menunggu kapasitas'),
+      find.text('Payment complete • waiting for capacity'),
       findsOneWidget,
     );
-    expect(find.text('AI tidak aktif'), findsNothing);
+    expect(find.text('AI inactive'), findsNothing);
   });
 
   testWidgets('connected account exposes confirmed unlink from the app bar', (
@@ -213,16 +274,22 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byTooltip('Putuskan akun'));
+    await tester.tap(find.byTooltip('Disconnect account'));
     await tester.pumpAndSettle();
-    expect(find.text('Putuskan akun dari perangkat ini?'), findsOneWidget);
+    expect(
+      find.text('Disconnect this account from this device?'),
+      findsOneWidget,
+    );
 
-    await tester.tap(find.text('Putuskan dan hapus data lokal'));
+    await tester.tap(find.text('Disconnect and delete local data'));
     await tester.pumpAndSettle();
 
     expect(unlink.calls, 1);
     expect(completed, isTrue);
-    expect(find.text('Putuskan akun dari perangkat ini?'), findsNothing);
+    expect(
+      find.text('Disconnect this account from this device?'),
+      findsNothing,
+    );
   });
 
   testWidgets('connected account can open retained payment history', (
@@ -247,11 +314,11 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byTooltip('Invoice dan pembayaran'));
+    await tester.tap(find.byTooltip('Invoices and payments'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Invoice dan pembayaran'), findsOneWidget);
-    expect(find.text('Belum ada invoice.'), findsOneWidget);
+    expect(find.text('Invoices and payments'), findsOneWidget);
+    expect(find.text('No invoices yet.'), findsOneWidget);
   });
 
   testWidgets(
@@ -271,14 +338,17 @@ void main() {
         ),
       );
 
-      expect(find.text('offline'), findsOneWidget);
-      expect(find.text('Belum ada pesan di chat lokal ini.'), findsOneWidget);
+      expect(find.text('Telegram offline'), findsOneWidget);
+      expect(
+        find.text('Messages from this chat will appear here.'),
+        findsOneWidget,
+      );
       final field = tester.widget<TextField>(find.byType(TextField));
       expect(field.enabled, isFalse);
       for (final tooltip in [
-        'Voice Translation',
-        'Terjemahkan sebelum kirim',
-        'Kirim teks',
+        'Voice translation',
+        'Translate',
+        'Send message',
       ]) {
         final buttonFinder = find.ancestor(
           of: find.byTooltip(tooltip),
@@ -290,6 +360,65 @@ void main() {
       expect(sendCalls, 0);
     },
   );
+
+  testWidgets('renders a photo attachment from Telegram history', (
+    WidgetTester tester,
+  ) async {
+    final message = LocalMessageState(
+      identity: const MessageIdentity(chatId: ChatId(55), messageId: 701),
+      originalText: 'QA photo caption',
+      isOutgoing: false,
+      delivery: TelegramUpdateDelivery.synchronized,
+      media: const TelegramMediaAttachment(
+        kind: TelegramMediaKind.photo,
+        fileId: 701,
+        fileSize: 4096,
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'QA group',
+          connectionState: TelegramConnectionState.ready,
+          messages: [message],
+        ),
+      ),
+    );
+
+    expect(find.text('Photo'), findsOneWidget);
+    expect(find.text('4.0 KB'), findsOneWidget);
+    expect(find.text('QA photo caption'), findsOneWidget);
+  });
+
+  testWidgets('shows archived Telegram chats with an archived marker', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatListScreen(
+          state: ChatListPresentationState(
+            connectionState: TelegramConnectionState.ready,
+            account: const TelegramAccount(userId: 1, displayName: 'QA'),
+            threads: const [
+              ChatThreadPresentation(
+                summary: TelegramChatSummary(
+                  chatId: ChatId(99),
+                  title: 'Archived QA group',
+                  lastActivityUnixMilliseconds: 1,
+                  kind: TelegramChatKind.basicGroup,
+                  isArchived: true,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Archived QA group'), findsOneWidget);
+    expect(find.text('Archived • Group'), findsOneWidget);
+  });
 
   testWidgets('online composer routes source text to one selected action', (
     WidgetTester tester,
@@ -308,13 +437,13 @@ void main() {
       ),
     );
     await tester.enterText(find.byType(TextField), 'Private draft');
-    await tester.tap(find.byTooltip('Terjemahkan sebelum kirim'));
+    await tester.tap(find.byTooltip('Translate'));
     await tester.pump();
 
     expect(translated, ['Private draft']);
     expect(sent, isEmpty);
 
-    await tester.tap(find.byTooltip('Kirim teks'));
+    await tester.tap(find.byTooltip('Send message'));
     await tester.pump();
     expect(sent, ['Private draft']);
     expect(translated, hasLength(1));
@@ -369,16 +498,16 @@ void main() {
 
       await tester.tap(actionButton(incoming));
       await tester.pumpAndSettle();
-      expect(find.text('Balas'), findsOneWidget);
-      expect(find.widgetWithText(ListTile, 'Terjemahkan'), findsOneWidget);
-      expect(find.text('Salin'), findsOneWidget);
+      expect(find.text('Reply'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Translate'), findsOneWidget);
+      expect(find.text('Copy'), findsOneWidget);
       expect(find.text('Edit'), findsNothing);
-      await tester.tap(find.text('Balas'));
+      await tester.tap(find.text('Reply'));
       await tester.pumpAndSettle();
-      expect(find.text('Membalas pesan'), findsOneWidget);
+      expect(find.text('Reply'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), '/translate');
-      await tester.tap(find.byTooltip('Kirim teks'));
+      await tester.tap(find.byTooltip('Send message'));
       await tester.pump();
       expect(translated, [1]);
       expect(replies, isEmpty);
@@ -394,14 +523,14 @@ void main() {
       await tester.ensureVisible(actionButton(outgoing));
       await tester.tap(actionButton(outgoing));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Teruskan'));
+      await tester.tap(find.text('Forward'));
       await tester.pumpAndSettle();
       expect(forwarded, [2]);
 
       await tester.ensureVisible(actionButton(outgoing));
       await tester.tap(actionButton(outgoing));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Hapus'));
+      await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
       expect(deleted, [2]);
       expect(

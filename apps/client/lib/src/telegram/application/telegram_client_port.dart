@@ -44,7 +44,7 @@ abstract interface class TelegramClientPort {
 
   Future<TelegramAccount> getMe();
 
-  Future<List<TelegramChatSummary>> loadPrivateChats({required int limit});
+  Future<List<TelegramChatSummary>> loadChats({required int limit});
 
   /// Sends once. Any timeout/disconnect after possible submission MUST throw
   /// [TelegramSendOutcomeUnknown], never a generic retryable exception.

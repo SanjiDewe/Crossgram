@@ -33,9 +33,8 @@ final class FailingStartTelegramClient implements TelegramClientPort {
       const TelegramAccount(userId: 1, displayName: 'Test');
 
   @override
-  Future<List<TelegramChatSummary>> loadPrivateChats({
-    required int limit,
-  }) async => const [];
+  Future<List<TelegramChatSummary>> loadChats({required int limit}) async =>
+      const [];
 
   @override
   Future<TelegramSendReceipt> sendText({
@@ -90,12 +89,11 @@ final class RuntimeTelegramClient
       const TelegramAccount(userId: 7, displayName: 'Runtime User');
 
   @override
-  Future<List<TelegramChatSummary>> loadPrivateChats({
-    required int limit,
-  }) async => summaries;
+  Future<List<TelegramChatSummary>> loadChats({required int limit}) async =>
+      summaries;
 
   @override
-  Future<List<TelegramMessageUpdate>> loadTextHistory({
+  Future<List<TelegramMessageUpdate>> loadHistory({
     required ChatId chatId,
     required int limit,
   }) async {
@@ -202,6 +200,77 @@ TelegramRuntimeController subject(FailingStartTelegramClient client) {
 }
 
 void main() {
+  test(
+    'projects completed avatar and message downloads into the chat UI',
+    () async {
+      final client = RuntimeTelegramClient()
+        ..summaries = const [
+          TelegramChatSummary(
+            chatId: ChatId(9),
+            title: 'Chat',
+            lastActivityUnixMilliseconds: 1,
+            avatarFileId: 70,
+          ),
+        ];
+      final preferences = TranslationPreferences(
+        defaultTargetLanguage: 'English',
+      );
+      final messages = ChatMessageReducer();
+      final runtime = TelegramRuntimeController(
+        telegramClient: client,
+        incomingTranslation: IncomingTranslationController(
+          preferences: preferences,
+          translationApi: NoopTranslationApi(),
+          messages: messages,
+          requestKeyFactory: () => 'download-projection',
+        ),
+        messages: messages,
+        preferences: preferences,
+      );
+      await runtime.start(configuration());
+      client.updatesController.add(
+        const TelegramConnectionUpdate(TelegramConnectionState.ready),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      client.updatesController.add(
+        const TelegramMessageUpdate(
+          chatId: ChatId(9),
+          messageId: 91,
+          text: '',
+          isOutgoing: false,
+          delivery: TelegramUpdateDelivery.synchronized,
+          media: TelegramMediaAttachment(
+            kind: TelegramMediaKind.photo,
+            fileId: 71,
+          ),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      client.updatesController.add(
+        const TelegramLocalFileUpdate(
+          fileId: 70,
+          localPath: r'C:\tdlib\avatar.jpg',
+          isDownloadingCompleted: true,
+          isDownloadingActive: false,
+        ),
+      );
+      client.updatesController.add(
+        const TelegramLocalFileUpdate(
+          fileId: 71,
+          localPath: r'C:\tdlib\photo.jpg',
+          isDownloadingCompleted: true,
+          isDownloadingActive: false,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      final thread = runtime.presentationState.threads.single;
+      expect(thread.summary.avatarLocalPath, r'C:\tdlib\avatar.jpg');
+      expect(thread.messages.single.media?.localPath, r'C:\tdlib\photo.jpg');
+      await runtime.close();
+    },
+  );
+
   test('failed start removes update subscription and allows retry', () async {
     final client = FailingStartTelegramClient();
     final runtime = subject(client);

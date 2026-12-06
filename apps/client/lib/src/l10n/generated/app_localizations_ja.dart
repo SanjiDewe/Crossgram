@@ -55,6 +55,27 @@ class AppLocalizationsJa extends AppLocalizations {
   String get noMessagesHint => 'このチャットのメッセージがここに表示されます。';
 
   @override
+  String get archivedChat => 'アーカイブ済み';
+
+  @override
+  String get mediaPhoto => '写真';
+
+  @override
+  String get mediaVideo => '動画';
+
+  @override
+  String get mediaFile => 'ファイル';
+
+  @override
+  String get mediaAudio => '音声';
+
+  @override
+  String get mediaVoiceMessage => 'ボイスメッセージ';
+
+  @override
+  String get mediaAnimation => 'アニメーション';
+
+  @override
   String get aiInactive => 'AI は無効です';
 
   @override
@@ -167,6 +188,18 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get voiceTranslation => '音声翻訳';
+
+  @override
+  String get privateChatType => 'プライベートチャット';
+
+  @override
+  String get basicGroupType => 'グループ';
+
+  @override
+  String get supergroupType => 'スーパーグループ';
+
+  @override
+  String get channelType => 'チャネル';
 
   @override
   String get buyPackage => 'プランを購入する';
@@ -428,4 +461,28 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get voiceSendFailed => '音声翻訳を送信できませんでした。';
+
+  @override
+  String get telegramConnected => 'Telegramに接続済み';
+
+  @override
+  String get telegramConnecting => 'Telegramに接続中…';
+
+  @override
+  String get telegramOffline => 'Telegramはオフラインです';
+
+  @override
+  String get telegramDisconnected => 'Telegramから切断されました';
+
+  @override
+  String get attachMedia => 'メディアを添付';
+
+  @override
+  String get downloadMedia => 'メディアをダウンロード';
+
+  @override
+  String get openMedia => 'メディアを開く';
+
+  @override
+  String get downloadingMedia => 'メディアをダウンロード中…';
 }

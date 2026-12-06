@@ -30,6 +30,7 @@ import '../features/voice_translation/infrastructure/backend_voice_translation_a
 import '../telegram/application/telegram_client_port.dart';
 import '../telegram/application/telegram_identity_reader.dart';
 import '../telegram/application/telegram_message_actions_port.dart';
+import '../telegram/application/telegram_media_port.dart';
 import '../telegram/application/telegram_send_reconciliation.dart';
 
 /// Creates one coherent graph of application services for a process.
@@ -202,6 +203,38 @@ final class SanovabaseCompositionRoot {
       telegramClient is TelegramMessageActionsPort
       ? telegramClient as TelegramMessageActionsPort
       : null;
+
+  Future<SafeTelegramSendResult> sendMedia({
+    required ChatId chatId,
+    required TelegramOutgoingMedia media,
+  }) async {
+    final telegramMedia = telegramClient;
+    if (telegramMedia is! TelegramMediaPort) {
+      throw StateError('Telegram media sending is unavailable');
+    }
+    final idempotencyKey = _requestKey();
+    try {
+      final receipt = await (telegramMedia as TelegramMediaPort).sendMedia(
+        chatId: chatId,
+        media: media,
+        idempotencyKey: idempotencyKey,
+      );
+      if (receipt.chatId == chatId &&
+          receipt.idempotencyKey == idempotencyKey &&
+          receipt.messageId > 0) {
+        return SafeTelegramSendResult.sent(receipt);
+      }
+    } on TelegramSendOutcomeUnknown {
+      // Reconcile by the same key; never repeat an uncertain media send.
+    } on TelegramSendRejected {
+      // A rejected send is checked through the same authoritative lookup.
+    }
+    return reconcileTextSend(
+      telegramClient: telegramClient,
+      chatId: chatId,
+      idempotencyKey: idempotencyKey,
+    );
+  }
 
   Future<SafeTelegramSendResult> replyText({
     required ChatId chatId,

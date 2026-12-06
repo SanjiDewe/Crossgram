@@ -29,6 +29,7 @@ final class LocalMessageState {
     this.translatedText,
     this.translationRequestKey,
     this.translationError,
+    this.media,
     this.status = TelegramMessageStatus.sent,
   });
 
@@ -40,6 +41,7 @@ final class LocalMessageState {
   final String? translatedText;
   final String? translationRequestKey;
   final String? translationError;
+  final TelegramMediaAttachment? media;
   final TelegramMessageStatus status;
 
   LocalMessageState copyWith({
@@ -52,6 +54,8 @@ final class LocalMessageState {
     bool clearRequestKey = false,
     String? translationError,
     bool clearError = false,
+    TelegramMediaAttachment? media,
+    bool clearMedia = false,
     TelegramMessageStatus? status,
   }) {
     return LocalMessageState(
@@ -69,6 +73,7 @@ final class LocalMessageState {
       translationError: clearError
           ? null
           : translationError ?? this.translationError,
+      media: clearMedia ? null : media ?? this.media,
       status: status ?? this.status,
     );
   }
@@ -101,6 +106,7 @@ final class ChatMessageReducer {
         originalText: update.text,
         isOutgoing: update.isOutgoing,
         delivery: update.delivery,
+        media: update.media,
         status: update.status,
       );
       _messages[identity] = inserted;
@@ -109,12 +115,14 @@ final class ChatMessageReducer {
 
     // Exact replay is a no-op. If Telegram reports an edited text, invalidate
     // the old local translation but keep the same single message identity.
-    if (existing.originalText == update.text) {
+    if (existing.originalText == update.text &&
+        existing.media == update.media) {
       return MessageReduction(message: existing, inserted: false);
     }
     final edited = existing.copyWith(
       originalText: update.text,
       delivery: update.delivery,
+      media: update.media,
       status: update.status,
       translationPhase: LocalTranslationPhase.none,
       clearTranslatedText: true,
@@ -156,6 +164,7 @@ final class ChatMessageReducer {
       originalText: incoming.text,
       isOutgoing: incoming.isOutgoing,
       delivery: incoming.delivery,
+      media: incoming.media,
       status: incoming.status,
       translationPhase:
           existing != null && existing.originalText == incoming.text
@@ -193,6 +202,24 @@ final class ChatMessageReducer {
           entry.key.messageId <= update.lastReadMessageId) {
         _messages[entry.key] = message.copyWith(
           status: TelegramMessageStatus.read,
+        );
+      }
+    }
+  }
+
+  void applyLocalFileUpdate(TelegramLocalFileUpdate update) {
+    for (final entry in _messages.entries.toList(growable: false)) {
+      final message = entry.value;
+      final media = message.media;
+      if (media?.fileId == update.fileId) {
+        _messages[entry.key] = message.copyWith(
+          media: media!.copyWith(
+            localPath:
+                update.isDownloadingCompleted && update.localPath.isNotEmpty
+                ? update.localPath
+                : null,
+            isDownloading: update.isDownloadingActive,
+          ),
         );
       }
     }

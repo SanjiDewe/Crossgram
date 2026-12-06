@@ -1,7 +1,8 @@
 # Sanovabase Telegram AI Communication — Spesifikasi Kanonis
 
 **Status:** sumber keputusan kanonis untuk implementasi
-**Tanggal konsolidasi:** 29 November 2026
+**Baseline konsolidasi:** 29 November 2026
+**Pembaruan keputusan terakhir:** 6 Desember 2026
 **Sumber:** `SANOVABASE_PRODUCT_DECISIONS.md` dan `SANOVABASE_DECISION_AUDIT_2026-11-29.md`
 
 Dokumen ini mengonsolidasikan keputusan Owner yang tersebar dan menggantikan
@@ -23,17 +24,24 @@ keputusan produk, jangan menganggapnya disetujui.
 ## 2. Scope produk — OWNER APPROVED
 
 - Produk adalah **Sanovabase Telegram AI Communication**.
-- Phase 1 hanya mendukung Telegram private chat, termasuk lawan bicara yang bukan
-  kontak Telegram.
-- Groups, supergroups, dan channels tidak termasuk Phase 1.
+- Baseline komunikasi Phase 1 mendukung Telegram private chat (termasuk lawan
+  bicara yang bukan kontak), basic groups, supergroups, dan channels yang dapat
+  diakses akun Telegram pengguna.
+- Baseline komunikasi mencakup daftar chat, membuka dan membaca percakapan,
+  mengirim teks, mengelola pesan sesuai kemampuan akun Telegram, serta melihat
+  dan mengirim foto, video, file, dan voice/audio yang didukung TDLib.
+- Jenis chat dan izin Telegram menjadi sumber kebenaran. Aplikasi tidak membuat
+  kebijakan akses baru atau melewati pembatasan Telegram; UI mengikuti kemampuan
+  yang dilaporkan TDLib dan Telegram tetap menentukan hasil operasi.
+- Fitur komunikasi dasar tetap tersedia tanpa AI, saat kuota habis, subscription
+  tidak aktif, atau layanan AI mengalami gangguan.
 - Produk adalah klien komunikasi Telegram dengan kemampuan AI terintegrasi,
   bukan chatbot, clone ChatGPT, multi-agent, atau automation percakapan kompleks.
+- Kehadiran AI translation adalah pembeda produk. AI menjadi fungsi tambahan pada
+  pengalaman chat dan bukan prasyarat untuk menggunakan komunikasi dasar.
 - Aplikasi berorientasi foreground. Penerjemahan tidak harus berjalan saat
   aplikasi berada di background atau tertutup.
-- Tidak ada daemon penerjemahan persisten atau background push translation pada
-  Phase 1.
-- Fungsi Telegram biasa tetap bekerja ketika fitur AI tidak tersedia, kuota AI
-  habis, atau subscription berakhir.
+- Tidak ada daemon penerjemahan persisten atau background push translation.
 
 ## 3. Platform dan boundary arsitektur — OWNER APPROVED
 
@@ -114,6 +122,13 @@ Production gates:
 ## 7. Incoming translation — OWNER APPROVED
 
 - `Auto Translate Incoming` adalah konfigurasi per-chat.
+- Untuk groups, supergroups, dan channels, auto translation tetap OFF sampai
+  pengguna mengaktifkannya secara eksplisit pada chat tersebut. Penerjemahan
+  manual tersedia untuk pesan yang dipilih.
+- Konten pesan anggota lain hanya boleh dikirim ke layanan AI sebagai bagian dari
+  tindakan translation yang diminta pengguna atau pengaturan per-chat yang
+  diaktifkannya. Content lifecycle, no-retention, dan disclosure provider pada
+  bagian Privacy tetap berlaku.
 - Saat ON, pesan baru yang diterima ketika fitur aktif dan aplikasi berada dalam
   lifecycle yang didukung diterjemahkan otomatis.
 - Saat OFF, tidak ada penerjemahan otomatis.
@@ -136,6 +151,9 @@ Production gates:
 - Kegagalan STT/translation atau hasil kosong memblokir pengiriman.
 - Satu aksi Voice Translation yang berhasil menghasilkan paling banyak satu pesan
   Telegram: teks terjemahan final. Audio asli dan transkripsi tidak dikirim.
+- Voice Translation adalah fitur AI dan tetap hanya mengirim teks terjemahan final.
+  Hal ini terpisah dari pesan voice/audio Telegram biasa, yang merupakan media
+  komunikasi dan dapat dikirim atau diterima mengikuti permission Telegram.
 
 ## 9. Telegram-native experience — OWNER APPROVED
 
@@ -143,6 +161,18 @@ Production gates:
   tetapi tetap jelas bahwa aplikasi ini bukan aplikasi resmi Telegram.
 - Pertahankan pola daftar chat, percakapan, bubble, composer, navigasi, dan
   interaksi familiar sejauh didukung TDLib/platform.
+- Daftar dan header chat membedakan private chat, basic group, supergroup, dan
+  channel. Pesan grup menampilkan identitas pengirim yang disediakan TDLib.
+- Composer, Reply, Forward, Edit, Delete, dan pengiriman media tersedia sesuai
+  capability/permission aktual untuk chat dan pesan. Aksi yang tidak diizinkan
+  Telegram tidak ditawarkan sebagai aksi yang dapat dijalankan; keputusan akhir
+  tetap berasal dari Telegram.
+- Komunikasi dasar mendukung teks serta melihat/mengirim foto, video, file, dan
+  voice/audio yang didukung TDLib. Jenis media yang belum didukung harus mendapat
+  tampilan fallback yang jelas dan tidak boleh hilang tanpa penjelasan.
+- Dukungan komunikasi untuk suatu jenis chat tidak otomatis berarti semua fitur
+  AI didukung pada jenis tersebut. AI hanya bertindak sesuai setting dan aksi
+  eksplisit pengguna.
 - Original dan translation berada dalam satu message block; original di atas.
 - Pending/error translation tampil di area translation tanpa merusak original.
 - Satu Telegram message tetap satu identitas, bubble, status, dan representasi.
@@ -367,11 +397,12 @@ dipublikasikan.
 
 ## 18. Deferred dari Phase 1
 
-- Groups, supergroups, channels.
 - TTS dan audio-to-audio.
 - Background translation saat aplikasi tertutup/background.
 - Persistent conversation memory.
 - Chatbot/ChatGPT clone, multi-agent, complex automation.
+- Manajemen forum topics yang kompleks, polls/quizzes, calls, stories, dan fitur
+  Telegram lanjutan lain di luar baseline komunikasi dan media yang disetujui.
 - Telegram Bot API sebagai jalur produk client; Admin Bot tetap approved.
 - Cross-product permission system.
 - OCR, image/video/document understanding.
@@ -428,6 +459,17 @@ Perubahan terhadap bagian OWNER APPROVED harus dicatat dengan tanggal, sumber
 keputusan Owner, keputusan yang digantikan, dan dampak implementasi. Jangan
 menambahkan appendix keputusan baru setelah penanda akhir; perbarui bagian kanonis
 yang tepat dan change log.
+
+## 23. Change log
+
+- **6 December 2026 — Owner-approved product scope update:** Owner memperluas
+  baseline komunikasi Phase 1 dari private-chat-only menjadi private chat, basic
+  group, supergroup, dan channel. Owner juga menyetujui melihat/mengirim foto,
+  video, file, dan voice/audio yang didukung TDLib. Telegram tetap menjadi sumber
+  kebenaran untuk jenis chat, kebijakan, dan permission akun. Perubahan ini
+  menggantikan batas scope sebelumnya pada Bagian 2 dan item Groups/supergroups/
+  channels pada Bagian 18; dokumen `SANOVABASE_PRODUCT_DECISIONS.md` tetap
+  dipertahankan sebagai rekam historis dan tidak diubah.
 
 ---
 

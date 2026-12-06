@@ -56,6 +56,27 @@ class AppLocalizationsEs extends AppLocalizations {
   String get noMessagesHint => 'Los mensajes de este chat aparecerán aquí.';
 
   @override
+  String get archivedChat => 'Archivado';
+
+  @override
+  String get mediaPhoto => 'Foto';
+
+  @override
+  String get mediaVideo => 'Vídeo';
+
+  @override
+  String get mediaFile => 'Archivo';
+
+  @override
+  String get mediaAudio => 'Audio';
+
+  @override
+  String get mediaVoiceMessage => 'Mensaje de voz';
+
+  @override
+  String get mediaAnimation => 'Animación';
+
+  @override
   String get aiInactive => 'IA inactiva';
 
   @override
@@ -170,6 +191,18 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get voiceTranslation => 'Traducción de voz';
+
+  @override
+  String get privateChatType => 'charla privada';
+
+  @override
+  String get basicGroupType => 'Grupo';
+
+  @override
+  String get supergroupType => 'Supergrupo';
+
+  @override
+  String get channelType => 'Canal';
 
   @override
   String get buyPackage => 'comprar un plan';
@@ -447,4 +480,28 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get voiceSendFailed => 'No se pudo enviar la traducción de voz.';
+
+  @override
+  String get telegramConnected => 'Conectado a Telegram';
+
+  @override
+  String get telegramConnecting => 'Conectando a Telegram…';
+
+  @override
+  String get telegramOffline => 'Telegram sin conexión';
+
+  @override
+  String get telegramDisconnected => 'Telegram desconectado';
+
+  @override
+  String get attachMedia => 'Adjuntar archivo';
+
+  @override
+  String get downloadMedia => 'Descargar contenido';
+
+  @override
+  String get openMedia => 'Abrir contenido';
+
+  @override
+  String get downloadingMedia => 'Descargando contenido…';
 }

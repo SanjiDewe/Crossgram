@@ -66,12 +66,17 @@ void main() {
     await tester.tap(find.text('Buka unlink'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Putuskan akun dari perangkat ini?'), findsOneWidget);
     expect(
-      find.textContaining('Riwayat invoice dan pembayaran'),
+      find.text('Disconnect this account from this device?'),
       findsOneWidget,
     );
-    await tester.tap(find.text('Batalkan'));
+    expect(
+      find.textContaining(
+        'Invoice and payment history remains on the backend.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
     expect(unlink.calls, 0);
@@ -86,7 +91,7 @@ void main() {
     await tester.tap(find.text('Buka unlink'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Putuskan dan hapus data lokal'));
+    await tester.tap(find.text('Disconnect and delete local data'));
     await tester.pumpAndSettle();
 
     expect(unlink.calls, 1);
@@ -113,13 +118,13 @@ void main() {
       await tester.tap(find.text('Buka unlink'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Putuskan dan hapus data lokal'));
+      await tester.tap(find.text('Disconnect and delete local data'));
       await tester.pumpAndSettle();
 
       expect(find.byType(AccountUnlinkDialog), findsOneWidget);
-      expect(find.textContaining('Penghapusan belum lengkap'), findsOneWidget);
+      expect(find.textContaining('Cleanup is incomplete'), findsOneWidget);
       expect(
-        find.textContaining('Jangan menganggap perangkat'),
+        find.textContaining('Do not assume this device is clean.'),
         findsOneWidget,
       );
     },

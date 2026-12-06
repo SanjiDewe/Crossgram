@@ -55,6 +55,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noMessagesHint => '此聊天的消息会显示在这里。';
 
   @override
+  String get archivedChat => '已归档';
+
+  @override
+  String get mediaPhoto => '照片';
+
+  @override
+  String get mediaVideo => '视频';
+
+  @override
+  String get mediaFile => '文件';
+
+  @override
+  String get mediaAudio => '音频';
+
+  @override
+  String get mediaVoiceMessage => '语音消息';
+
+  @override
+  String get mediaAnimation => '动画';
+
+  @override
   String get aiInactive => 'AI 未启用';
 
   @override
@@ -167,6 +188,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get voiceTranslation => '语音翻译';
+
+  @override
+  String get privateChatType => '私人聊天';
+
+  @override
+  String get basicGroupType => '团体';
+
+  @override
+  String get supergroupType => '超群';
+
+  @override
+  String get channelType => '渠道';
 
   @override
   String get buyPackage => '购买计划';
@@ -427,6 +460,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get voiceSendFailed => '无法发送语音翻译。';
+
+  @override
+  String get telegramConnected => '已连接到 Telegram';
+
+  @override
+  String get telegramConnecting => '正在连接 Telegram…';
+
+  @override
+  String get telegramOffline => 'Telegram 离线';
+
+  @override
+  String get telegramDisconnected => 'Telegram 已断开连接';
+
+  @override
+  String get attachMedia => '附加媒体';
+
+  @override
+  String get downloadMedia => '下载媒体';
+
+  @override
+  String get openMedia => '打开媒体';
+
+  @override
+  String get downloadingMedia => '正在下载媒体…';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -479,6 +536,27 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get noMessagesHint => '此聊天的消息会显示在这里。';
 
   @override
+  String get archivedChat => '已归档';
+
+  @override
+  String get mediaPhoto => '照片';
+
+  @override
+  String get mediaVideo => '视频';
+
+  @override
+  String get mediaFile => '文件';
+
+  @override
+  String get mediaAudio => '音频';
+
+  @override
+  String get mediaVoiceMessage => '语音消息';
+
+  @override
+  String get mediaAnimation => '动画';
+
+  @override
   String get aiInactive => 'AI 未启用';
 
   @override
@@ -591,6 +669,18 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get voiceTranslation => '语音翻译';
+
+  @override
+  String get privateChatType => '私人聊天';
+
+  @override
+  String get basicGroupType => '团体';
+
+  @override
+  String get supergroupType => '超群';
+
+  @override
+  String get channelType => '渠道';
 
   @override
   String get buyPackage => '购买计划';
@@ -851,6 +941,30 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get voiceSendFailed => '无法发送语音翻译。';
+
+  @override
+  String get telegramConnected => '已连接到 Telegram';
+
+  @override
+  String get telegramConnecting => '正在连接 Telegram…';
+
+  @override
+  String get telegramOffline => 'Telegram 离线';
+
+  @override
+  String get telegramDisconnected => 'Telegram 已断开连接';
+
+  @override
+  String get attachMedia => '附加媒体';
+
+  @override
+  String get downloadMedia => '下载媒体';
+
+  @override
+  String get openMedia => '打开媒体';
+
+  @override
+  String get downloadingMedia => '正在下载媒体…';
 }
 
 /// The translations for Chinese, as used in Hong Kong (`zh_HK`).
@@ -901,6 +1015,27 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get noMessagesHint => '此對話的訊息會顯示在這裡。';
+
+  @override
+  String get archivedChat => '已封存';
+
+  @override
+  String get mediaPhoto => '相片';
+
+  @override
+  String get mediaVideo => '影片';
+
+  @override
+  String get mediaFile => '檔案';
+
+  @override
+  String get mediaAudio => '音訊';
+
+  @override
+  String get mediaVoiceMessage => '語音訊息';
+
+  @override
+  String get mediaAnimation => '動畫';
 
   @override
   String get aiInactive => 'AI 未啟用';
@@ -1015,6 +1150,18 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get voiceTranslation => '語音翻譯';
+
+  @override
+  String get privateChatType => '私人聊天';
+
+  @override
+  String get basicGroupType => '團體';
+
+  @override
+  String get supergroupType => '超群';
+
+  @override
+  String get channelType => '頻道';
 
   @override
   String get buyPackage => '購買計劃';
@@ -1275,6 +1422,30 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get voiceSendFailed => '無法傳送語音翻譯。';
+
+  @override
+  String get telegramConnected => '已連接至 Telegram';
+
+  @override
+  String get telegramConnecting => '正在連接 Telegram…';
+
+  @override
+  String get telegramOffline => 'Telegram 離線';
+
+  @override
+  String get telegramDisconnected => 'Telegram 已中斷連線';
+
+  @override
+  String get attachMedia => '附加媒體';
+
+  @override
+  String get downloadMedia => '下載媒體';
+
+  @override
+  String get openMedia => '開啟媒體';
+
+  @override
+  String get downloadingMedia => '正在下載媒體…';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -1325,6 +1496,27 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get noMessagesHint => '此聊天的訊息會顯示在這裡。';
+
+  @override
+  String get archivedChat => '已封存';
+
+  @override
+  String get mediaPhoto => '照片';
+
+  @override
+  String get mediaVideo => '影片';
+
+  @override
+  String get mediaFile => '檔案';
+
+  @override
+  String get mediaAudio => '音訊';
+
+  @override
+  String get mediaVoiceMessage => '語音訊息';
+
+  @override
+  String get mediaAnimation => '動畫';
 
   @override
   String get aiInactive => 'AI 未啟用';
@@ -1439,6 +1631,18 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get voiceTranslation => '語音翻譯';
+
+  @override
+  String get privateChatType => '私人聊天';
+
+  @override
+  String get basicGroupType => '團體';
+
+  @override
+  String get supergroupType => '超群';
+
+  @override
+  String get channelType => '頻道';
 
   @override
   String get buyPackage => '購買計劃';
@@ -1699,4 +1903,28 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get voiceSendFailed => '無法傳送語音翻譯。';
+
+  @override
+  String get telegramConnected => '已連線至 Telegram';
+
+  @override
+  String get telegramConnecting => '正在連線 Telegram…';
+
+  @override
+  String get telegramOffline => 'Telegram 離線';
+
+  @override
+  String get telegramDisconnected => 'Telegram 已中斷連線';
+
+  @override
+  String get attachMedia => '附加媒體';
+
+  @override
+  String get downloadMedia => '下載媒體';
+
+  @override
+  String get openMedia => '開啟媒體';
+
+  @override
+  String get downloadingMedia => '正在下載媒體…';
 }

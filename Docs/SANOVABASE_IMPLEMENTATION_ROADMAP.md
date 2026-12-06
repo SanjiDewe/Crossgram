@@ -9,10 +9,55 @@ This is a forward-looking implementation plan, not a live CI dashboard. For curr
 
 - The Python backend has FastAPI routes, PostgreSQL migrations, identity/device-binding foundations, quota and subscription logic, provider-neutral AI boundaries, payment state machines, maintenance workers, and Owner-only Admin Bot operations.
 - The Flutter client has a composed runtime, secure storage, authentication and translation flows, local chat state, voice-to-text orchestration, and a concrete TDLib adapter over Dart FFI.
+- **Product scope approved on 6 December 2026:** the communication baseline includes private chats, basic groups, supergroups, and channels, plus common photo, video, file, and voice/audio messages. Current local client work discovers those chat types and both main/archive lists; loads synchronized text/media history; downloads media on request; renders local photos inline; opens downloaded files with the platform handler; loads small chat profile photos; and sends selected photo, video, audio, and document files through TDLib. Text message actions remain available. Media playback is delegated to the operating system, video compatibility depends on the selected file's encoding, and end-to-end confirmation on the Owner's Telegram QA accounts is still pending. Group sender identity and permission-specific UI also still require real-account verification.
 - The latest visible CI run per workflow on `main` is successful as of 6 December 2026; the results cover different commits. Only Secret Scan ran on current remote `main` (`56652b1`) because other workflows are path-scoped. Run IDs and SHAs are recorded in the [CI handoff](CODEX_HANDOFF.md).
 - The Apple integration workflow has a successful run on `6ece432`; it supersedes the older timed-out/cancelled attempt. This CI result is not a physical Apple-device E2E result.
 - Local Windows TDLib startup/login still requires a developer run with the Windows TDLib artifact and Telegram API ID/hash. A TDLib startup fix is currently local and has not yet received GitHub CI coverage.
 - Backend deployment health, platform CI, real-device E2E, payment-provider configuration, and signing/release validation are separate readiness gates. The current evidence and distinctions are in the [development audit](DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md).
+
+## Approved multi-chat communication scope
+
+The Owner approved this scope on 6 December 2026. Telegram remains authoritative
+for which chats the account can access and which operations its current
+permissions allow. Sanovabase must not introduce a separate permission policy or
+depend on AI availability for ordinary communication. The earlier Owner decision
+record remains historical and unchanged; the [canonical specification](SANOVABASE_CANONICAL_SPEC.md)
+records the approved update.
+
+Deliver this in small, verifiable increments:
+
+1. **Chat model and contracts:** represent private chat, basic group, supergroup,
+   and channel distinctly; retain stable Telegram chat/message identities; add
+   only the metadata needed for display and Telegram-reported capabilities. Keep
+   the existing private-chat path compatible.
+2. **TDLib discovery and text communication:** load accessible chat types without
+   the private-only filter; support synchronized/live updates, history, text
+   send, reply, forward, edit, and delete where Telegram allows them. Handle
+   read-only channels and permission changes from Telegram responses.
+3. **Telegram-native UI:** identify chat type, show sender identity in groups,
+   present relevant actions and composer state for each chat, and make unsupported
+   operations/content understandable instead of silently dropping them.
+4. **Common media:** add view/send support for photo, video, file, and ordinary
+   voice/audio messages separately from AI translation. Keep media on-device and
+   send it to Telegram only through explicit user actions. Do not send ordinary
+   media to AI. Voice Translation remains a separate opt-in AI action.
+5. **AI coverage by chat type:** add manual translation first, then per-chat
+   incoming auto-translation only when the user explicitly enables it. Preserve
+   per-chat isolation, no-history-backfill, no-content-retention, quota behavior,
+   and normal chat operation when AI is unavailable.
+
+Each increment must add adapter/domain tests for all four chat types, action
+permissions, live updates, reconnect/history deduplication, media fallbacks, and
+the existing private-chat behavior. Add UI tests for channel read-only state,
+group sender display, and AI-disabled operation. Before enabling a type on a
+platform, verify it with an authorized Telegram test account that can access a
+test group, supergroup, and channel, including both channel member and posting
+permissions. Do not use production users or messages for these checks.
+
+Forum topic management, polls/quizzes, calls, stories, and other advanced
+Telegram-specific features remain outside this approved baseline and require a
+separate prioritization decision. The baseline media list does not imply AI media
+understanding.
 
 ## Architecture boundaries
 

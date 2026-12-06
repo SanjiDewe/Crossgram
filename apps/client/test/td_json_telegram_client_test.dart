@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sanovabase_client/src/features/chat/domain/chat_id.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_authorization_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_client_port.dart';
+import 'package:sanovabase_client/src/telegram/application/telegram_media_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_send_reconciliation.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
 import 'package:sanovabase_client/src/telegram/infrastructure/td_json_event_receiver.dart';
@@ -245,51 +246,58 @@ void main() {
     },
   );
 
-  test(
-    'event stream distinguishes synchronized and live text updates',
-    () async {
-      final harness = _Harness();
-      await harness.start();
-      final messages = <TelegramMessageUpdate>[];
-      final subscription = harness.client.updates
-          .where((update) => update is TelegramMessageUpdate)
-          .cast<TelegramMessageUpdate>()
-          .listen(messages.add);
+  test('event stream maps synchronized text and live photo updates', () async {
+    final harness = _Harness();
+    await harness.start();
+    final messages = <TelegramMessageUpdate>[];
+    final subscription = harness.client.updates
+        .where((update) => update is TelegramMessageUpdate)
+        .cast<TelegramMessageUpdate>()
+        .listen(messages.add);
 
-      harness.update({
-        '@type': 'updateNewMessage',
-        'message': _textMessage(id: 10, isFromOffline: true),
-      });
-      harness.update({
-        '@type': 'updateConnectionState',
-        'state': {'@type': 'connectionStateReady'},
-      });
-      harness.update({
-        '@type': 'updateNewMessage',
-        'message': _textMessage(id: 11, isFromOffline: false),
-      });
-      await _waitUntil(() => messages.length == 2);
+    harness.update({
+      '@type': 'updateNewMessage',
+      'message': _textMessage(id: 10, isFromOffline: true),
+    });
+    harness.update({
+      '@type': 'updateConnectionState',
+      'state': {'@type': 'connectionStateReady'},
+    });
+    harness.update({
+      '@type': 'updateNewMessage',
+      'message': _textMessage(id: 11, isFromOffline: false),
+    });
+    harness.update({
+      '@type': 'updateNewMessage',
+      'message': _photoMessage(id: 12, isFromOffline: false),
+    });
+    await _waitUntil(() => messages.length == 3);
 
-      expect(messages[0].delivery, TelegramUpdateDelivery.synchronized);
-      expect(messages[1].delivery, TelegramUpdateDelivery.live);
-      expect(messages[1].text, 'hello 11');
-      await subscription.cancel();
-      await harness.close();
-    },
-  );
+    expect(messages[0].delivery, TelegramUpdateDelivery.synchronized);
+    expect(messages[1].delivery, TelegramUpdateDelivery.live);
+    expect(messages[1].text, 'hello 11');
+    expect(messages[2].delivery, TelegramUpdateDelivery.live);
+    expect(messages[2].text, 'photo caption');
+    expect(messages[2].media?.kind, TelegramMediaKind.photo);
+    expect(messages[2].media?.fileId, 712);
+    expect(messages[2].media?.fileSize, 4096);
+    await subscription.cancel();
+    await harness.close();
+  });
 
-  test('loads only private chats and maps last activity', () async {
+  test('loads main and archived chat types and maps last activity', () async {
     final harness = _Harness();
     await harness.start();
 
-    final resultFuture = harness.client.loadPrivateChats(limit: 20);
+    final resultFuture = harness.client.loadChats(limit: 20);
     final load = await harness.requestAt(0, 'loadChats');
+    expect(load.body['chat_list']['@type'], 'chatListMain');
     harness.respond(load, {'@type': 'ok'});
     final list = await harness.requestAt(1, 'getChats');
     harness.respond(list, {
       '@type': 'chats',
-      'total_count': 2,
-      'chat_ids': [101, -202],
+      'total_count': 4,
+      'chat_ids': [101, -202, -303, -404],
     });
     final privateChat = await harness.requestAt(2, 'getChat');
     harness.respond(privateChat, {
@@ -298,6 +306,11 @@ void main() {
       'title': 'Private user',
       'type': {'@type': 'chatTypePrivate', 'user_id': 77},
       'last_message': {'date': 1700000000},
+      'photo': {
+        '@type': 'chatPhotoInfo',
+        'small': _file(id: 600, size: 256),
+        'big': _file(id: 601, size: 2048),
+      },
     });
     final groupChat = await harness.requestAt(3, 'getChat');
     harness.respond(groupChat, {
@@ -308,21 +321,158 @@ void main() {
       'last_message': null,
     });
 
+    final supergroupChat = await harness.requestAt(4, 'getChat');
+    harness.respond(supergroupChat, {
+      '@type': 'chat',
+      'id': -303,
+      'title': 'Supergroup',
+      'type': {
+        '@type': 'chatTypeSupergroup',
+        'supergroup_id': 89,
+        'is_channel': false,
+      },
+      'last_message': null,
+    });
+    final channelChat = await harness.requestAt(5, 'getChat');
+    harness.respond(channelChat, {
+      '@type': 'chat',
+      'id': -404,
+      'title': 'Channel',
+      'type': {
+        '@type': 'chatTypeSupergroup',
+        'supergroup_id': 90,
+        'is_channel': true,
+      },
+      'last_message': null,
+    });
+    final loadArchive = await harness.requestAt(6, 'loadChats');
+    expect(loadArchive.body['chat_list']['@type'], 'chatListArchive');
+    harness.respond(loadArchive, {'@type': 'ok'});
+    final archiveList = await harness.requestAt(7, 'getChats');
+    expect(archiveList.body['chat_list']['@type'], 'chatListArchive');
+    harness.respond(archiveList, {
+      '@type': 'chats',
+      'total_count': 1,
+      'chat_ids': [-505],
+    });
+    final archivedChat = await harness.requestAt(8, 'getChat');
+    harness.respond(archivedChat, {
+      '@type': 'chat',
+      'id': -505,
+      'title': 'Archived group',
+      'type': {'@type': 'chatTypeBasicGroup', 'basic_group_id': 91},
+      'last_message': null,
+    });
+
     final result = await resultFuture;
-    expect(result, hasLength(1));
-    expect(result.single.chatId, const ChatId(101));
-    expect(result.single.title, 'Private user');
-    expect(result.single.lastActivityUnixMilliseconds, 1700000000000);
+    expect(result, hasLength(5));
+    expect(result[0].chatId, const ChatId(101));
+    expect(result[0].title, 'Private user');
+    expect(result[0].lastActivityUnixMilliseconds, 1700000000000);
+    expect(result[0].avatarFileId, 600);
+    expect(result.map((chat) => chat.kind), [
+      TelegramChatKind.privateChat,
+      TelegramChatKind.basicGroup,
+      TelegramChatKind.supergroup,
+      TelegramChatKind.channel,
+      TelegramChatKind.basicGroup,
+    ]);
+    expect(result.last.isArchived, isTrue);
+    expect(result.take(4).every((chat) => !chat.isArchived), isTrue);
+    final avatarDownloads = harness.native.sent
+        .where((request) => request.body['@type'] == 'downloadFile')
+        .toList(growable: false);
+    expect(avatarDownloads, hasLength(1));
+    harness.respond(avatarDownloads.single, {
+      '@type': 'file',
+      'id': 600,
+      'local': {
+        'path': r'C:\tdlib\avatar.jpg',
+        'can_be_downloaded': false,
+        'is_downloading_completed': true,
+        'is_downloading_active': false,
+      },
+    });
     await harness.close();
   });
 
   test(
-    'loads text history as synchronized messages for the requested chat',
+    'downloads media through TDLib and emits its local file update',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      final updateFuture = harness.client.updates
+          .where((update) => update is TelegramLocalFileUpdate)
+          .cast<TelegramLocalFileUpdate>()
+          .first;
+      final downloadFuture = harness.client.downloadFile(910);
+      final request = await harness.requestAt(0, 'downloadFile');
+      expect(request.body['file_id'], 910);
+      expect(request.body['synchronous'], isFalse);
+      harness.respond(request, {
+        '@type': 'file',
+        'id': 910,
+        'local': {
+          'path': r'C:\tdlib\files\photo.jpg',
+          'can_be_downloaded': false,
+          'is_downloading_completed': true,
+          'is_downloading_active': false,
+        },
+      });
+      await downloadFuture;
+      final update = await updateFuture;
+      expect(update.fileId, 910);
+      expect(update.localPath, r'C:\tdlib\files\photo.jpg');
+      expect(update.isDownloadingCompleted, isTrue);
+      await harness.close();
+    },
+  );
+
+  test('sends selected media once through TDLib input media content', () async {
+    final harness = _Harness();
+    await harness.start();
+    final sendFuture = harness.client.sendMedia(
+      chatId: const ChatId(55),
+      media: const TelegramOutgoingMedia(
+        path: r'C:\Users\QA\photo.jpg',
+        fileName: 'photo.jpg',
+        mimeType: 'image/jpeg',
+        kind: TelegramMediaKind.photo,
+        caption: 'QA image',
+      ),
+      idempotencyKey: 'photo-send-1',
+    );
+    final request = await harness.requestAt(0, 'sendMessage');
+    final content =
+        request.body['input_message_content'] as Map<String, dynamic>;
+    expect(content['@type'], 'inputMessagePhoto');
+    expect(
+      (content['photo'] as Map<String, dynamic>)['path'],
+      r'C:\Users\QA\photo.jpg',
+    );
+    harness.respond(request, {
+      '@type': 'message',
+      'id': 456,
+      'chat_id': 55,
+      'sending_state': null,
+    });
+    final receipt = await sendFuture;
+    expect(receipt.messageId, 456);
+    expect(receipt.idempotencyKey, 'photo-send-1');
+    expect(
+      harness.native.sent.where((item) => item.body['@type'] == 'sendMessage'),
+      hasLength(1),
+    );
+    await harness.close();
+  });
+
+  test(
+    'loads text and photo history as synchronized messages for the chat',
     () async {
       final harness = _Harness();
       await harness.start();
 
-      final historyFuture = harness.client.loadTextHistory(
+      final historyFuture = harness.client.loadHistory(
         chatId: const ChatId(55),
         limit: 20,
       );
@@ -334,8 +484,9 @@ void main() {
       expect(history.body['only_local'], isFalse);
       harness.respond(history, {
         '@type': 'messages',
-        'total_count': 3,
+        'total_count': 4,
         'messages': [
+          _photoMessage(id: 4, isFromOffline: false),
           _textMessage(id: 3, isFromOffline: false),
           {..._textMessage(id: 2, isFromOffline: false), 'chat_id': 99},
           _textMessage(id: 1, isFromOffline: true),
@@ -343,8 +494,11 @@ void main() {
       });
 
       final messages = await historyFuture;
-      expect(messages, hasLength(2));
-      expect(messages.map((message) => message.messageId), [1, 3]);
+      expect(messages, hasLength(3));
+      expect(messages.map((message) => message.messageId), [1, 3, 4]);
+      expect(messages.last.media?.kind, TelegramMediaKind.photo);
+      expect(messages.last.media?.fileId, 704);
+      expect(messages.last.text, 'photo caption');
       expect(
         messages.every(
           (message) => message.delivery == TelegramUpdateDelivery.synchronized,
@@ -354,6 +508,95 @@ void main() {
       await harness.close();
     },
   );
+
+  test('maps video, document, audio, and voice-note history entries', () async {
+    final harness = _Harness();
+    await harness.start();
+    final historyFuture = harness.client.loadHistory(
+      chatId: const ChatId(55),
+      limit: 20,
+    );
+    final history = await harness.requestAt(0, 'getChatHistory');
+    harness.respond(history, {
+      '@type': 'messages',
+      'total_count': 4,
+      'messages': [
+        _mediaMessage(
+          id: 41,
+          content: {
+            '@type': 'messageVideo',
+            'caption': {'@type': 'formattedText', 'text': 'clip caption'},
+            'video': {
+              'file_name': 'clip.mp4',
+              'mime_type': 'video/mp4',
+              'duration': 12,
+              'width': 640,
+              'height': 360,
+              'video': _file(id: 741, size: 12000),
+            },
+          },
+        ),
+        _mediaMessage(
+          id: 42,
+          content: {
+            '@type': 'messageDocument',
+            'caption': {'@type': 'formattedText', 'text': ''},
+            'document': {
+              'file_name': 'notes.pdf',
+              'mime_type': 'application/pdf',
+              'document': _file(id: 742, size: 2300),
+            },
+          },
+        ),
+        _mediaMessage(
+          id: 43,
+          content: {
+            '@type': 'messageAudio',
+            'caption': {'@type': 'formattedText', 'text': ''},
+            'audio': {
+              'file_name': 'song.mp3',
+              'mime_type': 'audio/mpeg',
+              'duration': 31,
+              'audio': _file(id: 743, size: 5000),
+            },
+          },
+        ),
+        _mediaMessage(
+          id: 44,
+          content: {
+            '@type': 'messageVoiceNote',
+            'voice_note': {
+              'mime_type': 'audio/ogg',
+              'duration': 3,
+              'voice': _file(id: 744, size: 1800),
+            },
+          },
+        ),
+      ],
+    });
+
+    final messages = await historyFuture;
+    expect(messages, hasLength(4));
+    expect(messages.map((message) => message.media?.kind), [
+      TelegramMediaKind.voiceNote,
+      TelegramMediaKind.audio,
+      TelegramMediaKind.document,
+      TelegramMediaKind.video,
+    ]);
+    expect(messages[3].text, 'clip caption');
+    expect(messages[3].media?.fileName, 'clip.mp4');
+    expect(messages[3].media?.durationSeconds, 12);
+    expect(messages[2].media?.fileName, 'notes.pdf');
+    expect(messages[1].media?.fileName, 'song.mp3');
+    expect(messages[0].media?.durationSeconds, 3);
+    expect(
+      messages.every(
+        (message) => message.delivery == TelegramUpdateDelivery.synchronized,
+      ),
+      isTrue,
+    );
+    await harness.close();
+  });
 
   test(
     'send waits for authoritative success and deduplicates by key',
@@ -757,6 +1000,69 @@ Map<String, dynamic> _textMessage({
   'content': {
     '@type': 'messageText',
     'text': {'@type': 'formattedText', 'text': 'hello $id', 'entities': []},
+  },
+};
+
+Map<String, dynamic> _photoMessage({
+  required int id,
+  required bool isFromOffline,
+}) => {
+  'id': id,
+  'chat_id': 55,
+  'date': 1700000000,
+  'is_outgoing': false,
+  'is_from_offline': isFromOffline,
+  'sending_state': null,
+  'content': {
+    '@type': 'messagePhoto',
+    'photo': {
+      '@type': 'photo',
+      'sizes': [
+        {
+          '@type': 'photoSize',
+          'type': 'x',
+          'photo': {
+            '@type': 'file',
+            'id': 700 + id,
+            'size': 4096,
+            'local': {
+              'path': '',
+              'can_be_downloaded': true,
+              'is_downloading_completed': false,
+            },
+          },
+        },
+      ],
+    },
+    'caption': {
+      '@type': 'formattedText',
+      'text': 'photo caption',
+      'entities': <Object?>[],
+    },
+  },
+};
+
+Map<String, dynamic> _mediaMessage({
+  required int id,
+  required Map<String, dynamic> content,
+}) => {
+  'id': id,
+  'chat_id': 55,
+  'date': 1700000000,
+  'is_outgoing': false,
+  'is_from_offline': false,
+  'sending_state': null,
+  'content': content,
+};
+
+Map<String, dynamic> _file({required int id, required int size}) => {
+  '@type': 'file',
+  'id': id,
+  'size': size,
+  'local': {
+    'path': '',
+    'can_be_downloaded': true,
+    'is_downloading_completed': false,
   },
 };
 

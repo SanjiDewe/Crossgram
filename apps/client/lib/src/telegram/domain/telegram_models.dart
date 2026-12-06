@@ -12,12 +12,38 @@ final class TelegramChatSummary {
     required this.chatId,
     required this.title,
     required this.lastActivityUnixMilliseconds,
+    this.kind = TelegramChatKind.privateChat,
+    this.isArchived = false,
+    this.avatarFileId,
+    this.avatarLocalPath,
   });
 
   final ChatId chatId;
   final String title;
   final int lastActivityUnixMilliseconds;
+  final TelegramChatKind kind;
+  final bool isArchived;
+  final int? avatarFileId;
+  final String? avatarLocalPath;
+
+  TelegramChatSummary copyWith({String? avatarLocalPath}) =>
+      TelegramChatSummary(
+        chatId: chatId,
+        title: title,
+        lastActivityUnixMilliseconds: lastActivityUnixMilliseconds,
+        kind: kind,
+        isArchived: isArchived,
+        avatarFileId: avatarFileId,
+        avatarLocalPath: avatarLocalPath ?? this.avatarLocalPath,
+      );
 }
+
+/// The Telegram peer constructor returned by TDLib.
+///
+/// A supergroup whose TDLib `is_channel` flag is true is represented as a
+/// channel, since Telegram exposes channels and supergroups through the same
+/// underlying peer constructor.
+enum TelegramChatKind { privateChat, basicGroup, supergroup, channel }
 
 final class TelegramSendReceipt {
   const TelegramSendReceipt({
@@ -29,6 +55,78 @@ final class TelegramSendReceipt {
   final ChatId chatId;
   final int messageId;
   final String idempotencyKey;
+}
+
+enum TelegramMediaKind { photo, video, document, audio, voiceNote, animation }
+
+/// Metadata TDLib provides for a media attachment. File bytes stay in the
+/// account's local TDLib storage and are never sent through Sanovabase.
+final class TelegramMediaAttachment {
+  const TelegramMediaAttachment({
+    required this.kind,
+    this.fileId,
+    this.fileName,
+    this.mimeType,
+    this.fileSize,
+    this.durationSeconds,
+    this.width,
+    this.height,
+    this.localPath,
+    this.isDownloading = false,
+  });
+
+  final TelegramMediaKind kind;
+  final int? fileId;
+  final String? fileName;
+  final String? mimeType;
+  final int? fileSize;
+  final int? durationSeconds;
+  final int? width;
+  final int? height;
+  final String? localPath;
+  final bool isDownloading;
+
+  TelegramMediaAttachment copyWith({String? localPath, bool? isDownloading}) =>
+      TelegramMediaAttachment(
+        kind: kind,
+        fileId: fileId,
+        fileName: fileName,
+        mimeType: mimeType,
+        fileSize: fileSize,
+        durationSeconds: durationSeconds,
+        width: width,
+        height: height,
+        localPath: localPath ?? this.localPath,
+        isDownloading: isDownloading ?? this.isDownloading,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      other is TelegramMediaAttachment &&
+      other.kind == kind &&
+      other.fileId == fileId &&
+      other.fileName == fileName &&
+      other.mimeType == mimeType &&
+      other.fileSize == fileSize &&
+      other.durationSeconds == durationSeconds &&
+      other.width == width &&
+      other.height == height &&
+      other.localPath == localPath &&
+      other.isDownloading == isDownloading;
+
+  @override
+  int get hashCode => Object.hash(
+    kind,
+    fileId,
+    fileName,
+    mimeType,
+    fileSize,
+    durationSeconds,
+    width,
+    height,
+    localPath,
+    isDownloading,
+  );
 }
 
 final class TelegramForwardReceipt {
@@ -74,6 +172,7 @@ final class TelegramMessageUpdate extends TelegramUpdate {
     required this.text,
     required this.isOutgoing,
     required this.delivery,
+    this.media,
     this.status = TelegramMessageStatus.sent,
   });
 
@@ -82,6 +181,7 @@ final class TelegramMessageUpdate extends TelegramUpdate {
   final String text;
   final bool isOutgoing;
   final TelegramUpdateDelivery delivery;
+  final TelegramMediaAttachment? media;
   final TelegramMessageStatus status;
 }
 
@@ -144,6 +244,20 @@ final class TelegramConnectionUpdate extends TelegramUpdate {
   const TelegramConnectionUpdate(this.state);
 
   final TelegramConnectionState state;
+}
+
+final class TelegramLocalFileUpdate extends TelegramUpdate {
+  const TelegramLocalFileUpdate({
+    required this.fileId,
+    required this.localPath,
+    required this.isDownloadingCompleted,
+    required this.isDownloadingActive,
+  });
+
+  final int fileId;
+  final String localPath;
+  final bool isDownloadingCompleted;
+  final bool isDownloadingActive;
 }
 
 enum TelegramConnectionState { connecting, ready, offline, closed }

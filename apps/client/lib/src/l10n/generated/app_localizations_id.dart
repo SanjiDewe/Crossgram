@@ -56,6 +56,27 @@ class AppLocalizationsId extends AppLocalizations {
   String get noMessagesHint => 'Pesan dari chat ini akan tampil di sini.';
 
   @override
+  String get archivedChat => 'Diarsipkan';
+
+  @override
+  String get mediaPhoto => 'Foto';
+
+  @override
+  String get mediaVideo => 'Video';
+
+  @override
+  String get mediaFile => 'Berkas';
+
+  @override
+  String get mediaAudio => 'Audio';
+
+  @override
+  String get mediaVoiceMessage => 'Pesan suara';
+
+  @override
+  String get mediaAnimation => 'Animasi';
+
+  @override
   String get aiInactive => 'AI tidak aktif';
 
   @override
@@ -169,6 +190,18 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get voiceTranslation => 'Terjemahan suara';
+
+  @override
+  String get privateChatType => 'Obrolan pribadi';
+
+  @override
+  String get basicGroupType => 'Kelompok';
+
+  @override
+  String get supergroupType => 'Supergrup';
+
+  @override
+  String get channelType => 'Saluran';
 
   @override
   String get buyPackage => 'Beli rencana';
@@ -446,4 +479,28 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get voiceSendFailed => 'Terjemahan suara tidak dapat dikirim.';
+
+  @override
+  String get telegramConnected => 'Terhubung ke Telegram';
+
+  @override
+  String get telegramConnecting => 'Menghubungkan ke Telegram…';
+
+  @override
+  String get telegramOffline => 'Telegram offline';
+
+  @override
+  String get telegramDisconnected => 'Telegram terputus';
+
+  @override
+  String get attachMedia => 'Lampirkan media';
+
+  @override
+  String get downloadMedia => 'Unduh media';
+
+  @override
+  String get openMedia => 'Buka media';
+
+  @override
+  String get downloadingMedia => 'Mengunduh media…';
 }
