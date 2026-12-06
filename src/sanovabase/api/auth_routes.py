@@ -33,7 +33,10 @@ from sanovabase.identity.request_proof import (
     verify_refresh_request_proof,
     verify_request_proof,
 )
-from sanovabase.identity.telegram_oidc import TelegramIdentityConflictError
+from sanovabase.identity.telegram_oidc import (
+    InvalidTelegramIdentityError,
+    TelegramIdentityConflictError,
+)
 from sanovabase.identity.telegram_oidc_client import TelegramOidcExchangeError
 from sanovabase.identity.token_service import (
     InactiveSessionError,
@@ -166,7 +169,11 @@ async def exchange_login(
         raise HTTPException(status_code=400, detail=str(error)) from error
     except (LoginAttemptExpiredError, LoginAttemptReplayError) as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
-    except (TelegramOidcExchangeError, TelegramIdentityConflictError) as error:
+    except (
+        TelegramOidcExchangeError,
+        InvalidTelegramIdentityError,
+        TelegramIdentityConflictError,
+    ) as error:
         raise HTTPException(
             status_code=401,
             detail="Telegram identity verification failed",

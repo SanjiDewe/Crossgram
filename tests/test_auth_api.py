@@ -23,6 +23,7 @@ from sanovabase.db.models import (
 )
 from sanovabase.identity.device_proof import issue_device_challenge
 from sanovabase.identity.oidc_login import CompletedLoginAttempt
+from sanovabase.identity.telegram_oidc import InvalidTelegramIdentityError
 
 REDIRECT_URI = "sanovabase://auth/callback"
 CLIENT_CREDENTIAL = "test-client-credential"
@@ -230,6 +231,33 @@ async def test_exchange_returns_only_backend_verified_telegram_identity(
 
     assert response.status_code == 200
     assert response.json()["telegram_user_id"] == 424242
+
+
+async def test_exchange_maps_invalid_telegram_identity_to_unauthorized(
+    auth_runtime: AuthRuntime,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def complete(*args: object, **kwargs: object) -> CompletedLoginAttempt:
+        raise InvalidTelegramIdentityError("Telegram user ID must be a positive integer")
+
+    monkeypatch.setattr("sanovabase.api.auth_routes.complete_login_attempt", complete)
+    transport = ASGITransport(app=create_app(auth_runtime=auth_runtime))
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post(
+            "/v1/auth/telegram/exchange",
+            json={
+                "state": "opaque-state",
+                "code": "opaque-code",
+                "code_verifier": "v" * 43,
+                "redirect_uri": REDIRECT_URI,
+                "device_public_key": _b64(
+                    Ed25519PrivateKey.generate().public_key().public_bytes_raw()
+                ),
+            },
+        )
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Telegram identity verification failed"}
 
 
 async def test_device_completion_issues_tokens_and_rejects_replay(
