@@ -233,5 +233,26 @@
   "attachMedia": "إرفاق ملف",
   "downloadMedia": "تنزيل الوسائط",
   "openMedia": "فتح الوسائط",
-  "downloadingMedia": "يتم تنزيل الوسائط…"
+  "downloadingMedia": "يتم تنزيل الوسائط…",
+  "freeTrialLabel": "فترة تجريبية مجانية",
+  "freeTrialAvailable": "فترة تجريبية مجانية لمدة 7 أيام متاحة",
+  "freeTrialExpired": "انتهت الفترة التجريبية",
+  "freeTrialExhausted": "تم استنفاد حصة الفترة التجريبية",
+  "freeTrialUsage": "{characters} حرفًا • {seconds} ثانية صوتية • اليوم: {textRequests} نص / {voiceRequests} صوت",
+  "@freeTrialUsage": {
+    "placeholders": {
+      "characters": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      },
+      "textRequests": {
+        "type": "String"
+      },
+      "voiceRequests": {
+        "type": "String"
+      }
+    }
+  }
 }

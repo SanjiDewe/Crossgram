@@ -103,6 +103,28 @@ class AppLocalizationsDe extends AppLocalizations {
   String get aiInactive => 'KI inaktiv';
 
   @override
+  String get freeTrialLabel => 'Kostenlose Testphase';
+
+  @override
+  String get freeTrialAvailable => '7-tägige kostenlose Testphase verfügbar';
+
+  @override
+  String get freeTrialExpired => 'Testphase abgelaufen';
+
+  @override
+  String get freeTrialExhausted => 'Testkontingent ausgeschöpft';
+
+  @override
+  String freeTrialUsage(
+    String characters,
+    String seconds,
+    String textRequests,
+    String voiceRequests,
+  ) {
+    return '$characters Zeichen • $seconds Sprachsekunden • heute: $textRequests Text / $voiceRequests Sprache';
+  }
+
+  @override
   String get phoneConnectTitle => 'Telegram-Konto verbinden';
 
   @override

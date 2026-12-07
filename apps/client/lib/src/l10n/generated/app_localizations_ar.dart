@@ -102,6 +102,28 @@ class AppLocalizationsAr extends AppLocalizations {
   String get aiInactive => 'الذكاء الاصطناعي غير نشط';
 
   @override
+  String get freeTrialLabel => 'فترة تجريبية مجانية';
+
+  @override
+  String get freeTrialAvailable => 'فترة تجريبية مجانية لمدة 7 أيام متاحة';
+
+  @override
+  String get freeTrialExpired => 'انتهت الفترة التجريبية';
+
+  @override
+  String get freeTrialExhausted => 'تم استنفاد حصة الفترة التجريبية';
+
+  @override
+  String freeTrialUsage(
+    String characters,
+    String seconds,
+    String textRequests,
+    String voiceRequests,
+  ) {
+    return '$characters حرفًا • $seconds ثانية صوتية • اليوم: $textRequests نص / $voiceRequests صوت';
+  }
+
+  @override
   String get phoneConnectTitle => 'اربط حساب تيليجرام';
 
   @override

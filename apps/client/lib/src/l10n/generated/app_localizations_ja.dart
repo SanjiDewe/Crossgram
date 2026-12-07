@@ -100,6 +100,28 @@ class AppLocalizationsJa extends AppLocalizations {
   String get aiInactive => 'AI は無効です';
 
   @override
+  String get freeTrialLabel => '無料トライアル';
+
+  @override
+  String get freeTrialAvailable => '7日間の無料トライアルを利用できます';
+
+  @override
+  String get freeTrialExpired => '無料トライアルの期限切れ';
+
+  @override
+  String get freeTrialExhausted => '無料トライアルの上限に達しました';
+
+  @override
+  String freeTrialUsage(
+    String characters,
+    String seconds,
+    String textRequests,
+    String voiceRequests,
+  ) {
+    return '$characters 文字 • 音声 $seconds 秒 • 本日: テキスト $textRequests / 音声 $voiceRequests';
+  }
+
+  @override
   String get phoneConnectTitle => 'Telegram アカウントを接続';
 
   @override

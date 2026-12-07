@@ -1,6 +1,6 @@
 # Sanovabase Implementation Roadmap
 
-Updated: 6 December 2026
+Updated: 7 December 2026
 Product source: [Canonical specification](SANOVABASE_CANONICAL_SPEC.md)
 
 This is a forward-looking implementation plan, not a live CI dashboard. For current code and workflow evidence, use the [development implementation audit](DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md) and [CI handoff](CODEX_HANDOFF.md). Older dated progress reports are historical snapshots.
@@ -85,6 +85,25 @@ Admin Bot
 Keep core and product code independent of Telegram and concrete AI/payment providers. Keep TDLib credentials and chat content on the device. Activate payment entitlements only through idempotent application services with audit records.
 
 ## Remaining work by phase
+
+### 0. Free Trial entitlement (implemented locally; test-database migration applied)
+
+- Implemented one-time seven-day trial enrollment tied to the verified Telegram
+  account. The clock starts on the first accepted AI request, including when a
+  paid package serves that request, and continues while paid access is active.
+- Implemented 40,000 aggregate text characters, 1,800 aggregate STT seconds,
+  daily ceilings of 15 text and 5 voice requests, and per-request ceilings of
+  1,500 text characters and 60 audio seconds.
+- Implemented UTC daily counters, idempotent retries, transactional quota
+  reservation, feature-specific exhaustion, voice charging against STT and
+  transcript text quotas, and automatic fallback after paid access ends when
+  the trial remains valid and usable.
+- Added backend service/API tests and a PostgreSQL concurrency test for the
+  daily request cap; added Flutter response parsing and localized trial status
+  and quota display.
+- Migration `20261207_0011` is applied to the declared test database. Production
+  migration, deployment, and physical Windows end-to-end verification remain
+  pending; local implementation is not yet committed or pushed.
 
 ### 1. Development and integration
 

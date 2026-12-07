@@ -470,6 +470,7 @@ class _AccountHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = appLocalizationsOf(context);
     final active = subscription?.active;
+    final trial = subscription?.trial;
     final isPaidWaiting =
         active == null &&
         (subscription?.paidWaitingCapacity.isNotEmpty ?? false);
@@ -495,6 +496,8 @@ class _AccountHeader extends StatelessWidget {
                     ? Icons.verified_outlined
                     : isPaidWaiting
                     ? Icons.hourglass_top_outlined
+                    : trial?.status == 'active' || trial?.status == 'eligible'
+                    ? Icons.card_giftcard_outlined
                     : Icons.lock_clock_outlined,
                 size: 18,
               ),
@@ -503,6 +506,10 @@ class _AccountHeader extends StatelessWidget {
                     ? active.planCode
                     : isPaidWaiting
                     ? l10n.paymentWaitingCapacity
+                    : trial?.status == 'active'
+                    ? l10n.freeTrialLabel
+                    : trial?.status == 'eligible'
+                    ? l10n.freeTrialAvailable
                     : appLocalizationsOf(context).aiInactive,
               ),
             ),

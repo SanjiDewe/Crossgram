@@ -100,6 +100,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiInactive => 'AI 未启用';
 
   @override
+  String get freeTrialLabel => '免费试用';
+
+  @override
+  String get freeTrialAvailable => '可使用 7 天免费试用';
+
+  @override
+  String get freeTrialExpired => '免费试用已过期';
+
+  @override
+  String get freeTrialExhausted => '免费试用额度已用完';
+
+  @override
+  String freeTrialUsage(
+    String characters,
+    String seconds,
+    String textRequests,
+    String voiceRequests,
+  ) {
+    return '$characters 个字符 • $seconds 秒语音 • 今日：文本 $textRequests / 语音 $voiceRequests';
+  }
+
+  @override
   String get phoneConnectTitle => '连接你的 Telegram 账号';
 
   @override
@@ -600,6 +622,28 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get aiInactive => 'AI 未启用';
+
+  @override
+  String get freeTrialLabel => '免费试用';
+
+  @override
+  String get freeTrialAvailable => '可使用 7 天免费试用';
+
+  @override
+  String get freeTrialExpired => '免费试用已过期';
+
+  @override
+  String get freeTrialExhausted => '免费试用额度已用完';
+
+  @override
+  String freeTrialUsage(
+    String characters,
+    String seconds,
+    String textRequests,
+    String voiceRequests,
+  ) {
+    return '$characters 个字符 • $seconds 秒语音 • 今日：文本 $textRequests / 语音 $voiceRequests';
+  }
 
   @override
   String get phoneConnectTitle => '连接你的 Telegram 账号';
@@ -1104,6 +1148,28 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
   String get aiInactive => 'AI 未啟用';
 
   @override
+  String get freeTrialLabel => '免費試用';
+
+  @override
+  String get freeTrialAvailable => '可使用 7 天免費試用';
+
+  @override
+  String get freeTrialExpired => '免費試用已過期';
+
+  @override
+  String get freeTrialExhausted => '免費試用額度已用完';
+
+  @override
+  String freeTrialUsage(
+    String characters,
+    String seconds,
+    String textRequests,
+    String voiceRequests,
+  ) {
+    return '$characters 個字元 • $seconds 秒語音 • 今日：文字 $textRequests / 語音 $voiceRequests';
+  }
+
+  @override
   String get phoneConnectTitle => '連接你的 Telegram 帳戶';
 
   @override
@@ -1604,6 +1670,28 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get aiInactive => 'AI 未啟用';
+
+  @override
+  String get freeTrialLabel => '免費試用';
+
+  @override
+  String get freeTrialAvailable => '可使用 7 天免費試用';
+
+  @override
+  String get freeTrialExpired => '免費試用已過期';
+
+  @override
+  String get freeTrialExhausted => '免費試用額度已用完';
+
+  @override
+  String freeTrialUsage(
+    String characters,
+    String seconds,
+    String textRequests,
+    String voiceRequests,
+  ) {
+    return '$characters 個字元 • $seconds 秒語音 • 今日：文字 $textRequests / 語音 $voiceRequests';
+  }
 
   @override
   String get phoneConnectTitle => '連結你的 Telegram 帳戶';

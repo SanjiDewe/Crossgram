@@ -16,6 +16,7 @@ The backend is deployed at the Hostless URL and `/health` has returned HTTP 200 
 - [Security remediation plan](SECURITY_REMEDIATION_PLAN.md)
 - [Implementation roadmap](Docs/SANOVABASE_IMPLEMENTATION_ROADMAP.md)
 - [Canonical product specification](Docs/SANOVABASE_CANONICAL_SPEC.md)
+- [Free Trial policy and implementation status](Docs/FREE_TRIAL_POLICY.md)
 - [TDLib Android build lock](Docs/TDLIB_ANDROID_BUILD_LOCK.md)
 
 Older dated status and audit documents are historical snapshots. Use the current development audit and handoff for present-day status.

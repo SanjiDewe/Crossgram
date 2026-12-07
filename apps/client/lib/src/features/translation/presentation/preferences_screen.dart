@@ -278,6 +278,40 @@ final class SubscriptionOverviewCard extends StatelessWidget {
     }
     final active = value.active;
     final waiting = value.paidWaitingCapacity;
+    final trial = value.trial;
+    QuotaSnapshot? trialText;
+    QuotaSnapshot? trialVoice;
+    TrialDailyRequestSnapshot? dailyText;
+    TrialDailyRequestSnapshot? dailyVoice;
+    for (final quota in trial?.quotas ?? const <QuotaSnapshot>[]) {
+      if (quota.kind == 'text_characters') trialText = quota;
+      if (quota.kind == 'stt_seconds') trialVoice = quota;
+    }
+    for (final daily
+        in trial?.dailyRequests ?? const <TrialDailyRequestSnapshot>[]) {
+      if (daily.kind == 'text') dailyText = daily;
+      if (daily.kind == 'voice') dailyVoice = daily;
+    }
+    final l10n = appLocalizationsOf(context);
+    final trialTitle = switch (trial?.status) {
+      'active' => l10n.freeTrialLabel,
+      'eligible' => l10n.freeTrialAvailable,
+      'expired' => l10n.freeTrialExpired,
+      'exhausted' => l10n.freeTrialExhausted,
+      _ => null,
+    };
+    final trialSubtitle =
+        trialText == null ||
+            trialVoice == null ||
+            dailyText == null ||
+            dailyVoice == null
+        ? null
+        : l10n.freeTrialUsage(
+            trialText.remainingUnits.toString(),
+            trialVoice.remainingUnits.toString(),
+            dailyText.remainingRequests.toString(),
+            dailyVoice.remainingRequests.toString(),
+          );
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(8),
@@ -292,19 +326,18 @@ final class SubscriptionOverviewCard extends StatelessWidget {
               title: Text(
                 active == null
                     ? waiting.isEmpty
-                          ? appLocalizationsOf(context).aiInactive
-                          : appLocalizationsOf(context).paymentWaitingCapacity
-                    : appLocalizationsOf(context).activePlan(active.planCode),
+                          ? trialTitle ?? l10n.aiInactive
+                          : l10n.paymentWaitingCapacity
+                    : l10n.activePlan(active.planCode),
               ),
               subtitle: Text(
                 active == null
                     ? waiting.isEmpty
-                          ? appLocalizationsOf(context).noActiveEntitlement
-                          : appLocalizationsOf(context).paymentQueuePosition(
+                          ? trialSubtitle ?? l10n.noActiveEntitlement
+                          : l10n.paymentQueuePosition(
                               waiting.first.waitingPosition,
                             )
-                    : appLocalizationsOf(context)
-                          .quotaTypesAvailable(active.quotas.length),
+                    : l10n.quotaTypesAvailable(active.quotas.length),
               ),
             ),
             if (value.queued.isNotEmpty)

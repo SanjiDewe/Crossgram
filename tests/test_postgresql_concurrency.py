@@ -29,6 +29,7 @@ from sanovabase.db.models import (
     PaymentVerification,
     QuotaBalance,
     Subscription,
+    TrialDailyRequestUsage,
     UsageReservation,
     User,
 )
@@ -36,8 +37,13 @@ from sanovabase.identity.oidc_login import LoginAttemptRateLimitError, issue_log
 from sanovabase.payment.contracts import ChainVerificationEvidence, PaymentDecision
 from sanovabase.payment.payment_service import expire_due_invoices, record_payment_verification
 from sanovabase.subscription import maintenance as maintenance_module
+from sanovabase.subscription.free_trial_service import resolve_ai_entitlement
 from sanovabase.subscription.maintenance import run_subscription_maintenance
-from sanovabase.subscription.quota_service import InsufficientQuotaError, reserve_quota
+from sanovabase.subscription.quota_service import (
+    InsufficientQuotaError,
+    TrialDailyRequestLimitExceededError,
+    reserve_quota,
+)
 
 TEST_CONTRACT = "0x-test-contract"
 
@@ -61,9 +67,7 @@ def postgres_engine() -> Iterator[Engine]:
             connection.exec_driver_sql(f'CREATE SCHEMA "{schema}"')
     except OperationalError:
         administration_engine.dispose()
-        raise RuntimeError(
-            "PostgreSQL integration database is unavailable"
-        ) from None
+        raise RuntimeError("PostgreSQL integration database is unavailable") from None
     engine = create_engine(
         database_url,
         connect_args={
@@ -297,6 +301,86 @@ def test_row_lock_prevents_concurrent_quota_over_reservation(
     assert balance is not None
     assert balance.reserved_units == 8
     assert reservation_count == 1
+
+
+def test_concurrent_free_trial_requests_respect_daily_cap(postgres_engine: Engine) -> None:
+    factory = _factory(postgres_engine)
+    user_id = _create_user(factory, suffix="trial-daily")
+    now = datetime.now(UTC)
+    with factory.begin() as session:
+        trial = resolve_ai_entitlement(
+            session,
+            user_id=user_id,
+            request_kind="text",
+            request_units=1,
+            now=now,
+        )
+        trial_id = trial.id
+
+    def reserve(sequence: int) -> str:
+        with factory.begin() as session:
+            try:
+                reserve_quota(
+                    session,
+                    request_key=f"trial-daily-{uuid4()}-{sequence}",
+                    subscription_id=trial_id,
+                    kind="text_characters",
+                    units=1,
+                    now=now,
+                    daily_request_kind="text",
+                )
+            except TrialDailyRequestLimitExceededError:
+                return "limited"
+        return "reserved"
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        outcomes = list(executor.map(reserve, range(20)))
+
+    assert outcomes.count("reserved") == 15
+    assert outcomes.count("limited") == 5
+    with factory() as session:
+        counter = session.scalar(
+            select(TrialDailyRequestUsage).where(
+                TrialDailyRequestUsage.subscription_id == trial_id,
+                TrialDailyRequestUsage.usage_date == now.date(),
+                TrialDailyRequestUsage.kind == "text",
+            )
+        )
+    assert counter is not None and counter.request_count == 15
+
+
+def test_concurrent_first_requests_create_one_free_trial(postgres_engine: Engine) -> None:
+    factory = _factory(postgres_engine)
+    user_id = _create_user(factory, suffix="trial-enrollment")
+    now = datetime.now(UTC)
+    barrier = Barrier(8)
+
+    def start_trial(_: int) -> UUID:
+        barrier.wait(timeout=5)
+        with factory.begin() as session:
+            trial = resolve_ai_entitlement(
+                session,
+                user_id=user_id,
+                request_kind="text",
+                request_units=1,
+                now=now,
+            )
+            return trial.id
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        trial_ids = list(executor.map(start_trial, range(8)))
+
+    assert len(set(trial_ids)) == 1
+    with factory() as session:
+        count = session.scalar(
+            select(func.count())
+            .select_from(Subscription)
+            .where(
+                Subscription.user_id == user_id,
+                Subscription.plan_code == "sanovabase_free_trial",
+            )
+        )
+    assert count == 1
 
 
 def test_concurrent_maintenance_promotes_paid_entitlement_once(

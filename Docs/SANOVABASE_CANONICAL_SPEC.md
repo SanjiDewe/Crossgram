@@ -271,6 +271,50 @@ key. Unlink/Revoke berbeda dan bersifat destruktif.
   sebagai harga produksi final sebelum kelayakan biaya dan status approval final
   dikonfirmasi pada tahap katalog/payment activation.
 
+### 12.3 Free Trial — OWNER APPROVED; IMPLEMENTED LOCALLY
+
+The Owner confirmed a seven-day Free Trial with aggregate caps equal to 50% of
+the paid seven-day plan and strict daily/per-request limits. The backend must
+remain the source of truth. See the [Free Trial policy](FREE_TRIAL_POLICY.md)
+  for enrollment, expiry, permanent prior-use tracking, abuse controls, and the
+  current verification status.
+
+- Trial duration: seven days.
+- Aggregate text quota: 40,000 source characters.
+- Aggregate STT quota: 1,800 audio seconds.
+- Daily ceilings: 15 text requests and 5 voice requests.
+- Per-request ceilings: 1,500 text characters and 60 audio seconds.
+- The daily ceilings and aggregate quotas apply simultaneously. Text and STT
+  quotas remain separate.
+- Daily request counters reset at 00:00 UTC. A newly accepted request counts
+  once; admission failures do not count, and an idempotent retry does not count
+  again. A provider failure without billable work releases aggregate usage but
+  the accepted attempt still counts against that day's request ceiling.
+- Voice translation uses both existing ledgers: processed audio seconds debit
+  STT quota and transcript source characters debit text quota.
+- Exhaustion is feature-specific: STT exhaustion blocks voice while text
+  remains usable; text exhaustion blocks text and voice translation because
+  voice translation also requires text quota. Expiry ends all trial access.
+- AI requests require a backend-authorized active trial or paid entitlement;
+  Telegram communication remains available when AI entitlement is inactive.
+- Eligibility is tied to the verified Telegram account, not a device or
+  installation. A prior trial-use marker is retained after expiry so reinstall
+  or device changes do not grant a second trial.
+- Trial state and use are keyed to the verified Telegram numeric user ID; no
+  device/IP fingerprint or stronger identity check is required for eligibility.
+- Paid entitlement takes priority while active. Trial quota is preserved, then
+  automatically serves as fallback if still valid and usable after paid access
+  ends.
+- Requests served by paid entitlement do not consume Free Trial daily counters
+  or aggregate quotas.
+- The seven-day trial clock starts on the first accepted AI request, including
+  when that request is served by a paid package. Paid use does not pause or
+  extend the trial clock; fallback is available after paid access ends only if
+  the trial is still within its seven-day period and has usable quota.
+
+The existing paid-subscription behavior above remains unchanged. Free Trial is a
+separate entitlement and must not be represented as a paid purchase or payment.
+
 ## 13. Actual usage, reservation, retry, dan cancellation — OWNER APPROVED
 
 - Text usage berdasarkan jumlah karakter sumber aktual yang diproses.

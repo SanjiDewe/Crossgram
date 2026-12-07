@@ -6,6 +6,72 @@ import 'package:sanovabase_client/src/features/translation/application/translati
 import 'package:sanovabase_client/src/features/translation/presentation/preferences_screen.dart';
 
 void main() {
+  testWidgets(
+    'shows free trial state and remaining daily and aggregate quotas',
+    (tester) async {
+      final overview = SubscriptionOverview(
+        active: null,
+        queued: const [],
+        paidWaitingCapacity: const [],
+        queueCapacity: 3,
+        trial: FreeTrialSnapshot(
+          status: 'active',
+          startsAt: DateTime.utc(2026, 12, 1),
+          endsAt: DateTime.utc(2026, 12, 8),
+          quotas: const [
+            QuotaSnapshot(
+              kind: 'text_characters',
+              limitUnits: 40000,
+              consumedUnits: 39200,
+              reservedUnits: 0,
+              remainingUnits: 800,
+            ),
+            QuotaSnapshot(
+              kind: 'stt_seconds',
+              limitUnits: 1800,
+              consumedUnits: 1710,
+              reservedUnits: 0,
+              remainingUnits: 90,
+            ),
+          ],
+          dailyRequests: const [
+            TrialDailyRequestSnapshot(
+              kind: 'text',
+              limitRequests: 15,
+              usedRequests: 2,
+              remainingRequests: 13,
+            ),
+            TrialDailyRequestSnapshot(
+              kind: 'voice',
+              limitRequests: 5,
+              usedRequests: 1,
+              remainingRequests: 4,
+            ),
+          ],
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PreferencesScreen(
+            preferences: TranslationPreferences(
+              defaultTargetLanguage: 'English',
+            ),
+            subscription: overview,
+          ),
+        ),
+      );
+
+      expect(find.text('Free Trial'), findsOneWidget);
+      expect(
+        find.text(
+          '800 characters • 90 voice seconds • today: 13 text / 4 voice',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
   testWidgets('saves preferences and presents paid waiting capacity honestly', (
     tester,
   ) async {

@@ -233,5 +233,26 @@
   "attachMedia": "Додати медіафайл",
   "downloadMedia": "Завантажити медіа",
   "openMedia": "Відкрити медіа",
-  "downloadingMedia": "Завантаження медіа…"
+  "downloadingMedia": "Завантаження медіа…",
+  "freeTrialLabel": "Безкоштовний пробний період",
+  "freeTrialAvailable": "Доступний безкоштовний пробний період на 7 днів",
+  "freeTrialExpired": "Пробний період завершився",
+  "freeTrialExhausted": "Ліміт пробного періоду вичерпано",
+  "freeTrialUsage": "{characters} символів • {seconds} секунд аудіо • сьогодні: текст {textRequests} / голос {voiceRequests}",
+  "@freeTrialUsage": {
+    "placeholders": {
+      "characters": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      },
+      "textRequests": {
+        "type": "String"
+      },
+      "voiceRequests": {
+        "type": "String"
+      }
+    }
+  }
 }

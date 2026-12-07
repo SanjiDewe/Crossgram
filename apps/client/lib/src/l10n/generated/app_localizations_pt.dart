@@ -103,6 +103,28 @@ class AppLocalizationsPt extends AppLocalizations {
   String get aiInactive => 'IA inativa';
 
   @override
+  String get freeTrialLabel => 'Teste grátis';
+
+  @override
+  String get freeTrialAvailable => 'Teste grátis de 7 dias disponível';
+
+  @override
+  String get freeTrialExpired => 'Teste grátis expirado';
+
+  @override
+  String get freeTrialExhausted => 'Cota do teste grátis esgotada';
+
+  @override
+  String freeTrialUsage(
+    String characters,
+    String seconds,
+    String textRequests,
+    String voiceRequests,
+  ) {
+    return '$characters caracteres • $seconds segundos de voz • hoje: $textRequests texto / $voiceRequests voz';
+  }
+
+  @override
   String get phoneConnectTitle => 'Conecte sua conta do Telegram';
 
   @override

@@ -100,6 +100,28 @@ class AppLocalizationsKo extends AppLocalizations {
   String get aiInactive => 'AI 비활성';
 
   @override
+  String get freeTrialLabel => '무료 체험';
+
+  @override
+  String get freeTrialAvailable => '7일 무료 체험 사용 가능';
+
+  @override
+  String get freeTrialExpired => '무료 체험 기간 만료';
+
+  @override
+  String get freeTrialExhausted => '무료 체험 한도 소진';
+
+  @override
+  String freeTrialUsage(
+    String characters,
+    String seconds,
+    String textRequests,
+    String voiceRequests,
+  ) {
+    return '$characters자 • 음성 $seconds초 • 오늘: 텍스트 $textRequests / 음성 $voiceRequests';
+  }
+
+  @override
   String get phoneConnectTitle => 'Telegram 계정 연결';
 
   @override

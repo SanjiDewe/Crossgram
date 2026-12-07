@@ -29,14 +29,18 @@ from sanovabase.identity.request_proof import (
     RequestProofReplayError,
     verify_request_proof,
 )
+from sanovabase.subscription.free_trial_service import (
+    FREE_TRIAL_PLAN_CODE,
+    FreeTrialRequestLimitExceededError,
+    FreeTrialTextQuotaExhaustedError,
+    FreeTrialUnavailableError,
+    resolve_ai_entitlement,
+)
 from sanovabase.subscription.quota_service import (
     InsufficientQuotaError,
     QuotaBalanceNotFoundError,
     ReservationConflictError,
-)
-from sanovabase.subscription.subscription_service import (
-    ActiveSubscriptionNotFoundError,
-    get_active_subscription,
+    TrialDailyRequestLimitExceededError,
 )
 
 router = APIRouter(prefix="/v1/voice-translation", tags=["voice-translation"])
@@ -89,15 +93,9 @@ async def translate_voice(
                 audience=runtime.audience,
                 now=now,
             )
-            subscription = get_active_subscription(
-                session, user_id=proof.app_session.user_id, now=now
-            )
             user_id = proof.app_session.user_id
-            subscription_id = subscription.id
     except (jwt.PyJWTError, InvalidRequestProofError, RequestProofReplayError) as error:
         raise HTTPException(status_code=401, detail="voice authorization failed") from error
-    except ActiveSubscriptionNotFoundError as error:
-        raise HTTPException(status_code=403, detail="active subscription required") from error
 
     try:
         probed = audio_probe.probe(audio)
@@ -114,18 +112,40 @@ async def translate_voice(
 
     try:
         async with runtime.ai_admission.slot(user_id):
+            now = datetime.now(UTC)
+            with runtime.session_factory.begin() as session:
+                subscription = resolve_ai_entitlement(
+                    session,
+                    user_id=user_id,
+                    request_kind="voice",
+                    request_units=speech_request.duration_seconds,
+                    now=now,
+                )
             result = await process_voice_translation(
                 runtime.session_factory,
                 speech_provider,
                 translation_provider,
                 request_key=request_key,
-                subscription_id=subscription_id,
+                subscription_id=subscription.id,
                 speech_request=speech_request,
                 target_language=target_language,
                 clock=lambda: datetime.now(UTC),
+                daily_request_kind=(
+                    "voice" if subscription.plan_code == FREE_TRIAL_PLAN_CODE else None
+                ),
             )
     except (AiBackpressureError, AiAdmissionTimeoutError) as error:
         raise HTTPException(status_code=429, detail="AI capacity is temporarily busy") from error
+    except TrialDailyRequestLimitExceededError as error:
+        raise HTTPException(
+            status_code=429, detail="free trial daily request limit reached"
+        ) from error
+    except FreeTrialRequestLimitExceededError as error:
+        raise HTTPException(status_code=422, detail="free trial request limit exceeded") from error
+    except FreeTrialTextQuotaExhaustedError as error:
+        raise HTTPException(status_code=402, detail="insufficient translation quota") from error
+    except FreeTrialUnavailableError as error:
+        raise HTTPException(status_code=403, detail="free trial is unavailable") from error
     except (InsufficientQuotaError, QuotaBalanceNotFoundError) as error:
         raise HTTPException(status_code=402, detail="insufficient voice quota") from error
     except (DuplicateVoiceTranslationRequestError, ReservationConflictError) as error:

@@ -30,6 +30,19 @@
   "mediaVoiceMessage": "Voice message",
   "mediaAnimation": "Animation",
   "aiInactive": "AI inactive",
+  "freeTrialLabel": "Free Trial",
+  "freeTrialAvailable": "7-day free trial available",
+  "freeTrialExpired": "Free trial expired",
+  "freeTrialExhausted": "Free trial quota exhausted",
+  "freeTrialUsage": "{characters} characters • {seconds} voice seconds • today: {textRequests} text / {voiceRequests} voice",
+  "@freeTrialUsage": {
+    "placeholders": {
+      "characters": { "type": "String" },
+      "seconds": { "type": "String" },
+      "textRequests": { "type": "String" },
+      "voiceRequests": { "type": "String" }
+    }
+  },
   "phoneConnectTitle": "Connect your Telegram account",
   "phoneNumber": "Phone number",
   "continueButton": "Continue",

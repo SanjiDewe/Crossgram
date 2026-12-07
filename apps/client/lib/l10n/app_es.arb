@@ -233,5 +233,26 @@
   "attachMedia": "Adjuntar archivo",
   "downloadMedia": "Descargar contenido",
   "openMedia": "Abrir contenido",
-  "downloadingMedia": "Descargando contenido…"
+  "downloadingMedia": "Descargando contenido…",
+  "freeTrialLabel": "Prueba gratuita",
+  "freeTrialAvailable": "Prueba gratuita de 7 días disponible",
+  "freeTrialExpired": "Prueba gratuita vencida",
+  "freeTrialExhausted": "Cuota de prueba gratuita agotada",
+  "freeTrialUsage": "{characters} caracteres • {seconds} segundos de voz • hoy: {textRequests} texto / {voiceRequests} voz",
+  "@freeTrialUsage": {
+    "placeholders": {
+      "characters": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      },
+      "textRequests": {
+        "type": "String"
+      },
+      "voiceRequests": {
+        "type": "String"
+      }
+    }
+  }
 }

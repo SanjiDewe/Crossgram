@@ -22,7 +22,14 @@ from sanovabase.ai.speech_contracts import SpeechRecognitionRequest, SpeechRecog
 from sanovabase.api.app import create_app
 from sanovabase.api.auth_runtime import AuthRuntime
 from sanovabase.db.base import Base
-from sanovabase.db.models import AiRequest, QuotaBalance, Subscription, User
+from sanovabase.db.models import (
+    AiRequest,
+    QuotaBalance,
+    Subscription,
+    TrialDailyRequestUsage,
+    UsageReservation,
+    User,
+)
 from sanovabase.identity.device_service import replace_active_device
 from sanovabase.identity.token_service import TokenPair, issue_token_session
 
@@ -214,7 +221,16 @@ async def test_voice_endpoint_uses_backend_probe_and_persists_no_content(
     assert speech.request.sample_rate_hz == 48000
     assert speech.request.language_hints == ("English", "Indonesian")
     with runtime.session_factory() as session:
-        balances = {item.kind: item for item in session.scalars(select(QuotaBalance))}
+        reservation = session.scalar(select(UsageReservation))
+        assert reservation is not None
+        balances = {
+            item.kind: item
+            for item in session.scalars(
+                select(QuotaBalance).where(
+                    QuotaBalance.subscription_id == reservation.subscription_id
+                )
+            )
+        }
         assert balances["stt_seconds"].consumed_units == 7
         assert balances["text_characters"].consumed_units == len("sensitive spoken text")
         persisted = []
@@ -224,6 +240,57 @@ async def test_voice_endpoint_uses_backend_probe_and_persists_no_content(
         assert audio.decode() not in database_text
         assert "sensitive spoken text" not in database_text
         assert "sensitive translated text" not in database_text
+
+
+async def test_voice_endpoint_falls_back_to_trial_and_charges_both_ledgers(
+    voice_context: tuple[
+        AuthRuntime, FakeAudioProbe, FakeSpeechProvider, Ed25519PrivateKey, TokenPair
+    ],
+) -> None:
+    runtime, _, _speech, device_key, pair = voice_context
+    now = datetime.now(UTC)
+    with runtime.session_factory.begin() as session:
+        paid = session.scalar(select(Subscription).where(Subscription.status == "active"))
+        assert paid is not None
+        paid.ends_at = now - timedelta(seconds=1)
+
+    target = "/v1/voice-translation/requests"
+    transport = ASGITransport(app=create_app(auth_runtime=runtime))
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post(
+            target,
+            content=b"trial voice audio",
+            headers={
+                "Content-Type": "application/octet-stream",
+                "Authorization": f"DPoP {pair.access_token}",
+                "DPoP": _proof(device_key, pair, target=target, jti="trial-voice-proof"),
+                "X-Request-Key": "trial-voice-fallback",
+                "X-Target-Language": "Indonesian",
+            },
+        )
+
+    assert response.status_code == 200
+    with runtime.session_factory() as session:
+        trial = session.scalar(
+            select(Subscription).where(Subscription.plan_code == "sanovabase_free_trial")
+        )
+        assert trial is not None and trial.status == "trial_active"
+        balances = {
+            item.kind: item
+            for item in session.scalars(
+                select(QuotaBalance).where(QuotaBalance.subscription_id == trial.id)
+            )
+        }
+        assert balances["stt_seconds"].consumed_units == 7
+        assert balances["text_characters"].consumed_units == len("sensitive spoken text")
+        daily = list(
+            session.scalars(
+                select(TrialDailyRequestUsage).where(
+                    TrialDailyRequestUsage.subscription_id == trial.id
+                )
+            )
+        )
+        assert [(item.kind, item.request_count) for item in daily] == [("voice", 1)]
 
 
 async def test_voice_endpoint_rejects_unprobeable_audio_before_provider(

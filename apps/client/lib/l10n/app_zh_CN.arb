@@ -233,5 +233,26 @@
   "attachMedia": "附加媒体",
   "downloadMedia": "下载媒体",
   "openMedia": "打开媒体",
-  "downloadingMedia": "正在下载媒体…"
+  "downloadingMedia": "正在下载媒体…",
+  "freeTrialLabel": "免费试用",
+  "freeTrialAvailable": "可使用 7 天免费试用",
+  "freeTrialExpired": "免费试用已过期",
+  "freeTrialExhausted": "免费试用额度已用完",
+  "freeTrialUsage": "{characters} 个字符 • {seconds} 秒语音 • 今日：文本 {textRequests} / 语音 {voiceRequests}",
+  "@freeTrialUsage": {
+    "placeholders": {
+      "characters": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      },
+      "textRequests": {
+        "type": "String"
+      },
+      "voiceRequests": {
+        "type": "String"
+      }
+    }
+  }
 }

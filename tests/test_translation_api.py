@@ -25,6 +25,7 @@ from sanovabase.db.models import (
     PaidEntitlement,
     QuotaBalance,
     Subscription,
+    TrialDailyRequestUsage,
     UsageReservation,
     User,
 )
@@ -203,10 +204,26 @@ async def test_protected_translation_settles_quota_without_persisting_content(
     assert "translated_text" not in status_response.json()
     with runtime.session_factory() as session:
         reservation = session.scalar(select(UsageReservation))
-        balance = session.scalar(select(QuotaBalance))
-        assert reservation is not None and balance is not None
+        assert reservation is not None
+        balance = session.scalar(
+            select(QuotaBalance).where(QuotaBalance.subscription_id == reservation.subscription_id)
+        )
+        assert balance is not None
         assert reservation.status == "settled"
         assert balance.consumed_units == len(source)
+        trial = session.scalar(
+            select(Subscription).where(Subscription.plan_code == "sanovabase_free_trial")
+        )
+        assert trial is not None and trial.status == "trial_active"
+        trial_text_balance = session.scalar(
+            select(QuotaBalance).where(
+                QuotaBalance.subscription_id == trial.id,
+                QuotaBalance.kind == "text_characters",
+            )
+        )
+        assert trial_text_balance is not None
+        assert trial_text_balance.consumed_units == 0
+        assert session.scalar(select(TrialDailyRequestUsage)) is None
         persisted = []
         for table in Base.metadata.sorted_tables:
             persisted.extend(session.execute(table.select()).all())
@@ -320,6 +337,8 @@ async def test_subscription_overview_is_path_bound_and_reports_remaining_quota(
     assert payload["queued"] == []
     assert payload["paid_waiting_capacity"] == []
     assert payload["active"]["plan_code"] == "test-plan"
+    assert payload["trial"]["status"] == "eligible"
+    assert payload["trial"]["quotas"][0]["remaining_units"] == 40_000
     assert payload["active"]["quotas"] == [
         {
             "kind": "text_characters",
@@ -329,6 +348,76 @@ async def test_subscription_overview_is_path_bound_and_reports_remaining_quota(
             "remaining_units": 100,
         }
     ]
+
+
+async def test_trial_translation_applies_trial_limits_and_reports_usage(
+    translation_context: tuple[
+        AuthRuntime,
+        FakeTranslationProvider,
+        Ed25519PrivateKey,
+        TokenPair,
+    ],
+) -> None:
+    runtime, provider, device_key, pair = translation_context
+    now = datetime.now(UTC)
+    with runtime.session_factory.begin() as session:
+        paid = session.scalar(select(Subscription).where(Subscription.status == "active"))
+        assert paid is not None
+        paid.ends_at = now - timedelta(seconds=1)
+
+    target = "/v1/translation/requests"
+    transport = ASGITransport(app=create_app(auth_runtime=runtime))
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        rejected = await client.post(
+            target,
+            headers={"Authorization": f"DPoP {pair.access_token}"},
+            json={
+                "request_key": "trial-too-long",
+                "source_text": "x" * 1_501,
+                "target_language": "Indonesian",
+                "proof": _proof(
+                    device_key,
+                    pair,
+                    now,
+                    jti="trial-too-long-proof",
+                ),
+            },
+        )
+        accepted = await client.post(
+            target,
+            headers={"Authorization": f"DPoP {pair.access_token}"},
+            json={
+                "request_key": "trial-text-accepted",
+                "source_text": "hello",
+                "target_language": "Indonesian",
+                "proof": _proof(
+                    device_key,
+                    pair,
+                    now,
+                    jti="trial-text-accepted-proof",
+                ),
+            },
+        )
+
+    assert rejected.status_code == 422
+    assert accepted.status_code == 200
+    assert provider.calls == 1
+    with runtime.session_factory() as session:
+        trial = session.scalar(
+            select(Subscription).where(Subscription.plan_code == "sanovabase_free_trial")
+        )
+        assert trial is not None and trial.status == "trial_active"
+        text_balance = session.scalar(
+            select(QuotaBalance).where(
+                QuotaBalance.subscription_id == trial.id,
+                QuotaBalance.kind == "text_characters",
+            )
+        )
+        assert text_balance is not None
+        assert text_balance.consumed_units == len("hello")
+        daily = session.scalar(select(TrialDailyRequestUsage))
+        assert daily is not None
+        assert daily.kind == "text" and daily.request_count == 1
 
 
 async def test_subscription_overview_reports_paid_capacity_waiting_fifo(

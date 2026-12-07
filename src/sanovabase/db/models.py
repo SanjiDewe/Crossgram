@@ -4,13 +4,14 @@ This module deliberately contains no message, audio, transcription, prompt,
 context, or translation payload columns.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -184,8 +185,15 @@ class Subscription(Base):
             name="queue_position_range",
         ),
         CheckConstraint(
-            "status IN ('active', 'queued', 'expired')",
+            "status IN ('active', 'queued', 'expired', 'trial_active')",
             name="known_status",
+        ),
+        CheckConstraint(
+            "(status != 'trial_active' OR "
+            "(plan_code = 'sanovabase_free_trial' AND queue_position IS NULL "
+            "AND activation_reference IS NULL)) AND "
+            "(plan_code != 'sanovabase_free_trial' OR status IN ('trial_active', 'expired'))",
+            name="trial_status_matches_plan",
         ),
         Index(
             "uq_subscriptions_one_active_per_user",
@@ -195,6 +203,13 @@ class Subscription(Base):
             sqlite_where=text("status = 'active'"),
         ),
         UniqueConstraint("user_id", "queue_position", name="uq_subscription_queue_slot"),
+        Index(
+            "uq_subscriptions_one_free_trial_per_user",
+            "user_id",
+            unique=True,
+            postgresql_where=text("plan_code = 'sanovabase_free_trial'"),
+            sqlite_where=text("plan_code = 'sanovabase_free_trial'"),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=_uuid)
@@ -218,6 +233,39 @@ class Subscription(Base):
         back_populates="subscription",
     )
     ai_requests: Mapped[list[AiRequest]] = relationship(back_populates="subscription")
+    trial_daily_usage: Mapped[list[TrialDailyRequestUsage]] = relationship(
+        back_populates="subscription",
+    )
+
+
+class TrialDailyRequestUsage(Base):
+    __tablename__ = "trial_daily_request_usage"
+    __table_args__ = (
+        UniqueConstraint(
+            "subscription_id",
+            "usage_date",
+            "kind",
+            name="uq_trial_daily_request_usage_window",
+        ),
+        CheckConstraint("kind IN ('text', 'voice')", name="known_kind"),
+        CheckConstraint(
+            "(kind = 'text' AND request_count BETWEEN 0 AND 15) OR "
+            "(kind = 'voice' AND request_count BETWEEN 0 AND 5)",
+            name="within_daily_limit",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=_uuid)
+    subscription_id: Mapped[UUID] = mapped_column(
+        ForeignKey("subscriptions.id", ondelete="CASCADE"),
+        index=True,
+    )
+    usage_date: Mapped[date] = mapped_column(Date)
+    kind: Mapped[str] = mapped_column(String(16))
+    request_count: Mapped[int] = mapped_column(BigInteger, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    subscription: Mapped[Subscription] = relationship(back_populates="trial_daily_usage")
 
 
 class AiRequest(Base):

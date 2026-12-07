@@ -102,6 +102,28 @@ class AppLocalizationsTr extends AppLocalizations {
   String get aiInactive => 'Yapay zekâ etkin değil';
 
   @override
+  String get freeTrialLabel => 'Ücretsiz Deneme';
+
+  @override
+  String get freeTrialAvailable => '7 günlük ücretsiz deneme kullanılabilir';
+
+  @override
+  String get freeTrialExpired => 'Ücretsiz deneme süresi doldu';
+
+  @override
+  String get freeTrialExhausted => 'Ücretsiz deneme kotası tükendi';
+
+  @override
+  String freeTrialUsage(
+    String characters,
+    String seconds,
+    String textRequests,
+    String voiceRequests,
+  ) {
+    return '$characters karakter • $seconds ses saniyesi • bugün: $textRequests metin / $voiceRequests ses';
+  }
+
+  @override
   String get phoneConnectTitle => 'Telegram hesabınızı bağlayın';
 
   @override

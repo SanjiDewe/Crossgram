@@ -102,6 +102,29 @@ class AppLocalizationsUk extends AppLocalizations {
   String get aiInactive => 'ШІ неактивний';
 
   @override
+  String get freeTrialLabel => 'Безкоштовний пробний період';
+
+  @override
+  String get freeTrialAvailable =>
+      'Доступний безкоштовний пробний період на 7 днів';
+
+  @override
+  String get freeTrialExpired => 'Пробний період завершився';
+
+  @override
+  String get freeTrialExhausted => 'Ліміт пробного періоду вичерпано';
+
+  @override
+  String freeTrialUsage(
+    String characters,
+    String seconds,
+    String textRequests,
+    String voiceRequests,
+  ) {
+    return '$characters символів • $seconds секунд аудіо • сьогодні: текст $textRequests / голос $voiceRequests';
+  }
+
+  @override
   String get phoneConnectTitle => 'Підключіть обліковий запис Telegram';
 
   @override

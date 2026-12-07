@@ -233,5 +233,26 @@
   "attachMedia": "미디어 첨부",
   "downloadMedia": "미디어 다운로드",
   "openMedia": "미디어 열기",
-  "downloadingMedia": "미디어 다운로드 중…"
+  "downloadingMedia": "미디어 다운로드 중…",
+  "freeTrialLabel": "무료 체험",
+  "freeTrialAvailable": "7일 무료 체험 사용 가능",
+  "freeTrialExpired": "무료 체험 기간 만료",
+  "freeTrialExhausted": "무료 체험 한도 소진",
+  "freeTrialUsage": "{characters}자 • 음성 {seconds}초 • 오늘: 텍스트 {textRequests} / 음성 {voiceRequests}",
+  "@freeTrialUsage": {
+    "placeholders": {
+      "characters": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      },
+      "textRequests": {
+        "type": "String"
+      },
+      "voiceRequests": {
+        "type": "String"
+      }
+    }
+  }
 }

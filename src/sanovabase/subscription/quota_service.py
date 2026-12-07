@@ -1,13 +1,19 @@
 """Idempotent quota reservation and actual-usage settlement."""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from sanovabase.db.models import QuotaBalance, UsageReservation
+from sanovabase.db.models import (
+    QuotaBalance,
+    Subscription,
+    TrialDailyRequestUsage,
+    UsageReservation,
+    User,
+)
 
 
 class QuotaBalanceNotFoundError(LookupError):
@@ -26,6 +32,10 @@ class ReservationNotFoundError(LookupError):
     pass
 
 
+class TrialDailyRequestLimitExceededError(RuntimeError):
+    pass
+
+
 @dataclass(frozen=True, slots=True)
 class QuotaReservationDecision:
     reservation: UsageReservation
@@ -40,6 +50,7 @@ def reserve_quota(
     kind: str,
     units: int,
     now: datetime,
+    daily_request_kind: str | None = None,
 ) -> UsageReservation:
     """Reserve quota once for an idempotency key.
 
@@ -54,6 +65,7 @@ def reserve_quota(
         kind=kind,
         units=units,
         now=now,
+        daily_request_kind=daily_request_kind,
     ).reservation
 
 
@@ -65,6 +77,7 @@ def reserve_quota_decision(
     kind: str,
     units: int,
     now: datetime,
+    daily_request_kind: str | None = None,
 ) -> QuotaReservationDecision:
     """Reserve quota and report whether this caller created the reservation."""
 
@@ -87,6 +100,15 @@ def reserve_quota_decision(
         ):
             raise ReservationConflictError("request key was reused with different parameters")
         return QuotaReservationDecision(reservation=existing, created=False)
+
+    if daily_request_kind is not None:
+        _reserve_trial_daily_request(
+            session,
+            subscription_id=subscription_id,
+            request_kind=daily_request_kind,
+            quota_kind=kind,
+            now=now,
+        )
 
     balance = session.scalar(
         select(QuotaBalance)
@@ -118,6 +140,64 @@ def reserve_quota_decision(
     session.add(reservation)
     session.flush()
     return QuotaReservationDecision(reservation=reservation, created=True)
+
+
+def _reserve_trial_daily_request(
+    session: Session,
+    *,
+    subscription_id: UUID,
+    request_kind: str,
+    quota_kind: str,
+    now: datetime,
+) -> None:
+    subscription = session.get(Subscription, subscription_id)
+    if subscription is None or subscription.plan_code != "sanovabase_free_trial":
+        return
+    expected_quota_kind = {
+        "text": "text_characters",
+        "voice": "stt_seconds",
+    }.get(request_kind)
+    if expected_quota_kind is None or quota_kind != expected_quota_kind:
+        raise ValueError("trial daily request kind does not match quota kind")
+
+    user = session.get(User, subscription.user_id, with_for_update=True)
+    if user is None:
+        raise LookupError(str(subscription.user_id))
+    # Keep lock ordering aligned with entitlement resolution: user first, then
+    # subscription, daily counter, and quota balance.
+    subscription = session.scalar(
+        select(Subscription).where(Subscription.id == subscription_id).with_for_update()
+    )
+    if subscription is None or subscription.plan_code != "sanovabase_free_trial":
+        raise LookupError(str(subscription_id))
+    usage_date = now.astimezone(UTC).date()
+    daily_usage = session.scalar(
+        select(TrialDailyRequestUsage)
+        .where(
+            TrialDailyRequestUsage.subscription_id == subscription_id,
+            TrialDailyRequestUsage.usage_date == usage_date,
+            TrialDailyRequestUsage.kind == request_kind,
+        )
+        .with_for_update()
+    )
+    limit = 15 if request_kind == "text" else 5
+    if daily_usage is None:
+        session.add(
+            TrialDailyRequestUsage(
+                subscription_id=subscription_id,
+                usage_date=usage_date,
+                kind=request_kind,
+                request_count=1,
+                updated_at=now,
+            )
+        )
+        session.flush()
+        return
+    if daily_usage.request_count >= limit:
+        raise TrialDailyRequestLimitExceededError(request_kind)
+    daily_usage.request_count += 1
+    daily_usage.updated_at = now
+    session.flush()
 
 
 def settle_quota(
@@ -201,7 +281,5 @@ def _locked_balance(
         .with_for_update()
     )
     if balance is None:
-        raise QuotaBalanceNotFoundError(
-            f"{reservation.subscription_id}:{reservation.kind}"
-        )
+        raise QuotaBalanceNotFoundError(f"{reservation.subscription_id}:{reservation.kind}")
     return balance

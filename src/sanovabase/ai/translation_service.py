@@ -49,6 +49,7 @@ async def translate_with_quota(
     subscription_id: UUID,
     request: TranslationRequest,
     clock: Callable[[], datetime],
+    daily_request_kind: str | None = None,
 ) -> TranslationResult:
     """Reserve, call the provider outside DB locks, then settle proven usage."""
 
@@ -60,6 +61,7 @@ async def translate_with_quota(
             kind="text_characters",
             units=len(request.source_text),
             now=clock(),
+            daily_request_kind=daily_request_kind,
         )
         if not decision.created:
             raise DuplicateTranslationRequestError(

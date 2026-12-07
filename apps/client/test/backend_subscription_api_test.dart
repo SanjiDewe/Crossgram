@@ -75,6 +75,41 @@ void main() {
               'waiting_position': 1,
             },
           ],
+          'trial': <String, Object?>{
+            'status': 'active',
+            'starts_at': '2026-12-01T00:00:00Z',
+            'ends_at': '2026-12-08T00:00:00Z',
+            'quotas': <Object?>[
+              <String, Object?>{
+                'kind': 'text_characters',
+                'limit_units': 40000,
+                'consumed_units': 1200,
+                'reserved_units': 300,
+                'remaining_units': 38500,
+              },
+              <String, Object?>{
+                'kind': 'stt_seconds',
+                'limit_units': 1800,
+                'consumed_units': 60,
+                'reserved_units': 0,
+                'remaining_units': 1740,
+              },
+            ],
+            'daily_requests': <Object?>[
+              <String, Object?>{
+                'kind': 'text',
+                'limit_requests': 15,
+                'used_requests': 3,
+                'remaining_requests': 12,
+              },
+              <String, Object?>{
+                'kind': 'voice',
+                'limit_requests': 5,
+                'used_requests': 1,
+                'remaining_requests': 4,
+              },
+            ],
+          },
           'queue_capacity': 3,
         },
       );
@@ -100,6 +135,9 @@ void main() {
     expect(result.queued.single.queuePosition, 1);
     expect(result.paidWaitingCapacity.single.planCode, 'sanovabase_30d');
     expect(result.paidWaitingCapacity.single.waitingPosition, 1);
+    expect(result.trial!.status, 'active');
+    expect(result.trial!.quotas.first.remainingUnits, 38500);
+    expect(result.trial!.dailyRequests.last.remainingRequests, 4);
     expect(result.queueCapacity, 3);
   });
 
@@ -111,6 +149,13 @@ void main() {
           'active': null,
           'queued': <Object?>[],
           'paid_waiting_capacity': <Object?>[],
+          'trial': <String, Object?>{
+            'status': 'eligible',
+            'starts_at': null,
+            'ends_at': null,
+            'quotas': <Object?>[],
+            'daily_requests': <Object?>[],
+          },
           'queue_capacity': 3,
         },
       );
@@ -122,6 +167,7 @@ void main() {
     expect(result.active, isNull);
     expect(result.queued, isEmpty);
     expect(result.paidWaitingCapacity, isEmpty);
+    expect(result.trial!.status, 'eligible');
   });
 
   test('rejects inconsistent quota arithmetic and unordered queue', () async {

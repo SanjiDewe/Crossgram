@@ -233,5 +233,26 @@
   "attachMedia": "Medya ekle",
   "downloadMedia": "Medyayı indir",
   "openMedia": "Medyayı aç",
-  "downloadingMedia": "Medya indiriliyor…"
+  "downloadingMedia": "Medya indiriliyor…",
+  "freeTrialLabel": "Ücretsiz Deneme",
+  "freeTrialAvailable": "7 günlük ücretsiz deneme kullanılabilir",
+  "freeTrialExpired": "Ücretsiz deneme süresi doldu",
+  "freeTrialExhausted": "Ücretsiz deneme kotası tükendi",
+  "freeTrialUsage": "{characters} karakter • {seconds} ses saniyesi • bugün: {textRequests} metin / {voiceRequests} ses",
+  "@freeTrialUsage": {
+    "placeholders": {
+      "characters": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      },
+      "textRequests": {
+        "type": "String"
+      },
+      "voiceRequests": {
+        "type": "String"
+      }
+    }
+  }
 }

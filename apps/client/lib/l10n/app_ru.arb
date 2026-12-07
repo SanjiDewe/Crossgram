@@ -233,5 +233,26 @@
   "attachMedia": "Прикрепить файл",
   "downloadMedia": "Скачать медиа",
   "openMedia": "Открыть медиа",
-  "downloadingMedia": "Загрузка медиа…"
+  "downloadingMedia": "Загрузка медиа…",
+  "freeTrialLabel": "Бесплатный пробный период",
+  "freeTrialAvailable": "Доступен бесплатный пробный период на 7 дней",
+  "freeTrialExpired": "Пробный период истёк",
+  "freeTrialExhausted": "Лимит пробного периода исчерпан",
+  "freeTrialUsage": "{characters} символов • {seconds} секунд аудио • сегодня: текст {textRequests} / голос {voiceRequests}",
+  "@freeTrialUsage": {
+    "placeholders": {
+      "characters": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      },
+      "textRequests": {
+        "type": "String"
+      },
+      "voiceRequests": {
+        "type": "String"
+      }
+    }
+  }
 }

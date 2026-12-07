@@ -233,5 +233,26 @@
   "attachMedia": "メディアを添付",
   "downloadMedia": "メディアをダウンロード",
   "openMedia": "メディアを開く",
-  "downloadingMedia": "メディアをダウンロード中…"
+  "downloadingMedia": "メディアをダウンロード中…",
+  "freeTrialLabel": "無料トライアル",
+  "freeTrialAvailable": "7日間の無料トライアルを利用できます",
+  "freeTrialExpired": "無料トライアルの期限切れ",
+  "freeTrialExhausted": "無料トライアルの上限に達しました",
+  "freeTrialUsage": "{characters} 文字 • 音声 {seconds} 秒 • 本日: テキスト {textRequests} / 音声 {voiceRequests}",
+  "@freeTrialUsage": {
+    "placeholders": {
+      "characters": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      },
+      "textRequests": {
+        "type": "String"
+      },
+      "voiceRequests": {
+        "type": "String"
+      }
+    }
+  }
 }

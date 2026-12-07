@@ -2,12 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'
-    show GlobalWidgetsLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
-import 'package:cupertino_ui/cupertino_ui.dart'
-    show GlobalCupertinoLocalizations;
 
 import 'app_localizations_ar.dart';
 import 'app_localizations_de.dart';
@@ -306,6 +302,41 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'AI inactive'**
   String get aiInactive;
+
+  /// No description provided for @freeTrialLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Trial'**
+  String get freeTrialLabel;
+
+  /// No description provided for @freeTrialAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'7-day free trial available'**
+  String get freeTrialAvailable;
+
+  /// No description provided for @freeTrialExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Free trial expired'**
+  String get freeTrialExpired;
+
+  /// No description provided for @freeTrialExhausted.
+  ///
+  /// In en, this message translates to:
+  /// **'Free trial quota exhausted'**
+  String get freeTrialExhausted;
+
+  /// No description provided for @freeTrialUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'{characters} characters • {seconds} voice seconds • today: {textRequests} text / {voiceRequests} voice'**
+  String freeTrialUsage(
+    String characters,
+    String seconds,
+    String textRequests,
+    String voiceRequests,
+  );
 
   /// No description provided for @phoneConnectTitle.
   ///

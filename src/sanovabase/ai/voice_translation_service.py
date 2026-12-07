@@ -63,6 +63,7 @@ async def process_voice_translation(
     speech_request: SpeechRecognitionRequest,
     target_language: str,
     clock: Callable[[], datetime],
+    daily_request_kind: str | None = None,
 ) -> VoiceTranslationResult:
     """Process transient audio, persisting only request and quota metadata."""
 
@@ -79,6 +80,7 @@ async def process_voice_translation(
             kind="stt_seconds",
             units=speech_request.duration_seconds,
             now=clock(),
+            daily_request_kind=daily_request_kind,
         )
         if not decision.created:
             raise DuplicateVoiceTranslationRequestError(

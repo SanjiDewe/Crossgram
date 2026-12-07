@@ -233,5 +233,26 @@
   "attachMedia": "Lampirkan media",
   "downloadMedia": "Unduh media",
   "openMedia": "Buka media",
-  "downloadingMedia": "Mengunduh media…"
+  "downloadingMedia": "Mengunduh media…",
+  "freeTrialLabel": "Uji Coba Gratis",
+  "freeTrialAvailable": "Uji coba gratis 7 hari tersedia",
+  "freeTrialExpired": "Masa uji coba berakhir",
+  "freeTrialExhausted": "Kuota uji coba habis",
+  "freeTrialUsage": "{characters} karakter • {seconds} detik suara • hari ini: {textRequests} teks / {voiceRequests} suara",
+  "@freeTrialUsage": {
+    "placeholders": {
+      "characters": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      },
+      "textRequests": {
+        "type": "String"
+      },
+      "voiceRequests": {
+        "type": "String"
+      }
+    }
+  }
 }

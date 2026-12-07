@@ -57,18 +57,50 @@ final class PaidWaitingCapacitySnapshot {
   final int waitingPosition;
 }
 
+final class TrialDailyRequestSnapshot {
+  const TrialDailyRequestSnapshot({
+    required this.kind,
+    required this.limitRequests,
+    required this.usedRequests,
+    required this.remainingRequests,
+  });
+
+  final String kind;
+  final int limitRequests;
+  final int usedRequests;
+  final int remainingRequests;
+}
+
+final class FreeTrialSnapshot {
+  const FreeTrialSnapshot({
+    required this.status,
+    required this.startsAt,
+    required this.endsAt,
+    required this.quotas,
+    required this.dailyRequests,
+  });
+
+  final String status;
+  final DateTime? startsAt;
+  final DateTime? endsAt;
+  final List<QuotaSnapshot> quotas;
+  final List<TrialDailyRequestSnapshot> dailyRequests;
+}
+
 final class SubscriptionOverview {
   const SubscriptionOverview({
     required this.active,
     required this.queued,
     required this.paidWaitingCapacity,
     required this.queueCapacity,
+    this.trial,
   });
 
   final SubscriptionSnapshot? active;
   final List<SubscriptionSnapshot> queued;
   final List<PaidWaitingCapacitySnapshot> paidWaitingCapacity;
   final int queueCapacity;
+  final FreeTrialSnapshot? trial;
 }
 
 final class BackendSubscriptionApi {
@@ -113,6 +145,7 @@ final class BackendSubscriptionApi {
       final capacity = body['queue_capacity'];
       final queuedJson = body['queued'];
       final waitingJson = body['paid_waiting_capacity'];
+      final trialJson = body['trial'];
       if (capacity != 3 ||
           queuedJson is! List<Object?> ||
           waitingJson is! List<Object?>) {
@@ -128,6 +161,7 @@ final class BackendSubscriptionApi {
       final paidWaitingCapacity = waitingJson
           .map((item) => _paidWaitingCapacity(_object(item)))
           .toList(growable: false);
+      final trial = trialJson == null ? null : _freeTrial(_object(trialJson));
       if (active != null && active.status != 'active') {
         throw const FormatException('invalid active subscription status');
       }
@@ -147,12 +181,69 @@ final class BackendSubscriptionApi {
         queued: queued,
         paidWaitingCapacity: paidWaitingCapacity,
         queueCapacity: capacity as int,
+        trial: trial,
       );
     } on BackendSubscriptionApiError {
       rethrow;
     } on Object {
       throw const BackendSubscriptionApiError('invalid_subscription_response');
     }
+  }
+
+  static FreeTrialSnapshot _freeTrial(Map<String, Object?> value) {
+    final status = value['status'];
+    final startsAtValue = value['starts_at'];
+    final endsAtValue = value['ends_at'];
+    final startsAt = startsAtValue == null
+        ? null
+        : DateTime.tryParse(startsAtValue as String? ?? '');
+    final endsAt = endsAtValue == null
+        ? null
+        : DateTime.tryParse(endsAtValue as String? ?? '');
+    final quotaJson = value['quotas'];
+    final dailyJson = value['daily_requests'];
+    if (status is! String ||
+        !{'eligible', 'active', 'expired', 'exhausted'}.contains(status) ||
+        (startsAtValue != null && startsAt == null) ||
+        (endsAtValue != null && endsAt == null) ||
+        quotaJson is! List<Object?> ||
+        dailyJson is! List<Object?>) {
+      throw const FormatException('invalid free trial');
+    }
+    final dailyRequests = dailyJson
+        .map((item) {
+          final row = _object(item);
+          final kind = row['kind'];
+          final limit = row['limit_requests'];
+          final used = row['used_requests'];
+          final remaining = row['remaining_requests'];
+          if (kind is! String ||
+              limit is! int ||
+              used is! int ||
+              remaining is! int ||
+              limit < 0 ||
+              used < 0 ||
+              remaining < 0 ||
+              used + remaining != limit) {
+            throw const FormatException('invalid trial daily requests');
+          }
+          return TrialDailyRequestSnapshot(
+            kind: kind,
+            limitRequests: limit,
+            usedRequests: used,
+            remainingRequests: remaining,
+          );
+        })
+        .toList(growable: false);
+    return FreeTrialSnapshot(
+      status: status,
+      startsAt: startsAt,
+      endsAt: endsAt,
+      quotas: quotaJson
+          .map((item) => _quota(_object(item)))
+          .toList(growable: false),
+      dailyRequests: dailyRequests,
+    );
   }
 
   static PaidWaitingCapacitySnapshot _paidWaitingCapacity(

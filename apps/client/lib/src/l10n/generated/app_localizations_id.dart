@@ -102,6 +102,28 @@ class AppLocalizationsId extends AppLocalizations {
   String get aiInactive => 'AI tidak aktif';
 
   @override
+  String get freeTrialLabel => 'Uji Coba Gratis';
+
+  @override
+  String get freeTrialAvailable => 'Uji coba gratis 7 hari tersedia';
+
+  @override
+  String get freeTrialExpired => 'Masa uji coba berakhir';
+
+  @override
+  String get freeTrialExhausted => 'Kuota uji coba habis';
+
+  @override
+  String freeTrialUsage(
+    String characters,
+    String seconds,
+    String textRequests,
+    String voiceRequests,
+  ) {
+    return '$characters karakter • $seconds detik suara • hari ini: $textRequests teks / $voiceRequests suara';
+  }
+
+  @override
   String get phoneConnectTitle => 'Hubungkan akun Telegram Anda';
 
   @override
