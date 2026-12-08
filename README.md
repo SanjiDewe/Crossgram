@@ -2,7 +2,7 @@
 
 <p align="center">
   <img
-    src="assets/TG-Translator.png"
+     src="asset/TG-Translator.png"
     alt="TG Translator By Sanji Dewe"
     width="100%"
   />
