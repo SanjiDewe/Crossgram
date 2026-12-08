@@ -1,3 +1,14 @@
+## TG Translator By Sanji Dewe
+
+<p align="center">
+  <img
+    src="assets/TG-Translator.png"
+    alt="TG Translator By Sanji Dewe"
+    width="100%"
+  />
+</p>
+
+
 # Sanovabase Telegram AI Communication
 
 Sanovabase is a cross-platform Telegram communication client with optional AI translation. The approved Phase 1 communication baseline covers accessible private chats, basic groups, supergroups, and channels; common text, photo, video, file, and voice/audio messaging; and local TDLib sessions. AI is an optional layer and is not required for ordinary communication.
