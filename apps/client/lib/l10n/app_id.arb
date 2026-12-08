@@ -326,5 +326,38 @@
   "unpinChat": "Lepas sematan chat",
   "markChatUnread": "Tandai belum dibaca",
   "markChatRead": "Tandai sudah dibaca",
-  "chatActionFailed": "Chat tidak dapat diperbarui. Coba lagi."
+  "chatActionFailed": "Chat tidak dapat diperbarui. Coba lagi.",
+  "muteChat": "Bisukan chat",
+  "unmuteChat": "Aktifkan suara chat",
+  "clearChatHistory": "Hapus riwayat chat",
+  "clearChatHistoryExplanation": "Riwayat chat ini akan dihapus dari akun Telegram Anda. Tindakan ini tidak dapat dibatalkan.",
+  "uploadingMedia": "Mengunggah media",
+  "playAudio": "Putar audio",
+  "pauseAudio": "Jeda audio",
+  "mediaPlaybackUnavailable": "Media tidak dapat diputar",
+  "createChatFolder": "Buat folder chat",
+  "chatFolderName": "Nama folder",
+  "deleteChatFolder": "Hapus folder chat",
+  "deleteChatFolderExplanation": "Folder ini akan dihapus. Chat di akun Anda tetap tersimpan.",
+  "addToChatFolder": "Tambahkan ke folder",
+  "removeFromChatFolder": "Hapus dari folder",
+  "camera": "Kamera",
+  "cameraUnavailable": "Kamera tidak tersedia di perangkat ini.",
+  "cameraCaptureFailed": "Pengambilan media gagal. Periksa izin kamera dan mikrofon.",
+  "capturePhoto": "Ambil foto",
+  "recordVideoNote": "Rekam video-note",
+  "stopRecording": "Berhenti merekam",
+  "recordingVideoNote": "Sedang merekam",
+  "sendingMediaQueueItem": "Mengirim media {current} dari {total}",
+  "@sendingMediaQueueItem": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaAlbumSent": "Album media terkirim"
 }

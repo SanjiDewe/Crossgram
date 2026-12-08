@@ -725,4 +725,79 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get chatActionFailed =>
       'Não foi possível atualizar a conversa. Tente novamente.';
+
+  @override
+  String get muteChat => 'Silenciar conversa';
+
+  @override
+  String get unmuteChat => 'Ativar notificações';
+
+  @override
+  String get clearChatHistory => 'Limpar histórico';
+
+  @override
+  String get clearChatHistoryExplanation =>
+      'O histórico desta conversa será removido da sua conta do Telegram. Esta ação não pode ser desfeita.';
+
+  @override
+  String get uploadingMedia => 'Enviando mídia';
+
+  @override
+  String get playAudio => 'Reproduzir áudio';
+
+  @override
+  String get pauseAudio => 'Pausar áudio';
+
+  @override
+  String get mediaPlaybackUnavailable => 'Reprodução de mídia indisponível';
+
+  @override
+  String get createChatFolder => 'Criar pasta de conversas';
+
+  @override
+  String get chatFolderName => 'Nome da pasta';
+
+  @override
+  String get deleteChatFolder => 'Excluir pasta de conversas';
+
+  @override
+  String get deleteChatFolderExplanation =>
+      'A pasta será excluída. As conversas da sua conta serão mantidas.';
+
+  @override
+  String get addToChatFolder => 'Adicionar à pasta';
+
+  @override
+  String get removeFromChatFolder => 'Remover da pasta';
+
+  @override
+  String get camera => 'Câmara';
+
+  @override
+  String get cameraUnavailable =>
+      'Não há nenhuma câmara disponível neste dispositivo.';
+
+  @override
+  String get cameraCaptureFailed =>
+      'Falha ao capturar mídia. Verifique as permissões da câmara e do microfone.';
+
+  @override
+  String get capturePhoto => 'Tirar foto';
+
+  @override
+  String get recordVideoNote => 'Gravar vídeo redondo';
+
+  @override
+  String get stopRecording => 'Parar gravação';
+
+  @override
+  String get recordingVideoNote => 'A gravar';
+
+  @override
+  String sendingMediaQueueItem(int current, int total) {
+    return 'Enviando mídia $current de $total';
+  }
+
+  @override
+  String get mediaAlbumSent => 'Álbum de mídia enviado';
 }

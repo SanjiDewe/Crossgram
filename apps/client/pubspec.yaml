@@ -46,6 +46,11 @@ dependencies:
   country_code_picker: 3.4.1
   phone_numbers_parser: 9.2.5
   qr_flutter: 4.1.0
+  audioplayers: ^6.8.1
+  video_player: ^2.14.1
+  video_player_win: ^3.3.2
+  camera: ^0.12.2
+  camera_windows: ^0.3.1
 
 
 dev_dependencies:

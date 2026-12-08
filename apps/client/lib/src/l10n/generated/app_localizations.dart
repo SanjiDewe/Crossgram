@@ -1405,6 +1405,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t update the chat. Try again.'**
   String get chatActionFailed;
+
+  /// No description provided for @muteChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute chat'**
+  String get muteChat;
+
+  /// No description provided for @unmuteChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute chat'**
+  String get unmuteChat;
+
+  /// No description provided for @clearChatHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear chat history'**
+  String get clearChatHistory;
+
+  /// No description provided for @clearChatHistoryExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear this chat\'s history from your Telegram account? This cannot be undone.'**
+  String get clearChatHistoryExplanation;
+
+  /// No description provided for @uploadingMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading media'**
+  String get uploadingMedia;
+
+  /// No description provided for @playAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Play audio'**
+  String get playAudio;
+
+  /// No description provided for @pauseAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause audio'**
+  String get pauseAudio;
+
+  /// No description provided for @mediaPlaybackUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Media playback unavailable'**
+  String get mediaPlaybackUnavailable;
+
+  /// No description provided for @createChatFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Create chat folder'**
+  String get createChatFolder;
+
+  /// No description provided for @chatFolderName.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder name'**
+  String get chatFolderName;
+
+  /// No description provided for @deleteChatFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete chat folder'**
+  String get deleteChatFolder;
+
+  /// No description provided for @deleteChatFolderExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder will be deleted. The chats in your account will remain.'**
+  String get deleteChatFolderExplanation;
+
+  /// No description provided for @addToChatFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to folder'**
+  String get addToChatFolder;
+
+  /// No description provided for @removeFromChatFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from folder'**
+  String get removeFromChatFolder;
+
+  /// No description provided for @camera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get camera;
+
+  /// No description provided for @cameraUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No camera is available on this device.'**
+  String get cameraUnavailable;
+
+  /// No description provided for @cameraCaptureFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Media capture failed. Check camera and microphone permissions.'**
+  String get cameraCaptureFailed;
+
+  /// No description provided for @capturePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get capturePhoto;
+
+  /// No description provided for @recordVideoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Record video note'**
+  String get recordVideoNote;
+
+  /// No description provided for @stopRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop recording'**
+  String get stopRecording;
+
+  /// No description provided for @recordingVideoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get recordingVideoNote;
+
+  /// No description provided for @sendingMediaQueueItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending media {current} of {total}'**
+  String sendingMediaQueueItem(int current, int total);
+
+  /// No description provided for @mediaAlbumSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Media album sent'**
+  String get mediaAlbumSent;
 }
 
 class _AppLocalizationsDelegate

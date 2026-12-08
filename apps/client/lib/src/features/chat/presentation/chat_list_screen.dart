@@ -39,6 +39,10 @@ final class ChatListPresentationState {
     this.loadingMoreChats = false,
     this.initialChatsLoading = false,
     this.initialChatsFailed = false,
+    this.chatFolders = const <TelegramChatFolder>[],
+    this.folderThreads = const <int, List<ChatThreadPresentation>>{},
+    this.folderHasMore = const <int, bool>{},
+    this.loadingFolderId,
   });
 
   const ChatListPresentationState.disconnected()
@@ -56,6 +60,10 @@ final class ChatListPresentationState {
   final bool loadingMoreChats;
   final bool initialChatsLoading;
   final bool initialChatsFailed;
+  final List<TelegramChatFolder> chatFolders;
+  final Map<int, List<ChatThreadPresentation>> folderThreads;
+  final Map<int, bool> folderHasMore;
+  final int? loadingFolderId;
 }
 
 enum TelegramChatListAction {
@@ -65,6 +73,9 @@ enum TelegramChatListAction {
   unpin,
   markUnread,
   markRead,
+  mute,
+  unmute,
+  clearHistory,
 }
 
 class ChatListScreen extends StatelessWidget {
@@ -81,6 +92,11 @@ class ChatListScreen extends StatelessWidget {
     this.onSearchChats,
     this.onChatListAction,
     this.onRetryLoad,
+    this.onCreateFolder,
+    this.onLoadFolder,
+    this.onDeleteFolder,
+    this.onAddChatToFolder,
+    this.onRemoveChatFromFolder,
   });
 
   final ChatListPresentationState state;
@@ -99,6 +115,13 @@ class ChatListScreen extends StatelessWidget {
   )?
   onChatListAction;
   final VoidCallback? onRetryLoad;
+  final Future<void> Function(String name)? onCreateFolder;
+  final Future<void> Function(int folderId)? onLoadFolder;
+  final Future<void> Function(int folderId)? onDeleteFolder;
+  final Future<void> Function(ChatThreadPresentation thread, int folderId)?
+  onAddChatToFolder;
+  final Future<void> Function(ChatThreadPresentation thread, int folderId)?
+  onRemoveChatFromFolder;
 
   @override
   Widget build(BuildContext context) {
@@ -158,6 +181,11 @@ class ChatListScreen extends StatelessWidget {
               onSearchChats: onSearchChats,
               onChatListAction: onChatListAction,
               onRetryLoad: onRetryLoad,
+              onCreateFolder: onCreateFolder,
+              onLoadFolder: onLoadFolder,
+              onDeleteFolder: onDeleteFolder,
+              onAddChatToFolder: onAddChatToFolder,
+              onRemoveChatFromFolder: onRemoveChatFromFolder,
             ),
     );
   }
@@ -243,6 +271,11 @@ class _ConnectedChatList extends StatefulWidget {
     this.onSearchChats,
     this.onChatListAction,
     this.onRetryLoad,
+    this.onCreateFolder,
+    this.onLoadFolder,
+    this.onDeleteFolder,
+    this.onAddChatToFolder,
+    this.onRemoveChatFromFolder,
   });
 
   final ChatListPresentationState state;
@@ -256,6 +289,13 @@ class _ConnectedChatList extends StatefulWidget {
   )?
   onChatListAction;
   final VoidCallback? onRetryLoad;
+  final Future<void> Function(String name)? onCreateFolder;
+  final Future<void> Function(int folderId)? onLoadFolder;
+  final Future<void> Function(int folderId)? onDeleteFolder;
+  final Future<void> Function(ChatThreadPresentation thread, int folderId)?
+  onAddChatToFolder;
+  final Future<void> Function(ChatThreadPresentation thread, int folderId)?
+  onRemoveChatFromFolder;
 
   @override
   State<_ConnectedChatList> createState() => _ConnectedChatListState();
@@ -268,6 +308,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
 
   double _chatListWidth = 360;
   bool _showArchived = false;
+  int? _selectedFolderId;
   ChatId? _selectedChatId;
   String _searchQuery = '';
 
@@ -285,9 +326,16 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
         .where((thread) => thread.summary.isSavedMessages)
         .firstOrNull;
     final searching = _searchQuery.trim().isNotEmpty;
+    final selectedFolder = _selectedFolderId;
+    final folderThreads = selectedFolder == null
+        ? const <ChatThreadPresentation>[]
+        : state.folderThreads[selectedFolder] ??
+              const <ChatThreadPresentation>[];
     final displayedThreads =
         (searching
                 ? state.searchResults
+                : selectedFolder != null
+                ? folderThreads
                 : (_showArchived ? archivedThreads : activeThreads))
             .where((thread) => !thread.summary.isSavedMessages)
             .where((thread) => searching || _matchesSearch(thread))
@@ -334,6 +382,16 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                 isDesktop: isDesktop,
                 onSearchChats: widget.onSearchChats,
                 l10n: l10n,
+                selectedFolder: selectedFolder == null
+                    ? null
+                    : state.chatFolders
+                          .where((folder) => folder.id == selectedFolder)
+                          .firstOrNull,
+                onCreateFolder: widget.onCreateFolder,
+                onLoadFolder: widget.onLoadFolder,
+                onDeleteFolder: widget.onDeleteFolder,
+                onAddChatToFolder: widget.onAddChatToFolder,
+                onRemoveChatFromFolder: widget.onRemoveChatFromFolder,
               );
               if (!isDesktop) return listPane;
               return Row(
@@ -399,6 +457,14 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     required bool isDesktop,
     required ValueChanged<String>? onSearchChats,
     required AppLocalizations l10n,
+    required TelegramChatFolder? selectedFolder,
+    required Future<void> Function(String name)? onCreateFolder,
+    required Future<void> Function(int folderId)? onLoadFolder,
+    required Future<void> Function(int folderId)? onDeleteFolder,
+    required Future<void> Function(ChatThreadPresentation thread, int folderId)?
+    onAddChatToFolder,
+    required Future<void> Function(ChatThreadPresentation thread, int folderId)?
+    onRemoveChatFromFolder,
   }) {
     final state = widget.state;
     final searching = _searchQuery.trim().isNotEmpty;
@@ -419,6 +485,35 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                     l10n.archiveFolderTitle,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
+                ),
+              ],
+            ),
+          )
+        else if (selectedFolder != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: l10n.chatListTitle,
+                  onPressed: () => setState(() => _selectedFolderId = null),
+                  icon: const Icon(Icons.arrow_back),
+                ),
+                Expanded(
+                  child: Text(
+                    selectedFolder.name,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.deleteChatFolder,
+                  onPressed: onDeleteFolder == null
+                      ? null
+                      : () => _confirmDeleteFolder(
+                          selectedFolder,
+                          onDeleteFolder,
+                        ),
+                  icon: const Icon(Icons.delete_outline),
                 ),
               ],
             ),
@@ -446,6 +541,30 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
             ),
           ),
         ),
+        if (!_showArchived && selectedFolder == null && !searching)
+          Wrap(
+            alignment: WrapAlignment.start,
+            children: [
+              for (final folder in state.chatFolders)
+                TextButton.icon(
+                  key: ValueKey<String>('chat-folder-${folder.id}'),
+                  onPressed: () {
+                    setState(() => _selectedFolderId = folder.id);
+                    onLoadFolder?.call(folder.id);
+                  },
+                  icon: const Icon(Icons.folder_outlined),
+                  label: Text(folder.name),
+                ),
+              IconButton(
+                key: const ValueKey<String>('create-chat-folder'),
+                tooltip: l10n.createChatFolder,
+                onPressed: onCreateFolder == null
+                    ? null
+                    : () => _createFolder(onCreateFolder),
+                icon: const Icon(Icons.create_new_folder_outlined),
+              ),
+            ],
+          ),
         if (!_showArchived && savedMessagesThread != null)
           ListTile(
             key: const ValueKey<String>('saved-messages-chat-row'),
@@ -476,6 +595,9 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
             onTap: () => setState(() => _showArchived = true),
           ),
         if (state.isSearchingChats && _searchQuery.trim().isNotEmpty)
+          const LinearProgressIndicator(),
+        if (selectedFolder != null &&
+            state.loadingFolderId == selectedFolder.id)
           const LinearProgressIndicator(),
         Expanded(
           child: state.chatSearchFailed && _searchQuery.trim().isNotEmpty
@@ -515,6 +637,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                         thread,
                         isDesktop,
                         details.globalPosition,
+                        folderId: selectedFolder?.id,
                       ),
                       child: ListTile(
                         key: ValueKey<ChatId>(thread.summary.chatId),
@@ -547,6 +670,15 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                   },
                 ),
         ),
+        if (selectedFolder != null &&
+            state.folderHasMore[selectedFolder.id] == true)
+          TextButton.icon(
+            onPressed: state.loadingFolderId == selectedFolder.id
+                ? null
+                : () => onLoadFolder?.call(selectedFolder.id),
+            icon: const Icon(Icons.expand_more),
+            label: Text(l10n.loadMoreChats),
+          ),
       ],
     );
   }
@@ -607,8 +739,9 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     BuildContext context,
     ChatThreadPresentation thread,
     bool isDesktop,
-    Offset position,
-  ) async {
+    Offset position, {
+    int? folderId,
+  }) async {
     final actions =
         widget.onChatListAction == null || thread.summary.isSavedMessages
         ? const <TelegramChatListAction>[]
@@ -622,6 +755,10 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
             thread.summary.isMarkedUnread
                 ? TelegramChatListAction.markRead
                 : TelegramChatListAction.markUnread,
+            thread.summary.isMuted
+                ? TelegramChatListAction.unmute
+                : TelegramChatListAction.mute,
+            TelegramChatListAction.clearHistory,
           ];
     final action = await showMenu<Object>(
       context: context,
@@ -663,6 +800,30 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
               ],
             ),
           ),
+        if (widget.onAddChatToFolder != null &&
+            widget.state.chatFolders.isNotEmpty &&
+            !thread.summary.isSavedMessages)
+          PopupMenuItem(
+            value: _ChatContextAction.addToFolder,
+            child: Row(
+              children: [
+                const Icon(Icons.drive_file_move_outlined, size: 20),
+                const SizedBox(width: 12),
+                Text(appLocalizationsOf(context).addToChatFolder),
+              ],
+            ),
+          ),
+        if (folderId != null && widget.onRemoveChatFromFolder != null)
+          PopupMenuItem(
+            value: _ChatContextAction.removeFromFolder,
+            child: Row(
+              children: [
+                const Icon(Icons.folder_off_outlined, size: 20),
+                const SizedBox(width: 12),
+                Text(appLocalizationsOf(context).removeFromChatFolder),
+              ],
+            ),
+          ),
       ],
     );
     if (!context.mounted || action == null) return;
@@ -670,18 +831,166 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
       _openThread(context, thread, isDesktop);
     } else if (action == _ChatContextAction.copyName) {
       await Clipboard.setData(ClipboardData(text: thread.summary.title));
-    } else if (action is TelegramChatListAction) {
+    } else if (action == _ChatContextAction.addToFolder) {
+      final folderId = await showDialog<int>(
+        context: context,
+        builder: (dialogContext) => SimpleDialog(
+          title: Text(appLocalizationsOf(context).addToChatFolder),
+          children: [
+            for (final folder in widget.state.chatFolders)
+              SimpleDialogOption(
+                onPressed: () => Navigator.of(dialogContext).pop(folder.id),
+                child: Text(folder.name),
+              ),
+          ],
+        ),
+      );
+      if (folderId == null || !context.mounted) return;
       try {
-        await widget.onChatListAction?.call(thread, action);
+        await widget.onAddChatToFolder?.call(thread, folderId);
       } on Object {
         if (context.mounted) {
-          final messenger = ScaffoldMessenger.maybeOf(context);
-          messenger?.showSnackBar(
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
             SnackBar(
               content: Text(appLocalizationsOf(context).chatActionFailed),
             ),
           );
         }
+      }
+    } else if (action == _ChatContextAction.removeFromFolder &&
+        folderId != null) {
+      try {
+        await widget.onRemoveChatFromFolder?.call(thread, folderId);
+      } on Object {
+        if (context.mounted) {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(
+              content: Text(appLocalizationsOf(context).chatActionFailed),
+            ),
+          );
+        }
+      }
+    } else if (action == TelegramChatListAction.clearHistory) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(appLocalizationsOf(context).clearChatHistory),
+          content: Text(
+            appLocalizationsOf(context).clearChatHistoryExplanation,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(appLocalizationsOf(context).cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(appLocalizationsOf(context).clearChatHistory),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
+      await _runListAction(
+        context,
+        thread,
+        TelegramChatListAction.clearHistory,
+      );
+    } else if (action is TelegramChatListAction) {
+      await _runListAction(context, thread, action);
+    }
+  }
+
+  Future<void> _runListAction(
+    BuildContext context,
+    ChatThreadPresentation thread,
+    TelegramChatListAction action,
+  ) async {
+    try {
+      await widget.onChatListAction?.call(thread, action);
+    } on Object {
+      if (context.mounted) {
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        messenger?.showSnackBar(
+          SnackBar(content: Text(appLocalizationsOf(context).chatActionFailed)),
+        );
+      }
+    }
+  }
+
+  Future<void> _createFolder(
+    Future<void> Function(String name) createFolder,
+  ) async {
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(appLocalizationsOf(context).createChatFolder),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 12,
+          decoration: InputDecoration(
+            labelText: appLocalizationsOf(context).chatFolderName,
+          ),
+          onSubmitted: (value) => Navigator.of(dialogContext).pop(value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(appLocalizationsOf(context).cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+            child: Text(appLocalizationsOf(context).createChatFolder),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    final normalized = name?.trim() ?? '';
+    if (normalized.isEmpty) return;
+    try {
+      await createFolder(normalized);
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(appLocalizationsOf(context).chatActionFailed)),
+        );
+      }
+    }
+  }
+
+  Future<void> _confirmDeleteFolder(
+    TelegramChatFolder folder,
+    Future<void> Function(int folderId) deleteFolder,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(appLocalizationsOf(context).deleteChatFolder),
+        content: Text(appLocalizationsOf(context).deleteChatFolderExplanation),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(appLocalizationsOf(context).cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(appLocalizationsOf(context).deleteChatFolder),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await deleteFolder(folder.id);
+      if (mounted) setState(() => _selectedFolderId = null);
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(appLocalizationsOf(context).chatActionFailed)),
+        );
       }
     }
   }
@@ -696,6 +1005,9 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     TelegramChatListAction.unpin => l10n.unpinChat,
     TelegramChatListAction.markUnread => l10n.markChatUnread,
     TelegramChatListAction.markRead => l10n.markChatRead,
+    TelegramChatListAction.mute => l10n.muteChat,
+    TelegramChatListAction.unmute => l10n.unmuteChat,
+    TelegramChatListAction.clearHistory => l10n.clearChatHistory,
   };
 
   static IconData _chatActionIcon(TelegramChatListAction action) =>
@@ -706,6 +1018,9 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
         TelegramChatListAction.unpin => Icons.push_pin,
         TelegramChatListAction.markUnread => Icons.mark_email_unread_outlined,
         TelegramChatListAction.markRead => Icons.drafts_outlined,
+        TelegramChatListAction.mute => Icons.notifications_off_outlined,
+        TelegramChatListAction.unmute => Icons.notifications_active_outlined,
+        TelegramChatListAction.clearHistory => Icons.delete_sweep_outlined,
       };
 
   static String _initials(String title) {
@@ -782,7 +1097,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
   }
 }
 
-enum _ChatContextAction { open, copyName }
+enum _ChatContextAction { open, copyName, addToFolder, removeFromFolder }
 
 class _AccountHeader extends StatelessWidget {
   const _AccountHeader({required this.account, required this.subscription});

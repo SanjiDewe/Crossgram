@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../telegram/application/telegram_chat_history_port.dart';
 import '../../../telegram/application/telegram_chat_actions_port.dart';
 import '../../../telegram/application/telegram_chat_list_pagination_port.dart';
+import '../../../telegram/application/telegram_chat_folder_port.dart';
 import '../../../telegram/application/telegram_chat_search_port.dart';
 import '../../../telegram/application/telegram_client_port.dart';
 import '../../../telegram/application/telegram_media_port.dart';
@@ -74,6 +75,11 @@ final class TelegramRuntimeController extends ChangeNotifier {
   bool _chatSearchLoading = false;
   bool _chatSearchFailed = false;
   int _chatSearchGeneration = 0;
+  final _chatFolders = <int, TelegramChatFolder>{};
+  final _folderThreads = <int, List<ChatThreadPresentation>>{};
+  final _folderHasMore = <int, bool>{};
+  final _folderQueryLimits = <int, int>{};
+  int? _loadingFolderId;
 
   ChatListPresentationState get presentationState {
     final ordered = _threads.values
@@ -106,7 +112,101 @@ final class TelegramRuntimeController extends ChangeNotifier {
       loadingMoreChats: _loadingMoreChats,
       initialChatsLoading: _initialChatsLoading,
       initialChatsFailed: _initialChatsFailed,
+      chatFolders: List<TelegramChatFolder>.unmodifiable(
+        _chatFolders.values.toList()..sort((a, b) => a.id.compareTo(b.id)),
+      ),
+      folderThreads: Map<int, List<ChatThreadPresentation>>.unmodifiable(
+        _folderThreads,
+      ),
+      folderHasMore: Map<int, bool>.unmodifiable(_folderHasMore),
+      loadingFolderId: _loadingFolderId,
     );
+  }
+
+  Future<void> loadChatFolder(int folderId) async {
+    _ensureUsable();
+    final port = _telegramClient;
+    if (port is! TelegramChatFolderPort || _loadingFolderId == folderId) return;
+    _loadingFolderId = folderId;
+    notifyListeners();
+    try {
+      final folderPort = port as TelegramChatFolderPort;
+      final queryLimit = (_folderQueryLimits[folderId] ?? 0) + 100;
+      final summaries = await folderPort.loadFolderChats(
+        folderId: folderId,
+        limit: 100,
+      );
+      _folderQueryLimits[folderId] = queryLimit;
+      if (_disposed) return;
+      _folderHasMore[folderId] = summaries.length >= queryLimit;
+      _folderThreads[folderId] = List<ChatThreadPresentation>.unmodifiable(
+        summaries.map((summary) {
+          final thread = ChatThreadPresentation(
+            summary: summary,
+            messages: _messages.messagesFor(summary.chatId),
+          );
+          _threads[summary.chatId] = thread;
+          return thread;
+        }),
+      );
+    } finally {
+      if (_loadingFolderId == folderId) _loadingFolderId = null;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  Future<void> createChatFolder(String name) async {
+    _ensureUsable();
+    final port = _telegramClient;
+    if (port is! TelegramChatFolderPort) {
+      throw StateError('Telegram folders are unavailable');
+    }
+    await (port as TelegramChatFolderPort).createFolder(name);
+  }
+
+  Future<void> deleteChatFolder(int folderId) async {
+    _ensureUsable();
+    final port = _telegramClient;
+    if (port is! TelegramChatFolderPort) {
+      throw StateError('Telegram folders are unavailable');
+    }
+    await (port as TelegramChatFolderPort).deleteFolder(folderId);
+    _folderQueryLimits.remove(folderId);
+    _folderHasMore.remove(folderId);
+    _folderThreads.remove(folderId);
+  }
+
+  Future<void> addChatToFolder({
+    required ChatId chatId,
+    required int folderId,
+  }) async {
+    _ensureUsable();
+    final port = _telegramClient;
+    if (port is! TelegramChatFolderPort) {
+      throw StateError('Telegram folders are unavailable');
+    }
+    await (port as TelegramChatFolderPort).addChatToFolder(
+      chatId: chatId,
+      folderId: folderId,
+    );
+    await loadChatFolder(folderId);
+  }
+
+  Future<void> removeChatFromFolder({
+    required ChatId chatId,
+    required int folderId,
+  }) async {
+    _ensureUsable();
+    final port = _telegramClient;
+    if (port is! TelegramChatFolderPort) {
+      throw StateError('Telegram folders are unavailable');
+    }
+    await (port as TelegramChatFolderPort).removeChatFromFolder(
+      chatId: chatId,
+      folderId: folderId,
+    );
+    _folderQueryLimits[folderId] = 0;
+    await loadChatFolder(folderId);
   }
 
   Future<void> loadMoreChats() async {
@@ -164,8 +264,27 @@ final class TelegramRuntimeController extends ChangeNotifier {
     try {
       final results = await search.searchChats(normalized);
       if (_disposed || generation != _chatSearchGeneration) return;
+      final summaries = <ChatId, TelegramChatSummary>{
+        for (final summary in results) summary.chatId: summary,
+      };
+      final expanded = _telegramClient is TelegramExpandedSearchPort
+          ? _telegramClient as TelegramExpandedSearchPort
+          : null;
+      if (expanded != null) {
+        final contacts = await expanded.searchContacts(normalized);
+        if (_disposed || generation != _chatSearchGeneration) return;
+        for (final summary in contacts) {
+          summaries.putIfAbsent(summary.chatId, () => summary);
+        }
+        final messages = await expanded.searchMessages(normalized);
+        if (_disposed || generation != _chatSearchGeneration) return;
+        for (final result in messages) {
+          _messages.applyHistory(result.message);
+          summaries.putIfAbsent(result.chat.chatId, () => result.chat);
+        }
+      }
       _chatSearchResults = List<ChatThreadPresentation>.unmodifiable(
-        results.map(
+        summaries.values.map(
           (summary) => ChatThreadPresentation(
             summary: summary,
             messages: _messages.messagesFor(summary.chatId),
@@ -209,6 +328,27 @@ final class TelegramRuntimeController extends ChangeNotifier {
     chatId,
     (actions) => actions.setMarkedUnread(chatId: chatId, unread: unread),
   );
+
+  Future<void> setChatMuted({required ChatId chatId, required bool muted}) =>
+      _runChatAction(
+        chatId,
+        (actions) => actions.setMuted(chatId: chatId, muted: muted),
+      );
+
+  Future<void> clearChatHistory({required ChatId chatId}) async {
+    await _runChatAction(
+      chatId,
+      (actions) => actions.clearHistory(chatId: chatId),
+    );
+    if (_disposed) return;
+    _messages.clearChat(chatId);
+    _historyStates[chatId] = const ChatHistoryState(
+      phase: ChatHistoryPhase.loaded,
+    );
+    _historyCursors.remove(chatId);
+    _refreshThreadMessages(chatId);
+    notifyListeners();
+  }
 
   Future<void> _runChatAction(
     ChatId chatId,
@@ -468,6 +608,15 @@ final class TelegramRuntimeController extends ChangeNotifier {
     await (media as TelegramMediaPort).downloadFile(fileId);
   }
 
+  Future<void> cancelMediaDownload(int fileId) async {
+    _ensureUsable();
+    final media = _telegramClient;
+    if (media is! TelegramMediaPort) {
+      throw StateError('Telegram media downloads are unavailable');
+    }
+    await (media as TelegramMediaPort).cancelDownloadFile(fileId);
+  }
+
   Future<void> _hydrate() {
     return _hydrateFuture ??= _hydrateOnce().whenComplete(() {
       _hydrateFuture = null;
@@ -524,12 +673,41 @@ final class TelegramRuntimeController extends ChangeNotifier {
   }
 
   void _onUpdate(TelegramUpdate update) {
+    if (update is TelegramChatFoldersUpdate) {
+      _chatFolders
+        ..clear()
+        ..addEntries(
+          update.folders.map((folder) => MapEntry(folder.id, folder)),
+        );
+      _folderThreads.removeWhere(
+        (folderId, _) => !_chatFolders.containsKey(folderId),
+      );
+      _folderHasMore.removeWhere(
+        (folderId, _) => !_chatFolders.containsKey(folderId),
+      );
+      _folderQueryLimits.removeWhere(
+        (folderId, _) => !_chatFolders.containsKey(folderId),
+      );
+      notifyListeners();
+      return;
+    }
     if (update is TelegramChatSummaryUpdate) {
       final summary = update.summary;
       _threads[summary.chatId] = ChatThreadPresentation(
         summary: summary,
         messages: _messages.messagesFor(summary.chatId),
       );
+      for (final entry in _folderThreads.entries.toList(growable: false)) {
+        final index = entry.value.indexWhere(
+          (thread) => thread.summary.chatId == summary.chatId,
+        );
+        if (index < 0) continue;
+        final updated = entry.value.toList(growable: false);
+        updated[index] = _threads[summary.chatId]!;
+        _folderThreads[entry.key] = List<ChatThreadPresentation>.unmodifiable(
+          updated,
+        );
+      }
       notifyListeners();
       return;
     }
@@ -651,6 +829,17 @@ final class TelegramRuntimeController extends ChangeNotifier {
       summary: current.summary,
       messages: _messages.messagesFor(chatId),
     );
+    for (final entry in _folderThreads.entries.toList(growable: false)) {
+      final index = entry.value.indexWhere(
+        (thread) => thread.summary.chatId == chatId,
+      );
+      if (index < 0) continue;
+      final updated = entry.value.toList(growable: false);
+      updated[index] = _threads[chatId]!;
+      _folderThreads[entry.key] = List<ChatThreadPresentation>.unmodifiable(
+        updated,
+      );
+    }
   }
 
   void _ensureUsable() {

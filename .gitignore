@@ -1,5 +1,7 @@
 # Local tools and IDE
 .tools/
+.agents/
+skills-lock.json
 .idea/
 .vscode/
 

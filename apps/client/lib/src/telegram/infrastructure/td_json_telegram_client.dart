@@ -9,10 +9,12 @@ import '../application/telegram_authorization_port.dart';
 import '../application/telegram_chat_actions_port.dart';
 import '../application/telegram_chat_history_port.dart';
 import '../application/telegram_chat_list_pagination_port.dart';
+import '../application/telegram_chat_folder_port.dart';
 import '../application/telegram_chat_send_capabilities_port.dart';
 import '../application/telegram_chat_search_port.dart';
 import '../application/telegram_client_port.dart';
 import '../application/telegram_message_actions_port.dart';
+import '../application/telegram_message_retry_port.dart';
 import '../application/telegram_message_capabilities_port.dart';
 import '../application/telegram_message_view_port.dart';
 import '../application/telegram_user_presence_port.dart';
@@ -42,10 +44,13 @@ final class TdJsonTelegramClient
         TelegramChatActionsPort,
         TelegramChatHistoryPort,
         TelegramChatListPaginationPort,
+        TelegramChatFolderPort,
         TelegramChatSearchPort,
+        TelegramExpandedSearchPort,
         TelegramChatSendCapabilitiesPort,
         TelegramAuthorizationPort,
         TelegramMessageActionsPort,
+        TelegramMessageRetryPort,
         TelegramMessageCapabilitiesPort,
         TelegramMessageViewPort,
         TelegramMediaPort,
@@ -97,6 +102,7 @@ final class TdJsonTelegramClient
   final _chatListQueryLimits = <String, int>{};
   final _exhaustedChatLists = <String>{};
   final _chatSummaries = <int, TelegramChatSummary>{};
+  final _chatFolders = <int, TelegramChatFolder>{};
   int? _ownUserId;
 
   TelegramAuthorizationState _authorizationState =
@@ -544,9 +550,168 @@ final class TdJsonTelegramClient
       _updates.add(TelegramChatSummaryUpdate(savedMessages));
     }
     for (final fileId in avatarFiles) {
-      unawaited(downloadFile(fileId));
+      _downloadFileInBackground(fileId);
     }
     return result;
+  }
+
+  @override
+  Future<List<TelegramChatSummary>> loadFolderChats({
+    required int folderId,
+    required int limit,
+  }) async {
+    if (folderId <= 0 || limit <= 0 || limit > 100) {
+      throw ArgumentError('folderId and limit are out of range');
+    }
+    final listKey = 'chatListFolder:$folderId';
+    if (!_exhaustedChatLists.contains(listKey)) {
+      try {
+        await _request({
+          '@type': 'loadChats',
+          'chat_list': {'@type': 'chatListFolder', 'chat_folder_id': folderId},
+          'limit': limit,
+        });
+      } on TdLibRequestException catch (error) {
+        if (error.code != 404) rethrow;
+        _exhaustedChatLists.add(listKey);
+      }
+    }
+    final queryLimit = (_chatListQueryLimits[listKey] ?? 0) + limit;
+    _chatListQueryLimits[listKey] = queryLimit;
+    final response = await _request({
+      '@type': 'getChats',
+      'chat_list': {'@type': 'chatListFolder', 'chat_folder_id': folderId},
+      'limit': queryLimit,
+    });
+    final rawIds = response['chat_ids'];
+    if (rawIds is! List<Object?>) {
+      throw const TdJsonProtocolException('chat_ids_not_list');
+    }
+    final results = <TelegramChatSummary>[];
+    for (final rawId in rawIds) {
+      final chatId = _asInt(rawId);
+      if (chatId == null) continue;
+      final chat = await _request({'@type': 'getChat', 'chat_id': chatId});
+      final summary = _mapChatSummary(chat);
+      if (summary == null) continue;
+      _chatSummaries[chatId] = summary;
+      results.add(summary);
+      _updates.add(TelegramChatSummaryUpdate(summary));
+      _scheduleMemberCountLookup(chatId, chat['type']);
+      if (summary.avatarFileId != null && summary.avatarLocalPath == null) {
+        _downloadFileInBackground(summary.avatarFileId!);
+      }
+    }
+    return List<TelegramChatSummary>.unmodifiable(results);
+  }
+
+  @override
+  Future<void> createFolder(String name) async {
+    final normalized = name.trim();
+    if (normalized.isEmpty ||
+        normalized.contains('\n') ||
+        normalized.runes.length > 12) {
+      throw ArgumentError.value(name, 'name', 'must be 1-12 characters');
+    }
+    final response = await _request({
+      '@type': 'createChatFolder',
+      'folder': {
+        '@type': 'chatFolder',
+        'name': {
+          '@type': 'chatFolderName',
+          'text': {
+            '@type': 'formattedText',
+            'text': normalized,
+            'entities': [],
+          },
+          'animate_custom_emoji': false,
+        },
+        'icon': {'@type': 'chatFolderIcon', 'name': 'Custom'},
+        'color_id': -1,
+        'is_shareable': false,
+        'pinned_chat_ids': <int>[],
+        'included_chat_ids': <int>[],
+        'excluded_chat_ids': <int>[],
+        'exclude_muted': false,
+        'exclude_read': false,
+        'exclude_archived': false,
+        'include_contacts': false,
+        'include_non_contacts': false,
+        'include_bots': false,
+        'include_groups': false,
+        'include_channels': false,
+      },
+    });
+    final folder = _mapChatFolder(response);
+    if (folder == null) {
+      throw const TdJsonProtocolException('chat_folder_info_invalid');
+    }
+    _chatFolders[folder.id] = folder;
+    _emitChatFolders();
+  }
+
+  @override
+  Future<void> deleteFolder(int folderId) async {
+    await _request({
+      '@type': 'deleteChatFolder',
+      'chat_folder_id': folderId,
+      'leave_chat_ids': <int>[],
+    });
+    _chatFolders.remove(folderId);
+    _chatListQueryLimits.remove('chatListFolder:$folderId');
+    _exhaustedChatLists.remove('chatListFolder:$folderId');
+    _emitChatFolders();
+  }
+
+  @override
+  Future<void> addChatToFolder({
+    required ChatId chatId,
+    required int folderId,
+  }) async {
+    await _request({
+      '@type': 'addChatToList',
+      'chat_id': chatId.value,
+      'chat_list': {'@type': 'chatListFolder', 'chat_folder_id': folderId},
+    });
+    await _refreshChatSummary(chatId.value);
+  }
+
+  @override
+  Future<void> removeChatFromFolder({
+    required ChatId chatId,
+    required int folderId,
+  }) async {
+    await _request({
+      '@type': 'removeChatFromList',
+      'chat_id': chatId.value,
+      'chat_list': {'@type': 'chatListFolder', 'chat_folder_id': folderId},
+    });
+    _chatListQueryLimits.remove('chatListFolder:$folderId');
+    _exhaustedChatLists.remove('chatListFolder:$folderId');
+    await _refreshChatSummary(chatId.value);
+  }
+
+  TelegramChatFolder? _mapChatFolder(Map<String, dynamic> value) {
+    final id = _asInt(value['id']);
+    final nameValue = value['name'];
+    final formatted = nameValue is Map<String, dynamic>
+        ? nameValue['text']
+        : null;
+    final name = formatted is Map<String, dynamic>
+        ? _asString(formatted['text'])
+        : '';
+    final iconValue = value['icon'];
+    final iconName = iconValue is Map<String, dynamic>
+        ? _asString(iconValue['name'])
+        : 'Custom';
+    if (id == null || id <= 0 || name.isEmpty) return null;
+    return TelegramChatFolder(id: id, name: name, iconName: iconName);
+  }
+
+  void _emitChatFolders() {
+    final folders = _chatFolders.values.toList(growable: false)
+      ..sort((left, right) => left.id.compareTo(right.id));
+    _updates.add(TelegramChatFoldersUpdate(folders));
   }
 
   @override
@@ -578,10 +743,93 @@ final class TdJsonTelegramClient
       _updates.add(TelegramChatSummaryUpdate(summary));
       _scheduleMemberCountLookup(chatId, chat['type']);
       if (summary.avatarFileId != null && summary.avatarLocalPath == null) {
-        unawaited(downloadFile(summary.avatarFileId!));
+        _downloadFileInBackground(summary.avatarFileId!);
       }
     }
     return List<TelegramChatSummary>.unmodifiable(results);
+  }
+
+  @override
+  Future<List<TelegramChatSummary>> searchContacts(String query) async {
+    final normalized = query.trim();
+    if (normalized.isEmpty) return const [];
+    final response = await _request({
+      '@type': 'searchContacts',
+      'query': normalized,
+      'limit': 30,
+    });
+    final users = response['user_ids'];
+    if (users is! List<Object?>) {
+      throw const TdJsonProtocolException('user_ids_not_list');
+    }
+    final results = <TelegramChatSummary>[];
+    for (final rawUserId in users) {
+      final userId = _asInt(rawUserId);
+      if (userId == null) continue;
+      final chat = await _request({
+        '@type': 'createPrivateChat',
+        'user_id': userId,
+        'force': false,
+      });
+      final summary = _mapChatSummary(chat);
+      if (summary == null) continue;
+      _chatSummaries[summary.chatId.value] = summary;
+      results.add(summary);
+      _updates.add(TelegramChatSummaryUpdate(summary));
+      if (summary.avatarFileId != null && summary.avatarLocalPath == null) {
+        _downloadFileInBackground(summary.avatarFileId!);
+      }
+    }
+    return List<TelegramChatSummary>.unmodifiable(results);
+  }
+
+  @override
+  Future<List<TelegramSearchedMessage>> searchMessages(String query) async {
+    final normalized = query.trim();
+    if (normalized.isEmpty) return const [];
+    final results = <TelegramSearchedMessage>[];
+    final seen = <(int, int)>{};
+    for (final chatList in const [
+      {'@type': 'chatListMain'},
+      {'@type': 'chatListArchive'},
+    ]) {
+      final response = await _request({
+        '@type': 'searchMessages',
+        'chat_list': chatList,
+        'query': normalized,
+        'offset': '',
+        'limit': 30,
+        'filter': null,
+        'chat_type_filter': null,
+        'min_date': 0,
+        'max_date': 0,
+      });
+      final messages = response['messages'];
+      if (messages is! List<Object?>) {
+        throw const TdJsonProtocolException('messages_not_list');
+      }
+      for (final rawMessage in messages) {
+        if (rawMessage is! Map<String, dynamic>) continue;
+        final message = _mapMessage(
+          rawMessage,
+          delivery: TelegramUpdateDelivery.synchronized,
+        );
+        if (message == null ||
+            !seen.add((message.chatId.value, message.messageId))) {
+          continue;
+        }
+        final chatId = message.chatId.value;
+        var summary = _chatSummaries[chatId];
+        if (summary == null) {
+          final chat = await _request({'@type': 'getChat', 'chat_id': chatId});
+          summary = _mapChatSummary(chat);
+          if (summary == null) continue;
+          _chatSummaries[chatId] = summary;
+        }
+        results.add(TelegramSearchedMessage(chat: summary, message: message));
+      }
+    }
+    return List<TelegramSearchedMessage>.unmodifiable(results);
   }
 
   Future<TelegramChatSummary?> _ensureSavedMessagesChat() async {
@@ -600,7 +848,7 @@ final class TdJsonTelegramClient
     if (summary == null || !summary.isSavedMessages) return null;
     _chatSummaries[summary.chatId.value] = summary;
     if (summary.avatarFileId != null && summary.avatarLocalPath == null) {
-      unawaited(downloadFile(summary.avatarFileId!));
+      _downloadFileInBackground(summary.avatarFileId!);
     }
     return summary;
   }
@@ -647,6 +895,36 @@ final class TdJsonTelegramClient
     await _refreshChatSummary(chatId.value);
   }
 
+  @override
+  Future<void> setMuted({required ChatId chatId, required bool muted}) async {
+    final chat = await _request({'@type': 'getChat', 'chat_id': chatId.value});
+    final existing = chat['notification_settings'];
+    final settings = existing is Map<String, dynamic>
+        ? Map<String, dynamic>.from(existing)
+        : <String, dynamic>{};
+    settings
+      ..['@type'] = 'chatNotificationSettings'
+      ..['use_default_mute_for'] = !muted
+      ..['mute_for'] = muted ? 367 * 24 * 60 * 60 : 0;
+    await _request({
+      '@type': 'setChatNotificationSettings',
+      'chat_id': chatId.value,
+      'notification_settings': settings,
+    });
+    await _refreshChatSummary(chatId.value);
+  }
+
+  @override
+  Future<void> clearHistory({required ChatId chatId}) async {
+    await _request({
+      '@type': 'deleteChatHistory',
+      'chat_id': chatId.value,
+      'remove_from_chat_list': false,
+      'revoke': false,
+    });
+    await _refreshChatSummary(chatId.value);
+  }
+
   TelegramChatSummary? _mapChatSummary(
     Map<String, dynamic> chat, {
     bool fallbackArchived = false,
@@ -684,6 +962,7 @@ final class TdJsonTelegramClient
       }
     }
     final lastMessage = chat['last_message'];
+    final notificationSettings = chat['notification_settings'];
     final lastActivitySeconds = lastMessage is Map<String, dynamic>
         ? _asInt(lastMessage['date']) ?? 0
         : 0;
@@ -710,6 +989,9 @@ final class TdJsonTelegramClient
       isArchived: isSavedMessages ? false : archived,
       isPinned: pinned,
       isMarkedUnread: chat['is_marked_as_unread'] == true,
+      isMuted:
+          notificationSettings is Map<String, dynamic> &&
+          (_asInt(notificationSettings['mute_for']) ?? 0) > 0,
       avatarFileId: _asInt(avatar?['id']),
       avatarLocalPath: avatarPath,
       listOrder: order,
@@ -739,7 +1021,7 @@ final class TdJsonTelegramClient
       _updates.add(TelegramChatSummaryUpdate(summary));
       _scheduleMemberCountLookup(chatId, chat['type']);
       if (summary.avatarFileId != null && summary.avatarLocalPath == null) {
-        unawaited(downloadFile(summary.avatarFileId!));
+        _downloadFileInBackground(summary.avatarFileId!);
       }
     } on Object {
       // A later TDLib update or hydration can retry transient metadata failures.
@@ -878,6 +1160,19 @@ final class TdJsonTelegramClient
     _emitLocalFileUpdate(file);
   }
 
+  void _downloadFileInBackground(int fileId) {
+    unawaited(downloadFile(fileId).catchError((Object _) {}));
+  }
+
+  @override
+  Future<void> cancelDownloadFile(int fileId) async {
+    await _request({
+      '@type': 'cancelDownloadFile',
+      'file_id': fileId,
+      'only_if_pending': false,
+    });
+  }
+
   @override
   Future<TelegramSendReceipt> sendMedia({
     required ChatId chatId,
@@ -890,6 +1185,61 @@ final class TdJsonTelegramClient
     replyToMessageId: null,
     inputMessageContent: _inputMessageMedia(media),
   );
+
+  @override
+  Future<List<int>> sendMediaAlbum({
+    required ChatId chatId,
+    required List<TelegramOutgoingMedia> media,
+  }) async {
+    if (media.length < 2 ||
+        media.length > 10 ||
+        media.any(
+          (item) =>
+              item.kind != TelegramMediaKind.photo &&
+              item.kind != TelegramMediaKind.video,
+        )) {
+      throw ArgumentError.value(
+        media.length,
+        'media',
+        'album must contain 2-10 photos or videos',
+      );
+    }
+    final response = await _request({
+      '@type': 'sendMessageAlbum',
+      'chat_id': chatId.value,
+      'topic_id': null,
+      'reply_to': null,
+      'options': {
+        '@type': 'messageSendOptions',
+        'disable_notification': false,
+        'from_background': false,
+        'protect_content': false,
+        'allow_paid_broadcast': false,
+        'paid_message_star_count': 0,
+        'update_order_of_installed_sticker_sets': false,
+        'scheduling_state': null,
+        'effect_id': 0,
+        'sending_id': _allocateSendingId(),
+        'only_preview': false,
+      },
+      'input_message_contents': media.map(_inputMessageMedia).toList(),
+    }).timeout(sendConfirmationTimeout);
+    final messages = response['messages'];
+    if (messages is! List<Object?>) {
+      throw const TdJsonProtocolException('album_messages_not_list');
+    }
+    final ids = <int>[];
+    for (final value in messages) {
+      if (value is Map<String, dynamic>) {
+        final id = _asInt(value['id']);
+        if (id != null) ids.add(id);
+      }
+    }
+    if (ids.length != media.length) {
+      throw const TdJsonProtocolException('album_message_count_mismatch');
+    }
+    return List<int>.unmodifiable(ids);
+  }
 
   Future<TelegramSendReceipt> _sendText({
     required ChatId chatId,
@@ -1090,6 +1440,21 @@ final class TdJsonTelegramClient
   }
 
   @override
+  Future<void> retryFailedMessage({
+    required ChatId chatId,
+    required int messageId,
+  }) async {
+    _requireMessageId(messageId);
+    await _request({
+      '@type': 'resendMessages',
+      'chat_id': chatId.value,
+      'message_ids': <int>[messageId],
+      'quote': null,
+      'paid_message_star_count': 0,
+    });
+  }
+
+  @override
   Future<void> submitPhoneNumber(String phoneNumber) => _submitForState(
     expected: TelegramAuthorizationWaitPhoneNumber,
     request: {
@@ -1240,6 +1605,17 @@ final class TdJsonTelegramClient
 
   void _handleUpdate(Map<String, dynamic> update) {
     switch (update['@type']) {
+      case 'updateChatFolders':
+        final rawFolders = update['chat_folders'];
+        if (rawFolders is List<Object?>) {
+          _chatFolders.clear();
+          for (final rawFolder in rawFolders) {
+            if (rawFolder is! Map<String, dynamic>) continue;
+            final folder = _mapChatFolder(rawFolder);
+            if (folder != null) _chatFolders[folder.id] = folder;
+          }
+          _emitChatFolders();
+        }
       case 'updateAuthorizationState':
         final state = update['authorization_state'];
         if (state is Map<String, dynamic>) {
@@ -1342,11 +1718,15 @@ final class TdJsonTelegramClient
               ? _asInt(message['chat_id'])
               : null;
           if (chatId != null) {
+            final failedMessage = message is Map<String, dynamic>
+                ? message
+                : null;
             _updates.add(
               TelegramMessageStatusUpdate(
                 chatId: ChatId(chatId),
                 messageId: oldMessageId,
                 status: TelegramMessageStatus.failed,
+                canRetry: _messageCanRetry(failedMessage),
               ),
             );
           }
@@ -1596,6 +1976,12 @@ final class TdJsonTelegramClient
     if (chatId == null || messageId == null) return null;
     final isOutgoing = message['is_outgoing'] == true;
     _messageDirections[(chatId, messageId)] = isOutgoing;
+    final media = mappedContent?.media;
+    if (media?.thumbnailFileId case final thumbnailFileId?) {
+      if (media?.thumbnailLocalPath == null) {
+        _downloadFileInBackground(thumbnailFileId);
+      }
+    }
     return TelegramMessageUpdate(
       chatId: ChatId(chatId),
       messageId: messageId,
@@ -1609,6 +1995,8 @@ final class TdJsonTelegramClient
       isOutgoing: isOutgoing,
       delivery: delivery,
       status: _messageStatus(message),
+      mediaAlbumId: _positiveInt(message['media_album_id']),
+      canRetry: _messageCanRetry(message),
     );
   }
 
@@ -1643,6 +2031,8 @@ final class TdJsonTelegramClient
               ? TelegramUpdateDelivery.live
               : TelegramUpdateDelivery.synchronized,
           status: TelegramMessageStatus.sent,
+          mediaAlbumId: _positiveInt(message['media_album_id']),
+          canRetry: false,
         ),
       ),
     );
@@ -1794,6 +2184,19 @@ final class TdJsonTelegramClient
         'self_destruct_type': null,
         'has_spoiler': false,
       },
+      TelegramMediaKind.video when media.isVideoNote => {
+        '@type': 'inputMessageVideoNote',
+        'video_note': {
+          '@type': 'inputVideoNote',
+          'video_note': inputFile,
+          'thumbnail': null,
+          'added_sticker_file_ids': <Object?>[],
+          'duration': media.durationSeconds ?? 0,
+          'length': media.videoLength ?? 0,
+        },
+        'caption': caption,
+        'self_destruct_type': null,
+      },
       TelegramMediaKind.video => {
         '@type': 'inputMessageVideo',
         'video': inputFile,
@@ -1845,13 +2248,24 @@ final class TdJsonTelegramClient
   void _emitLocalFileUpdate(Map<String, dynamic> file) {
     final fileId = _asInt(file['id']);
     final local = file['local'];
+    final remote = file['remote'];
     if (fileId == null || local is! Map<String, dynamic>) return;
+    final totalSize =
+        _asInt(file['size']) ?? _asInt(file['expected_size']) ?? 0;
+    final downloadedSize = _asInt(local['downloaded_size']) ?? 0;
+    final remoteMap = remote is Map<String, dynamic> ? remote : null;
+    final uploadedSize = _asInt(remoteMap?['uploaded_size']) ?? 0;
+    int? percent(int value) =>
+        totalSize > 0 ? (value * 100 / totalSize).round().clamp(0, 100) : null;
     _updates.add(
       TelegramLocalFileUpdate(
         fileId: fileId,
         localPath: _asString(local['path']),
         isDownloadingCompleted: local['is_downloading_completed'] == true,
         isDownloadingActive: local['is_downloading_active'] == true,
+        downloadProgressPercent: percent(downloadedSize),
+        isUploadingActive: remoteMap?['is_uploading_active'] == true,
+        uploadProgressPercent: percent(uploadedSize),
       ),
     );
     if (local['is_downloading_completed'] == true) {
@@ -2082,7 +2496,9 @@ final class TdJsonTelegramClient
     final photo = value is Map<String, dynamic> ? value : null;
     final sizes = photo?['sizes'];
     Map<String, dynamic>? largestFile;
+    Map<String, dynamic>? smallestFile;
     var largestSize = -1;
+    var smallestSize = 0x7fffffff;
     if (sizes is List<Object?>) {
       for (final value in sizes) {
         if (value is! Map<String, dynamic>) continue;
@@ -2093,9 +2509,36 @@ final class TdJsonTelegramClient
           largestSize = size;
           largestFile = fileValue;
         }
+        if (size > 0 && size < smallestSize) {
+          smallestSize = size;
+          smallestFile = fileValue;
+        }
       }
     }
-    return _mapFileMedia(TelegramMediaKind.photo, largestFile, null);
+    final main = _mapFileMedia(TelegramMediaKind.photo, largestFile, null);
+    final thumbnailLocal = smallestFile?['local'];
+    final local = thumbnailLocal is Map<String, dynamic>
+        ? thumbnailLocal
+        : null;
+    return TelegramMediaAttachment(
+      kind: main.kind,
+      fileId: main.fileId,
+      fileName: main.fileName,
+      mimeType: main.mimeType,
+      fileSize: main.fileSize,
+      durationSeconds: main.durationSeconds,
+      width: main.width,
+      height: main.height,
+      localPath: main.localPath,
+      thumbnailFileId: _asInt(smallestFile?['id']),
+      thumbnailLocalPath: local?['is_downloading_completed'] == true
+          ? _nonEmptyString(local?['path'])
+          : null,
+      isDownloading: main.isDownloading,
+      downloadProgressPercent: main.downloadProgressPercent,
+      isUploading: main.isUploading,
+      uploadProgressPercent: main.uploadProgressPercent,
+    );
   }
 
   static TelegramMediaAttachment _mapFileMedia(
@@ -2136,8 +2579,28 @@ final class TdJsonTelegramClient
       thumbnailFileId: _asInt(thumbnailFile?['id']),
       thumbnailLocalPath: thumbnailPath.isEmpty ? null : thumbnailPath,
       isDownloading: localFile?['is_downloading_active'] == true,
+      downloadProgressPercent: _progressPercent(
+        _asInt(file?['size']) ?? _asInt(file?['expected_size']) ?? 0,
+        _asInt(localFile?['downloaded_size']) ?? 0,
+      ),
+      isUploading:
+          file?['remote'] is Map<String, dynamic> &&
+          (file?['remote'] as Map<String, dynamic>)['is_uploading_active'] ==
+              true,
+      uploadProgressPercent: _progressPercent(
+        _asInt(file?['size']) ?? _asInt(file?['expected_size']) ?? 0,
+        file?['remote'] is Map<String, dynamic>
+            ? _asInt(
+                    (file?['remote'] as Map<String, dynamic>)['uploaded_size'],
+                  ) ??
+                  0
+            : 0,
+      ),
     );
   }
+
+  static int? _progressPercent(int total, int current) =>
+      total <= 0 ? null : (current * 100 / total).round().clamp(0, 100);
 
   static ({String text, List<TelegramTextEntity> entities}) _mapFormattedText(
     Object? value,
@@ -2251,6 +2714,18 @@ final class TdJsonTelegramClient
       };
     }
     return TelegramMessageStatus.sent;
+  }
+
+  static bool _messageCanRetry(Map<String, dynamic>? message) {
+    final state = message?['sending_state'];
+    return state is Map<String, dynamic> &&
+        state['@type'] == 'messageSendingStateFailed' &&
+        state['can_retry'] == true;
+  }
+
+  static int? _positiveInt(Object? value) {
+    final parsed = _asInt(value);
+    return parsed != null && parsed > 0 ? parsed : null;
   }
 
   static void _requireMessageId(int messageId) {

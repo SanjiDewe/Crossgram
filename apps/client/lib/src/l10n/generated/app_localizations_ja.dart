@@ -696,4 +696,76 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get chatActionFailed => 'チャットを更新できませんでした。もう一度お試しください。';
+
+  @override
+  String get muteChat => 'チャットをミュート';
+
+  @override
+  String get unmuteChat => 'ミュートを解除';
+
+  @override
+  String get clearChatHistory => 'チャット履歴を削除';
+
+  @override
+  String get clearChatHistoryExplanation =>
+      'このチャットの履歴をTelegramアカウントから削除します。この操作は元に戻せません。';
+
+  @override
+  String get uploadingMedia => 'メディアをアップロード中';
+
+  @override
+  String get playAudio => '音声を再生';
+
+  @override
+  String get pauseAudio => '音声を一時停止';
+
+  @override
+  String get mediaPlaybackUnavailable => 'メディアを再生できません';
+
+  @override
+  String get createChatFolder => 'チャットフォルダーを作成';
+
+  @override
+  String get chatFolderName => 'フォルダー名';
+
+  @override
+  String get deleteChatFolder => 'チャットフォルダーを削除';
+
+  @override
+  String get deleteChatFolderExplanation => 'フォルダーを削除します。アカウント内のチャットは残ります。';
+
+  @override
+  String get addToChatFolder => 'フォルダーに追加';
+
+  @override
+  String get removeFromChatFolder => 'フォルダーから削除';
+
+  @override
+  String get camera => 'カメラ';
+
+  @override
+  String get cameraUnavailable => 'このデバイスではカメラを利用できません。';
+
+  @override
+  String get cameraCaptureFailed => 'メディアを撮影できませんでした。カメラとマイクの権限を確認してください。';
+
+  @override
+  String get capturePhoto => '写真を撮影';
+
+  @override
+  String get recordVideoNote => 'ビデオノートを録画';
+
+  @override
+  String get stopRecording => '録画を停止';
+
+  @override
+  String get recordingVideoNote => '録画中';
+
+  @override
+  String sendingMediaQueueItem(int current, int total) {
+    return 'メディアを送信中 $current/$total';
+  }
+
+  @override
+  String get mediaAlbumSent => 'メディアアルバムを送信しました';
 }

@@ -16,6 +16,7 @@ final class TelegramChatSummary {
     this.isArchived = false,
     this.isPinned = false,
     this.isMarkedUnread = false,
+    this.isMuted = false,
     this.avatarFileId,
     this.avatarLocalPath,
     this.listOrder = 0,
@@ -37,6 +38,7 @@ final class TelegramChatSummary {
   final bool isArchived;
   final bool isPinned;
   final bool isMarkedUnread;
+  final bool isMuted;
   final int? avatarFileId;
   final String? avatarLocalPath;
   final int listOrder;
@@ -62,6 +64,7 @@ final class TelegramChatSummary {
     isArchived: isArchived,
     isPinned: isPinned,
     isMarkedUnread: isMarkedUnread,
+    isMuted: isMuted,
     avatarFileId: avatarFileId,
     avatarLocalPath: avatarLocalPath ?? this.avatarLocalPath,
     listOrder: listOrder,
@@ -75,6 +78,18 @@ final class TelegramChatSummary {
     peerUserId: peerUserId,
     memberCount: memberCount ?? this.memberCount,
   );
+}
+
+final class TelegramChatFolder {
+  const TelegramChatFolder({
+    required this.id,
+    required this.name,
+    required this.iconName,
+  });
+
+  final int id;
+  final String name;
+  final String iconName;
 }
 
 /// The Telegram peer constructor returned by TDLib.
@@ -156,6 +171,9 @@ final class TelegramMediaAttachment {
     this.thumbnailFileId,
     this.thumbnailLocalPath,
     this.isDownloading = false,
+    this.downloadProgressPercent,
+    this.isUploading = false,
+    this.uploadProgressPercent,
   });
 
   final TelegramMediaKind kind;
@@ -170,11 +188,17 @@ final class TelegramMediaAttachment {
   final int? thumbnailFileId;
   final String? thumbnailLocalPath;
   final bool isDownloading;
+  final int? downloadProgressPercent;
+  final bool isUploading;
+  final int? uploadProgressPercent;
 
   TelegramMediaAttachment copyWith({
     String? localPath,
     String? thumbnailLocalPath,
     bool? isDownloading,
+    int? downloadProgressPercent,
+    bool? isUploading,
+    int? uploadProgressPercent,
   }) => TelegramMediaAttachment(
     kind: kind,
     fileId: fileId,
@@ -188,6 +212,10 @@ final class TelegramMediaAttachment {
     thumbnailFileId: thumbnailFileId,
     thumbnailLocalPath: thumbnailLocalPath ?? this.thumbnailLocalPath,
     isDownloading: isDownloading ?? this.isDownloading,
+    downloadProgressPercent:
+        downloadProgressPercent ?? this.downloadProgressPercent,
+    isUploading: isUploading ?? this.isUploading,
+    uploadProgressPercent: uploadProgressPercent ?? this.uploadProgressPercent,
   );
 
   @override
@@ -204,7 +232,10 @@ final class TelegramMediaAttachment {
       other.localPath == localPath &&
       other.thumbnailFileId == thumbnailFileId &&
       other.thumbnailLocalPath == thumbnailLocalPath &&
-      other.isDownloading == isDownloading;
+      other.isDownloading == isDownloading &&
+      other.downloadProgressPercent == downloadProgressPercent &&
+      other.isUploading == isUploading &&
+      other.uploadProgressPercent == uploadProgressPercent;
 
   @override
   int get hashCode => Object.hash(
@@ -220,6 +251,9 @@ final class TelegramMediaAttachment {
     thumbnailFileId,
     thumbnailLocalPath,
     isDownloading,
+    downloadProgressPercent,
+    isUploading,
+    uploadProgressPercent,
   );
 }
 
@@ -364,6 +398,12 @@ final class TelegramChatSummaryUpdate extends TelegramUpdate {
   final TelegramChatSummary summary;
 }
 
+final class TelegramChatFoldersUpdate extends TelegramUpdate {
+  const TelegramChatFoldersUpdate(this.folders);
+
+  final List<TelegramChatFolder> folders;
+}
+
 final class TelegramIncomingNotificationUpdate extends TelegramUpdate {
   const TelegramIncomingNotificationUpdate({required this.notificationId});
 
@@ -406,6 +446,8 @@ final class TelegramMessageUpdate extends TelegramUpdate {
     this.unsupportedContentType,
     this.sender,
     this.status = TelegramMessageStatus.sent,
+    this.mediaAlbumId,
+    this.canRetry = false,
   });
 
   final ChatId chatId;
@@ -418,6 +460,8 @@ final class TelegramMessageUpdate extends TelegramUpdate {
   final String? unsupportedContentType;
   final TelegramMessageSender? sender;
   final TelegramMessageStatus status;
+  final int? mediaAlbumId;
+  final bool canRetry;
 }
 
 final class TelegramSenderNameUpdate extends TelegramUpdate {
@@ -463,11 +507,13 @@ final class TelegramMessageStatusUpdate extends TelegramUpdate {
     required this.chatId,
     required this.messageId,
     required this.status,
+    this.canRetry = false,
   });
 
   final ChatId chatId;
   final int messageId;
   final TelegramMessageStatus status;
+  final bool canRetry;
 }
 
 final class TelegramOutgoingReadUpdate extends TelegramUpdate {
@@ -511,12 +557,18 @@ final class TelegramLocalFileUpdate extends TelegramUpdate {
     required this.localPath,
     required this.isDownloadingCompleted,
     required this.isDownloadingActive,
+    this.downloadProgressPercent,
+    this.isUploadingActive = false,
+    this.uploadProgressPercent,
   });
 
   final int fileId;
   final String localPath;
   final bool isDownloadingCompleted;
   final bool isDownloadingActive;
+  final int? downloadProgressPercent;
+  final bool isUploadingActive;
+  final int? uploadProgressPercent;
 }
 
 enum TelegramConnectionState { connecting, ready, offline, closed }

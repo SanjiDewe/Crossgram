@@ -163,7 +163,7 @@ jobs:
     name: Build Flutter Apple apps and verify TDLib FFI
     needs: native
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - name: Checkout Sanovabase
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -327,10 +327,11 @@ jobs:
               cat artifacts/ios-simulator-bootstatus.log
               exit 1
             }
-          # Keep a simulator launch stall from consuming the entire five-hour job.
-          # Verbose output and a bounded Runner log make the next failure diagnosable.
+          # Simulator boot and first-run Flutter compilation can be slow on a
+          # cold macOS runner. Bound the smoke test, but leave enough time for
+          # those setup costs before declaring the TDLib loader broken.
           set +e
-          gtimeout --signal=TERM --kill-after=30s 15m \
+          gtimeout --signal=TERM --kill-after=30s 30m \
             flutter test --verbose --no-pub -d "$SIMULATOR_UDID" \
             integration_test/tdlib_native_loader_test.dart 2>&1 \
             | tee artifacts/ios-simulator-tdlib-ffi-smoke.log
@@ -338,7 +339,7 @@ jobs:
           set -e
           if [[ $TEST_STATUS -ne 0 ]]; then
             if [[ $TEST_STATUS -eq 124 ]]; then
-              echo "iOS Simulator FFI smoke test exceeded 15 minutes." \
+              echo "iOS Simulator FFI smoke test exceeded 30 minutes." \
                 | tee artifacts/ios-simulator-timeout.txt
             fi
             gtimeout 45s xcrun simctl spawn "$SIMULATOR_UDID" log show \

@@ -725,4 +725,80 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get chatActionFailed =>
       'No se pudo actualizar el chat. Inténtalo de nuevo.';
+
+  @override
+  String get muteChat => 'Silenciar chat';
+
+  @override
+  String get unmuteChat => 'Activar notificaciones del chat';
+
+  @override
+  String get clearChatHistory => 'Borrar historial del chat';
+
+  @override
+  String get clearChatHistoryExplanation =>
+      'Se borrará el historial de este chat de tu cuenta de Telegram. No se puede deshacer.';
+
+  @override
+  String get uploadingMedia => 'Subiendo contenido';
+
+  @override
+  String get playAudio => 'Reproducir audio';
+
+  @override
+  String get pauseAudio => 'Pausar audio';
+
+  @override
+  String get mediaPlaybackUnavailable =>
+      'Reproducción multimedia no disponible';
+
+  @override
+  String get createChatFolder => 'Crear carpeta de chats';
+
+  @override
+  String get chatFolderName => 'Nombre de la carpeta';
+
+  @override
+  String get deleteChatFolder => 'Eliminar carpeta de chats';
+
+  @override
+  String get deleteChatFolderExplanation =>
+      'Se eliminará la carpeta. Los chats de tu cuenta permanecerán.';
+
+  @override
+  String get addToChatFolder => 'Añadir a carpeta';
+
+  @override
+  String get removeFromChatFolder => 'Quitar de la carpeta';
+
+  @override
+  String get camera => 'Cámara';
+
+  @override
+  String get cameraUnavailable =>
+      'No hay ninguna cámara disponible en este dispositivo.';
+
+  @override
+  String get cameraCaptureFailed =>
+      'No se pudo capturar el contenido. Comprueba los permisos de cámara y micrófono.';
+
+  @override
+  String get capturePhoto => 'Tomar foto';
+
+  @override
+  String get recordVideoNote => 'Grabar video nota';
+
+  @override
+  String get stopRecording => 'Detener grabación';
+
+  @override
+  String get recordingVideoNote => 'Grabando';
+
+  @override
+  String sendingMediaQueueItem(int current, int total) {
+    return 'Enviando contenido $current de $total';
+  }
+
+  @override
+  String get mediaAlbumSent => 'Álbum multimedia enviado';
 }

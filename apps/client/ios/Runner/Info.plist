@@ -39,6 +39,8 @@
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Sanovabase uses the microphone only while you record a voice message or hold the Voice Translation control.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Sanovabase uses the camera only when you choose to capture a photo or video note for a Telegram chat.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

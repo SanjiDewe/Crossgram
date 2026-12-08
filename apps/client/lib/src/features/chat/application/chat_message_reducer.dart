@@ -34,6 +34,8 @@ final class LocalMessageState {
     this.unsupportedContentType,
     this.sender,
     this.status = TelegramMessageStatus.sent,
+    this.mediaAlbumId,
+    this.canRetry = false,
   });
 
   final MessageIdentity identity;
@@ -49,6 +51,8 @@ final class LocalMessageState {
   final String? unsupportedContentType;
   final TelegramMessageSender? sender;
   final TelegramMessageStatus status;
+  final int? mediaAlbumId;
+  final bool canRetry;
 
   LocalMessageState copyWith({
     String? originalText,
@@ -67,6 +71,8 @@ final class LocalMessageState {
     bool clearUnsupportedContentType = false,
     bool clearMedia = false,
     TelegramMessageStatus? status,
+    int? mediaAlbumId,
+    bool? canRetry,
   }) {
     return LocalMessageState(
       identity: identity,
@@ -90,6 +96,8 @@ final class LocalMessageState {
           : unsupportedContentType ?? this.unsupportedContentType,
       sender: sender ?? this.sender,
       status: status ?? this.status,
+      mediaAlbumId: mediaAlbumId ?? this.mediaAlbumId,
+      canRetry: canRetry ?? this.canRetry,
     );
   }
 }
@@ -162,6 +170,8 @@ final class ChatMessageReducer {
         unsupportedContentType: update.unsupportedContentType,
         sender: update.sender,
         status: update.status,
+        mediaAlbumId: update.mediaAlbumId,
+        canRetry: update.canRetry,
       );
       _messages[identity] = inserted;
       return MessageReduction(message: inserted, inserted: true);
@@ -175,12 +185,15 @@ final class ChatMessageReducer {
         existing.unsupportedContentType == update.unsupportedContentType;
     if (contentUnchanged) {
       if ((update.sender == null || existing.sender == update.sender) &&
+          (update.mediaAlbumId == null ||
+              existing.mediaAlbumId == update.mediaAlbumId) &&
           _sameEntities(existing.entities, update.entities)) {
         return MessageReduction(message: existing, inserted: false);
       }
       final withMetadata = existing.copyWith(
         sender: update.sender,
         entities: update.entities,
+        mediaAlbumId: update.mediaAlbumId,
       );
       _messages[identity] = withMetadata;
       return MessageReduction(message: withMetadata, inserted: false);
@@ -195,6 +208,8 @@ final class ChatMessageReducer {
       clearUnsupportedContentType: update.unsupportedContentType == null,
       clearMedia: update.media == null,
       status: update.status,
+      mediaAlbumId: update.mediaAlbumId,
+      canRetry: update.canRetry,
       translationPhase: LocalTranslationPhase.none,
       clearTranslatedText: true,
       clearRequestKey: true,
@@ -219,6 +234,16 @@ final class ChatMessageReducer {
       );
       _deletedMessages.add(identity);
       _messages.remove(identity);
+    }
+  }
+
+  void clearChat(ChatId chatId) {
+    final identities = _messages.keys
+        .where((identity) => identity.chatId == chatId)
+        .toList(growable: false);
+    for (final identity in identities) {
+      _messages.remove(identity);
+      _deletedMessages.add(identity);
     }
   }
 
@@ -266,7 +291,10 @@ final class ChatMessageReducer {
     );
     final existing = _messages[identity];
     if (existing != null) {
-      _messages[identity] = existing.copyWith(status: update.status);
+      _messages[identity] = existing.copyWith(
+        status: update.status,
+        canRetry: update.canRetry,
+      );
     }
   }
 
@@ -357,6 +385,15 @@ final class ChatMessageReducer {
             isDownloading: isThumbnail
                 ? media.isDownloading
                 : update.isDownloadingActive,
+            downloadProgressPercent: isThumbnail
+                ? media.downloadProgressPercent
+                : update.downloadProgressPercent,
+            isUploading: isThumbnail
+                ? media.isUploading
+                : update.isUploadingActive,
+            uploadProgressPercent: isThumbnail
+                ? media.uploadProgressPercent
+                : update.uploadProgressPercent,
           ),
         );
       }

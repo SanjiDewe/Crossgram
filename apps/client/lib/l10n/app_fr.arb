@@ -326,5 +326,38 @@
   "unpinChat": "Désépingler la discussion",
   "markChatUnread": "Marquer comme non lu",
   "markChatRead": "Marquer comme lu",
-  "chatActionFailed": "Impossible de mettre à jour la discussion. Réessayez."
+  "chatActionFailed": "Impossible de mettre à jour la discussion. Réessayez.",
+  "muteChat": "Désactiver les notifications",
+  "unmuteChat": "Réactiver les notifications",
+  "clearChatHistory": "Effacer l’historique",
+  "clearChatHistoryExplanation": "L’historique de cette conversation sera supprimé de votre compte Telegram. Cette action est irréversible.",
+  "uploadingMedia": "Envoi du média",
+  "playAudio": "Lire l’audio",
+  "pauseAudio": "Mettre l’audio en pause",
+  "mediaPlaybackUnavailable": "Lecture du média indisponible",
+  "createChatFolder": "Créer un dossier de discussions",
+  "chatFolderName": "Nom du dossier",
+  "deleteChatFolder": "Supprimer le dossier",
+  "deleteChatFolderExplanation": "Le dossier sera supprimé. Les discussions de votre compte resteront.",
+  "addToChatFolder": "Ajouter au dossier",
+  "removeFromChatFolder": "Retirer du dossier",
+  "camera": "Caméra",
+  "cameraUnavailable": "Aucune caméra n’est disponible sur cet appareil.",
+  "cameraCaptureFailed": "La capture a échoué. Vérifiez les autorisations de la caméra et du microphone.",
+  "capturePhoto": "Prendre une photo",
+  "recordVideoNote": "Enregistrer une vidéo ronde",
+  "stopRecording": "Arrêter l’enregistrement",
+  "recordingVideoNote": "Enregistrement",
+  "sendingMediaQueueItem": "Envoi du média {current} sur {total}",
+  "@sendingMediaQueueItem": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaAlbumSent": "Album média envoyé"
 }

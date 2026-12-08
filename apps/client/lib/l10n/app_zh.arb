@@ -326,5 +326,38 @@
   "unpinChat": "取消置顶",
   "markChatUnread": "标记为未读",
   "markChatRead": "标记为已读",
-  "chatActionFailed": "无法更新聊天，请重试。"
+  "chatActionFailed": "无法更新聊天，请重试。",
+  "muteChat": "静音聊天",
+  "unmuteChat": "取消静音",
+  "clearChatHistory": "清除聊天记录",
+  "clearChatHistoryExplanation": "此聊天记录将从你的 Telegram 账户中删除。此操作无法撤销。",
+  "uploadingMedia": "正在上传媒体",
+  "playAudio": "播放音频",
+  "pauseAudio": "暂停音频",
+  "mediaPlaybackUnavailable": "无法播放媒体",
+  "createChatFolder": "创建聊天文件夹",
+  "chatFolderName": "文件夹名称",
+  "deleteChatFolder": "删除聊天文件夹",
+  "deleteChatFolderExplanation": "此文件夹将被删除，帐户中的聊天会保留。",
+  "addToChatFolder": "添加到文件夹",
+  "removeFromChatFolder": "从文件夹移除",
+  "camera": "相机",
+  "cameraUnavailable": "此设备没有可用的相机。",
+  "cameraCaptureFailed": "媒体拍摄失败。请检查相机和麦克风权限。",
+  "capturePhoto": "拍照",
+  "recordVideoNote": "录制视频留言",
+  "stopRecording": "停止录制",
+  "recordingVideoNote": "正在录制",
+  "sendingMediaQueueItem": "正在发送媒体 {current}/{total}",
+  "@sendingMediaQueueItem": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaAlbumSent": "媒体相册已发送"
 }

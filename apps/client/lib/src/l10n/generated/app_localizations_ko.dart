@@ -695,4 +695,76 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get chatActionFailed => '채팅을 업데이트하지 못했습니다. 다시 시도하세요.';
+
+  @override
+  String get muteChat => '채팅 알림 끄기';
+
+  @override
+  String get unmuteChat => '채팅 알림 켜기';
+
+  @override
+  String get clearChatHistory => '채팅 기록 삭제';
+
+  @override
+  String get clearChatHistoryExplanation =>
+      '이 채팅 기록이 Telegram 계정에서 삭제됩니다. 이 작업은 되돌릴 수 없습니다.';
+
+  @override
+  String get uploadingMedia => '미디어 업로드 중';
+
+  @override
+  String get playAudio => '오디오 재생';
+
+  @override
+  String get pauseAudio => '오디오 일시 정지';
+
+  @override
+  String get mediaPlaybackUnavailable => '미디어를 재생할 수 없습니다';
+
+  @override
+  String get createChatFolder => '채팅 폴더 만들기';
+
+  @override
+  String get chatFolderName => '폴더 이름';
+
+  @override
+  String get deleteChatFolder => '채팅 폴더 삭제';
+
+  @override
+  String get deleteChatFolderExplanation => '이 폴더를 삭제합니다. 계정의 채팅은 유지됩니다.';
+
+  @override
+  String get addToChatFolder => '폴더에 추가';
+
+  @override
+  String get removeFromChatFolder => '폴더에서 제거';
+
+  @override
+  String get camera => '카메라';
+
+  @override
+  String get cameraUnavailable => '이 기기에서 카메라를 사용할 수 없습니다.';
+
+  @override
+  String get cameraCaptureFailed => '미디어를 촬영하지 못했습니다. 카메라와 마이크 권한을 확인하세요.';
+
+  @override
+  String get capturePhoto => '사진 촬영';
+
+  @override
+  String get recordVideoNote => '동영상 노트 녹화';
+
+  @override
+  String get stopRecording => '녹화 중지';
+
+  @override
+  String get recordingVideoNote => '녹화 중';
+
+  @override
+  String sendingMediaQueueItem(int current, int total) {
+    return '미디어 전송 중 $current/$total';
+  }
+
+  @override
+  String get mediaAlbumSent => '미디어 앨범을 보냈습니다';
 }

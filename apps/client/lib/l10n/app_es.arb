@@ -326,5 +326,38 @@
   "unpinChat": "Desfijar chat",
   "markChatUnread": "Marcar como no leído",
   "markChatRead": "Marcar como leído",
-  "chatActionFailed": "No se pudo actualizar el chat. Inténtalo de nuevo."
+  "chatActionFailed": "No se pudo actualizar el chat. Inténtalo de nuevo.",
+  "muteChat": "Silenciar chat",
+  "unmuteChat": "Activar notificaciones del chat",
+  "clearChatHistory": "Borrar historial del chat",
+  "clearChatHistoryExplanation": "Se borrará el historial de este chat de tu cuenta de Telegram. No se puede deshacer.",
+  "uploadingMedia": "Subiendo contenido",
+  "playAudio": "Reproducir audio",
+  "pauseAudio": "Pausar audio",
+  "mediaPlaybackUnavailable": "Reproducción multimedia no disponible",
+  "createChatFolder": "Crear carpeta de chats",
+  "chatFolderName": "Nombre de la carpeta",
+  "deleteChatFolder": "Eliminar carpeta de chats",
+  "deleteChatFolderExplanation": "Se eliminará la carpeta. Los chats de tu cuenta permanecerán.",
+  "addToChatFolder": "Añadir a carpeta",
+  "removeFromChatFolder": "Quitar de la carpeta",
+  "camera": "Cámara",
+  "cameraUnavailable": "No hay ninguna cámara disponible en este dispositivo.",
+  "cameraCaptureFailed": "No se pudo capturar el contenido. Comprueba los permisos de cámara y micrófono.",
+  "capturePhoto": "Tomar foto",
+  "recordVideoNote": "Grabar video nota",
+  "stopRecording": "Detener grabación",
+  "recordingVideoNote": "Grabando",
+  "sendingMediaQueueItem": "Enviando contenido {current} de {total}",
+  "@sendingMediaQueueItem": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaAlbumSent": "Álbum multimedia enviado"
 }

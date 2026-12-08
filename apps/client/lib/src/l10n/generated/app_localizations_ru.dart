@@ -725,4 +725,78 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chatActionFailed => 'Не удалось обновить чат. Попробуйте ещё раз.';
+
+  @override
+  String get muteChat => 'Отключить уведомления';
+
+  @override
+  String get unmuteChat => 'Включить уведомления';
+
+  @override
+  String get clearChatHistory => 'Очистить историю чата';
+
+  @override
+  String get clearChatHistoryExplanation =>
+      'История этого чата будет удалена из вашего аккаунта Telegram. Это действие нельзя отменить.';
+
+  @override
+  String get uploadingMedia => 'Отправка медиа';
+
+  @override
+  String get playAudio => 'Воспроизвести аудио';
+
+  @override
+  String get pauseAudio => 'Приостановить аудио';
+
+  @override
+  String get mediaPlaybackUnavailable => 'Воспроизведение недоступно';
+
+  @override
+  String get createChatFolder => 'Создать папку чатов';
+
+  @override
+  String get chatFolderName => 'Название папки';
+
+  @override
+  String get deleteChatFolder => 'Удалить папку чатов';
+
+  @override
+  String get deleteChatFolderExplanation =>
+      'Папка будет удалена. Чаты в аккаунте сохранятся.';
+
+  @override
+  String get addToChatFolder => 'Добавить в папку';
+
+  @override
+  String get removeFromChatFolder => 'Удалить из папки';
+
+  @override
+  String get camera => 'Камера';
+
+  @override
+  String get cameraUnavailable => 'На этом устройстве камера недоступна.';
+
+  @override
+  String get cameraCaptureFailed =>
+      'Не удалось записать медиа. Проверьте разрешения камеры и микрофона.';
+
+  @override
+  String get capturePhoto => 'Сделать фото';
+
+  @override
+  String get recordVideoNote => 'Записать видеосообщение';
+
+  @override
+  String get stopRecording => 'Остановить запись';
+
+  @override
+  String get recordingVideoNote => 'Идёт запись';
+
+  @override
+  String sendingMediaQueueItem(int current, int total) {
+    return 'Отправка медиа: $current из $total';
+  }
+
+  @override
+  String get mediaAlbumSent => 'Медиаальбом отправлен';
 }

@@ -326,5 +326,38 @@
   "unpinChat": "Sohbetin sabitlemesini kaldır",
   "markChatUnread": "Okunmadı olarak işaretle",
   "markChatRead": "Okundu olarak işaretle",
-  "chatActionFailed": "Sohbet güncellenemedi. Tekrar deneyin."
+  "chatActionFailed": "Sohbet güncellenemedi. Tekrar deneyin.",
+  "muteChat": "Sohbeti sessize al",
+  "unmuteChat": "Sohbet sesini aç",
+  "clearChatHistory": "Sohbet geçmişini temizle",
+  "clearChatHistoryExplanation": "Bu sohbetin geçmişi Telegram hesabınızdan silinecek. Bu işlem geri alınamaz.",
+  "uploadingMedia": "Medya yükleniyor",
+  "playAudio": "Sesi oynat",
+  "pauseAudio": "Sesi duraklat",
+  "mediaPlaybackUnavailable": "Medya oynatılamıyor",
+  "createChatFolder": "Sohbet klasörü oluştur",
+  "chatFolderName": "Klasör adı",
+  "deleteChatFolder": "Sohbet klasörünü sil",
+  "deleteChatFolderExplanation": "Klasör silinir. Hesabınızdaki sohbetler kalır.",
+  "addToChatFolder": "Klasöre ekle",
+  "removeFromChatFolder": "Klasörden kaldır",
+  "camera": "Kamera",
+  "cameraUnavailable": "Bu cihazda kamera kullanılamıyor.",
+  "cameraCaptureFailed": "Medya çekilemedi. Kamera ve mikrofon izinlerini kontrol edin.",
+  "capturePhoto": "Fotoğraf çek",
+  "recordVideoNote": "Video notu kaydet",
+  "stopRecording": "Kaydı durdur",
+  "recordingVideoNote": "Kaydediliyor",
+  "sendingMediaQueueItem": "Medya gönderiliyor: {current}/{total}",
+  "@sendingMediaQueueItem": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaAlbumSent": "Medya albümü gönderildi"
 }

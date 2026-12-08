@@ -326,5 +326,38 @@
   "unpinChat": "Открепить чат",
   "markChatUnread": "Отметить как непрочитанное",
   "markChatRead": "Отметить как прочитанное",
-  "chatActionFailed": "Не удалось обновить чат. Попробуйте ещё раз."
+  "chatActionFailed": "Не удалось обновить чат. Попробуйте ещё раз.",
+  "muteChat": "Отключить уведомления",
+  "unmuteChat": "Включить уведомления",
+  "clearChatHistory": "Очистить историю чата",
+  "clearChatHistoryExplanation": "История этого чата будет удалена из вашего аккаунта Telegram. Это действие нельзя отменить.",
+  "uploadingMedia": "Отправка медиа",
+  "playAudio": "Воспроизвести аудио",
+  "pauseAudio": "Приостановить аудио",
+  "mediaPlaybackUnavailable": "Воспроизведение недоступно",
+  "createChatFolder": "Создать папку чатов",
+  "chatFolderName": "Название папки",
+  "deleteChatFolder": "Удалить папку чатов",
+  "deleteChatFolderExplanation": "Папка будет удалена. Чаты в аккаунте сохранятся.",
+  "addToChatFolder": "Добавить в папку",
+  "removeFromChatFolder": "Удалить из папки",
+  "camera": "Камера",
+  "cameraUnavailable": "На этом устройстве камера недоступна.",
+  "cameraCaptureFailed": "Не удалось записать медиа. Проверьте разрешения камеры и микрофона.",
+  "capturePhoto": "Сделать фото",
+  "recordVideoNote": "Записать видеосообщение",
+  "stopRecording": "Остановить запись",
+  "recordingVideoNote": "Идёт запись",
+  "sendingMediaQueueItem": "Отправка медиа: {current} из {total}",
+  "@sendingMediaQueueItem": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaAlbumSent": "Медиаальбом отправлен"
 }

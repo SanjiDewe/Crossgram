@@ -11,6 +11,7 @@ import '../application/chat_message_reducer.dart';
 import '../../../l10n/app_localizations_context.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import 'telegram_formatted_text.dart';
+import 'inline_media_player.dart';
 
 typedef ReplyTextCallback = void Function(
   String text,
@@ -37,6 +38,7 @@ class ChatScreen extends StatefulWidget {
     this.onEditMessage,
     this.onDeleteMessage,
     this.onForwardMessage,
+    this.onRetryMessage,
     this.onStartVoiceTranslation,
     this.onFinishVoiceTranslation,
     this.onCancelVoiceTranslation,
@@ -46,9 +48,11 @@ class ChatScreen extends StatefulWidget {
     this.operationInProgress = false,
     this.onCancelOperation,
     this.onDownloadMedia,
+    this.onCancelMediaDownload,
     this.onOpenMedia,
     this.onOpenTelegramProfile,
     this.onSendMedia,
+    this.onCaptureMedia,
     this.onRetryHistory,
     this.onLoadOlderHistory,
     this.loadMessageCapabilities,
@@ -74,6 +78,7 @@ class ChatScreen extends StatefulWidget {
   final ValueChanged<LocalMessageState>? onEditMessage;
   final ValueChanged<LocalMessageState>? onDeleteMessage;
   final ValueChanged<LocalMessageState>? onForwardMessage;
+  final ValueChanged<LocalMessageState>? onRetryMessage;
   final VoidCallback? onStartVoiceTranslation;
   final VoidCallback? onFinishVoiceTranslation;
   final VoidCallback? onCancelVoiceTranslation;
@@ -83,10 +88,12 @@ class ChatScreen extends StatefulWidget {
   final bool operationInProgress;
   final VoidCallback? onCancelOperation;
   final ValueChanged<TelegramMediaAttachment>? onDownloadMedia;
+  final ValueChanged<int>? onCancelMediaDownload;
   final ValueChanged<String>? onOpenMedia;
   final Future<void> Function({int? userId, String? username})?
   onOpenTelegramProfile;
   final VoidCallback? onSendMedia;
+  final VoidCallback? onCaptureMedia;
   final VoidCallback? onRetryHistory;
   final VoidCallback? onLoadOlderHistory;
   final Future<TelegramMessageCapabilities> Function(LocalMessageState)?
@@ -234,6 +241,28 @@ class _ChatScreenState extends State<ChatScreen> {
                       }
                       final index = widget.messages.length - reverseIndex - 1;
                       final message = widget.messages[index];
+                      final albumId = message.mediaAlbumId;
+                      if (albumId != null) {
+                        final album = widget.messages
+                            .where((item) => item.mediaAlbumId == albumId)
+                            .toList(growable: false);
+                        if (album.isNotEmpty && album.last != message) {
+                          return const SizedBox.shrink();
+                        }
+                        if (album.length > 1) {
+                          return _MediaAlbumBubble(
+                            key: ValueKey(
+                              'album-${message.identity.chatId.value}-$albumId',
+                            ),
+                            messages: album,
+                            selectionMode: selectionMode,
+                            onSelect: () => _selectMessageFromTap(message),
+                            onOpenActions: () => _openMessageActions(message),
+                            onDownloadMedia: widget.onDownloadMedia,
+                            onCancelMediaDownload: widget.onCancelMediaDownload,
+                          );
+                        }
+                      }
                       return _MessageBubble(
                         key: ValueKey(message.identity),
                         message: message,
@@ -253,8 +282,10 @@ class _ChatScreenState extends State<ChatScreen> {
                             ? null
                             : () => widget.onTranslateMessage!(message),
                         onDownloadMedia: widget.onDownloadMedia,
+                        onCancelMediaDownload: widget.onCancelMediaDownload,
                         onOpenMedia: widget.onOpenMedia,
                         onOpenTelegramProfile: widget.onOpenTelegramProfile,
+                        onRetryMessage: widget.onRetryMessage,
                         onOpenActions: (position) =>
                             _openMessageActions(message, position: position),
                       );
@@ -309,6 +340,7 @@ class _ChatScreenState extends State<ChatScreen> {
               onCancelVoiceTranslation: widget.onCancelVoiceTranslation,
               onSendVoiceNote: widget.onSendVoiceNote,
               onSendMedia: widget.onSendMedia,
+              onCaptureMedia: widget.onCaptureMedia,
               onTranslateAndSend:
                   widget.onTranslateAndSend == null || _replyingTo != null
                   ? null
@@ -708,6 +740,175 @@ class _ChatScreenState extends State<ChatScreen> {
 
 enum _MessageAction { select, reply, translate, copy, edit, forward, delete }
 
+class _MediaAlbumBubble extends StatelessWidget {
+  const _MediaAlbumBubble({
+    super.key,
+    required this.messages,
+    required this.selectionMode,
+    required this.onSelect,
+    required this.onOpenActions,
+    this.onDownloadMedia,
+    this.onCancelMediaDownload,
+  });
+
+  final List<LocalMessageState> messages;
+  final bool selectionMode;
+  final VoidCallback onSelect;
+  final VoidCallback onOpenActions;
+  final ValueChanged<TelegramMediaAttachment>? onDownloadMedia;
+  final ValueChanged<int>? onCancelMediaDownload;
+
+  @override
+  Widget build(BuildContext context) {
+    final outgoing = messages.every((message) => message.isOutgoing);
+    final sender = messages.first.sender;
+    final media = messages
+        .map((message) => message.media)
+        .whereType<TelegramMediaAttachment>()
+        .toList(growable: false);
+    final caption = messages
+        .map((message) => message.originalText)
+        .firstWhere((text) => text.isNotEmpty, orElse: () => '');
+    return Align(
+      alignment: outgoing ? Alignment.centerRight : Alignment.centerLeft,
+      child: GestureDetector(
+        onTap: selectionMode ? onSelect : null,
+        onLongPress: selectionMode ? null : onOpenActions,
+        onSecondaryTap: onOpenActions,
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 380),
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            color: outgoing
+                ? Theme.of(context).colorScheme.primaryContainer
+                : Theme.of(context).colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!outgoing && sender?.displayName != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(7, 2, 7, 5),
+                  child: Text(
+                    sender!.displayName!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              Wrap(
+                spacing: 3,
+                runSpacing: 3,
+                children: [
+                  for (final attachment in media)
+                    SizedBox(
+                      width: media.length == 2 ? 176 : 116,
+                      height: media.length == 2 ? 176 : 116,
+                      child: _albumTile(context, attachment),
+                    ),
+                ],
+              ),
+              if (caption.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(7, 6, 7, 4),
+                  child: TelegramFormattedText(text: caption),
+                ),
+              if (outgoing)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Icon(
+                    _MessageBubble._statusIcon(messages.last.status),
+                    size: 15,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _albumTile(BuildContext context, TelegramMediaAttachment attachment) {
+    final path = attachment.localPath ?? attachment.thumbnailLocalPath;
+    final isVideo = attachment.kind == TelegramMediaKind.video;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: Material(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        child: InkWell(
+          onTap: () => _openAttachment(context, attachment),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (path != null)
+                Image.file(
+                  File(path),
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const Center(
+                    child: Icon(Icons.broken_image_outlined, size: 32),
+                  ),
+                )
+              else
+                const Center(child: Icon(Icons.photo_outlined, size: 32)),
+              if (isVideo)
+                Center(
+                  child: Icon(
+                    Icons.play_circle_fill,
+                    size: 42,
+                    color: Colors.white.withValues(alpha: 0.92),
+                  ),
+                ),
+              if (attachment.isDownloading)
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: LinearProgressIndicator(
+                    value: attachment.downloadProgressPercent == null
+                        ? null
+                        : attachment.downloadProgressPercent! / 100,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openAttachment(
+    BuildContext context,
+    TelegramMediaAttachment attachment,
+  ) async {
+    if (attachment.isDownloading && attachment.fileId != null) {
+      onCancelMediaDownload?.call(attachment.fileId!);
+      return;
+    }
+    if (attachment.localPath case final path?) {
+      await showDialog<void>(
+        context: context,
+        builder: (_) => Dialog(
+          child: attachment.kind == TelegramMediaKind.video
+              ? InlineVideoPlayer(path: path)
+              : InteractiveViewer(
+                  child: Image.file(
+                    File(path),
+                    errorBuilder: (_, _, _) => const SizedBox(
+                      width: 320,
+                      height: 240,
+                      child: Center(child: Icon(Icons.broken_image_outlined)),
+                    ),
+                  ),
+                ),
+        ),
+      );
+      return;
+    }
+    onDownloadMedia?.call(attachment);
+  }
+}
+
 class _MessageBubble extends StatelessWidget {
   const _MessageBubble({
     super.key,
@@ -719,8 +920,10 @@ class _MessageBubble extends StatelessWidget {
     required this.onOpenActions,
     this.onTranslate,
     this.onDownloadMedia,
+    this.onCancelMediaDownload,
     this.onOpenMedia,
     this.onOpenTelegramProfile,
+    this.onRetryMessage,
   });
 
   final LocalMessageState message;
@@ -731,9 +934,11 @@ class _MessageBubble extends StatelessWidget {
   final VoidCallback? onTranslate;
   final ValueChanged<Offset?> onOpenActions;
   final ValueChanged<TelegramMediaAttachment>? onDownloadMedia;
+  final ValueChanged<int>? onCancelMediaDownload;
   final ValueChanged<String>? onOpenMedia;
   final Future<void> Function({int? userId, String? username})?
   onOpenTelegramProfile;
+  final ValueChanged<LocalMessageState>? onRetryMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -829,6 +1034,12 @@ class _MessageBubble extends StatelessWidget {
                           !media.isDownloading
                       ? () => onDownloadMedia?.call(media)
                       : null,
+                  onCancelDownload:
+                      media.isDownloading &&
+                          media.fileId != null &&
+                          onCancelMediaDownload != null
+                      ? () => onCancelMediaDownload!(media.fileId!)
+                      : null,
                   onOpen: media.localPath == null
                       ? null
                       : () => onOpenMedia?.call(media.localPath!),
@@ -880,11 +1091,20 @@ class _MessageBubble extends StatelessWidget {
               if (message.isOutgoing)
                 Align(
                   alignment: Alignment.centerRight,
-                  child: Icon(
-                    _statusIcon(message.status),
-                    size: 16,
-                    semanticLabel: _statusLabel(message.status, l10n),
-                  ),
+                  child:
+                      message.status == TelegramMessageStatus.failed &&
+                          message.canRetry &&
+                          onRetryMessage != null
+                      ? TextButton.icon(
+                          onPressed: () => onRetryMessage!(message),
+                          icon: const Icon(Icons.refresh, size: 16),
+                          label: Text(l10n.retry),
+                        )
+                      : Icon(
+                          _statusIcon(message.status),
+                          size: 16,
+                          semanticLabel: _statusLabel(message.status, l10n),
+                        ),
                 ),
             ],
           ),
@@ -927,6 +1147,7 @@ class _MediaMessageContent extends StatelessWidget {
     required this.label,
     this.onDownload,
     this.onOpen,
+    this.onCancelDownload,
     this.isDownloading = false,
   });
 
@@ -934,6 +1155,7 @@ class _MediaMessageContent extends StatelessWidget {
   final String label;
   final VoidCallback? onDownload;
   final VoidCallback? onOpen;
+  final VoidCallback? onCancelDownload;
   final bool isDownloading;
 
   @override
@@ -943,6 +1165,12 @@ class _MediaMessageContent extends StatelessWidget {
     }
     if (attachment.kind == TelegramMediaKind.video) {
       return _buildVideo(context);
+    }
+    final audioPath = attachment.localPath;
+    if ((attachment.kind == TelegramMediaKind.audio ||
+            attachment.kind == TelegramMediaKind.voiceNote) &&
+        audioPath != null) {
+      return InlineAudioPlayer(path: audioPath);
     }
 
     final details = <String>[
@@ -970,9 +1198,33 @@ class _MediaMessageContent extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
-                if (isDownloading)
-                  Text(appLocalizationsOf(context).downloadingMedia)
-                else if (onDownload != null || onOpen != null)
+                if (isDownloading) ...[
+                  LinearProgressIndicator(
+                    value: attachment.downloadProgressPercent == null
+                        ? null
+                        : attachment.downloadProgressPercent! / 100,
+                  ),
+                  Text(
+                    '${appLocalizationsOf(context).downloadingMedia}'
+                    '${attachment.downloadProgressPercent == null ? '' : ' · ${attachment.downloadProgressPercent}%'}',
+                  ),
+                  if (onCancelDownload != null)
+                    TextButton.icon(
+                      onPressed: onCancelDownload,
+                      icon: const Icon(Icons.close),
+                      label: Text(appLocalizationsOf(context).cancel),
+                    ),
+                ] else if (attachment.isUploading) ...[
+                  LinearProgressIndicator(
+                    value: attachment.uploadProgressPercent == null
+                        ? null
+                        : attachment.uploadProgressPercent! / 100,
+                  ),
+                  Text(
+                    '${appLocalizationsOf(context).uploadingMedia}'
+                    '${attachment.uploadProgressPercent == null ? '' : ' · ${attachment.uploadProgressPercent}%'}',
+                  ),
+                ] else if (onDownload != null || onOpen != null)
                   TextButton.icon(
                     onPressed: onOpen ?? onDownload,
                     icon: Icon(
@@ -995,13 +1247,54 @@ class _MediaMessageContent extends StatelessWidget {
   Widget _buildPhoto(BuildContext context) {
     final path = attachment.localPath;
     if (path == null) {
+      final thumbnailPath = attachment.thumbnailLocalPath;
+      if (thumbnailPath != null) {
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Image.file(
+                File(thumbnailPath),
+                width: 360,
+                height: 360,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => _mediaPlaceholder(
+                  context,
+                  icon: Icons.broken_image_outlined,
+                  actionLabel: label,
+                ),
+              ),
+              IconButton.filledTonal(
+                onPressed: isDownloading ? onCancelDownload : onDownload,
+                icon: Icon(isDownloading ? Icons.close : Icons.download),
+                tooltip: isDownloading
+                    ? appLocalizationsOf(context).cancel
+                    : appLocalizationsOf(context).downloadMedia,
+              ),
+              if (isDownloading)
+                Positioned(
+                  left: 12,
+                  right: 12,
+                  bottom: 8,
+                  child: LinearProgressIndicator(
+                    value: attachment.downloadProgressPercent == null
+                        ? null
+                        : attachment.downloadProgressPercent! / 100,
+                  ),
+                ),
+            ],
+          ),
+        );
+      }
       return _mediaPlaceholder(
         context,
         icon: Icons.photo_outlined,
         actionLabel: isDownloading
-            ? appLocalizationsOf(context).downloadingMedia
+            ? '${appLocalizationsOf(context).downloadingMedia}'
+                  '${attachment.downloadProgressPercent == null ? '' : ' · ${attachment.downloadProgressPercent}%'}'
             : appLocalizationsOf(context).downloadMedia,
-        onPressed: isDownloading ? null : onDownload,
+        onPressed: isDownloading ? onCancelDownload : onDownload,
       );
     }
     return ClipRRect(
@@ -1026,6 +1319,13 @@ class _MediaMessageContent extends StatelessWidget {
   Widget _buildVideo(BuildContext context) {
     final path = attachment.localPath;
     final duration = attachment.durationSeconds;
+    if (path != null &&
+        (Platform.isWindows ||
+            Platform.isAndroid ||
+            Platform.isIOS ||
+            Platform.isMacOS)) {
+      return InlineVideoPlayer(path: path);
+    }
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: Material(
@@ -1079,12 +1379,31 @@ class _MediaMessageContent extends StatelessWidget {
                     bottom: 8,
                     left: 12,
                     right: 12,
-                    child: Text(
-                      isDownloading
-                          ? appLocalizationsOf(context).downloadingMedia
-                          : appLocalizationsOf(context).downloadMedia,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isDownloading)
+                          LinearProgressIndicator(
+                            value: attachment.downloadProgressPercent == null
+                                ? null
+                                : attachment.downloadProgressPercent! / 100,
+                            color: Colors.white,
+                            backgroundColor: Colors.white24,
+                          ),
+                        Text(
+                          isDownloading
+                              ? '${appLocalizationsOf(context).downloadingMedia}'
+                                    '${attachment.downloadProgressPercent == null ? '' : ' · ${attachment.downloadProgressPercent}%'}'
+                              : appLocalizationsOf(context).downloadMedia,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                        if (isDownloading && onCancelDownload != null)
+                          TextButton(
+                            onPressed: onCancelDownload,
+                            child: Text(appLocalizationsOf(context).cancel),
+                          ),
+                      ],
                     ),
                   ),
               ],
@@ -1158,6 +1477,7 @@ class _Composer extends StatelessWidget {
     required this.onCancelVoiceTranslation,
     required this.onSendVoiceNote,
     required this.onSendMedia,
+    required this.onCaptureMedia,
     required this.onTranslateAndSend,
     required this.sendTranslationsDirectly,
   });
@@ -1175,6 +1495,7 @@ class _Composer extends StatelessWidget {
   final VoidCallback? onCancelVoiceTranslation;
   final VoidCallback? onSendVoiceNote;
   final VoidCallback? onSendMedia;
+  final VoidCallback? onCaptureMedia;
   final Future<void> Function(String)? onTranslateAndSend;
   final bool sendTranslationsDirectly;
 
@@ -1224,6 +1545,11 @@ class _Composer extends StatelessWidget {
                 onPressed: canSendMedia ? onSendMedia : null,
                 tooltip: l10n.attachMedia,
                 icon: const Icon(Icons.attach_file),
+              ),
+              IconButton(
+                onPressed: canSendMedia ? onCaptureMedia : null,
+                tooltip: l10n.camera,
+                icon: const Icon(Icons.photo_camera_outlined),
               ),
               Expanded(
                 child: Shortcuts(

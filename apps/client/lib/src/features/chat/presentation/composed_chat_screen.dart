@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../l10n/app_localizations_context.dart';
 import '../../../app/sanovabase_composition_root.dart';
 import '../../../telegram/application/telegram_message_actions_port.dart';
+import '../../../telegram/application/telegram_message_retry_port.dart';
 import '../../../telegram/application/telegram_message_capabilities_port.dart';
 import '../../../telegram/application/telegram_chat_send_capabilities_port.dart';
 import '../../../telegram/application/telegram_media_port.dart';
@@ -24,6 +25,7 @@ import '../application/telegram_runtime_controller.dart';
 import '../domain/chat_id.dart';
 import 'chat_list_screen.dart';
 import 'chat_screen.dart';
+import 'camera_media_capture_dialog.dart';
 import 'telegram_peer_profile_screen.dart';
 
 class ComposedChatScreen extends StatefulWidget {
@@ -175,6 +177,9 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         onSendMedia: _operationInProgress
             ? null
             : () => unawaited(_pickAndSendMedia()),
+        onCaptureMedia: _operationInProgress
+            ? null
+            : () => unawaited(_captureAndSendMedia()),
         onDownloadMedia: _operationInProgress
             ? null
             : (media) {
@@ -196,6 +201,8 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
                   );
                 }
               },
+        onCancelMediaDownload: (fileId) =>
+            unawaited(_cancelMediaDownload(fileId)),
         onOpenMedia: (path) => unawaited(launchUrl(Uri.file(path))),
         onOpenTelegramProfile: _openTelegramProfile,
         onTranslateDraft: _operationInProgress
@@ -216,6 +223,9 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         onForwardMessage: _messageActions == null || _operationInProgress
             ? null
             : (message) => unawaited(_forwardMessage(message)),
+        onRetryMessage: _messageRetry == null || _operationInProgress
+            ? null
+            : (message) => unawaited(_retryFailedMessage(message)),
         loadMessageCapabilities: _messageCapabilities == null
             ? null
             : (message) => _messageCapabilities!.getMessageCapabilities(
@@ -294,6 +304,11 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   TelegramMessageActionsPort? get _messageActions =>
       widget.composition.messageActions;
 
+  TelegramMessageRetryPort? get _messageRetry =>
+      widget.composition.telegramClient is TelegramMessageRetryPort
+      ? widget.composition.telegramClient as TelegramMessageRetryPort
+      : null;
+
   TelegramMessageCapabilitiesPort? get _messageCapabilities =>
       widget.composition.telegramClient is TelegramMessageCapabilitiesPort
       ? widget.composition.telegramClient as TelegramMessageCapabilitiesPort
@@ -343,11 +358,102 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   }
 
   Future<void> _pickAndSendMedia() async {
-    final file = await openFile();
-    if (file == null || !mounted) return;
-    final extension = file.name.split('.').last.toLowerCase();
-    final mimeType = file.mimeType ?? '';
-    final kind = switch (mimeType.split('/').first) {
+    final files = await openFiles();
+    if (files.isEmpty || !mounted) return;
+    await _sendMediaQueue(files);
+  }
+
+  Future<void> _captureAndSendMedia() async {
+    final captured = await showCameraMediaCaptureDialog(context);
+    if (captured == null || !mounted) return;
+    await _runOperation(() async {
+      final result = await _sendMediaFile(
+        path: captured.file.path,
+        fileName: captured.file.name,
+        mimeType: captured.isVideoNote ? 'video/mp4' : 'image/jpeg',
+        kind: captured.isVideoNote
+            ? TelegramMediaKind.video
+            : TelegramMediaKind.photo,
+        durationSeconds: captured.durationSeconds,
+        isVideoNote: captured.isVideoNote,
+        videoLength: captured.videoLength,
+      );
+      if (!mounted || result == null) return;
+      _showSendResult(result.status);
+    });
+  }
+
+  Future<void> _sendMediaQueue(List<XFile> files) async {
+    var cancelQueue = false;
+    await _runOperation(
+      () async {
+        final l10n = appLocalizationsOf(context);
+        final prepared = files
+            .map((file) {
+              final extension = file.name.split('.').last.toLowerCase();
+              final mimeType = file.mimeType ?? '';
+              return TelegramOutgoingMedia(
+                path: file.path,
+                fileName: file.name,
+                mimeType: mimeType,
+                kind: _mediaKind(mimeType, extension),
+              );
+            })
+            .toList(growable: false);
+        if (prepared.length >= 2 &&
+            prepared.length <= 10 &&
+            prepared.every(
+              (media) =>
+                  media.kind == TelegramMediaKind.photo ||
+                  media.kind == TelegramMediaKind.video,
+            )) {
+          final capabilities = await _currentSendCapabilities();
+          if (!mounted || cancelQueue) return;
+          if (capabilities != null &&
+              prepared.every((media) => capabilities.allows(media.kind))) {
+            _showSafeMessage(
+              l10n.sendingMediaQueueItem(prepared.length, prepared.length),
+            );
+            final sentIds = await widget.composition.sendMediaAlbum(
+              chatId: _chatId,
+              media: prepared,
+            );
+            if (mounted && sentIds.isNotEmpty) {
+              _showSafeMessage(l10n.mediaAlbumSent);
+            }
+            return;
+          }
+        }
+        for (var index = 0; index < files.length; index++) {
+          if (!mounted || cancelQueue) return;
+          final file = files[index];
+          final extension = file.name.split('.').last.toLowerCase();
+          final mimeType = file.mimeType ?? '';
+          final kind = _mediaKind(mimeType, extension);
+          final capabilities = await _currentSendCapabilities();
+          if (!mounted || cancelQueue) return;
+          if (capabilities == null || !capabilities.allows(kind)) {
+            _showSafeMessage(l10n.telegramActionNotAllowed);
+            continue;
+          }
+          _showSafeMessage(l10n.sendingMediaQueueItem(index + 1, files.length));
+          final result = await _sendMediaFile(
+            path: file.path,
+            fileName: file.name,
+            mimeType: mimeType,
+            kind: kind,
+          );
+          if (result != null) _showSendResult(result.status);
+        }
+      },
+      cancel: () async {
+        cancelQueue = true;
+      },
+    );
+  }
+
+  TelegramMediaKind _mediaKind(String mimeType, String extension) {
+    return switch (mimeType.split('/').first) {
       'image' => TelegramMediaKind.photo,
       'video' when extension == 'mp4' => TelegramMediaKind.video,
       'video' => TelegramMediaKind.document,
@@ -367,25 +473,46 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         TelegramMediaKind.audio,
       _ => TelegramMediaKind.document,
     };
+  }
+
+  Future<SafeTelegramSendResult?> _sendMediaFile({
+    required String path,
+    required String fileName,
+    required String mimeType,
+    required TelegramMediaKind kind,
+    int? durationSeconds,
+    bool isVideoNote = false,
+    int? videoLength,
+  }) async {
     final capabilities = await _currentSendCapabilities();
     if (capabilities == null || !capabilities.allows(kind)) {
       if (mounted) {
         _showSafeMessage(appLocalizationsOf(context).telegramActionNotAllowed);
       }
-      return;
+      return null;
     }
-    await _runOperation(() async {
-      final result = await widget.composition.sendMedia(
-        chatId: _chatId,
-        media: TelegramOutgoingMedia(
-          path: file.path,
-          fileName: file.name,
-          mimeType: mimeType,
-          kind: kind,
-        ),
-      );
-      _showSendResult(result.status);
-    });
+    return widget.composition.sendMedia(
+      chatId: _chatId,
+      media: TelegramOutgoingMedia(
+        path: path,
+        fileName: fileName,
+        mimeType: mimeType,
+        kind: kind,
+        durationSeconds: durationSeconds,
+        isVideoNote: isVideoNote,
+        videoLength: videoLength,
+      ),
+    );
+  }
+
+  Future<void> _cancelMediaDownload(int fileId) async {
+    try {
+      await widget.runtime.cancelMediaDownload(fileId);
+    } on Object {
+      if (mounted) {
+        _showSafeMessage(appLocalizationsOf(context).chatActionFailed);
+      }
+    }
   }
 
   Future<void> _sendPlainText(String text) async {
@@ -567,6 +694,17 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         fromChatId: _chatId,
         messageId: message.identity.messageId,
         toChatId: target,
+      ),
+    );
+  }
+
+  Future<void> _retryFailedMessage(LocalMessageState message) async {
+    final retryPort = _messageRetry;
+    if (retryPort == null || !message.canRetry) return;
+    await _runOperation(
+      () => retryPort.retryFailedMessage(
+        chatId: message.identity.chatId,
+        messageId: message.identity.messageId,
       ),
     );
   }

@@ -720,4 +720,78 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get chatActionFailed => 'Sohbet güncellenemedi. Tekrar deneyin.';
+
+  @override
+  String get muteChat => 'Sohbeti sessize al';
+
+  @override
+  String get unmuteChat => 'Sohbet sesini aç';
+
+  @override
+  String get clearChatHistory => 'Sohbet geçmişini temizle';
+
+  @override
+  String get clearChatHistoryExplanation =>
+      'Bu sohbetin geçmişi Telegram hesabınızdan silinecek. Bu işlem geri alınamaz.';
+
+  @override
+  String get uploadingMedia => 'Medya yükleniyor';
+
+  @override
+  String get playAudio => 'Sesi oynat';
+
+  @override
+  String get pauseAudio => 'Sesi duraklat';
+
+  @override
+  String get mediaPlaybackUnavailable => 'Medya oynatılamıyor';
+
+  @override
+  String get createChatFolder => 'Sohbet klasörü oluştur';
+
+  @override
+  String get chatFolderName => 'Klasör adı';
+
+  @override
+  String get deleteChatFolder => 'Sohbet klasörünü sil';
+
+  @override
+  String get deleteChatFolderExplanation =>
+      'Klasör silinir. Hesabınızdaki sohbetler kalır.';
+
+  @override
+  String get addToChatFolder => 'Klasöre ekle';
+
+  @override
+  String get removeFromChatFolder => 'Klasörden kaldır';
+
+  @override
+  String get camera => 'Kamera';
+
+  @override
+  String get cameraUnavailable => 'Bu cihazda kamera kullanılamıyor.';
+
+  @override
+  String get cameraCaptureFailed =>
+      'Medya çekilemedi. Kamera ve mikrofon izinlerini kontrol edin.';
+
+  @override
+  String get capturePhoto => 'Fotoğraf çek';
+
+  @override
+  String get recordVideoNote => 'Video notu kaydet';
+
+  @override
+  String get stopRecording => 'Kaydı durdur';
+
+  @override
+  String get recordingVideoNote => 'Kaydediliyor';
+
+  @override
+  String sendingMediaQueueItem(int current, int total) {
+    return 'Medya gönderiliyor: $current/$total';
+  }
+
+  @override
+  String get mediaAlbumSent => 'Medya albümü gönderildi';
 }

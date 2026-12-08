@@ -719,4 +719,78 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatActionFailed => 'Couldn\'t update the chat. Try again.';
+
+  @override
+  String get muteChat => 'Mute chat';
+
+  @override
+  String get unmuteChat => 'Unmute chat';
+
+  @override
+  String get clearChatHistory => 'Clear chat history';
+
+  @override
+  String get clearChatHistoryExplanation =>
+      'Clear this chat\'s history from your Telegram account? This cannot be undone.';
+
+  @override
+  String get uploadingMedia => 'Uploading media';
+
+  @override
+  String get playAudio => 'Play audio';
+
+  @override
+  String get pauseAudio => 'Pause audio';
+
+  @override
+  String get mediaPlaybackUnavailable => 'Media playback unavailable';
+
+  @override
+  String get createChatFolder => 'Create chat folder';
+
+  @override
+  String get chatFolderName => 'Folder name';
+
+  @override
+  String get deleteChatFolder => 'Delete chat folder';
+
+  @override
+  String get deleteChatFolderExplanation =>
+      'This folder will be deleted. The chats in your account will remain.';
+
+  @override
+  String get addToChatFolder => 'Add to folder';
+
+  @override
+  String get removeFromChatFolder => 'Remove from folder';
+
+  @override
+  String get camera => 'Camera';
+
+  @override
+  String get cameraUnavailable => 'No camera is available on this device.';
+
+  @override
+  String get cameraCaptureFailed =>
+      'Media capture failed. Check camera and microphone permissions.';
+
+  @override
+  String get capturePhoto => 'Take photo';
+
+  @override
+  String get recordVideoNote => 'Record video note';
+
+  @override
+  String get stopRecording => 'Stop recording';
+
+  @override
+  String get recordingVideoNote => 'Recording';
+
+  @override
+  String sendingMediaQueueItem(int current, int total) {
+    return 'Sending media $current of $total';
+  }
+
+  @override
+  String get mediaAlbumSent => 'Media album sent';
 }

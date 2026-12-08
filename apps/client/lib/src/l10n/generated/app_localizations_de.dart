@@ -731,4 +731,79 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get chatActionFailed =>
       'Chat konnte nicht aktualisiert werden. Bitte erneut versuchen.';
+
+  @override
+  String get muteChat => 'Chat stummschalten';
+
+  @override
+  String get unmuteChat => 'Stummschaltung aufheben';
+
+  @override
+  String get clearChatHistory => 'Chatverlauf löschen';
+
+  @override
+  String get clearChatHistoryExplanation =>
+      'Der Chatverlauf wird aus Ihrem Telegram-Konto gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.';
+
+  @override
+  String get uploadingMedia => 'Medien werden hochgeladen';
+
+  @override
+  String get playAudio => 'Audio abspielen';
+
+  @override
+  String get pauseAudio => 'Audio pausieren';
+
+  @override
+  String get mediaPlaybackUnavailable => 'Medienwiedergabe nicht verfügbar';
+
+  @override
+  String get createChatFolder => 'Chat-Ordner erstellen';
+
+  @override
+  String get chatFolderName => 'Ordnername';
+
+  @override
+  String get deleteChatFolder => 'Chat-Ordner löschen';
+
+  @override
+  String get deleteChatFolderExplanation =>
+      'Der Ordner wird gelöscht. Die Chats in deinem Konto bleiben erhalten.';
+
+  @override
+  String get addToChatFolder => 'Zu Ordner hinzufügen';
+
+  @override
+  String get removeFromChatFolder => 'Aus Ordner entfernen';
+
+  @override
+  String get camera => 'Kamera';
+
+  @override
+  String get cameraUnavailable =>
+      'Auf diesem Gerät ist keine Kamera verfügbar.';
+
+  @override
+  String get cameraCaptureFailed =>
+      'Aufnahme fehlgeschlagen. Prüfe die Kamera- und Mikrofonberechtigungen.';
+
+  @override
+  String get capturePhoto => 'Foto aufnehmen';
+
+  @override
+  String get recordVideoNote => 'Video-Notiz aufnehmen';
+
+  @override
+  String get stopRecording => 'Aufnahme beenden';
+
+  @override
+  String get recordingVideoNote => 'Aufnahme läuft';
+
+  @override
+  String sendingMediaQueueItem(int current, int total) {
+    return 'Medien werden gesendet: $current von $total';
+  }
+
+  @override
+  String get mediaAlbumSent => 'Medienalbum gesendet';
 }

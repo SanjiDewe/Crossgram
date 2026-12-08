@@ -326,5 +326,38 @@
   "unpinChat": "Unpin chat",
   "markChatUnread": "Mark as unread",
   "markChatRead": "Mark as read",
-  "chatActionFailed": "Couldn't update the chat. Try again."
+  "chatActionFailed": "Couldn't update the chat. Try again.",
+  "muteChat": "Mute chat",
+  "unmuteChat": "Unmute chat",
+  "clearChatHistory": "Clear chat history",
+  "clearChatHistoryExplanation": "Clear this chat's history from your Telegram account? This cannot be undone.",
+  "uploadingMedia": "Uploading media",
+  "playAudio": "Play audio",
+  "pauseAudio": "Pause audio",
+  "mediaPlaybackUnavailable": "Media playback unavailable",
+  "createChatFolder": "Create chat folder",
+  "chatFolderName": "Folder name",
+  "deleteChatFolder": "Delete chat folder",
+  "deleteChatFolderExplanation": "This folder will be deleted. The chats in your account will remain.",
+  "addToChatFolder": "Add to folder",
+  "removeFromChatFolder": "Remove from folder",
+  "camera": "Camera",
+  "cameraUnavailable": "No camera is available on this device.",
+  "cameraCaptureFailed": "Media capture failed. Check camera and microphone permissions.",
+  "capturePhoto": "Take photo",
+  "recordVideoNote": "Record video note",
+  "stopRecording": "Stop recording",
+  "recordingVideoNote": "Recording",
+  "sendingMediaQueueItem": "Sending media {current} of {total}",
+  "@sendingMediaQueueItem": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaAlbumSent": "Media album sent"
 }

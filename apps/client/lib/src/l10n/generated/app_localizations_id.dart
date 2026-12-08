@@ -720,4 +720,78 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get chatActionFailed => 'Chat tidak dapat diperbarui. Coba lagi.';
+
+  @override
+  String get muteChat => 'Bisukan chat';
+
+  @override
+  String get unmuteChat => 'Aktifkan suara chat';
+
+  @override
+  String get clearChatHistory => 'Hapus riwayat chat';
+
+  @override
+  String get clearChatHistoryExplanation =>
+      'Riwayat chat ini akan dihapus dari akun Telegram Anda. Tindakan ini tidak dapat dibatalkan.';
+
+  @override
+  String get uploadingMedia => 'Mengunggah media';
+
+  @override
+  String get playAudio => 'Putar audio';
+
+  @override
+  String get pauseAudio => 'Jeda audio';
+
+  @override
+  String get mediaPlaybackUnavailable => 'Media tidak dapat diputar';
+
+  @override
+  String get createChatFolder => 'Buat folder chat';
+
+  @override
+  String get chatFolderName => 'Nama folder';
+
+  @override
+  String get deleteChatFolder => 'Hapus folder chat';
+
+  @override
+  String get deleteChatFolderExplanation =>
+      'Folder ini akan dihapus. Chat di akun Anda tetap tersimpan.';
+
+  @override
+  String get addToChatFolder => 'Tambahkan ke folder';
+
+  @override
+  String get removeFromChatFolder => 'Hapus dari folder';
+
+  @override
+  String get camera => 'Kamera';
+
+  @override
+  String get cameraUnavailable => 'Kamera tidak tersedia di perangkat ini.';
+
+  @override
+  String get cameraCaptureFailed =>
+      'Pengambilan media gagal. Periksa izin kamera dan mikrofon.';
+
+  @override
+  String get capturePhoto => 'Ambil foto';
+
+  @override
+  String get recordVideoNote => 'Rekam video-note';
+
+  @override
+  String get stopRecording => 'Berhenti merekam';
+
+  @override
+  String get recordingVideoNote => 'Sedang merekam';
+
+  @override
+  String sendingMediaQueueItem(int current, int total) {
+    return 'Mengirim media $current dari $total';
+  }
+
+  @override
+  String get mediaAlbumSent => 'Album media terkirim';
 }

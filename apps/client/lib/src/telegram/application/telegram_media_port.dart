@@ -9,6 +9,8 @@ final class TelegramOutgoingMedia {
     required this.kind,
     this.caption = '',
     this.durationSeconds,
+    this.isVideoNote = false,
+    this.videoLength,
   });
 
   final String path;
@@ -17,14 +19,23 @@ final class TelegramOutgoingMedia {
   final TelegramMediaKind kind;
   final String caption;
   final int? durationSeconds;
+  final bool isVideoNote;
+  final int? videoLength;
 }
 
 abstract interface class TelegramMediaPort {
   Future<void> downloadFile(int fileId);
 
+  Future<void> cancelDownloadFile(int fileId);
+
   Future<TelegramSendReceipt> sendMedia({
     required ChatId chatId,
     required TelegramOutgoingMedia media,
     required String idempotencyKey,
+  });
+
+  Future<List<int>> sendMediaAlbum({
+    required ChatId chatId,
+    required List<TelegramOutgoingMedia> media,
   });
 }

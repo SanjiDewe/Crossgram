@@ -326,5 +326,38 @@
   "unpinChat": "チャットのピン留めを解除",
   "markChatUnread": "未読にする",
   "markChatRead": "既読にする",
-  "chatActionFailed": "チャットを更新できませんでした。もう一度お試しください。"
+  "chatActionFailed": "チャットを更新できませんでした。もう一度お試しください。",
+  "muteChat": "チャットをミュート",
+  "unmuteChat": "ミュートを解除",
+  "clearChatHistory": "チャット履歴を削除",
+  "clearChatHistoryExplanation": "このチャットの履歴をTelegramアカウントから削除します。この操作は元に戻せません。",
+  "uploadingMedia": "メディアをアップロード中",
+  "playAudio": "音声を再生",
+  "pauseAudio": "音声を一時停止",
+  "mediaPlaybackUnavailable": "メディアを再生できません",
+  "createChatFolder": "チャットフォルダーを作成",
+  "chatFolderName": "フォルダー名",
+  "deleteChatFolder": "チャットフォルダーを削除",
+  "deleteChatFolderExplanation": "フォルダーを削除します。アカウント内のチャットは残ります。",
+  "addToChatFolder": "フォルダーに追加",
+  "removeFromChatFolder": "フォルダーから削除",
+  "camera": "カメラ",
+  "cameraUnavailable": "このデバイスではカメラを利用できません。",
+  "cameraCaptureFailed": "メディアを撮影できませんでした。カメラとマイクの権限を確認してください。",
+  "capturePhoto": "写真を撮影",
+  "recordVideoNote": "ビデオノートを録画",
+  "stopRecording": "録画を停止",
+  "recordingVideoNote": "録画中",
+  "sendingMediaQueueItem": "メディアを送信中 {current}/{total}",
+  "@sendingMediaQueueItem": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaAlbumSent": "メディアアルバムを送信しました"
 }

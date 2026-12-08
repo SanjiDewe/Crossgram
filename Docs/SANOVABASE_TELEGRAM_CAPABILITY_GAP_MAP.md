@@ -5,15 +5,18 @@
 integration opportunities, and the capabilities found or not found in the
 current Sanovabase Flutter client source.
 **Review baseline:** branch `main` at `e562427b3fa086117aca211d4e343d25fca51051` plus the 9 December local change set.
-**Current source under review:** the local checkpoint includes later client work
+**Current source under review:** the local tree includes later client work
 for onboarding/session recovery, media, Saved Messages, peer profiles and
 presence, searchable translation targets, direct-send behavior, and localized
-message states. The current local changes additionally implement TDLib-known
-chat search plus archive/unarchive, pin/unpin, and mark read/unread actions
-from the chat-list context menu. On 9 December, all 231 Flutter tests,
-`flutter analyze --no-pub`, Dart formatting, staged diff checks, and a local
-secret/artifact pattern scan passed. Platform builds, GitHub CI for these
-changes, and real-account E2E have not been run for this checkpoint.
+message states. The current local work adds contact/message search;
+mute/unmute, confirmed clear-history, and custom chat-folder actions; per-file
+transfer progress, download cancellation, queued multi-file sends, TDLib
+photo/video album send and receive grouping, retry for failed sends when TDLib
+marks them retryable, camera photo capture, video-note capture, and in-app
+media previews/players. These source changes have no real-account E2E yet. The
+current full Flutter suite passes 231 tests, formatting passes, and analyzer
+reports no errors plus three informational lints. Platform builds, hosted CI
+for this change set, and real-account E2E remain unverified.
 
 **Evidence boundary:** This is a capability-family comparison, not a claim to
 enumerate every generated TDLib class or every MTProto method. The current
@@ -153,7 +156,7 @@ account-wide chat-list completeness is not established.
 | Local account authorization | Phone, code, 2-step password, QR and other supported authorization states through TDLib | Adapter maps phone, email, code, password, registration, QR, and other-device confirmation; TDLib data remains local | **Implemented in source.** This is auth plumbing, not all Telegram account-management screens. |
 | Local data and encryption | TDLib local database/files and user-provided database encryption key | Client config supplies local database/files directories and encryption key; secure storage integration exists | **Implemented in source.** Per-platform storage and restart behavior still require platform E2E. |
 | Account profile, privacy and devices | Telegram/TDLib exposes profile editing, privacy rules, blocked users, and active-session management | The reviewed client exposes local authorization, `getMe`, and Sanovabase device binding/revocation, but no Telegram account privacy/device-management UI | **Not found for Telegram account management.** Sanovabase's backend device session is a different state from Telegram's active sessions. |
-| Main and archived chat lists | TDLib main/archive/folder lists, load/paginate chat items, position updates | Local implementation now requests additional main/archive pages, expands the `getChats` query, exposes a Load more control, and maps TDLib chat-position/unread/title/photo/last-message updates to the list | **Implemented locally for basic main/archive paging and metadata; E2E unverified.** Custom folders remain outside Phase 1; real account ordering, large lists, and reconnect behavior still require verification. |
+| Main, archived and custom chat lists | TDLib main/archive/folder lists, load/paginate chat items, position updates | Main/archive use TDLib loading and pagination. Custom folders can be created/deleted, loaded with a Load more control, and chats can be added/removed through the chat context menu. Folder membership and updates are sourced from TDLib. | **Implemented in source; live-account behavior unverified.** Each folder page loads up to 100 additional chats; ordering, limits and reconnect behavior need E2E. |
 | Drafts, scheduled messages and saved messages | TDLib represents Saved Messages as the account's private chat with itself; drafts and scheduled messages have separate TDLib operations | Client identifies the self chat from `chatTypePrivate.user_id == getMe().id`, ensures it through `createPrivateChat`, and shows a localized Saved Messages bookmark row that opens the normal TDLib chat/history/send flow | **Saved Messages entry implemented locally; real-account E2E unverified.** Draft persistence and scheduled-message UI/request remain unimplemented; Telegram Saved Messages tags/search organization are not represented. |
 | Supported chat types | Private, basic group, supergroup/channel are different TDLib chat types | Mapping recognizes private, basic group, supergroup, channel | **Implemented in source for type mapping.** Forum/topic subtype behavior and permissions are not represented. |
 | Group sender identity | Messages identify sender as user/chat; member information and rights are provided by TDLib | Current adapter/model/reducer/UI retain `messageSenderUser` and `messageSenderChat`, resolve names through TDLib and display them on incoming group messages | **Implemented locally; E2E unverified.** Adapter/reducer/widget regressions pass. A real Telegram group with normal and anonymous senders is still required for runtime verification. |
@@ -162,12 +165,12 @@ account-wide chat-list completeness is not established.
 | Text history | `getChatHistory` with cursor pagination and live updates | History adapter maps up to 100 messages/page; runtime has older-page cursor and merge behavior; Saved Messages opens through the same history port | **Implemented in source, bounded.** End-to-end completeness, saved-message history, and topic history still need account-level E2E verification. |
 | Text communication | Send, reply, edit/delete/select/copy/forward where account and message permissions allow | Text send with reconciliation; reply/edit/delete/forward ports and TDLib requests. The local message menu asks TDLib `getMessageProperties` before offering permission-gated actions; composer controls use TDLib chat send capabilities. `Select Message` enters local multi-select mode with a selected-count toolbar and copy-selected action. | **Implemented locally with a deliberately limited selection action set.** Multi-select and copy are covered by widget tests; multi-forward and multi-delete are not included. Permission changes and action results still need Windows E2E. Telegram remains final authority. |
 | Send receipts/read state | TDLib sends pending/success/failure and read updates | Adapter maps selected outgoing send states and `updateChatReadOutbox` to sent/read; maps incoming `updateChatReadInbox` to message read state and unread badge; maps `updateChatUnreadCount` by refreshing the summary from TDLib; runtime calls `viewMessages(force_read: true)` for loaded incoming messages when a conversation is opened | **Implemented locally for opening loaded history; E2E unverified.** It acknowledges all loaded incoming messages on chat open, not only the currently visible viewport. Typing/read marker parity and a comprehensive delivery state model are not established. |
-| Chat management | Pin/unpin, archive/unarchive, mute, mark read/unread, delete/clear, folders, chat settings | Chat-list context menu now exposes archive/unarchive, pin/unpin and mark read/unread, with TDLib action requests and summary refresh; Saved Messages excludes these actions | **Implemented in local source; analyzer passed, behavior unverified.** Mute, delete/clear, folder management and chat settings are absent from this menu. |
-| Chat membership and discovery | Telegram clients can search contacts, join/leave supported groups/channels, use invite links and inspect member information subject to permissions | The reviewed ports expose existing accessible chats only; no contact, invite/join/leave, or member-management flow was found | **Not found.** This is distinct from listing chats already joined by the account. |
-| Search | Search chats/contacts and message history, including server-side queries, subject to API semantics | Search field calls TDLib `searchChats` and displays results resolved with `getChat` | **Partial; local source implemented.** TDLib `searchChats` searches chats already known to the local client, not global/server search. Contact search and in-message search UI remain absent. |
-| Photo/video/file/audio receive | TDLib supports many media constructors, file download state and local paths | Maps photo, video, video note, document, audio, voice note, animation; downloads on request; photos render inline without an inner card; videos render an in-chat play surface with duration and a thumbnail when TDLib already has a local thumbnail path, then open through the platform handler; other files use a compact inline row | **Partial.** Playback remains external to the app; thumbnail availability is not guaranteed because there is no managed thumbnail-fetch pipeline. No in-app video/audio player, albums, streaming pipeline, or verified type-specific unsupported-content fallback. |
-| Photo/video/file/audio send | TDLib supports input media, captions, albums, effects and additional options | UI file picker sends photo, video, audio and document; microphone tap records temporary mono AAC/M4A and maps it to TDLib `inputMessageVoiceNote`; long-press remains a separate AI Voice Translation flow. Recorder currently enforces a three-minute maximum. | **Implemented in local source for common send types; runtime/E2E partially unverified.** Ordinary voice-note capture, permission/error/cleanup, and TDLib request mapping have regression tests. A Windows debug build passed on 8 December before the current checkpoint changes and was not rerun; Android debug build evidence is from 7 December. No real Telegram voice-note send/receive test has been run on the latest source. The three-minute limit is a Sanovabase implementation constraint whose product approval/desired value should be confirmed; it is not established here as a Telegram limit. Albums, native camera, video-note recording, spoiler/TTL options, and message effects remain unimplemented. |
-| File transfer control | TDLib reports file state and supports download/upload management | Adapter handles `updateFile`, triggers avatar downloads and offers manual message-media download | **Partial.** No general transfer queue, visible progress/cancel/retry UI, or in-app playback/streaming pipeline found. |
+| Chat management | Pin/unpin, archive/unarchive, mute, mark read/unread, delete/clear, folders, chat settings | Chat-list context menu exposes archive/unarchive, pin/unpin, mark read/unread, mute/unmute, confirmed clear-history, and add/remove chat in custom folders. Folders can be created, listed, paged and deleted. Clear-history removes the in-memory projection only after TDLib confirms; Saved Messages excludes destructive/action entries. | **Core requested actions implemented in source; account behavior unverified.** Advanced folder filters/share links and Telegram's broader per-chat settings are not implemented. |
+| Chat membership and discovery | Telegram clients can search contacts, join/leave supported groups/channels, use invite links and inspect member information subject to permissions | Search now combines TDLib `searchChats` and `searchContacts`; contact results resolve to private chats via `createPrivateChat` without sending a message | **Partial.** Contact discovery is implemented locally; invite/join/leave and member-management flows remain absent. |
+| Search | Search chats/contacts and message history, including server-side queries, subject to API semantics | Search field combines locally known chats, TDLib contact search, and message-text search over the main and archive chat lists. Matching messages are reduced as synchronized history, not as new live messages. | **Partial; local source implemented.** Message search is bounded to 30 results per list and this UI does not provide global public-chat search or pagination. Account/server results and navigation to older matching message positions remain E2E gaps. |
+| Photo/video/file/audio receive | TDLib supports many media constructors, file download state and local paths | Maps photo, video, video note, document, audio, voice note, animation; file updates expose download/upload progress and cancel-download. Small photos and thumbnails are downloaded in the background. Messages with a shared TDLib album ID render as a grouped media layout; photos and audio/video can be previewed/played in-app where the plugin supports the platform. | **Implemented in source for mapped formats; E2E unverified.** Codec/plugin availability is platform-dependent; unsupported formats retain a generic fallback. Streaming and broad content coverage remain open. |
+| Photo/video/file/audio send | TDLib supports input media, captions, albums, effects and additional options | Multi-select file picker sends eligible 2–10 photo/video selections with TDLib `sendMessageAlbum`; other selections use a sequential queue. Camera dialog captures photos and records video notes using the platform camera plugin. Microphone tap records temporary mono AAC/M4A voice notes; long-press remains a separate AI Voice Translation flow. | **Implemented in source; E2E unverified.** Camera plugin dependencies are present for Android, iOS, and Windows; unsupported targets report camera unavailable and retain file-picker sending. The voice recorder's three-minute maximum is a Sanovabase constraint, not a Telegram limit. Spoiler/TTL options and message effects remain unimplemented. |
+| File transfer control | TDLib reports file state and supports download/upload management | `updateFile` drives per-file progress; downloads can be cancelled and retried by invoking download again. Multi-file sends run sequentially and the user can stop items that have not started. Failed outgoing messages show a retry action only when TDLib marks that message retryable. | **Implemented in source with bounded controls; E2E unverified.** Stopping the app queue does not cancel the currently uploading message. There is no persistent transfer history or generic active sent-message upload cancellation. |
 | Unsupported message content | TDLib defines many content constructors beyond the eight mapped here, including sticker, poll, contact, location, game, invoice, story and paid media | `_mapMessageContent` returns `null` for unknown constructors; the adapter/reducer/UI retains an `unsupportedContentType` marker and displays a generic fallback | **Partial; local regression verified, E2E unverified.** Adapter/reducer/widget tests pass; unsupported content is still not functionally rendered. |
 | Text formatting and entities | TDLib formatted text may include entities for links, formatting, mentions, spoilers, custom emoji, etc. | The model preserves TDLib entity type, UTF-16 offset/length, and constructor payload. The renderer styles bold, italic, underline, strikethrough, code/pre and spoiler ranges; spoilers reveal on tap. URL, text-URL, email and phone entities render as links and open only `http`, `https`, `tg`, `mailto` or `tel` targets. | **Core formatting and common link entities implemented and unit-tested locally; Windows E2E unverified.** Other semantic entities remain preserved but do not yet have dedicated navigation/rendering; custom emoji still lacks its document/render pipeline. |
 | Emoji | Unicode emoji are regular text; Telegram custom emoji are document-backed message entities | Plain text can carry Unicode code points; no entity/custom-emoji document pipeline found | **Partial.** Ordinary emoji rely on installed fonts; Telegram custom static/animated emoji are not rendered as Telegram does. See [custom emoji API](https://core.telegram.org/api/custom-emoji). |
@@ -185,7 +188,7 @@ account-wide chat-list completeness is not established.
 | Telegram payments, Stars, gifts, Premium | Telegram exposes separate payment, Stars, gifts and Premium APIs/features | Sanovabase has its own backend subscription/payment UI; no Telegram-native payment/Stars/gifts integration found | **Not found.** Sanovabase billing is a different system. Telegram bot payments are documented separately and are not implied by current subscription code. |
 | Secret chats | TDLib has secret-chat APIs with their own E2E/device semantics | `setTdlibParameters` explicitly sets `use_secret_chats: false` | **Disabled by current configuration.** Do not claim secret-chat support. |
 | Themes and visual settings | Telegram clients can offer themes/chat backgrounds and OS-aware presentation; source APIs vary | `SanovabaseApp` uses `ThemeMode.system`; no Telegram theme/settings synchronization found | **Partial.** System theme exists in source; Telegram theme/background parity does not. |
-| Native OS integrations | Flutter plugins/native code can connect file picker, camera, microphone, share, local notifications, system audio/video, secure storage, deep links and accessibility | Dependencies include FFI, file selector, microphone recorder, secure storage, path provider, URL launcher, app links. The desktop chat list has a resize handle and right-click menu; message bubbles also have right-click handling | **Partial.** Desktop interactions compile and have UI coverage, but need interactive Windows E2E. No camera, share-sheet, in-app video/audio playback, contact, or call-system plugin appears in `pubspec.yaml`. These are implementation opportunities, not proof of impossibility. |
+| Native OS integrations | Flutter plugins/native code can connect file picker, camera, microphone, share, local notifications, system audio/video, secure storage, deep links and accessibility | Dependencies include camera/camera_windows, file selector, microphone recorder, audio/video playback, secure storage, path provider, URL launcher and app links. Android CAMERA and iOS camera usage text are declared. The desktop chat list has resizing/right-click; message bubbles and chat rows support right-click menus. | **Partial; platform E2E needed.** Camera plugin availability and codecs differ by target. Share sheet, call system, accessibility audit, OS permission flows and packaged builds are not verified. |
 | Platform TDLib delivery | TDLib can be used on multiple OSes, but each app must ship/link a compatible native library and handle OS policies | Dart FFI adapter exists; platform integration/build files exist in client | **Partial / requires per-platform evidence.** A source bridge does not prove Windows/macOS/iOS/Android artifacts, permissions, lifecycle, or physical-device E2E. |
 
 ### Approved Phase 1 versus Telegram's broader feature set
@@ -216,10 +219,13 @@ review still finds incomplete or unverified evidence:
    exist locally, but source presence alone does not prove the Windows
    experience or other platforms' behavior.
 
-Custom folders, rich Telegram account management, custom emoji/stickers,
-reactions, advanced search, bots/Web Apps and Telegram-native payments are
-**documented gaps or extension opportunities**, not automatically approved
-Phase 1 deliverables. Complex forum topics, polls/quizzes, calls, stories and
+Rich Telegram account management, custom emoji/stickers, reactions, advanced
+search, bots/Web Apps and Telegram-native payments are **documented gaps or
+extension opportunities**, not automatically approved Phase 1 deliverables.
+Custom-folder basics, mute/unmute, and confirmed clear-history are now explicit
+Owner-requested local implementation work; the broad Telegram settings surface
+and advanced folder rules/sharing remain outside this completed change set.
+Complex forum topics, polls/quizzes, calls, stories and
 other advanced Telegram-specific features are explicitly **deferred** by the
 canonical specification. Their absence must not be mislabeled as a Phase 1
 implementation failure, and their feasibility does not authorize adding them.
@@ -336,14 +342,20 @@ scope:
    discovery/pagination, group sender identity, chat metadata/avatars, recent
    previews/unread/read status, the implemented common text-entity rendering,
    message selection, and permission-aware actions on Windows.
-2. **Complete common media:** add inline photo/video/audio experiences and
-   proper voice-note handling, send progress/cancellation, and clear fallbacks
-   for unsupported content.
+2. **Validate common media:** the local source now has per-file transfer
+   progress, download cancellation, background thumbnails, in-app audio/video
+   playback, sequential multi-file sending, photo/video album send and receive
+   grouping, camera photo capture and video-note recording, and TDLib-authorized
+   retry for failed sends. These flows still need authorized-account E2E and
+   platform builds. The active upload itself cannot be stopped by the app's
+   queue cancel action; cancel stops queued items that have not started.
 3. **Complete Telegram-like desktop/mobile UX around those capabilities:** the
-   resizable desktop chat-list pane, right-click menu, TDLib-known chat search,
-   archive/pin/read-state actions exist in local source; verify them
-   interactively. Contact/message search, mute, delete/clear, keyboard and
-   native window behavior, notifications and accessibility remain open.
+   resizable desktop chat-list pane, right-click menu, chat/contact/message
+   search, archive/pin/read-state/mute actions, and confirmed history clearing
+   now exist in local source; verify them interactively. Custom folders also
+   have create/delete, paging, and chat membership actions in source. Remaining
+   chat settings, keyboard/native-window behavior, notifications and
+   accessibility remain open.
 4. **Integrate AI without weakening communication:** translation and voice
    translation should remain optional overlays/workflows; normal messaging must
    work with AI inactive, expired, offline, or unavailable.
@@ -358,15 +370,31 @@ verified. Platform readiness is a separate axis from source feature coverage.
 
 ### Latest local verification
 
-**9 December 2026 local checkpoint:** `flutter test --no-pub` passed all 231
-tests, `flutter analyze --no-pub` reported no issues, formatting passed across
-136 Dart files, and staged diff checks passed after the chat-list search/action
-and localization changes. A local pattern scan of the 45 staged files found no
-secret/artifact matches; `.env` is ignored and was not staged. No platform
-build, GitHub CI, or real-account E2E was run for this change set. Search uses
-TDLib's local known-chat index. Archive/unarchive, pin and mark-read/unread are
-wired to TDLib requests; their behavior and permissions still need authorized-
-account verification.
+On 9 December 2026, `flutter test --no-pub` passed all 231 tests after fixing
+an unhandled background thumbnail/avatar-download error during TDLib client
+shutdown. `dart format --output=none --set-exit-if-changed lib test` passed.
+`flutter analyze --no-pub` reported no errors and three informational lints in
+`sanovabase_app.dart`. Platform builds, hosted CI for this change set, and
+authorized real-account E2E have not yet run. `.agents/` and
+`skills-lock.json` remain ignored local skill-installation files.
+
+The current search implementation uses TDLib `searchChats` for known chats,
+`searchContacts` for contact discovery, and `searchMessages` for text matching
+in main and archived chat lists. Message search is bounded to 30 results per
+list. Chat actions now include mute/unmute and confirmed `deleteChatHistory`
+with `revoke:false`; local visible messages clear after TDLib confirms.
+`updateFile` projects byte-based download/upload progress and active downloads
+can call TDLib `cancelDownloadFile`. Small photo files and thumbnails download
+in the background. Audio/video play inside the app where platform plugins and
+codecs support them. A multi-file selection sends 2–10 photos/videos as a
+TDLib album; other selections use an in-memory sequential queue, whose cancel
+action stops only not-yet-started items. Failed messages expose retry only when
+TDLib's sending state says it is retryable. Camera capture offers photos and
+video notes; the camera plugin is configured for Android, iOS, and Windows.
+These are source implementations only: no fresh adapter/widget tests, account
+checks, or platform builds have been run. There is no persistent transfer
+history, no cancellation of the active sent-message upload, and no support for
+every camera platform/codec.
 
 On 8 December 2026, from `apps/client`, the full Flutter test suite and static
 analysis were rerun after the local UI, profile, presence, language catalog,

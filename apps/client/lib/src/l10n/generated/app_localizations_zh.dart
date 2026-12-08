@@ -689,6 +689,77 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chatActionFailed => '无法更新聊天，请重试。';
+
+  @override
+  String get muteChat => '静音聊天';
+
+  @override
+  String get unmuteChat => '取消静音';
+
+  @override
+  String get clearChatHistory => '清除聊天记录';
+
+  @override
+  String get clearChatHistoryExplanation => '此聊天记录将从你的 Telegram 账户中删除。此操作无法撤销。';
+
+  @override
+  String get uploadingMedia => '正在上传媒体';
+
+  @override
+  String get playAudio => '播放音频';
+
+  @override
+  String get pauseAudio => '暂停音频';
+
+  @override
+  String get mediaPlaybackUnavailable => '无法播放媒体';
+
+  @override
+  String get createChatFolder => '创建聊天文件夹';
+
+  @override
+  String get chatFolderName => '文件夹名称';
+
+  @override
+  String get deleteChatFolder => '删除聊天文件夹';
+
+  @override
+  String get deleteChatFolderExplanation => '此文件夹将被删除，帐户中的聊天会保留。';
+
+  @override
+  String get addToChatFolder => '添加到文件夹';
+
+  @override
+  String get removeFromChatFolder => '从文件夹移除';
+
+  @override
+  String get camera => '相机';
+
+  @override
+  String get cameraUnavailable => '此设备没有可用的相机。';
+
+  @override
+  String get cameraCaptureFailed => '媒体拍摄失败。请检查相机和麦克风权限。';
+
+  @override
+  String get capturePhoto => '拍照';
+
+  @override
+  String get recordVideoNote => '录制视频留言';
+
+  @override
+  String get stopRecording => '停止录制';
+
+  @override
+  String get recordingVideoNote => '正在录制';
+
+  @override
+  String sendingMediaQueueItem(int current, int total) {
+    return '正在发送媒体 $current/$total';
+  }
+
+  @override
+  String get mediaAlbumSent => '媒体相册已发送';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -1375,6 +1446,77 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get chatActionFailed => '无法更新聊天，请重试。';
+
+  @override
+  String get muteChat => '静音聊天';
+
+  @override
+  String get unmuteChat => '取消静音';
+
+  @override
+  String get clearChatHistory => '清除聊天记录';
+
+  @override
+  String get clearChatHistoryExplanation => '此聊天记录将从你的 Telegram 账号中删除。此操作无法撤销。';
+
+  @override
+  String get uploadingMedia => '正在上传媒体';
+
+  @override
+  String get playAudio => '播放音频';
+
+  @override
+  String get pauseAudio => '暂停音频';
+
+  @override
+  String get mediaPlaybackUnavailable => '无法播放媒体';
+
+  @override
+  String get createChatFolder => '创建聊天文件夹';
+
+  @override
+  String get chatFolderName => '文件夹名称';
+
+  @override
+  String get deleteChatFolder => '删除聊天文件夹';
+
+  @override
+  String get deleteChatFolderExplanation => '此文件夹将被删除，帐户中的聊天会保留。';
+
+  @override
+  String get addToChatFolder => '添加到文件夹';
+
+  @override
+  String get removeFromChatFolder => '从文件夹移除';
+
+  @override
+  String get camera => '相机';
+
+  @override
+  String get cameraUnavailable => '此设备没有可用的相机。';
+
+  @override
+  String get cameraCaptureFailed => '媒体拍摄失败。请检查相机和麦克风权限。';
+
+  @override
+  String get capturePhoto => '拍照';
+
+  @override
+  String get recordVideoNote => '录制视频留言';
+
+  @override
+  String get stopRecording => '停止录制';
+
+  @override
+  String get recordingVideoNote => '正在录制';
+
+  @override
+  String sendingMediaQueueItem(int current, int total) {
+    return '正在发送媒体 $current/$total';
+  }
+
+  @override
+  String get mediaAlbumSent => '媒体相册已发送';
 }
 
 /// The translations for Chinese, as used in Hong Kong (`zh_HK`).
@@ -2061,6 +2203,77 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get chatActionFailed => '無法更新對話，請再試一次。';
+
+  @override
+  String get muteChat => '靜音對話';
+
+  @override
+  String get unmuteChat => '取消靜音';
+
+  @override
+  String get clearChatHistory => '清除對話記錄';
+
+  @override
+  String get clearChatHistoryExplanation => '此對話記錄將從你的 Telegram 帳戶中刪除。此操作無法還原。';
+
+  @override
+  String get uploadingMedia => '正在上傳媒體';
+
+  @override
+  String get playAudio => '播放音訊';
+
+  @override
+  String get pauseAudio => '暫停音訊';
+
+  @override
+  String get mediaPlaybackUnavailable => '無法播放媒體';
+
+  @override
+  String get createChatFolder => '建立聊天資料夾';
+
+  @override
+  String get chatFolderName => '資料夾名稱';
+
+  @override
+  String get deleteChatFolder => '刪除聊天資料夾';
+
+  @override
+  String get deleteChatFolderExplanation => '此資料夾會被刪除，帳戶中的聊天會保留。';
+
+  @override
+  String get addToChatFolder => '加入資料夾';
+
+  @override
+  String get removeFromChatFolder => '從資料夾移除';
+
+  @override
+  String get camera => '相機';
+
+  @override
+  String get cameraUnavailable => '此裝置沒有可用的相機。';
+
+  @override
+  String get cameraCaptureFailed => '媒體拍攝失敗。請檢查相機和麥克風權限。';
+
+  @override
+  String get capturePhoto => '拍照';
+
+  @override
+  String get recordVideoNote => '錄製影片訊息';
+
+  @override
+  String get stopRecording => '停止錄製';
+
+  @override
+  String get recordingVideoNote => '正在錄製';
+
+  @override
+  String sendingMediaQueueItem(int current, int total) {
+    return '正在傳送媒體 $current/$total';
+  }
+
+  @override
+  String get mediaAlbumSent => '媒體相簿已傳送';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -2747,4 +2960,75 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get chatActionFailed => '無法更新聊天，請再試一次。';
+
+  @override
+  String get muteChat => '將聊天設為靜音';
+
+  @override
+  String get unmuteChat => '取消靜音';
+
+  @override
+  String get clearChatHistory => '清除聊天記錄';
+
+  @override
+  String get clearChatHistoryExplanation => '此聊天記錄將從你的 Telegram 帳戶中刪除。此操作無法復原。';
+
+  @override
+  String get uploadingMedia => '正在上傳媒體';
+
+  @override
+  String get playAudio => '播放音訊';
+
+  @override
+  String get pauseAudio => '暫停音訊';
+
+  @override
+  String get mediaPlaybackUnavailable => '無法播放媒體';
+
+  @override
+  String get createChatFolder => '建立聊天資料夾';
+
+  @override
+  String get chatFolderName => '資料夾名稱';
+
+  @override
+  String get deleteChatFolder => '刪除聊天資料夾';
+
+  @override
+  String get deleteChatFolderExplanation => '此資料夾會被刪除，帳戶中的聊天會保留。';
+
+  @override
+  String get addToChatFolder => '加入資料夾';
+
+  @override
+  String get removeFromChatFolder => '從資料夾移除';
+
+  @override
+  String get camera => '相機';
+
+  @override
+  String get cameraUnavailable => '此裝置沒有可用的相機。';
+
+  @override
+  String get cameraCaptureFailed => '媒體拍攝失敗。請檢查相機和麥克風權限。';
+
+  @override
+  String get capturePhoto => '拍照';
+
+  @override
+  String get recordVideoNote => '錄製影片訊息';
+
+  @override
+  String get stopRecording => '停止錄製';
+
+  @override
+  String get recordingVideoNote => '正在錄製';
+
+  @override
+  String sendingMediaQueueItem(int current, int total) {
+    return '正在傳送媒體 $current/$total';
+  }
+
+  @override
+  String get mediaAlbumSent => '媒體相簿已傳送';
 }

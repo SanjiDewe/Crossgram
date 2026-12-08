@@ -258,6 +258,27 @@ final class SanovabaseCompositionRoot {
     );
   }
 
+  Future<List<int>> sendMediaAlbum({
+    required ChatId chatId,
+    required List<TelegramOutgoingMedia> media,
+  }) async {
+    final telegramMedia = telegramClient;
+    if (telegramMedia is! TelegramMediaPort) {
+      throw StateError('Telegram media sending is unavailable');
+    }
+    if (media.length < 2 || media.length > 10) {
+      throw ArgumentError.value(
+        media.length,
+        'media',
+        'must contain 2-10 files',
+      );
+    }
+    return (telegramMedia as TelegramMediaPort).sendMediaAlbum(
+      chatId: chatId,
+      media: List<TelegramOutgoingMedia>.unmodifiable(media),
+    );
+  }
+
   Future<SafeTelegramSendResult> replyText({
     required ChatId chatId,
     required int replyToMessageId,

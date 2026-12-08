@@ -717,4 +717,78 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get chatActionFailed => 'تعذر تحديث المحادثة. حاول مرة أخرى.';
+
+  @override
+  String get muteChat => 'كتم المحادثة';
+
+  @override
+  String get unmuteChat => 'إلغاء كتم المحادثة';
+
+  @override
+  String get clearChatHistory => 'مسح سجل المحادثة';
+
+  @override
+  String get clearChatHistoryExplanation =>
+      'سيُحذف سجل هذه المحادثة من حسابك على Telegram. لا يمكن التراجع عن هذا الإجراء.';
+
+  @override
+  String get uploadingMedia => 'جارٍ رفع الوسائط';
+
+  @override
+  String get playAudio => 'تشغيل الصوت';
+
+  @override
+  String get pauseAudio => 'إيقاف الصوت';
+
+  @override
+  String get mediaPlaybackUnavailable => 'تعذر تشغيل الوسائط';
+
+  @override
+  String get createChatFolder => 'إنشاء مجلد محادثات';
+
+  @override
+  String get chatFolderName => 'اسم المجلد';
+
+  @override
+  String get deleteChatFolder => 'حذف مجلد المحادثات';
+
+  @override
+  String get deleteChatFolderExplanation =>
+      'سيتم حذف المجلد، وستبقى المحادثات في حسابك.';
+
+  @override
+  String get addToChatFolder => 'إضافة إلى مجلد';
+
+  @override
+  String get removeFromChatFolder => 'إزالة من المجلد';
+
+  @override
+  String get camera => 'الكاميرا';
+
+  @override
+  String get cameraUnavailable => 'لا توجد كاميرا متاحة على هذا الجهاز.';
+
+  @override
+  String get cameraCaptureFailed =>
+      'تعذر التقاط الوسائط. تحقق من أذونات الكاميرا والميكروفون.';
+
+  @override
+  String get capturePhoto => 'التقاط صورة';
+
+  @override
+  String get recordVideoNote => 'تسجيل فيديو دائري';
+
+  @override
+  String get stopRecording => 'إيقاف التسجيل';
+
+  @override
+  String get recordingVideoNote => 'جارٍ التسجيل';
+
+  @override
+  String sendingMediaQueueItem(int current, int total) {
+    return 'إرسال الوسائط $current من $total';
+  }
+
+  @override
+  String get mediaAlbumSent => 'تم إرسال الألبوم';
 }

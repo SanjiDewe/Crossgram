@@ -326,5 +326,38 @@
   "unpinChat": "Desafixar conversa",
   "markChatUnread": "Marcar como não lida",
   "markChatRead": "Marcar como lida",
-  "chatActionFailed": "Não foi possível atualizar a conversa. Tente novamente."
+  "chatActionFailed": "Não foi possível atualizar a conversa. Tente novamente.",
+  "muteChat": "Silenciar conversa",
+  "unmuteChat": "Ativar notificações",
+  "clearChatHistory": "Limpar histórico",
+  "clearChatHistoryExplanation": "O histórico desta conversa será removido da sua conta do Telegram. Esta ação não pode ser desfeita.",
+  "uploadingMedia": "Enviando mídia",
+  "playAudio": "Reproduzir áudio",
+  "pauseAudio": "Pausar áudio",
+  "mediaPlaybackUnavailable": "Reprodução de mídia indisponível",
+  "createChatFolder": "Criar pasta de conversas",
+  "chatFolderName": "Nome da pasta",
+  "deleteChatFolder": "Excluir pasta de conversas",
+  "deleteChatFolderExplanation": "A pasta será excluída. As conversas da sua conta serão mantidas.",
+  "addToChatFolder": "Adicionar à pasta",
+  "removeFromChatFolder": "Remover da pasta",
+  "camera": "Câmara",
+  "cameraUnavailable": "Não há nenhuma câmara disponível neste dispositivo.",
+  "cameraCaptureFailed": "Falha ao capturar mídia. Verifique as permissões da câmara e do microfone.",
+  "capturePhoto": "Tirar foto",
+  "recordVideoNote": "Gravar vídeo redondo",
+  "stopRecording": "Parar gravação",
+  "recordingVideoNote": "A gravar",
+  "sendingMediaQueueItem": "Enviando mídia {current} de {total}",
+  "@sendingMediaQueueItem": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaAlbumSent": "Álbum de mídia enviado"
 }

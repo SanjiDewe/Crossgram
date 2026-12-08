@@ -326,5 +326,38 @@
   "unpinChat": "Chat loslösen",
   "markChatUnread": "Als ungelesen markieren",
   "markChatRead": "Als gelesen markieren",
-  "chatActionFailed": "Chat konnte nicht aktualisiert werden. Bitte erneut versuchen."
+  "chatActionFailed": "Chat konnte nicht aktualisiert werden. Bitte erneut versuchen.",
+  "muteChat": "Chat stummschalten",
+  "unmuteChat": "Stummschaltung aufheben",
+  "clearChatHistory": "Chatverlauf löschen",
+  "clearChatHistoryExplanation": "Der Chatverlauf wird aus Ihrem Telegram-Konto gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
+  "uploadingMedia": "Medien werden hochgeladen",
+  "playAudio": "Audio abspielen",
+  "pauseAudio": "Audio pausieren",
+  "mediaPlaybackUnavailable": "Medienwiedergabe nicht verfügbar",
+  "createChatFolder": "Chat-Ordner erstellen",
+  "chatFolderName": "Ordnername",
+  "deleteChatFolder": "Chat-Ordner löschen",
+  "deleteChatFolderExplanation": "Der Ordner wird gelöscht. Die Chats in deinem Konto bleiben erhalten.",
+  "addToChatFolder": "Zu Ordner hinzufügen",
+  "removeFromChatFolder": "Aus Ordner entfernen",
+  "camera": "Kamera",
+  "cameraUnavailable": "Auf diesem Gerät ist keine Kamera verfügbar.",
+  "cameraCaptureFailed": "Aufnahme fehlgeschlagen. Prüfe die Kamera- und Mikrofonberechtigungen.",
+  "capturePhoto": "Foto aufnehmen",
+  "recordVideoNote": "Video-Notiz aufnehmen",
+  "stopRecording": "Aufnahme beenden",
+  "recordingVideoNote": "Aufnahme läuft",
+  "sendingMediaQueueItem": "Medien werden gesendet: {current} von {total}",
+  "@sendingMediaQueueItem": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaAlbumSent": "Medienalbum gesendet"
 }

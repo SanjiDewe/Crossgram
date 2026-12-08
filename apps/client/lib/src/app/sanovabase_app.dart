@@ -217,6 +217,28 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
     onSearchChats: widget.composition == null
         ? null
         : (query) => unawaited(widget.composition!.runtime.searchChats(query)),
+    onCreateFolder: widget.composition == null
+        ? null
+        : widget.composition!.runtime.createChatFolder,
+    onLoadFolder: widget.composition == null
+        ? null
+        : widget.composition!.runtime.loadChatFolder,
+    onDeleteFolder: widget.composition == null
+        ? null
+        : widget.composition!.runtime.deleteChatFolder,
+    onAddChatToFolder: widget.composition == null
+        ? null
+        : (thread, folderId) => widget.composition!.runtime.addChatToFolder(
+            chatId: thread.summary.chatId,
+            folderId: folderId,
+          ),
+    onRemoveChatFromFolder: widget.composition == null
+        ? null
+        : (thread, folderId) =>
+              widget.composition!.runtime.removeChatFromFolder(
+                chatId: thread.summary.chatId,
+                folderId: folderId,
+              ),
     onChatListAction: widget.composition == null
         ? null
         : (thread, action) async {
@@ -252,6 +274,18 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
                   chatId: thread.summary.chatId,
                   unread: false,
                 );
+              case TelegramChatListAction.mute:
+                await runtime.setChatMuted(
+                  chatId: thread.summary.chatId,
+                  muted: true,
+                );
+              case TelegramChatListAction.unmute:
+                await runtime.setChatMuted(
+                  chatId: thread.summary.chatId,
+                  muted: false,
+                );
+              case TelegramChatListAction.clearHistory:
+                await runtime.clearChatHistory(chatId: thread.summary.chatId);
             }
           },
     onRetryLoad: widget.composition?.runtime.retryInitialChatLoad,

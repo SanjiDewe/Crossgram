@@ -326,5 +326,38 @@
   "unpinChat": "채팅 고정 해제",
   "markChatUnread": "읽지 않음으로 표시",
   "markChatRead": "읽음으로 표시",
-  "chatActionFailed": "채팅을 업데이트하지 못했습니다. 다시 시도하세요."
+  "chatActionFailed": "채팅을 업데이트하지 못했습니다. 다시 시도하세요.",
+  "muteChat": "채팅 알림 끄기",
+  "unmuteChat": "채팅 알림 켜기",
+  "clearChatHistory": "채팅 기록 삭제",
+  "clearChatHistoryExplanation": "이 채팅 기록이 Telegram 계정에서 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
+  "uploadingMedia": "미디어 업로드 중",
+  "playAudio": "오디오 재생",
+  "pauseAudio": "오디오 일시 정지",
+  "mediaPlaybackUnavailable": "미디어를 재생할 수 없습니다",
+  "createChatFolder": "채팅 폴더 만들기",
+  "chatFolderName": "폴더 이름",
+  "deleteChatFolder": "채팅 폴더 삭제",
+  "deleteChatFolderExplanation": "이 폴더를 삭제합니다. 계정의 채팅은 유지됩니다.",
+  "addToChatFolder": "폴더에 추가",
+  "removeFromChatFolder": "폴더에서 제거",
+  "camera": "카메라",
+  "cameraUnavailable": "이 기기에서 카메라를 사용할 수 없습니다.",
+  "cameraCaptureFailed": "미디어를 촬영하지 못했습니다. 카메라와 마이크 권한을 확인하세요.",
+  "capturePhoto": "사진 촬영",
+  "recordVideoNote": "동영상 노트 녹화",
+  "stopRecording": "녹화 중지",
+  "recordingVideoNote": "녹화 중",
+  "sendingMediaQueueItem": "미디어 전송 중 {current}/{total}",
+  "@sendingMediaQueueItem": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaAlbumSent": "미디어 앨범을 보냈습니다"
 }

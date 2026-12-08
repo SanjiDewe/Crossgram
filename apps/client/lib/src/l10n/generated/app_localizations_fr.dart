@@ -728,4 +728,79 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get chatActionFailed =>
       'Impossible de mettre à jour la discussion. Réessayez.';
+
+  @override
+  String get muteChat => 'Désactiver les notifications';
+
+  @override
+  String get unmuteChat => 'Réactiver les notifications';
+
+  @override
+  String get clearChatHistory => 'Effacer l’historique';
+
+  @override
+  String get clearChatHistoryExplanation =>
+      'L’historique de cette conversation sera supprimé de votre compte Telegram. Cette action est irréversible.';
+
+  @override
+  String get uploadingMedia => 'Envoi du média';
+
+  @override
+  String get playAudio => 'Lire l’audio';
+
+  @override
+  String get pauseAudio => 'Mettre l’audio en pause';
+
+  @override
+  String get mediaPlaybackUnavailable => 'Lecture du média indisponible';
+
+  @override
+  String get createChatFolder => 'Créer un dossier de discussions';
+
+  @override
+  String get chatFolderName => 'Nom du dossier';
+
+  @override
+  String get deleteChatFolder => 'Supprimer le dossier';
+
+  @override
+  String get deleteChatFolderExplanation =>
+      'Le dossier sera supprimé. Les discussions de votre compte resteront.';
+
+  @override
+  String get addToChatFolder => 'Ajouter au dossier';
+
+  @override
+  String get removeFromChatFolder => 'Retirer du dossier';
+
+  @override
+  String get camera => 'Caméra';
+
+  @override
+  String get cameraUnavailable =>
+      'Aucune caméra n’est disponible sur cet appareil.';
+
+  @override
+  String get cameraCaptureFailed =>
+      'La capture a échoué. Vérifiez les autorisations de la caméra et du microphone.';
+
+  @override
+  String get capturePhoto => 'Prendre une photo';
+
+  @override
+  String get recordVideoNote => 'Enregistrer une vidéo ronde';
+
+  @override
+  String get stopRecording => 'Arrêter l’enregistrement';
+
+  @override
+  String get recordingVideoNote => 'Enregistrement';
+
+  @override
+  String sendingMediaQueueItem(int current, int total) {
+    return 'Envoi du média $current sur $total';
+  }
+
+  @override
+  String get mediaAlbumSent => 'Album média envoyé';
 }

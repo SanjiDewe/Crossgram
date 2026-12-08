@@ -326,5 +326,38 @@
   "unpinChat": "إلغاء تثبيت المحادثة",
   "markChatUnread": "تحديد كمقروءة لاحقًا",
   "markChatRead": "تحديد كمقروءة",
-  "chatActionFailed": "تعذر تحديث المحادثة. حاول مرة أخرى."
+  "chatActionFailed": "تعذر تحديث المحادثة. حاول مرة أخرى.",
+  "muteChat": "كتم المحادثة",
+  "unmuteChat": "إلغاء كتم المحادثة",
+  "clearChatHistory": "مسح سجل المحادثة",
+  "clearChatHistoryExplanation": "سيُحذف سجل هذه المحادثة من حسابك على Telegram. لا يمكن التراجع عن هذا الإجراء.",
+  "uploadingMedia": "جارٍ رفع الوسائط",
+  "playAudio": "تشغيل الصوت",
+  "pauseAudio": "إيقاف الصوت",
+  "mediaPlaybackUnavailable": "تعذر تشغيل الوسائط",
+  "createChatFolder": "إنشاء مجلد محادثات",
+  "chatFolderName": "اسم المجلد",
+  "deleteChatFolder": "حذف مجلد المحادثات",
+  "deleteChatFolderExplanation": "سيتم حذف المجلد، وستبقى المحادثات في حسابك.",
+  "addToChatFolder": "إضافة إلى مجلد",
+  "removeFromChatFolder": "إزالة من المجلد",
+  "camera": "الكاميرا",
+  "cameraUnavailable": "لا توجد كاميرا متاحة على هذا الجهاز.",
+  "cameraCaptureFailed": "تعذر التقاط الوسائط. تحقق من أذونات الكاميرا والميكروفون.",
+  "capturePhoto": "التقاط صورة",
+  "recordVideoNote": "تسجيل فيديو دائري",
+  "stopRecording": "إيقاف التسجيل",
+  "recordingVideoNote": "جارٍ التسجيل",
+  "sendingMediaQueueItem": "إرسال الوسائط {current} من {total}",
+  "@sendingMediaQueueItem": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaAlbumSent": "تم إرسال الألبوم"
 }
