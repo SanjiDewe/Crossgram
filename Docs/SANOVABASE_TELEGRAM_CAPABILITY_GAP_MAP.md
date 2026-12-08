@@ -15,8 +15,8 @@ photo/video album send and receive grouping, retry for failed sends when TDLib
 marks them retryable, camera photo capture, video-note capture, and in-app
 media previews/players. These source changes have no real-account E2E yet. The
 current full Flutter suite passes 231 tests, formatting passes, and analyzer
-reports no errors plus three informational lints. Platform builds, hosted CI
-for this change set, and real-account E2E remain unverified.
+reports no issues. Platform builds, hosted CI for the latest fix commit, and
+real-account E2E remain unverified.
 
 **Evidence boundary:** This is a capability-family comparison, not a claim to
 enumerate every generated TDLib class or every MTProto method. The current
@@ -373,8 +373,9 @@ verified. Platform readiness is a separate axis from source feature coverage.
 On 9 December 2026, `flutter test --no-pub` passed all 231 tests after fixing
 an unhandled background thumbnail/avatar-download error during TDLib client
 shutdown. `dart format --output=none --set-exit-if-changed lib test` passed.
-`flutter analyze --no-pub` reported no errors and three informational lints in
-`sanovabase_app.dart`. Platform builds, hosted CI for this change set, and
+`flutter analyze --no-pub` reported no issues after replacing three forced-null
+callbacks with null-aware callback references to satisfy CI. Platform builds,
+hosted CI for the latest fix commit, and
 authorized real-account E2E have not yet run. `.agents/` and
 `skills-lock.json` remain ignored local skill-installation files.
 

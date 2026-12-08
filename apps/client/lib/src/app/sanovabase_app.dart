@@ -217,15 +217,9 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
     onSearchChats: widget.composition == null
         ? null
         : (query) => unawaited(widget.composition!.runtime.searchChats(query)),
-    onCreateFolder: widget.composition == null
-        ? null
-        : widget.composition!.runtime.createChatFolder,
-    onLoadFolder: widget.composition == null
-        ? null
-        : widget.composition!.runtime.loadChatFolder,
-    onDeleteFolder: widget.composition == null
-        ? null
-        : widget.composition!.runtime.deleteChatFolder,
+    onCreateFolder: widget.composition?.runtime.createChatFolder,
+    onLoadFolder: widget.composition?.runtime.loadChatFolder,
+    onDeleteFolder: widget.composition?.runtime.deleteChatFolder,
     onAddChatToFolder: widget.composition == null
         ? null
         : (thread, folderId) => widget.composition!.runtime.addChatToFolder(
