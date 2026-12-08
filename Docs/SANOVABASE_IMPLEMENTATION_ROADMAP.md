@@ -9,10 +9,10 @@ This is a forward-looking implementation plan, not a live CI dashboard. For curr
 
 - The Python backend has FastAPI routes, PostgreSQL migrations, identity/device-binding foundations, quota and subscription logic, provider-neutral AI boundaries, payment state machines, maintenance workers, and Owner-only Admin Bot operations.
 - The Flutter client has a composed runtime, secure storage, authentication and translation flows, local chat state, voice-to-text orchestration, and a concrete TDLib adapter over Dart FFI.
-- **Product scope approved on 6 December 2026:** the communication baseline includes private chats, basic groups, supergroups, and channels, plus common photo, video, file, and voice/audio messages. Current local client work discovers those chat types and both main/archive lists. The desktop chat shell now uses a two-pane layout with a searchable chat list, a real Archived Chats folder sourced from TDLib's archive flag, and the selected conversation beside it; mobile keeps single-screen chat navigation. Chat rows show names, avatars, and recent previews without exposing private/group/channel type as a status label. The client loads synchronized text/media history from TDLib with message-ID pagination, explicit loading/error/empty states, and retry; merges older pages without overwriting newer live updates or resurrecting TDLib-deleted messages; downloads media on request; renders local photos inline; opens downloaded files with the platform handler; loads small chat profile photos; and sends selected photo, video, audio, and document files through TDLib. App-language changes use the localization delegates supplied by the UI packages. TDLib's configured local database path is stable across runtime restarts; this does not replace an end-to-end restart check against a real TDLib database. Text message actions remain available. Media playback is delegated to the operating system, video compatibility depends on the selected file's encoding, and end-to-end confirmation on the Owner's Telegram QA accounts is still pending. The Owner's 6 December screenshot confirms that chat types and archived chats appear in the chat list, but does not confirm that message history is visible after reopening a conversation or restarting the app. Group sender identity and permission-specific UI also still require real-account verification.
+- **Product scope approved on 6 December 2026:** the communication baseline includes private chats, basic groups, supergroups, and channels, plus common photo, video, file, and voice/audio messages. The current local client source discovers those chat types and main/archive lists. Desktop uses a resizable two-pane shell with chat search, a TDLib-sourced Archived Chats folder, and the selected conversation; mobile keeps single-screen chat navigation. Rows show names, avatars and previews. History uses TDLib message-ID pagination, explicit loading/error/empty states and retry; older-page merges preserve newer live updates and TDLib deletions. The adapter maps photos, video, video notes, documents, audio, voice notes, animations and unknown-content fallbacks; downloads media on request, renders local photos inline, opens downloaded files with the platform handler, and sends selected photo/video/audio/document files through TDLib. The microphone tap records a temporary mono AAC/M4A voice note and sends it through TDLib's voice-note content; this is distinct from hold-to-translate and audio stays local until the user sends it. Chat and message action visibility is derived from TDLib capabilities; opening loaded conversation history acknowledges incoming messages through `viewMessages`. Generic content-free local OS notifications are connected to TDLib notification updates. The full local Flutter suite has 224 passing tests, analyzer is clean, and current Windows debug executable and Android debug APK builds pass. The Owner's previously reported Windows login, history, and text send/receive remain manual observations from before the newest local changes. The current source/build checks do not verify live group/channel behavior, real microphone capture and Telegram voice-note delivery, media transfer/playback, notification delivery, restart behavior, or all four chat types; see the capability gap map for precise gates.
 - The latest visible CI run per workflow on `main` is successful as of 6 December 2026; the results cover different commits. Only Secret Scan ran on current remote `main` (`56652b1`) because other workflows are path-scoped. Run IDs and SHAs are recorded in the [CI handoff](CODEX_HANDOFF.md).
 - The Apple integration workflow has a successful run on `6ece432`; it supersedes the older timed-out/cancelled attempt. This CI result is not a physical Apple-device E2E result.
-- Local Windows TDLib startup/login still requires a developer run with the Windows TDLib artifact and Telegram API ID/hash. A TDLib startup fix is currently local and has not yet received GitHub CI coverage.
+- The Owner previously confirmed a Windows Telegram login, loaded history, and normal text send/receive. Current local Windows and Android debug builds, the full 224-test Flutter suite, and static analysis pass. The newest local source changes have not yet received GitHub CI coverage or a fresh authorized-account E2E pass.
 - Backend deployment health, platform CI, real-device E2E, payment-provider configuration, and signing/release validation are separate readiness gates. The current evidence and distinctions are in the [development audit](DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md).
 
 ## Approved multi-chat communication scope
@@ -101,12 +101,23 @@ Keep core and product code independent of Telegram and concrete AI/payment provi
 - Added backend service/API tests and a PostgreSQL concurrency test for the
   daily request cap; added Flutter response parsing and localized trial status
   and quota display.
-- Migration `20261207_0011` is applied to the declared test database. Production
-  migration, deployment, and physical Windows end-to-end verification remain
-  pending; local implementation is not yet committed or pushed.
+- The implementation and migration `20261207_0011` are included in local commit
+  `771c75f` (`feat(subscription): implement free trial`). The migration was
+  applied to the declared test database; production migration, deployment, and
+  Windows E2E verification remain separate pending work.
 
 ### 1. Development and integration
 
+- Finish the local Telegram client gaps recorded in the
+  [capability gap map](SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md): add the
+  canonical `Select Message` action, preserve/render supported Telegram text
+  entities, and review the product's three-minute voice-note cap.
+- Verify the latest local source with an authorized Windows account before
+  expanding the real-device matrix. Current source has no CI result; the
+  224-test suite and Windows/Android debug builds are local evidence only.
+- Validate normal voice-note capture/send/receive, media open/playback,
+  permission updates for groups/channels, notifications, reconnect, and
+  history restart behavior on Windows.
 - Keep backend, Flutter, and native builds passing on their relevant source changes.
 - Maintain Apple TDLib XCFramework, Flutter linking, macOS FFI, and iOS Simulator FFI validation; the latest hosted integration workflow passed, while target-device E2E remains separate.
 - Preserve Android emulator, AVD, and KVM setup as part of the Android native smoke test.

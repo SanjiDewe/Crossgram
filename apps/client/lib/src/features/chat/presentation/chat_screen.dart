@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../src/telegram/domain/telegram_models.dart';
+import '../../../../src/telegram/application/telegram_message_capabilities_port.dart';
 import '../application/chat_history_state.dart';
 import '../application/chat_message_reducer.dart';
 import '../../../l10n/app_localizations_context.dart';
@@ -20,6 +21,7 @@ class ChatScreen extends StatefulWidget {
     required this.title,
     required this.connectionState,
     required this.messages,
+    this.chatKind = TelegramChatKind.privateChat,
     this.historyState = const ChatHistoryState(phase: ChatHistoryPhase.loaded),
     this.avatarLocalPath,
     this.onSendText,
@@ -30,6 +32,10 @@ class ChatScreen extends StatefulWidget {
     this.onDeleteMessage,
     this.onForwardMessage,
     this.onStartVoiceTranslation,
+    this.onFinishVoiceTranslation,
+    this.onCancelVoiceTranslation,
+    this.onSendVoiceNote,
+    this.voiceTranslationRecording = false,
     this.onOpenSettings,
     this.operationInProgress = false,
     this.onCancelOperation,
@@ -38,12 +44,17 @@ class ChatScreen extends StatefulWidget {
     this.onSendMedia,
     this.onRetryHistory,
     this.onLoadOlderHistory,
+    this.loadMessageCapabilities,
+    this.canSendText = true,
+    this.canSendMedia = true,
+    this.canSendVoiceNote = true,
   });
 
   final String title;
   final String? avatarLocalPath;
   final TelegramConnectionState connectionState;
   final List<LocalMessageState> messages;
+  final TelegramChatKind chatKind;
   final ChatHistoryState historyState;
   final ValueChanged<String>? onSendText;
   final ValueChanged<String>? onTranslateDraft;
@@ -53,6 +64,10 @@ class ChatScreen extends StatefulWidget {
   final ValueChanged<LocalMessageState>? onDeleteMessage;
   final ValueChanged<LocalMessageState>? onForwardMessage;
   final VoidCallback? onStartVoiceTranslation;
+  final VoidCallback? onFinishVoiceTranslation;
+  final VoidCallback? onCancelVoiceTranslation;
+  final VoidCallback? onSendVoiceNote;
+  final bool voiceTranslationRecording;
   final VoidCallback? onOpenSettings;
   final bool operationInProgress;
   final VoidCallback? onCancelOperation;
@@ -61,6 +76,11 @@ class ChatScreen extends StatefulWidget {
   final VoidCallback? onSendMedia;
   final VoidCallback? onRetryHistory;
   final VoidCallback? onLoadOlderHistory;
+  final Future<TelegramMessageCapabilities> Function(LocalMessageState)?
+  loadMessageCapabilities;
+  final bool canSendText;
+  final bool canSendMedia;
+  final bool canSendVoiceNote;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -84,7 +104,12 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = appLocalizationsOf(context);
-    final canSend = widget.connectionState == TelegramConnectionState.ready;
+    final canSend =
+        widget.connectionState == TelegramConnectionState.ready &&
+        widget.canSendText;
+    final canSendMedia =
+        widget.connectionState == TelegramConnectionState.ready &&
+        widget.canSendMedia;
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -162,12 +187,19 @@ class _ChatScreenState extends State<ChatScreen> {
                       return _MessageBubble(
                         key: ValueKey(message.identity),
                         message: message,
-                        onTranslate: widget.onTranslateMessage == null
+                        showSender:
+                            !message.isOutgoing &&
+                            (widget.chatKind == TelegramChatKind.basicGroup ||
+                                widget.chatKind == TelegramChatKind.supergroup),
+                        onTranslate:
+                            widget.onTranslateMessage == null ||
+                                message.originalText.trim().isEmpty
                             ? null
                             : () => widget.onTranslateMessage!(message),
                         onDownloadMedia: widget.onDownloadMedia,
                         onOpenMedia: widget.onOpenMedia,
-                        onOpenActions: () => _openMessageActions(message),
+                        onOpenActions: (position) =>
+                            _openMessageActions(message, position: position),
                       );
                     },
                   ),
@@ -206,9 +238,18 @@ class _ChatScreenState extends State<ChatScreen> {
           _Composer(
             controller: _draftController,
             canSend: canSend,
+            canSendMedia: canSendMedia,
+            canSendVoiceTranslation: canSend,
+            canSendVoiceNote:
+                widget.connectionState == TelegramConnectionState.ready &&
+                widget.canSendVoiceNote,
+            isVoiceTranslationRecording: widget.voiceTranslationRecording,
             onSendText: _submitText,
             onTranslateDraft: widget.onTranslateDraft,
             onStartVoiceTranslation: widget.onStartVoiceTranslation,
+            onFinishVoiceTranslation: widget.onFinishVoiceTranslation,
+            onCancelVoiceTranslation: widget.onCancelVoiceTranslation,
+            onSendVoiceNote: widget.onSendVoiceNote,
             onSendMedia: widget.onSendMedia,
           ),
         ],
@@ -317,60 +358,116 @@ class _ChatScreenState extends State<ChatScreen> {
     widget.onSendText?.call(text);
   }
 
-  Future<void> _openMessageActions(LocalMessageState message) async {
+  Future<void> _openMessageActions(
+    LocalMessageState message, {
+    Offset? position,
+  }) async {
+    TelegramMessageCapabilities? capabilities;
+    final loadCapabilities = widget.loadMessageCapabilities;
+    if (loadCapabilities != null && message.identity.messageId <= 0) {
+      capabilities = const TelegramMessageCapabilities(
+        canReply: false,
+        canCopy: true,
+        canEdit: false,
+        canForward: false,
+        canDeleteForSelf: false,
+        canDeleteForEveryone: false,
+      );
+    } else if (loadCapabilities != null) {
+      try {
+        capabilities = await loadCapabilities(message);
+      } on Object {
+        return;
+      }
+      if (!mounted) return;
+    }
     final l10n = appLocalizationsOf(context);
     final actions = <({IconData icon, String label, _MessageAction action})>[
-      if (widget.onReplyText != null)
+      if (widget.onReplyText != null && (capabilities?.canReply ?? true))
         (
           icon: Icons.reply,
           label: l10n.replyMessage,
           action: _MessageAction.reply,
         ),
-      if (!message.isOutgoing && widget.onTranslateMessage != null)
+      if (!message.isOutgoing &&
+          message.originalText.trim().isNotEmpty &&
+          widget.onTranslateMessage != null &&
+          (capabilities?.canCopy ?? true))
         (
           icon: Icons.translate,
           label: l10n.translateMessage,
           action: _MessageAction.translate,
         ),
-      (
-        icon: Icons.copy_outlined,
-        label: l10n.copyMessage,
-        action: _MessageAction.copy,
-      ),
-      if (message.isOutgoing && widget.onEditMessage != null)
+      if (capabilities?.canCopy ?? true)
+        (
+          icon: Icons.copy_outlined,
+          label: l10n.copyMessage,
+          action: _MessageAction.copy,
+        ),
+      if (message.isOutgoing &&
+          message.media == null &&
+          message.originalText.isNotEmpty &&
+          widget.onEditMessage != null &&
+          (capabilities?.canEdit ?? true))
         (
           icon: Icons.edit_outlined,
           label: l10n.editMessage,
           action: _MessageAction.edit,
         ),
-      if (widget.onForwardMessage != null)
+      if (widget.onForwardMessage != null && (capabilities?.canForward ?? true))
         (
           icon: Icons.forward,
           label: l10n.forwardMessage,
           action: _MessageAction.forward,
         ),
-      if (widget.onDeleteMessage != null)
+      if (widget.onDeleteMessage != null &&
+          ((capabilities?.canDeleteForSelf ?? true) ||
+              (capabilities?.canDeleteForEveryone ?? true)))
         (
           icon: Icons.delete_outline,
           label: l10n.deleteMessage,
           action: _MessageAction.delete,
         ),
     ];
-    final action = await showModalBottomSheet<_MessageAction>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Wrap(
-          children: [
-            for (final item in actions)
-              ListTile(
-                leading: Icon(item.icon),
-                title: Text(item.label),
-                onTap: () => Navigator.of(context).pop(item.action),
+    if (actions.isEmpty) return;
+    final action = position == null
+        ? await showModalBottomSheet<_MessageAction>(
+            context: context,
+            builder: (context) => SafeArea(
+              child: Wrap(
+                children: [
+                  for (final item in actions)
+                    ListTile(
+                      leading: Icon(item.icon),
+                      title: Text(item.label),
+                      onTap: () => Navigator.of(context).pop(item.action),
+                    ),
+                ],
               ),
-          ],
-        ),
-      ),
-    );
+            ),
+          )
+        : await showMenu<_MessageAction>(
+            context: context,
+            position: RelativeRect.fromLTRB(
+              position.dx,
+              position.dy,
+              MediaQuery.sizeOf(context).width - position.dx,
+              MediaQuery.sizeOf(context).height - position.dy,
+            ),
+            items: [
+              for (final item in actions)
+                PopupMenuItem<_MessageAction>(
+                  value: item.action,
+                  child: Row(
+                    children: [
+                      Icon(item.icon, size: 20),
+                      const SizedBox(width: 12),
+                      Text(item.label),
+                    ],
+                  ),
+                ),
+            ],
+          );
     if (!mounted || action == null) return;
     switch (action) {
       case _MessageAction.reply:
@@ -380,8 +477,24 @@ class _ChatScreenState extends State<ChatScreen> {
       case _MessageAction.copy:
         await Clipboard.setData(ClipboardData(text: message.originalText));
         if (mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(l10n.copyMessage)));
+          final messenger = ScaffoldMessenger.of(context);
+          final compact = MediaQuery.sizeOf(context).width < 400;
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(l10n.copyMessage),
+                behavior: SnackBarBehavior.floating,
+                duration: const Duration(seconds: 2),
+                width: compact ? null : 360,
+                margin: compact
+                    ? const EdgeInsets.fromLTRB(24, 0, 24, 16)
+                    : null,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            );
         }
       case _MessageAction.edit:
         widget.onEditMessage?.call(message);
@@ -399,6 +512,7 @@ class _MessageBubble extends StatelessWidget {
   const _MessageBubble({
     super.key,
     required this.message,
+    this.showSender = false,
     required this.onOpenActions,
     this.onTranslate,
     this.onDownloadMedia,
@@ -406,8 +520,9 @@ class _MessageBubble extends StatelessWidget {
   });
 
   final LocalMessageState message;
+  final bool showSender;
   final VoidCallback? onTranslate;
-  final VoidCallback onOpenActions;
+  final ValueChanged<Offset?> onOpenActions;
   final ValueChanged<TelegramMediaAttachment>? onDownloadMedia;
   final ValueChanged<String>? onOpenMedia;
 
@@ -415,12 +530,14 @@ class _MessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = appLocalizationsOf(context);
     final translated = message.translatedText;
+    final sender = message.sender;
     return Align(
       alignment: message.isOutgoing
           ? Alignment.centerRight
           : Alignment.centerLeft,
       child: GestureDetector(
-        onLongPress: onOpenActions,
+        onLongPress: () => onOpenActions(null),
+        onSecondaryTapDown: (details) => onOpenActions(details.globalPosition),
         child: Container(
           constraints: const BoxConstraints(maxWidth: 520),
           margin: const EdgeInsets.symmetric(vertical: 4),
@@ -434,6 +551,17 @@ class _MessageBubble extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (showSender && sender != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    sender.displayName ?? '#${sender.id}',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
               if (message.media case final media?)
                 _MediaMessageCard(
                   attachment: media,
@@ -449,6 +577,8 @@ class _MessageBubble extends StatelessWidget {
                       : () => onOpenMedia?.call(media.localPath!),
                   isDownloading: media.isDownloading,
                 ),
+              if (message.unsupportedContentType != null)
+                Text(l10n.unsupportedTelegramContent),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -456,7 +586,7 @@ class _MessageBubble extends StatelessWidget {
                     Expanded(child: SelectableText(message.originalText)),
                   IconButton(
                     visualDensity: VisualDensity.compact,
-                    onPressed: onOpenActions,
+                    onPressed: () => onOpenActions(null),
                     tooltip: l10n.messageActions,
                     icon: const Icon(Icons.more_vert, size: 18),
                   ),
@@ -648,17 +778,31 @@ class _Composer extends StatelessWidget {
   const _Composer({
     required this.controller,
     required this.canSend,
+    required this.canSendMedia,
+    required this.canSendVoiceTranslation,
+    required this.canSendVoiceNote,
+    required this.isVoiceTranslationRecording,
     required this.onSendText,
     required this.onTranslateDraft,
     required this.onStartVoiceTranslation,
+    required this.onFinishVoiceTranslation,
+    required this.onCancelVoiceTranslation,
+    required this.onSendVoiceNote,
     required this.onSendMedia,
   });
 
   final TextEditingController controller;
   final bool canSend;
+  final bool canSendMedia;
+  final bool canSendVoiceTranslation;
+  final bool canSendVoiceNote;
+  final bool isVoiceTranslationRecording;
   final ValueChanged<String>? onSendText;
   final ValueChanged<String>? onTranslateDraft;
   final VoidCallback? onStartVoiceTranslation;
+  final VoidCallback? onFinishVoiceTranslation;
+  final VoidCallback? onCancelVoiceTranslation;
+  final VoidCallback? onSendVoiceNote;
   final VoidCallback? onSendMedia;
 
   @override
@@ -672,13 +816,39 @@ class _Composer extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
           child: Row(
             children: [
-              IconButton(
-                onPressed: canSend ? onStartVoiceTranslation : null,
-                tooltip: l10n.voiceTranslation,
-                icon: const Icon(Icons.mic_none),
+              Tooltip(
+                message: '${l10n.mediaVoiceMessage} · ${l10n.voiceTranslation}',
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: canSendVoiceNote ? onSendVoiceNote : null,
+                  onLongPressStart: canSendVoiceTranslation
+                      ? (_) => onStartVoiceTranslation?.call()
+                      : null,
+                  onLongPressEnd: canSendVoiceTranslation
+                      ? (_) => onFinishVoiceTranslation?.call()
+                      : null,
+                  onLongPressCancel: onCancelVoiceTranslation,
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Semantics(
+                      button: true,
+                      label: l10n.mediaVoiceMessage,
+                      hint: l10n.voiceTranslation,
+                      child: Icon(
+                        isVoiceTranslationRecording
+                            ? Icons.mic
+                            : Icons.mic_none,
+                        color: isVoiceTranslationRecording
+                            ? Theme.of(context).colorScheme.error
+                            : null,
+                      ),
+                    ),
+                  ),
+                ),
               ),
               IconButton(
-                onPressed: canSend ? onSendMedia : null,
+                onPressed: canSendMedia ? onSendMedia : null,
                 tooltip: l10n.attachMedia,
                 icon: const Icon(Icons.attach_file),
               ),

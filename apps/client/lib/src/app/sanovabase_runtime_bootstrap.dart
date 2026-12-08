@@ -10,10 +10,12 @@ import '../core/security/secure_secret_store.dart';
 import '../core/security/telegram_deep_link_listener.dart';
 import '../core/security/url_launcher_authorization_launcher.dart';
 import '../features/auth/application/telegram_authorization_controller.dart';
+import '../features/chat/infrastructure/transient_telegram_voice_note_recorder.dart';
 import '../features/voice_translation/infrastructure/transient_wav_voice_recorder.dart';
 import '../features/translation/infrastructure/translation_preferences_repository.dart';
 import '../telegram/application/telegram_authorization_port.dart';
 import '../telegram/application/telegram_client_port.dart';
+import '../telegram/application/telegram_voice_note_recorder_port.dart';
 import '../telegram/infrastructure/local_telegram_session_destroyer.dart';
 import '../telegram/infrastructure/td_json_telegram_client.dart';
 import '../telegram/infrastructure/tdlib_encryption_key_manager.dart';
@@ -33,18 +35,21 @@ final class SanovabaseRuntimeBootstrap {
     SecureStoragePort? secureStorage,
     TelegramRuntimeFactory? telegramFactory,
     TransientWavVoiceRecorder? voiceRecorder,
+    TelegramVoiceNoteRecorderPort? telegramVoiceNoteRecorder,
   }) : _configuration = configuration,
        _supportDirectoryLoader =
            supportDirectoryLoader ?? getApplicationSupportDirectory,
        _secureStorage = secureStorage,
        _telegramFactory = telegramFactory,
-       _voiceRecorder = voiceRecorder;
+       _voiceRecorder = voiceRecorder,
+       _telegramVoiceNoteRecorder = telegramVoiceNoteRecorder;
 
   final ClientRuntimeConfiguration? _configuration;
   final ApplicationSupportDirectoryLoader _supportDirectoryLoader;
   final SecureStoragePort? _secureStorage;
   final TelegramRuntimeFactory? _telegramFactory;
   final TransientWavVoiceRecorder? _voiceRecorder;
+  final TelegramVoiceNoteRecorderPort? _telegramVoiceNoteRecorder;
 
   Future<SanovabaseRuntimeSession> start() async {
     final configuration =
@@ -75,6 +80,8 @@ final class SanovabaseRuntimeBootstrap {
         _createNativeTelegramRuntime(secrets);
     final transport = IoJsonHttpTransport();
     final recorder = _voiceRecorder ?? TransientWavVoiceRecorder();
+    final telegramVoiceNoteRecorder =
+        _telegramVoiceNoteRecorder ?? TransientTelegramVoiceNoteRecorder();
 
     try {
       final composition = SanovabaseCompositionRoot(
@@ -86,6 +93,7 @@ final class SanovabaseRuntimeBootstrap {
         redirectUri: configuration.redirectUri,
         secureStorage: storage,
         voiceRecorder: recorder,
+        telegramVoiceNoteRecorder: telegramVoiceNoteRecorder,
         defaultTargetLanguage: configuration.defaultTargetLanguage,
         preferences: preferences,
         preferencesRepository: preferencesRepository,
@@ -117,10 +125,12 @@ final class SanovabaseRuntimeBootstrap {
         deepLinks: deepLinks,
         transport: transport,
         recorder: recorder,
+        telegramVoiceNoteRecorder: telegramVoiceNoteRecorder,
       );
     } on Object {
       transport.close();
       await recorder.dispose();
+      await telegramVoiceNoteRecorder.dispose();
       await telegram.client.close();
       rethrow;
     }
@@ -148,8 +158,10 @@ final class SanovabaseRuntimeSession {
     required this.deepLinks,
     required IoJsonHttpTransport transport,
     required TransientWavVoiceRecorder recorder,
+    required TelegramVoiceNoteRecorderPort telegramVoiceNoteRecorder,
   }) : _transport = transport,
-       _recorder = recorder;
+       _recorder = recorder,
+       _telegramVoiceNoteRecorder = telegramVoiceNoteRecorder;
 
   final SanovabaseCompositionRoot composition;
   final TelegramAuthorizationController authorization;
@@ -157,6 +169,7 @@ final class SanovabaseRuntimeSession {
   final TelegramDeepLinkListener deepLinks;
   final IoJsonHttpTransport _transport;
   final TransientWavVoiceRecorder _recorder;
+  final TelegramVoiceNoteRecorderPort _telegramVoiceNoteRecorder;
   bool _closed = false;
 
   Future<void> close() async {
@@ -167,8 +180,10 @@ final class SanovabaseRuntimeSession {
     await deepLinks.stop();
     authorization.dispose();
     applicationLanguage.dispose();
+    await composition.close();
     await composition.runtime.close();
     await _recorder.dispose();
+    await _telegramVoiceNoteRecorder.dispose();
     _transport.close();
   }
 }

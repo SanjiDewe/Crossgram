@@ -10,6 +10,7 @@ import 'package:sanovabase_client/src/features/chat/domain/chat_id.dart';
 import 'package:sanovabase_client/src/features/voice_translation/infrastructure/transient_wav_voice_recorder.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_authorization_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_client_port.dart';
+import 'package:sanovabase_client/src/telegram/application/telegram_voice_note_recorder_port.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
 
 final class _MemoryStorage implements SecureStoragePort {
@@ -142,6 +143,24 @@ final class _FakeCaptureDriver implements PcmCaptureDriver {
   Future<bool> supportsPcm16() async => true;
 }
 
+final class _FakeVoiceNoteRecorder implements TelegramVoiceNoteRecorderPort {
+  @override
+  Future<void> cancel() async {}
+
+  @override
+  Future<void> discard(String path) async {}
+
+  @override
+  Future<void> dispose() async {}
+
+  @override
+  Future<void> start() async {}
+
+  @override
+  Future<TelegramVoiceNoteRecording> stop() async =>
+      const TelegramVoiceNoteRecording(path: 'voice.m4a', durationSeconds: 1);
+}
+
 void main() {
   test(
     'composes and starts the concrete runtime graph from validated inputs',
@@ -170,6 +189,7 @@ void main() {
         secureStorage: storage,
         telegramFactory: (_) => (client: telegram, authorization: telegram),
         voiceRecorder: TransientWavVoiceRecorder(driver: _FakeCaptureDriver()),
+        telegramVoiceNoteRecorder: _FakeVoiceNoteRecorder(),
       );
 
       final session = await bootstrap.start();
@@ -218,6 +238,7 @@ void main() {
         return (client: client, authorization: client);
       },
       voiceRecorder: TransientWavVoiceRecorder(driver: _FakeCaptureDriver()),
+      telegramVoiceNoteRecorder: _FakeVoiceNoteRecorder(),
     );
 
     final firstSession = await bootstrap.start();

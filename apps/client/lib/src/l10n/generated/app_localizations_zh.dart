@@ -49,6 +49,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noChats => '暂无聊天';
 
   @override
+  String get loadMoreChats => '加载更多聊天';
+
+  @override
   String get noMessages => '没有本地消息';
 
   @override
@@ -79,7 +82,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get searchChatsHint => '搜索聊天';
 
   @override
+  String get openChat => '打开聊天';
+
+  @override
   String get mediaPhoto => '照片';
+
+  @override
+  String get unsupportedTelegramContent => '目前无法显示这条 Telegram 消息。';
 
   @override
   String get mediaVideo => '视频';
@@ -457,6 +466,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recordingActiveNotice => '录音处于活动状态。音频在被处理之前一直保留在内存中。';
 
   @override
+  String get voiceNoteRecordingNotice => '录音会保留在此设备上，直到你发送到 Telegram 或取消。';
+
+  @override
   String get cancelRecording => '取消录音';
 
   @override
@@ -473,6 +485,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get operationFailed => '操作失败。请再试一次。';
+
+  @override
+  String get telegramActionNotAllowed => 'Telegram 不允许在此聊天中执行此操作。';
 
   @override
   String get cancelUnconfirmed => '无法确认取消。';
@@ -573,6 +588,9 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get noChats => '暂无聊天';
 
   @override
+  String get loadMoreChats => '加载更多聊天';
+
+  @override
   String get noMessages => '没有本地消息';
 
   @override
@@ -603,7 +621,13 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get searchChatsHint => '搜索聊天';
 
   @override
+  String get openChat => '打开聊天';
+
+  @override
   String get mediaPhoto => '照片';
+
+  @override
+  String get unsupportedTelegramContent => '目前无法显示这条 Telegram 消息。';
 
   @override
   String get mediaVideo => '视频';
@@ -981,6 +1005,9 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get recordingActiveNotice => '录音处于活动状态。音频在被处理之前一直保留在内存中。';
 
   @override
+  String get voiceNoteRecordingNotice => '录音会保留在此设备上，直到你发送到 Telegram 或取消。';
+
+  @override
   String get cancelRecording => '取消录音';
 
   @override
@@ -997,6 +1024,9 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get operationFailed => '操作失败。请再试一次。';
+
+  @override
+  String get telegramActionNotAllowed => 'Telegram 不允许在此聊天中执行此操作。';
 
   @override
   String get cancelUnconfirmed => '无法确认取消。';
@@ -1097,6 +1127,9 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
   String get noChats => '暫無對話';
 
   @override
+  String get loadMoreChats => '載入更多對話';
+
+  @override
   String get noMessages => '沒有本機訊息';
 
   @override
@@ -1127,7 +1160,13 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
   String get searchChatsHint => '搜尋對話';
 
   @override
+  String get openChat => '開啟對話';
+
+  @override
   String get mediaPhoto => '相片';
+
+  @override
+  String get unsupportedTelegramContent => '目前無法顯示這則 Telegram 訊息。';
 
   @override
   String get mediaVideo => '影片';
@@ -1505,6 +1544,9 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
   String get recordingActiveNotice => '錄音處於活動狀態。音訊在被處理之前一直保留在記憶體中。';
 
   @override
+  String get voiceNoteRecordingNotice => '錄音會保留在此裝置上，直到你傳送至 Telegram 或取消。';
+
+  @override
   String get cancelRecording => '取消錄音';
 
   @override
@@ -1521,6 +1563,9 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get operationFailed => '操作失敗。請再試一次。';
+
+  @override
+  String get telegramActionNotAllowed => 'Telegram 不允許在此對話中執行此操作。';
 
   @override
   String get cancelUnconfirmed => '無法確認取消。';
@@ -1621,6 +1666,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get noChats => '目前沒有聊天';
 
   @override
+  String get loadMoreChats => '載入更多聊天';
+
+  @override
   String get noMessages => '沒有本機訊息';
 
   @override
@@ -1651,7 +1699,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get searchChatsHint => '搜尋聊天';
 
   @override
+  String get openChat => '開啟聊天';
+
+  @override
   String get mediaPhoto => '照片';
+
+  @override
+  String get unsupportedTelegramContent => '目前無法顯示這則 Telegram 訊息。';
 
   @override
   String get mediaVideo => '影片';
@@ -2029,6 +2083,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get recordingActiveNotice => '錄音處於活動狀態。音訊在被處理之前一直保留在記憶體中。';
 
   @override
+  String get voiceNoteRecordingNotice => '錄音會保留在此裝置上，直到你傳送至 Telegram 或取消。';
+
+  @override
   String get cancelRecording => '取消錄音';
 
   @override
@@ -2045,6 +2102,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get operationFailed => '操作失敗。請再試一次。';
+
+  @override
+  String get telegramActionNotAllowed => 'Telegram 不允許在此聊天中執行此操作。';
 
   @override
   String get cancelUnconfirmed => '無法確認取消。';

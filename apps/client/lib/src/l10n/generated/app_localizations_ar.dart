@@ -50,6 +50,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noChats => 'لا توجد محادثات بعد';
 
   @override
+  String get loadMoreChats => 'تحميل المزيد من المحادثات';
+
+  @override
   String get noMessages => 'لا توجد رسائل محلية';
 
   @override
@@ -81,7 +84,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get searchChatsHint => 'ابحث في المحادثات';
 
   @override
+  String get openChat => 'فتح المحادثة';
+
+  @override
   String get mediaPhoto => 'صورة';
+
+  @override
+  String get unsupportedTelegramContent =>
+      'لا يمكن عرض رسالة تيليجرام هذه بعد.';
 
   @override
   String get mediaVideo => 'فيديو';
@@ -473,6 +483,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'التسجيل نشط. يبقى الصوت في الذاكرة حتى تتم معالجته.';
 
   @override
+  String get voiceNoteRecordingNotice =>
+      'يبقى التسجيل على هذا الجهاز حتى ترسله إلى تيليجرام أو تلغيه.';
+
+  @override
   String get cancelRecording => 'إلغاء التسجيل';
 
   @override
@@ -489,6 +503,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get operationFailed => 'فشلت العملية. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get telegramActionNotAllowed =>
+      'لا يسمح تيليجرام بهذا الإجراء في هذه المحادثة.';
 
   @override
   String get cancelUnconfirmed => 'لا يمكن تأكيد الإلغاء.';

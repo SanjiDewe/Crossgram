@@ -36,7 +36,7 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>$(PRODUCT_COPYRIGHT)</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Sanovabase uses the microphone only while you hold the Voice Translation control.</string>
+	<string>Sanovabase uses the microphone only while you record a voice message or hold the Voice Translation control.</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>

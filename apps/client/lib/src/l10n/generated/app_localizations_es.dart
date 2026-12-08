@@ -50,6 +50,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get noChats => 'Aún no hay chats';
 
   @override
+  String get loadMoreChats => 'Cargar más chats';
+
+  @override
   String get noMessages => 'No hay mensajes locales';
 
   @override
@@ -82,7 +85,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get searchChatsHint => 'Buscar chats';
 
   @override
+  String get openChat => 'Abrir chat';
+
+  @override
   String get mediaPhoto => 'Foto';
+
+  @override
+  String get unsupportedTelegramContent =>
+      'Este mensaje de Telegram aún no se puede mostrar.';
 
   @override
   String get mediaVideo => 'Vídeo';
@@ -474,6 +484,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'La grabación está activa. El audio permanece en la memoria hasta que se procesa.';
 
   @override
+  String get voiceNoteRecordingNotice =>
+      'La grabación permanece en este dispositivo hasta que la envíes a Telegram o la canceles.';
+
+  @override
   String get cancelRecording => 'Cancelar grabación';
 
   @override
@@ -491,6 +505,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get operationFailed =>
       'La operación fracasó. Por favor inténtalo de nuevo.';
+
+  @override
+  String get telegramActionNotAllowed =>
+      'Telegram no permite esta acción en este chat.';
 
   @override
   String get cancelUnconfirmed => 'No se pudo confirmar la cancelación.';

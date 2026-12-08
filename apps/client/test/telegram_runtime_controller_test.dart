@@ -11,6 +11,8 @@ import 'package:sanovabase_client/src/features/translation/application/translati
 import 'package:sanovabase_client/src/features/translation/application/translation_preferences.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_client_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_chat_history_port.dart';
+import 'package:sanovabase_client/src/telegram/application/telegram_chat_list_pagination_port.dart';
+import 'package:sanovabase_client/src/telegram/application/telegram_message_view_port.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
 
 final class FailingStartTelegramClient implements TelegramClientPort {
@@ -67,7 +69,11 @@ final class FailingStartTelegramClient implements TelegramClientPort {
 }
 
 final class RuntimeTelegramClient
-    implements TelegramClientPort, TelegramChatHistoryPort {
+    implements
+        TelegramClientPort,
+        TelegramChatHistoryPort,
+        TelegramChatListPaginationPort,
+        TelegramMessageViewPort {
   final updatesController = StreamController<TelegramUpdate>.broadcast();
   List<TelegramChatSummary> summaries = const [
     TelegramChatSummary(
@@ -76,8 +82,11 @@ final class RuntimeTelegramClient
       lastActivityUnixMilliseconds: 1,
     ),
   ];
+  @override
+  bool hasMoreChats = false;
   int historyCalls = 0;
   final historyCursors = <int>[];
+  final viewedMessageIds = <int>[];
   List<TelegramMessageUpdate> history = const [];
   Object? historyFailure;
   Completer<List<TelegramMessageUpdate>>? nextHistoryResponse;
@@ -121,6 +130,14 @@ final class RuntimeTelegramClient
             .toList(growable: false)
           ..sort((left, right) => right.messageId.compareTo(left.messageId));
     return candidates.take(limit).toList().reversed.toList(growable: false);
+  }
+
+  @override
+  Future<void> viewMessages({
+    required ChatId chatId,
+    required List<int> messageIds,
+  }) async {
+    viewedMessageIds.addAll(messageIds);
   }
 
   @override
@@ -397,6 +414,114 @@ void main() {
   );
 
   test(
+    'chat metadata updates reorder and move chats without duplicating threads',
+    () async {
+      final client = RuntimeTelegramClient();
+      client.summaries = const [
+        TelegramChatSummary(
+          chatId: ChatId(9),
+          title: 'First',
+          lastActivityUnixMilliseconds: 1,
+          listOrder: 20,
+        ),
+        TelegramChatSummary(
+          chatId: ChatId(10),
+          title: 'Second',
+          lastActivityUnixMilliseconds: 1,
+          listOrder: 10,
+        ),
+      ];
+      final preferences = TranslationPreferences(
+        defaultTargetLanguage: 'English',
+      );
+      final messages = ChatMessageReducer();
+      final runtime = TelegramRuntimeController(
+        telegramClient: client,
+        incomingTranslation: IncomingTranslationController(
+          preferences: preferences,
+          translationApi: NoopTranslationApi(),
+          messages: messages,
+          requestKeyFactory: () => 'metadata',
+        ),
+        messages: messages,
+        preferences: preferences,
+      );
+      await runtime.start(configuration());
+      client.updatesController.add(
+        const TelegramConnectionUpdate(TelegramConnectionState.ready),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(
+        runtime.presentationState.threads.map(
+          (thread) => thread.summary.chatId,
+        ),
+        [const ChatId(9), const ChatId(10)],
+      );
+      client.updatesController.add(
+        const TelegramChatSummaryUpdate(
+          TelegramChatSummary(
+            chatId: ChatId(10),
+            title: 'Second renamed',
+            lastActivityUnixMilliseconds: 2,
+            listOrder: 30,
+            isArchived: true,
+            unreadCount: 3,
+          ),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      final threads = runtime.presentationState.threads;
+      expect(threads, hasLength(2));
+      expect(threads.first.summary.chatId, const ChatId(10));
+      expect(threads.first.summary.title, 'Second renamed');
+      expect(threads.first.summary.isArchived, isTrue);
+      expect(threads.first.summary.unreadCount, 3);
+      await runtime.close();
+    },
+  );
+
+  test('loading another TDLib chat page adds only new threads', () async {
+    final client = RuntimeTelegramClient()..hasMoreChats = true;
+    final preferences = TranslationPreferences(
+      defaultTargetLanguage: 'English',
+    );
+    final messages = ChatMessageReducer();
+    final runtime = TelegramRuntimeController(
+      telegramClient: client,
+      incomingTranslation: IncomingTranslationController(
+        preferences: preferences,
+        translationApi: NoopTranslationApi(),
+        messages: messages,
+        requestKeyFactory: () => 'page',
+      ),
+      messages: messages,
+      preferences: preferences,
+    );
+    await runtime.start(configuration());
+    client.updatesController.add(
+      const TelegramConnectionUpdate(TelegramConnectionState.ready),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(runtime.presentationState.threads, hasLength(1));
+    client.summaries = const [
+      TelegramChatSummary(
+        chatId: ChatId(9),
+        title: 'Chat',
+        lastActivityUnixMilliseconds: 1,
+      ),
+      TelegramChatSummary(
+        chatId: ChatId(10),
+        title: 'Later',
+        lastActivityUnixMilliseconds: 2,
+      ),
+    ];
+    await runtime.loadMoreChats();
+    expect(runtime.presentationState.threads, hasLength(2));
+    expect(runtime.presentationState.threads.first.summary.title, 'Later');
+    await runtime.close();
+  });
+
+  test(
     'backend metadata loaders retain independent successful results',
     () async {
       final client = RuntimeTelegramClient();
@@ -665,6 +790,51 @@ void main() {
     },
   );
 
+  test('incoming read cursor updates message and chat unread badge', () async {
+    final client = RuntimeTelegramClient();
+    final preferences = TranslationPreferences(
+      defaultTargetLanguage: 'English',
+    );
+    final messages = ChatMessageReducer();
+    final runtime = TelegramRuntimeController(
+      telegramClient: client,
+      incomingTranslation: IncomingTranslationController(
+        preferences: preferences,
+        translationApi: NoopTranslationApi(),
+        messages: messages,
+        requestKeyFactory: () => 'incoming-read',
+      ),
+      messages: messages,
+      preferences: preferences,
+    );
+    await runtime.start(configuration());
+    client.updatesController.add(
+      const TelegramConnectionUpdate(TelegramConnectionState.ready),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    client.updatesController.add(
+      const TelegramMessageUpdate(
+        chatId: ChatId(9),
+        messageId: 90,
+        text: 'read',
+        isOutgoing: false,
+        delivery: TelegramUpdateDelivery.synchronized,
+      ),
+    );
+    client.updatesController.add(
+      const TelegramIncomingReadUpdate(
+        chatId: ChatId(9),
+        lastReadInboxMessageId: 90,
+        unreadCount: 0,
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    final thread = runtime.presentationState.threads.single;
+    expect(thread.summary.unreadCount, 0);
+    expect(thread.messages.single.status, TelegramMessageStatus.read);
+    await runtime.close();
+  });
+
   test(
     'loads synchronized history into the selected chat without translation',
     () async {
@@ -708,8 +878,10 @@ void main() {
       expect(projected.translationPhase, LocalTranslationPhase.none);
       expect(historyTranslationApi.translateCalls, 0);
       expect(client.historyCalls, 1);
+      expect(client.viewedMessageIds, [101]);
       await runtime.loadChatHistory(const ChatId(9));
       expect(client.historyCalls, 1);
+      expect(client.viewedMessageIds, [101, 101]);
       await runtime.close();
     },
   );

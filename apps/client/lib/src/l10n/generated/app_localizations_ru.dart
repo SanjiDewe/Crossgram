@@ -50,6 +50,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get noChats => 'Пока нет чатов';
 
   @override
+  String get loadMoreChats => 'Загрузить ещё чаты';
+
+  @override
   String get noMessages => 'Нет локальных сообщений';
 
   @override
@@ -81,7 +84,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get searchChatsHint => 'Поиск по чатам';
 
   @override
+  String get openChat => 'Открыть чат';
+
+  @override
   String get mediaPhoto => 'Фото';
+
+  @override
+  String get unsupportedTelegramContent =>
+      'Это сообщение Telegram пока нельзя отобразить.';
 
   @override
   String get mediaVideo => 'Видео';
@@ -475,6 +485,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Запись активна. Аудио остается в памяти до тех пор, пока не будет обработано.';
 
   @override
+  String get voiceNoteRecordingNotice =>
+      'Запись хранится на этом устройстве, пока вы не отправите её в Telegram или не отмените.';
+
+  @override
   String get cancelRecording => 'Отменить запись';
 
   @override
@@ -492,6 +506,10 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get operationFailed =>
       'Операция провалилась. Пожалуйста, попробуйте еще раз.';
+
+  @override
+  String get telegramActionNotAllowed =>
+      'Telegram не разрешает это действие в этом чате.';
 
   @override
   String get cancelUnconfirmed => 'Отмена не может быть подтверждена.';

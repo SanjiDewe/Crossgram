@@ -57,6 +57,7 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
 
   Future<void> _restartAfterUnlink() async {
     final oldSession = _resolvedSession;
+    await oldSession?.composition.clearNotifications();
     _resolvedSession = null;
     setState(() {
       _session = null;
@@ -100,6 +101,7 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
           builder: (context, _) {
             final state = session.authorization.state.authorization;
             if (state is TelegramAuthorizationReady) {
+              unawaited(session.composition.enableNotifications());
               return SanovabaseApp(
                 composition: session.composition,
                 deepLinkListener: session.deepLinks,

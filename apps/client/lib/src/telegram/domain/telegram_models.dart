@@ -16,6 +16,13 @@ final class TelegramChatSummary {
     this.isArchived = false,
     this.avatarFileId,
     this.avatarLocalPath,
+    this.listOrder = 0,
+    this.unreadCount = 0,
+    this.isInChatList = true,
+    this.lastMessageId,
+    this.lastMessageText,
+    this.lastMessageMediaKind,
+    this.lastMessageUnsupported = false,
   });
 
   final ChatId chatId;
@@ -25,8 +32,15 @@ final class TelegramChatSummary {
   final bool isArchived;
   final int? avatarFileId;
   final String? avatarLocalPath;
+  final int listOrder;
+  final int unreadCount;
+  final bool isInChatList;
+  final int? lastMessageId;
+  final String? lastMessageText;
+  final TelegramMediaKind? lastMessageMediaKind;
+  final bool lastMessageUnsupported;
 
-  TelegramChatSummary copyWith({String? avatarLocalPath}) =>
+  TelegramChatSummary copyWith({String? avatarLocalPath, int? unreadCount}) =>
       TelegramChatSummary(
         chatId: chatId,
         title: title,
@@ -35,6 +49,13 @@ final class TelegramChatSummary {
         isArchived: isArchived,
         avatarFileId: avatarFileId,
         avatarLocalPath: avatarLocalPath ?? this.avatarLocalPath,
+        listOrder: listOrder,
+        unreadCount: unreadCount ?? this.unreadCount,
+        isInChatList: isInChatList,
+        lastMessageId: lastMessageId,
+        lastMessageText: lastMessageText,
+        lastMessageMediaKind: lastMessageMediaKind,
+        lastMessageUnsupported: lastMessageUnsupported,
       );
 }
 
@@ -145,6 +166,33 @@ final class TelegramForwardReceipt {
 
 enum TelegramSendReconciliationStatus { sent, confirmedNotSent, unknown }
 
+enum TelegramSenderKind { user, chat }
+
+final class TelegramMessageSender {
+  const TelegramMessageSender({
+    required this.kind,
+    required this.id,
+    this.displayName,
+  });
+
+  final TelegramSenderKind kind;
+  final int id;
+  final String? displayName;
+
+  TelegramMessageSender withDisplayName(String name) =>
+      TelegramMessageSender(kind: kind, id: id, displayName: name);
+
+  @override
+  bool operator ==(Object other) =>
+      other is TelegramMessageSender &&
+      other.kind == kind &&
+      other.id == id &&
+      other.displayName == displayName;
+
+  @override
+  int get hashCode => Object.hash(kind, id, displayName);
+}
+
 final class TelegramSendReconciliation {
   const TelegramSendReconciliation.sent(this.receipt)
     : status = TelegramSendReconciliationStatus.sent;
@@ -165,6 +213,42 @@ sealed class TelegramUpdate {
   const TelegramUpdate();
 }
 
+final class TelegramChatSummaryUpdate extends TelegramUpdate {
+  const TelegramChatSummaryUpdate(this.summary);
+
+  final TelegramChatSummary summary;
+}
+
+final class TelegramIncomingNotificationUpdate extends TelegramUpdate {
+  const TelegramIncomingNotificationUpdate({required this.notificationId});
+
+  final int notificationId;
+}
+
+final class TelegramNotificationRemovedUpdate extends TelegramUpdate {
+  const TelegramNotificationRemovedUpdate(this.notificationId);
+
+  final int notificationId;
+}
+
+final class TelegramIncomingReadUpdate extends TelegramUpdate {
+  const TelegramIncomingReadUpdate({
+    required this.chatId,
+    required this.lastReadInboxMessageId,
+    required this.unreadCount,
+  });
+
+  final ChatId chatId;
+  final int lastReadInboxMessageId;
+  final int unreadCount;
+}
+
+final class TelegramChatPermissionsChangedUpdate extends TelegramUpdate {
+  const TelegramChatPermissionsChangedUpdate(this.chatId);
+
+  final ChatId chatId;
+}
+
 final class TelegramMessageUpdate extends TelegramUpdate {
   const TelegramMessageUpdate({
     required this.chatId,
@@ -173,6 +257,8 @@ final class TelegramMessageUpdate extends TelegramUpdate {
     required this.isOutgoing,
     required this.delivery,
     this.media,
+    this.unsupportedContentType,
+    this.sender,
     this.status = TelegramMessageStatus.sent,
   });
 
@@ -182,7 +268,21 @@ final class TelegramMessageUpdate extends TelegramUpdate {
   final bool isOutgoing;
   final TelegramUpdateDelivery delivery;
   final TelegramMediaAttachment? media;
+  final String? unsupportedContentType;
+  final TelegramMessageSender? sender;
   final TelegramMessageStatus status;
+}
+
+final class TelegramSenderNameUpdate extends TelegramUpdate {
+  const TelegramSenderNameUpdate({
+    required this.kind,
+    required this.id,
+    required this.displayName,
+  });
+
+  final TelegramSenderKind kind;
+  final int id;
+  final String displayName;
 }
 
 enum TelegramMessageStatus { sending, sent, failed, read }

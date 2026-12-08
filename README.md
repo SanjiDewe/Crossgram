@@ -1,25 +1,26 @@
 # Sanovabase Telegram AI Communication
 
-Sanovabase is a cross-platform Flutter client backed by a Python 3.14 service. Phase 1 focuses on private Telegram chats, local TDLib sessions, text translation, and voice-to-text translation without persistent storage of AI content.
+Sanovabase is a cross-platform Telegram communication client with optional AI translation. The approved Phase 1 communication baseline covers accessible private chats, basic groups, supergroups, and channels; common text, photo, video, file, and voice/audio messaging; and local TDLib sessions. AI is an optional layer and is not required for ordinary communication.
 
 ## Current status
 
-As of 6 December 2026, GitHub Actions shows the latest run for every workflow on `main` completed successfully. These runs are on different commits: Backend/PostgreSQL and Secret Scan passed on `56652b1`; Apple integration passed on `6ece432`; Android build and TDLib integration passed on `c32b6b2`; Flutter quality and Windows build passed on `42ea40d`. Only Secret Scan ran on the current remote `main` commit `56652b1`; path filters skipped unrelated workflows. See the [current development audit](Docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md) and [CI handoff](Docs/CODEX_HANDOFF.md) for run links and limits.
+**Historical CI evidence checked 6 December 2026:** the latest visible run for each workflow was successful, but the runs covered different commits. Backend/PostgreSQL and Secret Scan passed on `56652b1`; Apple integration passed on `6ece432`; Android build and TDLib integration passed on `c32b6b2`; Flutter quality and Windows build passed on `42ea40d`. Only Secret Scan ran on `56652b1`; path filters skipped unrelated workflows. These results do not verify later local work. See the [6 December development audit](Docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md) and [CI handoff](Docs/CODEX_HANDOFF.md) for their historical run links and limits.
 
-The backend is deployed at the Hostless URL and `/health` has returned HTTP 200 in the user's reported check. Health status confirms process availability only. A successful CI run does not prove complete Telegram sign-in, live send/receive, production payment, physical-device E2E, or release readiness. The local Windows login flow still needs a fresh run with valid Telegram API ID/hash `dart-define` values; no completed real-device E2E is recorded here. Treat deployment and release readiness as pending until those flows and operational checks are evidenced.
+The backend is deployed at the Hostless URL and `/health` returned HTTP 200 in the Owner's reported check. That confirms process availability only. The latest local client verification recorded on 7 December passed 224 Flutter tests, static analysis, and Windows/Android debug builds. Those checks do not prove a current GitHub CI run or real-account E2E. The latest Windows executable also needs Telegram API ID/hash passed as compile-time `dart-define` values before the client runtime can start. Treat group/channel, voice-note, notification, device, and release readiness as pending until current authorized E2E and operational evidence is recorded.
 
 ## Documentation
 
-- [Current development status and readiness](Docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md)
-- [CI handoff and latest workflow evidence](Docs/CODEX_HANDOFF.md)
+- [Historical development status and readiness snapshot (6 December)](Docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md)
+- [Historical CI handoff and workflow evidence](Docs/CODEX_HANDOFF.md)
 - [Security audit findings](SECURITY_AUDIT_REPORT.md)
 - [Security remediation plan](SECURITY_REMEDIATION_PLAN.md)
 - [Implementation roadmap](Docs/SANOVABASE_IMPLEMENTATION_ROADMAP.md)
 - [Canonical product specification](Docs/SANOVABASE_CANONICAL_SPEC.md)
+- [Telegram capability comparison and remaining gaps](Docs/SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md)
 - [Free Trial policy and implementation status](Docs/FREE_TRIAL_POLICY.md)
 - [TDLib Android build lock](Docs/TDLIB_ANDROID_BUILD_LOCK.md)
 
-Older dated status and audit documents are historical snapshots. Use the current development audit and handoff for present-day status.
+Older dated status and audit documents are historical snapshots. Use the roadmap and capability gap map for the latest local implementation baseline; check GitHub Actions separately for CI on a specific commit.
 
 ## Backend development
 

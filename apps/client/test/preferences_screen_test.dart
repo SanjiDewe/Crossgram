@@ -106,7 +106,10 @@ void main() {
       find.text('Payment complete • waiting for capacity'),
       findsOneWidget,
     );
-    await tester.enterText(find.byType(TextField), 'Indonesian');
+    await tester.tap(find.byKey(const ValueKey('translation-target-language')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bahasa Indonesia').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Send translations directly'));
     await tester.tap(find.text('Save settings'));
     await tester.pump();
@@ -132,8 +135,18 @@ void main() {
       ),
     );
 
-    expect(find.widgetWithText(TextField, 'Japanese'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'Indonesian');
+    expect(
+      tester
+          .widget<DropdownButtonFormField<String>>(
+            find.byKey(const ValueKey('translation-target-language')),
+          )
+          .initialValue,
+      'Japanese',
+    );
+    await tester.tap(find.byKey(const ValueKey('translation-target-language')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bahasa Indonesia').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Automatically translate incoming messages'));
     await tester.tap(find.text('Save settings'));
     await tester.pump();

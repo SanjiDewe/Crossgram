@@ -50,6 +50,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get noChats => 'Henüz sohbet yok';
 
   @override
+  String get loadMoreChats => 'Daha fazla sohbet yükle';
+
+  @override
   String get noMessages => 'Yerel mesaj yok';
 
   @override
@@ -81,7 +84,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String get searchChatsHint => 'Sohbetlerde ara';
 
   @override
+  String get openChat => 'Sohbeti aç';
+
+  @override
   String get mediaPhoto => 'Fotoğraf';
+
+  @override
+  String get unsupportedTelegramContent =>
+      'Bu Telegram mesajı henüz görüntülenemiyor.';
 
   @override
   String get mediaVideo => 'Video';
@@ -473,6 +483,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Kayıt aktif. Ses, işlenene kadar bellekte kalır.';
 
   @override
+  String get voiceNoteRecordingNotice =>
+      'Kayıt, Telegram\'a gönderene veya iptal edene kadar bu cihazda kalır.';
+
+  @override
   String get cancelRecording => 'Kaydı iptal et';
 
   @override
@@ -489,6 +503,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get operationFailed => 'İşlem başarısız oldu. Lütfen tekrar deneyin.';
+
+  @override
+  String get telegramActionNotAllowed =>
+      'Telegram bu sohbette bu işleme izin vermiyor.';
 
   @override
   String get cancelUnconfirmed => 'İptal onaylanamadı.';

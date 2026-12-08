@@ -49,6 +49,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get noChats => '채팅이 없습니다';
 
   @override
+  String get loadMoreChats => '채팅 더 불러오기';
+
+  @override
   String get noMessages => '로컬 메시지가 없습니다';
 
   @override
@@ -79,7 +82,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get searchChatsHint => '채팅 검색';
 
   @override
+  String get openChat => '채팅 열기';
+
+  @override
   String get mediaPhoto => '사진';
+
+  @override
+  String get unsupportedTelegramContent => '이 Telegram 메시지는 아직 표시할 수 없습니다.';
 
   @override
   String get mediaVideo => '동영상';
@@ -458,6 +467,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get recordingActiveNotice => '녹음이 활성화되었습니다. 오디오는 처리될 때까지 메모리에 유지됩니다.';
 
   @override
+  String get voiceNoteRecordingNotice =>
+      '녹음은 Telegram으로 보내거나 취소할 때까지 이 기기에 저장됩니다.';
+
+  @override
   String get cancelRecording => '녹음 취소';
 
   @override
@@ -474,6 +487,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get operationFailed => '작업이 실패했습니다. 다시 시도해 주세요.';
+
+  @override
+  String get telegramActionNotAllowed => 'Telegram에서 이 채팅의 해당 작업을 허용하지 않습니다.';
 
   @override
   String get cancelUnconfirmed => '취소를 확인할 수 없습니다.';

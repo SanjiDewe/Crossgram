@@ -173,6 +173,26 @@ void main() {
   );
 
   test(
+    'enables TDLib notification grouping after account authorization',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      harness.update({
+        '@type': 'updateAuthorizationState',
+        'authorization_state': {'@type': 'authorizationStateReady'},
+      });
+      final request = await harness.requestAt(0, 'setOption');
+      expect(request.body['name'], 'notification_group_count_max');
+      expect(request.body['value'], {
+        '@type': 'optionValueInteger',
+        'value': 25,
+      });
+      harness.respond(request, {'@type': 'ok'});
+      await harness.close();
+    },
+  );
+
+  test(
     'authorization config is injected and sensitive inputs stay local',
     () async {
       final harness = _Harness();
@@ -285,6 +305,118 @@ void main() {
     await harness.close();
   });
 
+  test('unknown TDLib content remains a visible message projection', () async {
+    final harness = _Harness();
+    await harness.start();
+    final messages = <TelegramMessageUpdate>[];
+    final subscription = harness.client.updates
+        .where((update) => update is TelegramMessageUpdate)
+        .cast<TelegramMessageUpdate>()
+        .listen(messages.add);
+
+    harness.update({
+      '@type': 'updateNewMessage',
+      'message': {
+        ..._textMessage(id: 91, isFromOffline: false),
+        'content': {'@type': 'messageSticker'},
+      },
+    });
+    await _waitUntil(() => messages.length == 1);
+    expect(messages.single.messageId, 91);
+    expect(messages.single.text, isEmpty);
+    expect(messages.single.unsupportedContentType, 'messageSticker');
+
+    await subscription.cancel();
+    await harness.close();
+  });
+
+  test(
+    'group sender is resolved from TDLib user and profile updates',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      final messages = <TelegramMessageUpdate>[];
+      final names = <TelegramSenderNameUpdate>[];
+      final subscription = harness.client.updates.listen((update) {
+        if (update is TelegramMessageUpdate) messages.add(update);
+        if (update is TelegramSenderNameUpdate) names.add(update);
+      });
+
+      harness.update({
+        '@type': 'updateNewMessage',
+        'message': {
+          ..._textMessage(id: 92, isFromOffline: false),
+          'sender_id': {'@type': 'messageSenderUser', 'user_id': 9001},
+        },
+      });
+      await _waitUntil(() => messages.length == 1);
+      expect(messages.single.sender?.kind, TelegramSenderKind.user);
+      expect(messages.single.sender?.id, 9001);
+      expect(messages.single.sender?.displayName, isNull);
+
+      final lookup = await harness.requestAt(0, 'getUser');
+      expect(lookup.body['user_id'], 9001);
+      harness.respond(lookup, {
+        '@type': 'user',
+        'id': 9001,
+        'first_name': 'QA',
+        'last_name': 'Sender',
+      });
+      await _waitUntil(() => names.length == 1);
+      expect(names.single.displayName, 'QA Sender');
+
+      harness.update({
+        '@type': 'updateUser',
+        'user': {
+          '@type': 'user',
+          'id': 9001,
+          'first_name': 'Updated',
+          'last_name': 'Sender',
+        },
+      });
+      await _waitUntil(() => names.length == 2);
+      expect(names.last.displayName, 'Updated Sender');
+
+      await subscription.cancel();
+      await harness.close();
+    },
+  );
+
+  test(
+    'history resolves chat sender names before returning the page',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      final future = harness.client.loadHistory(
+        chatId: const ChatId(55),
+        limit: 20,
+      );
+      final history = await harness.requestAt(0, 'getChatHistory');
+      harness.respond(history, {
+        '@type': 'messages',
+        'total_count': 1,
+        'messages': [
+          {
+            ..._textMessage(id: 93, isFromOffline: true),
+            'sender_id': {'@type': 'messageSenderChat', 'chat_id': -8001},
+          },
+        ],
+      });
+      final lookup = await harness.requestAt(1, 'getChat');
+      expect(lookup.body['chat_id'], -8001);
+      harness.respond(lookup, {
+        '@type': 'chat',
+        'id': -8001,
+        'title': 'Anonymous Admin',
+      });
+      final messages = await future;
+      expect(messages, hasLength(1));
+      expect(messages.single.sender?.kind, TelegramSenderKind.chat);
+      expect(messages.single.sender?.displayName, 'Anonymous Admin');
+      await harness.close();
+    },
+  );
+
   test('loads main and archived chat types and maps last activity', () async {
     final harness = _Harness();
     await harness.start();
@@ -305,7 +437,14 @@ void main() {
       'id': 101,
       'title': 'Private user',
       'type': {'@type': 'chatTypePrivate', 'user_id': 77},
-      'last_message': {'date': 1700000000},
+      'last_message': {
+        'id': 321,
+        'date': 1700000000,
+        'content': {
+          '@type': 'messageText',
+          'text': {'@type': 'formattedText', 'text': 'Cached preview'},
+        },
+      },
       'photo': {
         '@type': 'chatPhotoInfo',
         'small': _file(id: 600, size: 256),
@@ -369,6 +508,8 @@ void main() {
     expect(result[0].chatId, const ChatId(101));
     expect(result[0].title, 'Private user');
     expect(result[0].lastActivityUnixMilliseconds, 1700000000000);
+    expect(result[0].lastMessageId, 321);
+    expect(result[0].lastMessageText, 'Cached preview');
     expect(result[0].avatarFileId, 600);
     expect(result.map((chat) => chat.kind), [
       TelegramChatKind.privateChat,
@@ -393,6 +534,271 @@ void main() {
         'is_downloading_active': false,
       },
     });
+    await harness.close();
+  });
+
+  test(
+    'TDLib chat metadata updates refresh archive position and unread count',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      final changed = harness.client.updates
+          .where((update) => update is TelegramChatSummaryUpdate)
+          .cast<TelegramChatSummaryUpdate>()
+          .first;
+      harness.update({'@type': 'updateChatPosition', 'chat_id': -91});
+      final request = await harness.requestAt(0, 'getChat');
+      expect(request.body['chat_id'], -91);
+      harness.respond(request, {
+        '@type': 'chat',
+        'id': -91,
+        'title': 'Updated group',
+        'type': {'@type': 'chatTypeBasicGroup', 'basic_group_id': 91},
+        'unread_count': 4,
+        'positions': [
+          {
+            '@type': 'chatPosition',
+            'list': {'@type': 'chatListArchive'},
+            'order': 123456,
+          },
+        ],
+      });
+      final summary = (await changed).summary;
+      expect(summary.isArchived, isTrue);
+      expect(summary.isInChatList, isTrue);
+      expect(summary.listOrder, 123456);
+      expect(summary.unreadCount, 4);
+      expect(summary.title, 'Updated group');
+      await harness.close();
+    },
+  );
+
+  test('updateChatUnreadCount refreshes the projected chat summary', () async {
+    final harness = _Harness();
+    await harness.start();
+    final changed = harness.client.updates
+        .where((update) => update is TelegramChatSummaryUpdate)
+        .cast<TelegramChatSummaryUpdate>()
+        .first;
+    harness.update({'@type': 'updateChatUnreadCount', 'chat_id': -91});
+    final request = await harness.requestAt(0, 'getChat');
+    harness.respond(request, {
+      '@type': 'chat',
+      'id': -91,
+      'title': 'Unread group',
+      'type': {'@type': 'chatTypeBasicGroup', 'basic_group_id': 91},
+      'unread_count': 6,
+      'positions': [
+        {
+          '@type': 'chatPosition',
+          'list': {'@type': 'chatListMain'},
+          'order': 50,
+        },
+      ],
+    });
+    expect((await changed).summary.unreadCount, 6);
+    await harness.close();
+  });
+
+  test(
+    'TDLib notification updates preserve unique notification identity',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      final incoming = harness.client.updates
+          .where((update) => update is TelegramIncomingNotificationUpdate)
+          .cast<TelegramIncomingNotificationUpdate>()
+          .first;
+      harness.update({
+        '@type': 'updateNotificationGroup',
+        'notification_group_id': 3,
+        'chat_id': 55,
+        'added_notifications': [
+          {
+            '@type': 'notification',
+            'id': 77,
+            'type': {
+              '@type': 'notificationTypeNewMessage',
+              'message': {'chat_id': 55},
+            },
+          },
+        ],
+        'removed_notification_ids': <Object?>[],
+      });
+      final notification = await incoming;
+      expect(notification.notificationId, 77);
+
+      final removed = harness.client.updates
+          .where((update) => update is TelegramNotificationRemovedUpdate)
+          .cast<TelegramNotificationRemovedUpdate>()
+          .first;
+      harness.update({
+        '@type': 'updateNotificationGroup',
+        'notification_group_id': 3,
+        'removed_notification_ids': [77],
+        'added_notifications': <Object?>[],
+      });
+      expect((await removed).notificationId, 77);
+      await harness.close();
+    },
+  );
+
+  test(
+    'later chat loads expand the query until TDLib reports the end',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      final first = harness.client.loadChats(limit: 1);
+      harness.respond(await harness.requestAt(0, 'loadChats'), {'@type': 'ok'});
+      final mainList = await harness.requestAt(1, 'getChats');
+      expect(mainList.body['limit'], 1);
+      harness.respond(mainList, {
+        '@type': 'chats',
+        'chat_ids': [11],
+      });
+      harness.respond(await harness.requestAt(2, 'getChat'), {
+        '@type': 'chat',
+        'id': 11,
+        'title': 'First',
+        'type': {'@type': 'chatTypePrivate', 'user_id': 11},
+      });
+      harness.respond(await harness.requestAt(3, 'loadChats'), {
+        '@type': 'error',
+        'code': 404,
+      });
+      harness.respond(await harness.requestAt(4, 'getChats'), {
+        '@type': 'chats',
+        'chat_ids': [],
+      });
+      expect(await first, hasLength(1));
+      expect(harness.client.hasMoreChats, isTrue);
+
+      final second = harness.client.loadChats(limit: 1);
+      harness.respond(await harness.requestAt(5, 'loadChats'), {
+        '@type': 'error',
+        'code': 404,
+      });
+      final nextList = await harness.requestAt(6, 'getChats');
+      expect(nextList.body['limit'], 2);
+      harness.respond(nextList, {
+        '@type': 'chats',
+        'chat_ids': [11, 12],
+      });
+      harness.respond(await harness.requestAt(7, 'getChat'), {
+        '@type': 'chat',
+        'id': 12,
+        'title': 'Second',
+        'type': {'@type': 'chatTypePrivate', 'user_id': 12},
+      });
+      final archivedAgain = await harness.requestAt(8, 'getChats');
+      expect(archivedAgain.body['limit'], 2);
+      harness.respond(archivedAgain, {'@type': 'chats', 'chat_ids': []});
+      expect((await second).map((chat) => chat.chatId), [
+        const ChatId(11),
+        const ChatId(12),
+      ]);
+      expect(harness.client.hasMoreChats, isFalse);
+      await harness.close();
+    },
+  );
+
+  test('message action availability comes from TDLib properties', () async {
+    final harness = _Harness();
+    await harness.start();
+    final result = harness.client.getMessageCapabilities(
+      chatId: const ChatId(55),
+      messageId: 123,
+    );
+    final request = await harness.requestAt(0, 'getMessageProperties');
+    expect(request.body['chat_id'], 55);
+    expect(request.body['message_id'], 123);
+    harness.respond(request, {
+      '@type': 'messageProperties',
+      'can_be_replied': true,
+      'can_be_copied': false,
+      'can_be_edited': false,
+      'can_be_forwarded': false,
+      'can_be_deleted_only_for_self': true,
+      'can_be_deleted_for_all_users': false,
+    });
+    final capability = await result;
+    expect(capability.canReply, isTrue);
+    expect(capability.canCopy, isFalse);
+    expect(capability.canForward, isFalse);
+    expect(capability.canDeleteForSelf, isTrue);
+    expect(capability.canDeleteForEveryone, isFalse);
+    await harness.close();
+  });
+
+  test(
+    'chat send capability uses member rights and per-media permissions',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      final future = harness.client.getChatSendCapabilities(const ChatId(-55));
+      final chat = await harness.requestAt(0, 'getChat');
+      harness.respond(chat, {
+        '@type': 'chat',
+        'id': -55,
+        'type': {'@type': 'chatTypeSupergroup', 'is_channel': false},
+        'permissions': {
+          'can_send_basic_messages': true,
+          'can_send_photos': false,
+          'can_send_videos': true,
+          'can_send_documents': true,
+          'can_send_audios': false,
+          'can_send_voice_notes': true,
+        },
+      });
+      final me = await harness.requestAt(1, 'getMe');
+      harness.respond(me, {
+        '@type': 'user',
+        'id': 707,
+        'first_name': 'QA',
+        'last_name': '',
+      });
+      final member = await harness.requestAt(2, 'getChatMember');
+      expect(member.body['member_id'], {
+        '@type': 'messageSenderUser',
+        'user_id': 707,
+      });
+      harness.respond(member, {
+        '@type': 'chatMember',
+        'status': {'@type': 'chatMemberStatusMember'},
+      });
+      final permissions = await future;
+      expect(permissions.canSendText, isTrue);
+      expect(permissions.canSendPhoto, isFalse);
+      expect(permissions.canSendVideo, isTrue);
+      expect(permissions.canSendAudio, isFalse);
+      expect(permissions.canSendVoiceNote, isTrue);
+      await harness.close();
+    },
+  );
+
+  test('channel administrator without post right cannot send', () async {
+    final harness = _Harness();
+    await harness.start();
+    final future = harness.client.getChatSendCapabilities(const ChatId(-56));
+    final chat = await harness.requestAt(0, 'getChat');
+    harness.respond(chat, {
+      '@type': 'chat',
+      'id': -56,
+      'type': {'@type': 'chatTypeSupergroup', 'is_channel': true},
+    });
+    final me = await harness.requestAt(1, 'getMe');
+    harness.respond(me, {'@type': 'user', 'id': 708, 'first_name': 'QA'});
+    final member = await harness.requestAt(2, 'getChatMember');
+    harness.respond(member, {
+      '@type': 'chatMember',
+      'status': {
+        '@type': 'chatMemberStatusAdministrator',
+        'rights': {'can_post_messages': false},
+      },
+    });
+    final permissions = await future;
+    expect(permissions.canSendText, isFalse);
+    expect(permissions.canSendAnyMedia, isFalse);
     await harness.close();
   });
 
@@ -466,6 +872,44 @@ void main() {
     await harness.close();
   });
 
+  test('sends a recorded M4A using TDLib voice-note content', () async {
+    final harness = _Harness();
+    await harness.start();
+    final sendFuture = harness.client.sendMedia(
+      chatId: const ChatId(55),
+      media: const TelegramOutgoingMedia(
+        path: r'C:\Users\QA\voice.m4a',
+        fileName: 'voice-message.m4a',
+        mimeType: 'audio/mp4',
+        kind: TelegramMediaKind.voiceNote,
+        durationSeconds: 8,
+      ),
+      idempotencyKey: 'voice-note-send-1',
+    );
+    final request = await harness.requestAt(0, 'sendMessage');
+    final content =
+        request.body['input_message_content'] as Map<String, dynamic>;
+    expect(content['@type'], 'inputMessageVoiceNote');
+    final note = content['voice_note'] as Map<String, dynamic>;
+    expect(note['@type'], 'inputVoiceNote');
+    expect(
+      (note['voice_note'] as Map<String, dynamic>)['path'],
+      r'C:\Users\QA\voice.m4a',
+    );
+    expect(note['duration'], 8);
+    expect(note['waveform'], '');
+    harness.respond(request, {
+      '@type': 'message',
+      'id': 457,
+      'chat_id': 55,
+      'sending_state': null,
+    });
+    final receipt = await sendFuture;
+    expect(receipt.messageId, 457);
+    expect(receipt.idempotencyKey, 'voice-note-send-1');
+    await harness.close();
+  });
+
   test(
     'loads text and photo history as synchronized messages for the chat',
     () async {
@@ -531,6 +975,26 @@ void main() {
     expect(messages.single.delivery, TelegramUpdateDelivery.synchronized);
     await harness.close();
   });
+
+  test(
+    'viewMessages asks TDLib to mark opened chat messages as read',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      final viewFuture = harness.client.viewMessages(
+        chatId: const ChatId(55),
+        messageIds: [801, 802, 801, -1],
+      );
+      final request = await harness.requestAt(0, 'viewMessages');
+      expect(request.body['chat_id'], 55);
+      expect(request.body['message_ids'], [801, 802]);
+      expect(request.body['source'], isNull);
+      expect(request.body['force_read'], isTrue);
+      harness.respond(request, {'@type': 'ok'});
+      await viewFuture;
+      await harness.close();
+    },
+  );
 
   test(
     'rejects invalid history limits and negative pagination cursors',
@@ -890,11 +1354,18 @@ void main() {
         'chat_id': 55,
         'last_read_outbox_message_id': 900,
       });
+      harness.update({
+        '@type': 'updateChatReadInbox',
+        'chat_id': 55,
+        'last_read_inbox_message_id': 700,
+        'unread_count': 2,
+      });
       await _waitUntil(
         () =>
             updates.whereType<TelegramMessageIdentityChangedUpdate>().length ==
                 1 &&
-            updates.whereType<TelegramOutgoingReadUpdate>().length == 1,
+            updates.whereType<TelegramOutgoingReadUpdate>().length == 1 &&
+            updates.whereType<TelegramIncomingReadUpdate>().length == 1,
       );
 
       final pending = updates.whereType<TelegramMessageUpdate>().single;
@@ -913,6 +1384,11 @@ void main() {
             .lastReadMessageId,
         900,
       );
+      final incomingRead = updates
+          .whereType<TelegramIncomingReadUpdate>()
+          .single;
+      expect(incomingRead.lastReadInboxMessageId, 700);
+      expect(incomingRead.unreadCount, 2);
       await subscription.cancel();
       await harness.close();
     },

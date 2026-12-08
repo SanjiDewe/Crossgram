@@ -35,7 +35,25 @@ final class PreferencesScreen extends StatefulWidget {
 }
 
 class _PreferencesScreenState extends State<PreferencesScreen> {
-  late final TextEditingController _languageController;
+  static const _translationLanguages = <({String value, String name})>[
+    (value: 'Arabic', name: 'العربية'),
+    (value: 'German', name: 'Deutsch'),
+    (value: 'English', name: 'English'),
+    (value: 'Spanish', name: 'Español'),
+    (value: 'French', name: 'Français'),
+    (value: 'Indonesian', name: 'Bahasa Indonesia'),
+    (value: 'Japanese', name: '日本語'),
+    (value: 'Korean', name: '한국어'),
+    (value: 'Portuguese', name: 'Português'),
+    (value: 'Russian', name: 'Русский'),
+    (value: 'Ukrainian', name: 'Українська'),
+    (value: 'Simplified Chinese', name: '简体中文'),
+    (value: 'Traditional Chinese (Hong Kong)', name: '繁體中文（香港）'),
+    (value: 'Traditional Chinese (Taiwan)', name: '繁體中文（台灣）'),
+    (value: 'Turkish', name: 'Türkçe'),
+  ];
+
+  late String _targetLanguage;
   late bool _sendDirectly;
   late bool _autoTranslateIncoming;
   bool _refreshing = false;
@@ -45,11 +63,12 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   void initState() {
     super.initState();
     final chatId = widget.chatId;
-    _languageController = TextEditingController(
-      text: chatId == null
-          ? widget.preferences.defaultTargetLanguage
-          : widget.preferences.settingsFor(chatId).targetLanguage,
-    );
+    final storedLanguage = chatId == null
+        ? widget.preferences.defaultTargetLanguage
+        : widget.preferences.settingsFor(chatId).targetLanguage;
+    _targetLanguage = storedLanguage == 'Indonesia'
+        ? 'Indonesian'
+        : storedLanguage;
     _sendDirectly = widget.preferences.sendDirectly;
     _autoTranslateIncoming = chatId == null
         ? false
@@ -58,7 +77,6 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
 
   @override
   void dispose() {
-    _languageController.dispose();
     super.dispose();
   }
 
@@ -99,13 +117,31 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 12),
-          TextField(
-            controller: _languageController,
+          DropdownButtonFormField<String>(
+            key: const ValueKey('translation-target-language'),
+            initialValue: _targetLanguage,
             decoration: InputDecoration(
               labelText: l10n.targetLanguageLabel,
               helperText: l10n.targetLanguageHint,
               border: const OutlineInputBorder(),
             ),
+            items: [
+              if (!_translationLanguages.any(
+                (language) => language.value == _targetLanguage,
+              ))
+                DropdownMenuItem<String>(
+                  value: _targetLanguage,
+                  child: Text(_targetLanguage),
+                ),
+              for (final language in _translationLanguages)
+                DropdownMenuItem<String>(
+                  value: language.value,
+                  child: Text(language.name),
+                ),
+            ],
+            onChanged: (language) {
+              if (language != null) setState(() => _targetLanguage = language);
+            },
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -187,13 +223,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   }
 
   Future<void> _save() async {
-    final language = _languageController.text.trim();
-    if (language.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(appLocalizationsOf(context).fieldRequired)),
-      );
-      return;
-    }
+    final language = _targetLanguage;
     final chatId = widget.chatId;
     if (chatId == null) {
       widget.preferences.setDefaultTargetLanguage(language);
@@ -211,17 +241,11 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     try {
       await widget.onSave?.call();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(appLocalizationsOf(context).settingsSaved)),
-        );
+        _showFeedback(appLocalizationsOf(context).settingsSaved);
       }
     } on Object {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(appLocalizationsOf(context).settingsSaveFailed),
-          ),
-        );
+        _showFeedback(appLocalizationsOf(context).settingsSaveFailed);
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -245,10 +269,28 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       // Only a safe local status is shown; platform error details stay hidden.
     }
     if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(appLocalizationsOf(context).openAppFailed)),
-      );
+      _showFeedback(appLocalizationsOf(context).openAppFailed);
     }
+  }
+
+  void _showFeedback(String message) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final compact = MediaQuery.sizeOf(context).width < 460;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+          margin: compact ? const EdgeInsets.fromLTRB(24, 0, 24, 16) : null,
+          width: compact ? null : 420,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      );
   }
 }
 

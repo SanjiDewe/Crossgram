@@ -49,6 +49,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get noChats => 'チャットはありません';
 
   @override
+  String get loadMoreChats => 'さらにチャットを読み込む';
+
+  @override
   String get noMessages => 'ローカルメッセージはありません';
 
   @override
@@ -79,7 +82,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get searchChatsHint => 'チャットを検索';
 
   @override
+  String get openChat => 'チャットを開く';
+
+  @override
   String get mediaPhoto => '写真';
+
+  @override
+  String get unsupportedTelegramContent => 'このTelegramメッセージはまだ表示できません。';
 
   @override
   String get mediaVideo => '動画';
@@ -458,6 +467,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recordingActiveNotice => '録音はアクティブです。オーディオは処理されるまでメモリ内に残ります。';
 
   @override
+  String get voiceNoteRecordingNotice =>
+      '録音はTelegramに送信するかキャンセルするまで、このデバイスに保存されます。';
+
+  @override
   String get cancelRecording => '録音をキャンセルする';
 
   @override
@@ -474,6 +487,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get operationFailed => '操作は失敗しました。もう一度試してください。';
+
+  @override
+  String get telegramActionNotAllowed => 'Telegram はこのチャットでこの操作を許可していません。';
 
   @override
   String get cancelUnconfirmed => 'キャンセルは確認できませんでした。';

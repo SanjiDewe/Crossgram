@@ -169,6 +169,9 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
     onConnectBackend: onConnectBackend,
     onOpenSettings: onOpenSettings,
     onUnlinked: widget.onUnlinked,
+    onLoadMoreChats: widget.composition == null
+        ? null
+        : () => unawaited(widget.composition!.runtime.loadMoreChats()),
     chatBuilder: widget.composition == null
         ? null
         : (context, thread) => ComposedChatScreen(

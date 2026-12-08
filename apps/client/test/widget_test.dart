@@ -12,6 +12,7 @@ import 'package:sanovabase_client/src/features/chat/presentation/chat_screen.dar
 import 'package:sanovabase_client/src/features/payment/infrastructure/backend_payment_api.dart';
 import 'package:sanovabase_client/src/features/subscription/infrastructure/backend_subscription_api.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
+import 'package:sanovabase_client/src/telegram/application/telegram_message_capabilities_port.dart';
 
 final class WidgetUnlink implements AccountUnlinkPort {
   int calls = 0;
@@ -57,6 +58,64 @@ final class _WidgetLanguageStorage implements SecureStoragePort {
 }
 
 void main() {
+  testWidgets('group message shows TDLib sender identity', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ChatScreen(
+          title: 'QA group',
+          chatKind: TelegramChatKind.supergroup,
+          connectionState: TelegramConnectionState.ready,
+          messages: [
+            LocalMessageState(
+              identity: MessageIdentity(chatId: ChatId(500), messageId: 501),
+              originalText: 'hello',
+              isOutgoing: false,
+              delivery: TelegramUpdateDelivery.synchronized,
+              sender: TelegramMessageSender(
+                kind: TelegramSenderKind.user,
+                id: 9001,
+                displayName: 'QA Sender',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(find.text('QA Sender'), findsOneWidget);
+    expect(find.text('hello'), findsOneWidget);
+  });
+
+  testWidgets('unsupported Telegram content has fallback without AI action', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'QA group',
+          connectionState: TelegramConnectionState.ready,
+          messages: [
+            LocalMessageState(
+              identity: MessageIdentity(chatId: ChatId(500), messageId: 501),
+              originalText: '',
+              isOutgoing: false,
+              delivery: TelegramUpdateDelivery.synchronized,
+              unsupportedContentType: 'messageSticker',
+            ),
+          ],
+          onTranslateMessage: (_) {},
+        ),
+      ),
+    );
+
+    expect(
+      find.text('This Telegram message cannot be displayed yet.'),
+      findsOneWidget,
+    );
+    expect(find.text('Translate message'), findsNothing);
+  });
+
   testWidgets('offers a download action for a Telegram photo', (
     WidgetTester tester,
   ) async {
@@ -203,6 +262,41 @@ void main() {
 
     expect(calls, 1);
   });
+
+  testWidgets(
+    'chat list shows TDLib cached preview, unread count and next page',
+    (WidgetTester tester) async {
+      var pageLoads = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ChatListScreen(
+            state: const ChatListPresentationState(
+              connectionState: TelegramConnectionState.ready,
+              account: TelegramAccount(userId: 10, displayName: 'QA'),
+              hasMoreChats: true,
+              threads: [
+                ChatThreadPresentation(
+                  summary: TelegramChatSummary(
+                    chatId: ChatId(9),
+                    title: 'Group',
+                    lastActivityUnixMilliseconds: 1,
+                    lastMessageId: 42,
+                    lastMessageText: 'Cached Telegram message',
+                    unreadCount: 3,
+                  ),
+                ),
+              ],
+            ),
+            onLoadMoreChats: () => pageLoads++,
+          ),
+        ),
+      );
+      expect(find.text('Cached Telegram message'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey<String>('load-more-chats')));
+      expect(pageLoads, 1);
+    },
+  );
 
   testWidgets('active translation exposes an explicit cancellation action', (
     WidgetTester tester,
@@ -396,11 +490,15 @@ void main() {
       );
       final field = tester.widget<TextField>(find.byType(TextField));
       expect(field.enabled, isFalse);
-      for (final tooltip in [
-        'Voice translation',
-        'Translate',
-        'Send message',
-      ]) {
+      final voiceButton = tester.widget<GestureDetector>(
+        find.descendant(
+          of: find.byTooltip('Voice message · Voice translation'),
+          matching: find.byType(GestureDetector),
+        ),
+      );
+      expect(voiceButton.onTap, isNull);
+      expect(voiceButton.onLongPressStart, isNull);
+      for (final tooltip in ['Translate', 'Send message']) {
         final buttonFinder = find.ancestor(
           of: find.byTooltip(tooltip),
           matching: find.byType(IconButton),
@@ -411,6 +509,54 @@ void main() {
       expect(sendCalls, 0);
     },
   );
+
+  testWidgets(
+    'voice translation follows text permission, not voice-note rights',
+    (WidgetTester tester) async {
+      var started = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ChatScreen(
+            title: 'Writable channel',
+            chatKind: TelegramChatKind.channel,
+            connectionState: TelegramConnectionState.ready,
+            messages: const [],
+            canSendText: true,
+            onStartVoiceTranslation: () => started = true,
+          ),
+        ),
+      );
+
+      await tester.longPress(
+        find.byTooltip('Voice message · Voice translation'),
+      );
+      expect(started, isTrue);
+    },
+  );
+
+  testWidgets('tap records a normal voice message in writable chat', (
+    WidgetTester tester,
+  ) async {
+    var voiceNoteCalls = 0;
+    var voiceTranslationCalls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'QA chat',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [],
+          canSendVoiceNote: true,
+          onSendVoiceNote: () => voiceNoteCalls++,
+          onStartVoiceTranslation: () => voiceTranslationCalls++,
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Voice message · Voice translation'));
+
+    expect(voiceNoteCalls, 1);
+    expect(voiceTranslationCalls, 0);
+  });
 
   testWidgets('renders a photo attachment from Telegram history', (
     WidgetTester tester,
@@ -702,6 +848,14 @@ void main() {
       expect(translated, [1]);
       expect(replies, isEmpty);
 
+      await tester.ensureVisible(actionButton(incoming));
+      await tester.tap(actionButton(incoming));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Copy'));
+      await tester.pump();
+      expect(find.text('Copy'), findsWidgets);
+      await tester.pump(const Duration(seconds: 3));
+
       await tester.ensureVisible(actionButton(outgoing));
       await tester.tap(actionButton(outgoing));
       await tester.pumpAndSettle();
@@ -729,4 +883,50 @@ void main() {
       );
     },
   );
+
+  testWidgets('message menu offers only TDLib-permitted actions', (
+    WidgetTester tester,
+  ) async {
+    const message = LocalMessageState(
+      identity: MessageIdentity(chatId: ChatId(42), messageId: 8),
+      originalText: 'Protected message',
+      isOutgoing: false,
+      delivery: TelegramUpdateDelivery.live,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Group',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [message],
+          onReplyText: (_, _) {},
+          onTranslateMessage: (_) {},
+          onEditMessage: (_) {},
+          onForwardMessage: (_) {},
+          onDeleteMessage: (_) {},
+          loadMessageCapabilities: (_) async =>
+              const TelegramMessageCapabilities(
+                canReply: true,
+                canCopy: false,
+                canEdit: false,
+                canForward: false,
+                canDeleteForSelf: true,
+                canDeleteForEveryone: false,
+              ),
+        ),
+      ),
+    );
+    final actionButton = find.descendant(
+      of: find.byKey(ValueKey<MessageIdentity>(message.identity)),
+      matching: find.byType(IconButton),
+    );
+    await tester.tap(actionButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Reply'), findsOneWidget);
+    expect(find.text('Delete'), findsOneWidget);
+    expect(find.text('Copy'), findsNothing);
+    expect(find.widgetWithText(ListTile, 'Translate'), findsNothing);
+    expect(find.text('Edit'), findsNothing);
+    expect(find.text('Forward'), findsNothing);
+  });
 }

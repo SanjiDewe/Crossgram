@@ -4,6 +4,101 @@ import 'package:sanovabase_client/src/features/chat/domain/chat_id.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
 
 void main() {
+  test('sender name resolution updates one group message in place', () {
+    final reducer = ChatMessageReducer();
+    const identity = MessageIdentity(chatId: ChatId(55), messageId: 90);
+    reducer.apply(
+      const TelegramMessageUpdate(
+        chatId: ChatId(55),
+        messageId: 90,
+        text: 'hello',
+        isOutgoing: false,
+        delivery: TelegramUpdateDelivery.live,
+        sender: TelegramMessageSender(kind: TelegramSenderKind.user, id: 9001),
+      ),
+    );
+    final changed = reducer.resolveSenderName(
+      const TelegramSenderNameUpdate(
+        kind: TelegramSenderKind.user,
+        id: 9001,
+        displayName: 'QA Sender',
+      ),
+    );
+    expect(changed, {const ChatId(55)});
+    expect(reducer.messagesFor(const ChatId(55)), hasLength(1));
+    expect(reducer.message(identity)?.sender?.displayName, 'QA Sender');
+
+    reducer.replace(
+      reducer
+          .message(identity)!
+          .copyWith(
+            translationPhase: LocalTranslationPhase.translated,
+            translatedText: 'translated',
+          ),
+    );
+    reducer.apply(
+      const TelegramMessageUpdate(
+        chatId: ChatId(55),
+        messageId: 90,
+        text: 'hello',
+        isOutgoing: false,
+        delivery: TelegramUpdateDelivery.live,
+        sender: TelegramMessageSender(
+          kind: TelegramSenderKind.user,
+          id: 9001,
+          displayName: 'Renamed Sender',
+        ),
+      ),
+    );
+    expect(reducer.message(identity)?.sender?.displayName, 'Renamed Sender');
+    expect(reducer.message(identity)?.translatedText, 'translated');
+    reducer.apply(
+      const TelegramMessageUpdate(
+        chatId: ChatId(55),
+        messageId: 90,
+        text: 'hello',
+        isOutgoing: false,
+        delivery: TelegramUpdateDelivery.live,
+      ),
+    );
+    expect(reducer.message(identity)?.sender?.displayName, 'Renamed Sender');
+    expect(reducer.message(identity)?.translatedText, 'translated');
+  });
+
+  test(
+    'unknown content survives history and edit without duplicate identity',
+    () {
+      final reducer = ChatMessageReducer();
+      const identity = MessageIdentity(chatId: ChatId(55), messageId: 90);
+      const unknown = TelegramMessageUpdate(
+        chatId: ChatId(55),
+        messageId: 90,
+        text: '',
+        isOutgoing: false,
+        delivery: TelegramUpdateDelivery.synchronized,
+        unsupportedContentType: 'messageSticker',
+      );
+      expect(reducer.applyHistory(unknown), isTrue);
+      expect(
+        reducer.message(identity)?.unsupportedContentType,
+        'messageSticker',
+      );
+
+      reducer.apply(
+        const TelegramMessageUpdate(
+          chatId: ChatId(55),
+          messageId: 90,
+          text: 'edited text',
+          isOutgoing: false,
+          delivery: TelegramUpdateDelivery.live,
+        ),
+      );
+      expect(reducer.messagesFor(const ChatId(55)), hasLength(1));
+      expect(reducer.message(identity)?.originalText, 'edited text');
+      expect(reducer.message(identity)?.unsupportedContentType, isNull);
+    },
+  );
+
   test('TDLib file updates complete a message media local path', () {
     final reducer = ChatMessageReducer();
     const identity = MessageIdentity(chatId: ChatId(55), messageId: 90);
@@ -68,4 +163,48 @@ void main() {
       expect(reducer.message(identity)?.media?.isDownloading, isTrue);
     },
   );
+
+  test('incoming read update marks only messages covered by TDLib cursor', () {
+    final reducer = ChatMessageReducer();
+    for (final entry in [
+      (id: 10, outgoing: false),
+      (id: 11, outgoing: false),
+      (id: 12, outgoing: true),
+    ]) {
+      reducer.apply(
+        TelegramMessageUpdate(
+          chatId: const ChatId(55),
+          messageId: entry.id,
+          text: 'message',
+          isOutgoing: entry.outgoing,
+          delivery: TelegramUpdateDelivery.synchronized,
+        ),
+      );
+    }
+    reducer.markIncomingRead(
+      const TelegramIncomingReadUpdate(
+        chatId: ChatId(55),
+        lastReadInboxMessageId: 10,
+        unreadCount: 0,
+      ),
+    );
+    expect(
+      reducer
+          .message(const MessageIdentity(chatId: ChatId(55), messageId: 10))
+          ?.status,
+      TelegramMessageStatus.read,
+    );
+    expect(
+      reducer
+          .message(const MessageIdentity(chatId: ChatId(55), messageId: 11))
+          ?.status,
+      TelegramMessageStatus.sent,
+    );
+    expect(
+      reducer
+          .message(const MessageIdentity(chatId: ChatId(55), messageId: 12))
+          ?.status,
+      TelegramMessageStatus.sent,
+    );
+  });
 }

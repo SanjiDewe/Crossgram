@@ -7,6 +7,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../l10n/app_localizations_context.dart';
 import '../../../app/sanovabase_composition_root.dart';
 import '../../../telegram/application/telegram_message_actions_port.dart';
+import '../../../telegram/application/telegram_message_capabilities_port.dart';
+import '../../../telegram/application/telegram_chat_send_capabilities_port.dart';
 import '../../../telegram/application/telegram_media_port.dart';
 import '../../../telegram/application/telegram_send_reconciliation.dart';
 import '../../../telegram/domain/telegram_models.dart';
@@ -14,6 +16,7 @@ import '../../translation/application/outgoing_translation_controller.dart';
 import '../../translation/presentation/preferences_screen.dart';
 import '../../payment/presentation/payment_purchase_screen.dart';
 import '../../voice_translation/application/voice_translation_controller.dart';
+import '../infrastructure/transient_telegram_voice_note_recorder.dart';
 import '../application/chat_message_reducer.dart';
 import '../application/telegram_runtime_controller.dart';
 import '../domain/chat_id.dart';
@@ -44,12 +47,53 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     _chatId,
   );
   bool _operationInProgress = false;
+  bool _voiceTranslationRecording = false;
+  Future<void>? _voiceTranslationStart;
   Future<void> Function()? _cancelOperation;
+  TelegramChatSendCapabilities? _sendCapabilities;
+  StreamSubscription<TelegramUpdate>? _permissionsSubscription;
 
   @override
   void initState() {
     super.initState();
     unawaited(widget.runtime.loadChatHistory(_chatId));
+    _permissionsSubscription = widget.composition.telegramClient.updates.listen(
+      (update) {
+        if (update is TelegramChatPermissionsChangedUpdate &&
+            update.chatId == _chatId) {
+          unawaited(_loadSendCapabilities());
+        }
+        if (update is TelegramChatSummaryUpdate &&
+            update.summary.chatId == _chatId) {
+          unawaited(_loadSendCapabilities());
+        }
+        if (update is TelegramConnectionUpdate &&
+            update.state == TelegramConnectionState.ready) {
+          unawaited(_loadSendCapabilities());
+        }
+      },
+    );
+    unawaited(_loadSendCapabilities());
+  }
+
+  @override
+  void dispose() {
+    unawaited(_permissionsSubscription?.cancel());
+    super.dispose();
+  }
+
+  Future<void> _loadSendCapabilities() async {
+    final port = _chatSendCapabilities;
+    if (port == null) return;
+    try {
+      final capabilities = await port.getChatSendCapabilities(_chatId);
+      if (mounted) setState(() => _sendCapabilities = capabilities);
+    } on Object {
+      if (mounted &&
+          widget.initialThread.summary.kind != TelegramChatKind.privateChat) {
+        setState(() => _sendCapabilities = null);
+      }
+    }
   }
 
   @override
@@ -60,6 +104,16 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       final thread = _findThread(state) ?? widget.initialThread;
       return ChatScreen(
         title: thread.summary.title,
+        chatKind: thread.summary.kind,
+        canSendText:
+            thread.summary.kind == TelegramChatKind.privateChat ||
+            (_sendCapabilities?.canSendText ?? false),
+        canSendMedia:
+            thread.summary.kind == TelegramChatKind.privateChat ||
+            (_sendCapabilities?.canSendAnyMedia ?? false),
+        canSendVoiceNote:
+            thread.summary.kind == TelegramChatKind.privateChat ||
+            (_sendCapabilities?.canSendVoiceNote ?? false),
         avatarLocalPath: thread.summary.avatarLocalPath,
         connectionState: state.connectionState,
         messages: thread.messages,
@@ -103,9 +157,21 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         onForwardMessage: _messageActions == null || _operationInProgress
             ? null
             : (message) => unawaited(_forwardMessage(message)),
+        loadMessageCapabilities: _messageCapabilities == null
+            ? null
+            : (message) => _messageCapabilities!.getMessageCapabilities(
+                chatId: _chatId,
+                messageId: message.identity.messageId,
+              ),
+        onSendVoiceNote: _operationInProgress
+            ? null
+            : () => unawaited(_recordAndSendVoiceNote()),
         onStartVoiceTranslation: _operationInProgress
             ? null
-            : () => unawaited(_startVoiceTranslation()),
+            : () => _voiceTranslationStart = _startVoiceTranslation(),
+        onFinishVoiceTranslation: () => unawaited(_finishVoiceTranslation()),
+        onCancelVoiceTranslation: () => unawaited(_cancelVoiceTranslation()),
+        voiceTranslationRecording: _voiceTranslationRecording,
         onOpenSettings: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
             builder: (_) => PreferencesScreen(
@@ -148,6 +214,54 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   TelegramMessageActionsPort? get _messageActions =>
       widget.composition.messageActions;
 
+  TelegramMessageCapabilitiesPort? get _messageCapabilities =>
+      widget.composition.telegramClient is TelegramMessageCapabilitiesPort
+      ? widget.composition.telegramClient as TelegramMessageCapabilitiesPort
+      : null;
+
+  TelegramChatSendCapabilitiesPort? get _chatSendCapabilities =>
+      widget.composition.telegramClient is TelegramChatSendCapabilitiesPort
+      ? widget.composition.telegramClient as TelegramChatSendCapabilitiesPort
+      : null;
+
+  Future<TelegramChatSendCapabilities?> _currentSendCapabilities({
+    ChatId? chatId,
+  }) async {
+    final port = _chatSendCapabilities;
+    if (port == null) {
+      final targetKind = chatId == null
+          ? widget.initialThread.summary.kind
+          : widget.runtime.presentationState.threads
+                .where((thread) => thread.summary.chatId == chatId)
+                .firstOrNull
+                ?.summary
+                .kind;
+      return targetKind == TelegramChatKind.privateChat
+          ? const TelegramChatSendCapabilities.allAllowed()
+          : null;
+    }
+    try {
+      final capabilities = await port.getChatSendCapabilities(
+        chatId ?? _chatId,
+      );
+      if (mounted && chatId == null) {
+        setState(() => _sendCapabilities = capabilities);
+      }
+      return capabilities;
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<bool> _maySendText({ChatId? chatId}) async {
+    final capabilities = await _currentSendCapabilities(chatId: chatId);
+    if (capabilities?.canSendText == true) return true;
+    if (mounted) {
+      _showSafeMessage(appLocalizationsOf(context).telegramActionNotAllowed);
+    }
+    return false;
+  }
+
   Future<void> _pickAndSendMedia() async {
     final file = await openFile();
     if (file == null || !mounted) return;
@@ -173,6 +287,13 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         TelegramMediaKind.audio,
       _ => TelegramMediaKind.document,
     };
+    final capabilities = await _currentSendCapabilities();
+    if (capabilities == null || !capabilities.allows(kind)) {
+      if (mounted) {
+        _showSafeMessage(appLocalizationsOf(context).telegramActionNotAllowed);
+      }
+      return;
+    }
     await _runOperation(() async {
       final result = await widget.composition.sendMedia(
         chatId: _chatId,
@@ -188,6 +309,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   }
 
   Future<void> _sendPlainText(String text) async {
+    if (!await _maySendText()) return;
     await _runOperation(() async {
       final result = await widget.composition.sendPlainText(
         chatId: _chatId,
@@ -198,6 +320,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   }
 
   Future<void> _translateDraft(String text) async {
+    if (!await _maySendText()) return;
     await _runOperation(() async {
       await _outgoing.translate(text);
       if (!mounted) return;
@@ -232,6 +355,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   }
 
   Future<void> _replyText(String text, LocalMessageState message) async {
+    if (!await _maySendText()) return;
     await _runOperation(() async {
       final result = await widget.composition.replyText(
         chatId: _chatId,
@@ -263,24 +387,38 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   Future<void> _deleteMessage(LocalMessageState message) async {
     final actions = _messageActions;
     if (actions == null) return;
+    TelegramMessageCapabilities? capabilities;
+    if (_messageCapabilities != null) {
+      try {
+        capabilities = await _messageCapabilities!.getMessageCapabilities(
+          chatId: _chatId,
+          messageId: message.identity.messageId,
+        );
+      } on Object {
+        return;
+      }
+    }
+    if (!mounted) return;
     final revoke = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(appLocalizationsOf(context).deleteMessagePrompt),
         content: Text(appLocalizationsOf(context).deleteMessageExplanation),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(appLocalizationsOf(context).cancel),
-          ),
+          if (capabilities?.canDeleteForSelf ?? true)
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(appLocalizationsOf(context).cancel),
+            ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(appLocalizationsOf(context).deleteForMe),
           ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(appLocalizationsOf(context).deleteForEveryone),
-          ),
+          if (capabilities?.canDeleteForEveryone ?? true)
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(appLocalizationsOf(context).deleteForEveryone),
+            ),
         ],
       ),
     );
@@ -319,6 +457,16 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       ),
     );
     if (target == null || !mounted) return;
+    final destination = await _currentSendCapabilities(chatId: target);
+    final canForward = message.media == null
+        ? destination?.canSendText == true
+        : destination?.allows(message.media!.kind) == true;
+    if (!canForward) {
+      if (mounted) {
+        _showSafeMessage(appLocalizationsOf(context).telegramActionNotAllowed);
+      }
+      return;
+    }
     await _runOperation(
       () => actions.forwardMessage(
         fromChatId: _chatId,
@@ -328,20 +476,42 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     );
   }
 
-  Future<void> _startVoiceTranslation() async {
+  Future<bool> _maySendVoiceNote() async {
+    final capabilities = await _currentSendCapabilities();
+    if (capabilities?.canSendVoiceNote == true) return true;
+    if (mounted) {
+      _showSafeMessage(appLocalizationsOf(context).telegramActionNotAllowed);
+    }
+    return false;
+  }
+
+  Future<void> _recordAndSendVoiceNote() async {
+    final recorder = widget.composition.telegramVoiceNoteRecorder;
+    if (recorder == null || !await _maySendVoiceNote()) return;
     await _runOperation(() async {
-      await _voice.pressMic();
-      if (!mounted) return;
-      if (_voice.state.phase != VoiceTranslationPhase.recording) {
-        _showSafeMessage(appLocalizationsOf(context).microphoneStartFailed);
+      try {
+        await recorder.start();
+      } on TelegramVoiceNotePermissionDenied {
+        if (mounted) {
+          _showSafeMessage(appLocalizationsOf(context).microphoneStartFailed);
+        }
+        return;
+      } on TelegramVoiceNoteUnavailable {
+        if (mounted) {
+          _showSafeMessage(appLocalizationsOf(context).microphoneStartFailed);
+        }
         return;
       }
-      final shouldProcess = await showDialog<bool>(
+      if (!mounted) {
+        await recorder.cancel();
+        return;
+      }
+      final shouldSend = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
         builder: (dialogContext) => AlertDialog(
-          title: Text(appLocalizationsOf(context).voiceTranslation),
-          content: Text(appLocalizationsOf(context).recordingActiveNotice),
+          title: Text(appLocalizationsOf(context).mediaVoiceMessage),
+          content: Text(appLocalizationsOf(context).voiceNoteRecordingNotice),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -355,10 +525,49 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
           ],
         ),
       );
-      if (shouldProcess != true) {
-        await _voice.cancel();
+      if (shouldSend != true) {
+        await recorder.cancel();
         return;
       }
+      final recording = await recorder.stop();
+      try {
+        if (!await _maySendVoiceNote()) return;
+        final result = await widget.composition.sendMedia(
+          chatId: _chatId,
+          media: TelegramOutgoingMedia(
+            path: recording.path,
+            fileName: 'voice-message.m4a',
+            mimeType: 'audio/mp4',
+            kind: TelegramMediaKind.voiceNote,
+            durationSeconds: recording.durationSeconds,
+          ),
+        );
+        _showSendResult(result.status);
+      } finally {
+        await recorder.discard(recording.path);
+      }
+    }, cancel: recorder.cancel);
+  }
+
+  Future<void> _startVoiceTranslation() async {
+    if (!await _maySendText()) return;
+    await _runOperation(() async {
+      await _voice.pressMic();
+      if (!mounted) return;
+      if (_voice.state.phase != VoiceTranslationPhase.recording) {
+        _showSafeMessage(appLocalizationsOf(context).microphoneStartFailed);
+        return;
+      }
+      if (mounted) setState(() => _voiceTranslationRecording = true);
+    }, cancel: _voice.cancel);
+  }
+
+  Future<void> _finishVoiceTranslation() async {
+    await _voiceTranslationStart;
+    _voiceTranslationStart = null;
+    if (_voice.state.phase != VoiceTranslationPhase.recording) return;
+    if (mounted) setState(() => _voiceTranslationRecording = false);
+    await _runOperation(() async {
       await _voice.releaseMic();
       if (!mounted) return;
       final state = _voice.state;
@@ -378,6 +587,17 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       if (!mounted) return;
       _showVoiceState(_voice.state);
     }, cancel: _voice.cancel);
+  }
+
+  Future<void> _cancelVoiceTranslation() async {
+    await _voiceTranslationStart;
+    _voiceTranslationStart = null;
+    if (_voice.state.phase == VoiceTranslationPhase.recording) {
+      await _voice.cancel();
+    }
+    if (mounted && _voiceTranslationRecording) {
+      setState(() => _voiceTranslationRecording = false);
+    }
   }
 
   Future<String?> _editPreview({
@@ -512,7 +732,20 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
 
   void _showSafeMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+          width: MediaQuery.sizeOf(context).width < 460 ? null : 420,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      );
   }
 }

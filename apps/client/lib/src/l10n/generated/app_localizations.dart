@@ -201,6 +201,12 @@ abstract class AppLocalizations {
   /// **'No chats yet'**
   String get noChats;
 
+  /// No description provided for @loadMoreChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more chats'**
+  String get loadMoreChats;
+
   /// No description provided for @noMessages.
   ///
   /// In en, this message translates to:
@@ -261,11 +267,23 @@ abstract class AppLocalizations {
   /// **'Search chats'**
   String get searchChatsHint;
 
+  /// No description provided for @openChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Open chat'**
+  String get openChat;
+
   /// No description provided for @mediaPhoto.
   ///
   /// In en, this message translates to:
   /// **'Photo'**
   String get mediaPhoto;
+
+  /// No description provided for @unsupportedTelegramContent.
+  ///
+  /// In en, this message translates to:
+  /// **'This Telegram message cannot be displayed yet.'**
+  String get unsupportedTelegramContent;
 
   /// No description provided for @mediaVideo.
   ///
@@ -962,6 +980,12 @@ abstract class AppLocalizations {
   /// **'Recording is active. Audio stays in memory until it is processed.'**
   String get recordingActiveNotice;
 
+  /// No description provided for @voiceNoteRecordingNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording stays on this device until you send it to Telegram or cancel.'**
+  String get voiceNoteRecordingNotice;
+
   /// No description provided for @cancelRecording.
   ///
   /// In en, this message translates to:
@@ -997,6 +1021,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The operation failed. Please try again.'**
   String get operationFailed;
+
+  /// No description provided for @telegramActionNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram does not allow this action in this chat.'**
+  String get telegramActionNotAllowed;
 
   /// No description provided for @cancelUnconfirmed.
   ///

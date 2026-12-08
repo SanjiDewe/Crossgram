@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../src/telegram/domain/telegram_models.dart';
 import '../../auth/application/account_unlink_controller.dart';
@@ -31,6 +32,8 @@ final class ChatListPresentationState {
     this.threads = const <ChatThreadPresentation>[],
     this.subscription,
     this.paymentHistory,
+    this.hasMoreChats = false,
+    this.loadingMoreChats = false,
   });
 
   const ChatListPresentationState.disconnected()
@@ -41,6 +44,8 @@ final class ChatListPresentationState {
   final List<ChatThreadPresentation> threads;
   final SubscriptionOverview? subscription;
   final PaymentHistory? paymentHistory;
+  final bool hasMoreChats;
+  final bool loadingMoreChats;
 }
 
 class ChatListScreen extends StatelessWidget {
@@ -53,6 +58,7 @@ class ChatListScreen extends StatelessWidget {
     this.accountUnlink,
     this.onUnlinked,
     this.chatBuilder,
+    this.onLoadMoreChats,
   });
 
   final ChatListPresentationState state;
@@ -63,6 +69,7 @@ class ChatListScreen extends StatelessWidget {
   final VoidCallback? onUnlinked;
   final Widget Function(BuildContext context, ChatThreadPresentation thread)?
   chatBuilder;
+  final VoidCallback? onLoadMoreChats;
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +119,11 @@ class ChatListScreen extends StatelessWidget {
           ? _DisconnectedState(onReconnect: onReconnect)
           : accountUnavailable
           ? const _LoadingAccountState()
-          : _ConnectedChatList(state: state, chatBuilder: chatBuilder),
+          : _ConnectedChatList(
+              state: state,
+              chatBuilder: chatBuilder,
+              onLoadMoreChats: onLoadMoreChats,
+            ),
     );
   }
 
@@ -176,11 +187,16 @@ class _DisconnectedState extends StatelessWidget {
 }
 
 class _ConnectedChatList extends StatefulWidget {
-  const _ConnectedChatList({required this.state, this.chatBuilder});
+  const _ConnectedChatList({
+    required this.state,
+    this.chatBuilder,
+    this.onLoadMoreChats,
+  });
 
   final ChatListPresentationState state;
   final Widget Function(BuildContext context, ChatThreadPresentation thread)?
   chatBuilder;
+  final VoidCallback? onLoadMoreChats;
 
   @override
   State<_ConnectedChatList> createState() => _ConnectedChatListState();
@@ -188,8 +204,10 @@ class _ConnectedChatList extends StatefulWidget {
 
 class _ConnectedChatListState extends State<_ConnectedChatList> {
   static const double _desktopSplitBreakpoint = 900;
-  static const double _chatListWidth = 360;
+  static const double _minimumChatListWidth = 260;
+  static const double _minimumConversationWidth = 400;
 
+  double _chatListWidth = 360;
   bool _showArchived = false;
   ChatId? _selectedChatId;
   String _searchQuery = '';
@@ -235,7 +253,23 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
               return Row(
                 children: [
                   SizedBox(width: _chatListWidth, child: listPane),
-                  const VerticalDivider(width: 1, thickness: 1),
+                  GestureDetector(
+                    key: const ValueKey<String>('chat-list-resize-handle'),
+                    behavior: HitTestBehavior.opaque,
+                    onHorizontalDragUpdate: (details) {
+                      final maximum =
+                          constraints.maxWidth - _minimumConversationWidth;
+                      setState(() {
+                        _chatListWidth = (_chatListWidth + details.delta.dx)
+                            .clamp(_minimumChatListWidth, maximum)
+                            .toDouble();
+                      });
+                    },
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.resizeColumn,
+                      child: SizedBox(width: 12, height: double.infinity),
+                    ),
+                  ),
                   Expanded(child: chatPane),
                 ],
               );
@@ -250,12 +284,10 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     final query = _searchQuery.trim().toLowerCase();
     if (query.isEmpty) return true;
     final title = thread.summary.title.toLowerCase();
-    final preview = thread.messages.isEmpty
-        ? ''
-        : _messagePreview(
-            thread.messages.last,
-            appLocalizationsOf(context),
-          ).toLowerCase();
+    final preview = _threadPreview(
+      thread,
+      appLocalizationsOf(context),
+    ).toLowerCase();
     return title.contains(query) || preview.contains(query);
   }
 
@@ -327,39 +359,66 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
             onTap: () => setState(() => _showArchived = true),
           ),
         Expanded(
-          child: displayedThreads.isEmpty
+          child: displayedThreads.isEmpty && !state.hasMoreChats
               ? Center(child: Text(l10n.noChats))
-              : ListView.separated(
-                  itemCount: displayedThreads.length,
-                  separatorBuilder: (_, _) =>
-                      const Divider(height: 1, indent: 72),
+              : ListView.builder(
+                  itemCount:
+                      displayedThreads.length +
+                      (state.hasMoreChats && widget.onLoadMoreChats != null
+                          ? 1
+                          : 0),
                   itemBuilder: (context, index) {
+                    if (index == displayedThreads.length) {
+                      return TextButton(
+                        key: const ValueKey<String>('load-more-chats'),
+                        onPressed: state.loadingMoreChats
+                            ? null
+                            : widget.onLoadMoreChats,
+                        child: Text(
+                          state.loadingMoreChats
+                              ? l10n.loadingChats
+                              : l10n.loadMoreChats,
+                        ),
+                      );
+                    }
                     final thread = displayedThreads[index];
                     final selected =
                         isDesktop &&
                         thread.summary.chatId == selectedThread?.summary.chatId;
-                    return ListTile(
-                      key: ValueKey<ChatId>(thread.summary.chatId),
-                      selected: selected,
-                      leading: _ConnectedChatListState._chatAvatar(
-                        thread.summary,
+                    return GestureDetector(
+                      onSecondaryTapDown: (details) => _showChatContextMenu(
+                        context,
+                        thread,
+                        isDesktop,
+                        details.globalPosition,
                       ),
-                      title: Text(
-                        thread.summary.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      child: ListTile(
+                        key: ValueKey<ChatId>(thread.summary.chatId),
+                        selected: selected,
+                        leading: _ConnectedChatListState._chatAvatar(
+                          thread.summary,
+                        ),
+                        title: Text(
+                          thread.summary.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          _threadPreview(thread, l10n),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: thread.summary.unreadCount > 0
+                            ? CircleAvatar(
+                                radius: 12,
+                                child: Text(
+                                  '${thread.summary.unreadCount}',
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                              )
+                            : null,
+                        onTap: () => _openThread(context, thread, isDesktop),
                       ),
-                      subtitle: Text(
-                        thread.messages.isEmpty
-                            ? l10n.noMessages
-                            : _ConnectedChatListState._messagePreview(
-                                thread.messages.last,
-                                l10n,
-                              ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      onTap: () => _openThread(context, thread, isDesktop),
                     );
                   },
                 ),
@@ -382,6 +441,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
           widget.chatBuilder?.call(context, thread) ??
           ChatScreen(
             title: thread.summary.title,
+            chatKind: thread.summary.kind,
             avatarLocalPath: thread.summary.avatarLocalPath,
             connectionState: widget.state.connectionState,
             messages: thread.messages,
@@ -406,12 +466,59 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
             widget.chatBuilder?.call(context, thread) ??
             ChatScreen(
               title: thread.summary.title,
+              chatKind: thread.summary.kind,
               avatarLocalPath: thread.summary.avatarLocalPath,
               connectionState: widget.state.connectionState,
               messages: thread.messages,
             ),
       ),
     );
+  }
+
+  Future<void> _showChatContextMenu(
+    BuildContext context,
+    ChatThreadPresentation thread,
+    bool isDesktop,
+    Offset position,
+  ) async {
+    final action = await showMenu<_ChatContextAction>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        position.dx,
+        position.dy,
+        MediaQuery.sizeOf(context).width - position.dx,
+        MediaQuery.sizeOf(context).height - position.dy,
+      ),
+      items: [
+        PopupMenuItem(
+          value: _ChatContextAction.open,
+          child: Row(
+            children: [
+              const Icon(Icons.chat_bubble_outline, size: 20),
+              const SizedBox(width: 12),
+              Text(appLocalizationsOf(context).openChat),
+            ],
+          ),
+        ),
+        PopupMenuItem(
+          value: _ChatContextAction.copyName,
+          child: Row(
+            children: [
+              const Icon(Icons.copy_outlined, size: 20),
+              const SizedBox(width: 12),
+              Text(appLocalizationsOf(context).copyMessage),
+            ],
+          ),
+        ),
+      ],
+    );
+    if (!context.mounted || action == null) return;
+    switch (action) {
+      case _ChatContextAction.open:
+        _openThread(context, thread, isDesktop);
+      case _ChatContextAction.copyName:
+        await Clipboard.setData(ClipboardData(text: thread.summary.title));
+    }
   }
 
   static String _initials(String title) {
@@ -458,7 +565,34 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
       TelegramMediaKind.animation => l10n.mediaAnimation,
     };
   }
+
+  static String _threadPreview(
+    ChatThreadPresentation thread,
+    AppLocalizations l10n,
+  ) {
+    final summary = thread.summary;
+    if (thread.messages.isNotEmpty &&
+        (summary.lastMessageId == null ||
+            thread.messages.last.identity.messageId == summary.lastMessageId)) {
+      return _messagePreview(thread.messages.last, l10n);
+    }
+    if (summary.lastMessageText?.isNotEmpty ?? false) {
+      return summary.lastMessageText!;
+    }
+    if (summary.lastMessageUnsupported) return l10n.unsupportedTelegramContent;
+    return switch (summary.lastMessageMediaKind) {
+      TelegramMediaKind.photo => l10n.mediaPhoto,
+      TelegramMediaKind.video => l10n.mediaVideo,
+      TelegramMediaKind.document => l10n.mediaFile,
+      TelegramMediaKind.audio => l10n.mediaAudio,
+      TelegramMediaKind.voiceNote => l10n.mediaVoiceMessage,
+      TelegramMediaKind.animation => l10n.mediaAnimation,
+      null => l10n.noMessages,
+    };
+  }
 }
+
+enum _ChatContextAction { open, copyName }
 
 class _AccountHeader extends StatelessWidget {
   const _AccountHeader({required this.account, required this.subscription});

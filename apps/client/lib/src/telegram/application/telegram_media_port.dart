@@ -8,6 +8,7 @@ final class TelegramOutgoingMedia {
     required this.mimeType,
     required this.kind,
     this.caption = '',
+    this.durationSeconds,
   });
 
   final String path;
@@ -15,6 +16,7 @@ final class TelegramOutgoingMedia {
   final String mimeType;
   final TelegramMediaKind kind;
   final String caption;
+  final int? durationSeconds;
 }
 
 abstract interface class TelegramMediaPort {

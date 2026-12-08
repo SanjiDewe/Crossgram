@@ -50,6 +50,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get noChats => 'Belum ada chat';
 
   @override
+  String get loadMoreChats => 'Muat lebih banyak chat';
+
+  @override
   String get noMessages => 'Belum ada pesan lokal';
 
   @override
@@ -81,7 +84,14 @@ class AppLocalizationsId extends AppLocalizations {
   String get searchChatsHint => 'Cari chat';
 
   @override
+  String get openChat => 'Buka chat';
+
+  @override
   String get mediaPhoto => 'Foto';
+
+  @override
+  String get unsupportedTelegramContent =>
+      'Pesan Telegram ini belum dapat ditampilkan.';
 
   @override
   String get mediaVideo => 'Video';
@@ -473,6 +483,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Perekaman aktif. Audio tetap berada di memori sampai diproses.';
 
   @override
+  String get voiceNoteRecordingNotice =>
+      'Rekaman tetap di perangkat ini sampai Anda mengirimnya ke Telegram atau membatalkannya.';
+
+  @override
   String get cancelRecording => 'Batalkan perekaman';
 
   @override
@@ -489,6 +503,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get operationFailed => 'Operasi gagal. Silakan coba lagi.';
+
+  @override
+  String get telegramActionNotAllowed =>
+      'Telegram tidak mengizinkan tindakan ini di chat tersebut.';
 
   @override
   String get cancelUnconfirmed => 'Pembatalan tidak dapat dikonfirmasi.';

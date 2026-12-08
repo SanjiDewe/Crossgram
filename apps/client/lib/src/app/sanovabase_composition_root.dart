@@ -31,7 +31,10 @@ import '../telegram/application/telegram_client_port.dart';
 import '../telegram/application/telegram_identity_reader.dart';
 import '../telegram/application/telegram_message_actions_port.dart';
 import '../telegram/application/telegram_media_port.dart';
+import '../telegram/application/telegram_voice_note_recorder_port.dart';
+import '../telegram/application/telegram_incoming_message_notifier.dart';
 import '../telegram/application/telegram_send_reconciliation.dart';
+import '../telegram/infrastructure/flutter_message_notification_port.dart';
 
 /// Creates one coherent graph of application services for a process.
 ///
@@ -48,16 +51,23 @@ final class SanovabaseCompositionRoot {
     VoiceTranslationApiPort? voiceTranslationApi,
     SecureStoragePort? secureStorage,
     VoiceRecorderPort? voiceRecorder,
+    TelegramVoiceNoteRecorderPort? telegramVoiceNoteRecorder,
     String defaultTargetLanguage = 'English',
     TranslationPreferences? preferences,
     TranslationPreferencesRepository? preferencesRepository,
+    MessageNotificationPort? notificationPort,
   }) : secrets = SecureSecretStore(secureStorage ?? FlutterSecureStoragePort()),
        telegramClient = telegramClient,
        preferences =
            preferences ??
            TranslationPreferences(defaultTargetLanguage: defaultTargetLanguage),
        _authorizationLauncher = authorizationLauncher,
-       _preferencesRepository = preferencesRepository {
+       _preferencesRepository = preferencesRepository,
+       telegramVoiceNoteRecorder = telegramVoiceNoteRecorder,
+       notifications = TelegramIncomingMessageNotifier(
+         updates: telegramClient.updates,
+         notifications: notificationPort ?? FlutterMessageNotificationPort(),
+       ) {
     final signer = DeviceRequestSigner(secrets: secrets);
     final auth = BackendAuthApi(
       baseUri: backendBaseUri,
@@ -153,11 +163,23 @@ final class SanovabaseCompositionRoot {
   late final BackendInvoiceIssuanceApi invoiceIssuanceApi;
   late final VoiceTranslationApiPort voiceTranslationApi;
   late final VoiceRecorderPort? recorder;
+  final TelegramVoiceNoteRecorderPort? telegramVoiceNoteRecorder;
   late final TelegramLoginPresenter loginPresenter;
   late final AccountUnlinkPort accountUnlink;
   late final TelegramRuntimeController runtime;
   late final IncomingTranslationController incomingTranslation;
+  final TelegramIncomingMessageNotifier notifications;
+  Future<void>? _notificationStart;
   final _messageReducer = ChatMessageReducer();
+
+  Future<void> enableNotifications() =>
+      _notificationStart ??= notifications.start().catchError((Object _) {
+        _notificationStart = null;
+      });
+
+  Future<void> close() => notifications.close();
+
+  Future<void> clearNotifications() => notifications.clearAll();
 
   OutgoingTranslationController outgoingFor(ChatId chatId) =>
       OutgoingTranslationController(
