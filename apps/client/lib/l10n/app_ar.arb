@@ -9,6 +9,8 @@
   "telegramNotConnected": "تيليجرام غير متصل",
   "connectTelegram": "اتصال بتيليجرام",
   "connectService": "اتصال بخدمات سانوفابيز",
+  "backendConnectDescription": "تم توصيل Telegram محليًا. سجّل الدخول باستخدام Telegram لربط هذا الجهاز بميزات الذكاء الاصطناعي وخدمات الحساب في Sanovabase. تظل جلسة المحادثة على هذا الجهاز.",
+  "backendAwaitingApproval": "وافق على تسجيل الدخول إلى Sanovabase في Telegram لإكمال الإعداد.",
   "invoiceHistory": "الفواتير والمدفوعات",
   "unlinkAccount": "فصل الحساب",
   "offline": "غير متصل — ما تزال المحادثات المحلية متاحة. ستنتظر الرسائل الجديدة عودة الاتصال.",
@@ -218,6 +220,10 @@
   "operationFailed": "فشلت العملية. يرجى المحاولة مرة أخرى.",
   "telegramActionNotAllowed": "لا يسمح تيليجرام بهذا الإجراء في هذه المحادثة.",
   "cancelUnconfirmed": "لا يمكن تأكيد الإلغاء.",
+  "messageStatusSending": "جارٍ الإرسال",
+  "messageStatusSent": "أُرسلت عبر تيليجرام",
+  "messageStatusFailed": "تعذر على تيليجرام إرسال هذه الرسالة",
+  "messageStatusRead": "قُرئت عبر تيليجرام",
   "messageSent": "تم إرسال الرسالة.",
   "messageNotSent": "وأكدت Telegram أن الرسالة لم يتم إرسالها.",
   "sendStatusUnknown": "حالة الإرسال غير معروفة. ولم يتم إرسال الرسالة مرة أخرى تلقائيًا.",
@@ -259,5 +265,59 @@
         "type": "String"
       }
     }
-  }
+  },
+  "selectMessage": "تحديد الرسالة",
+  "selectedMessagesCount": "تم تحديد {count}",
+  "@selectedMessagesCount": {
+    "description": "Number of selected Telegram messages",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "copySelectedMessages": "نسخ الرسائل المحددة",
+  "cancelSelection": "إلغاء التحديد",
+  "savedMessages": "الرسائل المحفوظة",
+  "presenceOnline": "متصل الآن",
+  "presenceOffline": "غير متصل",
+  "presenceRecently": "آخر ظهور مؤخرًا",
+  "presenceLastWeek": "آخر ظهور خلال الأسبوع الماضي",
+  "presenceLastMonth": "آخر ظهور خلال الشهر الماضي",
+  "presenceLastSeenAt": "آخر ظهور {time}",
+  "groupMemberCount": "{count} أعضاء",
+  "@presenceLastSeenAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@groupMemberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectCountry": "اختر الدولة",
+  "searchCountry": "ابحث عن دولة",
+  "phoneNumberHint": "اختر رمز الدولة وأدخل رقمك",
+  "phoneNumberHelp": "اختر دولتك، ثم أدخل رقمك دون رمز الدولة. يمكنك أيضًا لصق رقم كامل يبدأ بـ +.",
+  "qrScanInstruction": "امسح رمز QR باستخدام تيليجرام على جهاز مسجّل الدخول بالفعل.",
+  "usePhoneNumber": "استخدم رقم الهاتف",
+  "invalidPhoneNumber": "أدخل رقم هاتف صحيحًا للدولة المحددة.",
+  "cancelQrLoginTitle": "إلغاء تسجيل الدخول عبر QR؟",
+  "cancelQrLoginDescription": "سيؤدي ذلك إلى إلغاء تسجيل الدخول الحالي عبر QR. يتطلب تيليجرام إنهاء جلسة TDLib للتبديل إلى تسجيل الدخول برقم الهاتف، وسيؤدي ذلك إلى مسح بيانات تيليجرام المحلية لهذه الجلسة. هل تريد المتابعة؟",
+  "chatListLoadFailed": "تعذر تحميل قائمة المحادثات.",
+  "disconnectBackendFailed": "تعذر على Sanovabase تأكيد تسجيل الخروج. تحقق من اتصال الإنترنت وحاول مرة أخرى.",
+  "disconnectTelegramCleanupFailed": "تعذر حذف بعض بيانات Telegram من هذا الجهاز. حاول مرة أخرى قبل تسجيل الدخول بحساب آخر.",
+  "disconnectSecretCleanupFailed": "تعذر حذف بعض بيانات الحساب من هذا الجهاز. حاول مرة أخرى.",
+  "disconnectGenericFailed": "لم يكتمل تسجيل الخروج. حاول مرة أخرى.",
+  "telegramSessionRecoveryTitle": "أعِد ربط حساب Telegram",
+  "telegramSessionRecoveryMessage": "يتعذر على Sanovabase فتح جلسة Telegram على هذا الجهاز. ستبقى محادثاتك السحابية محفوظة في حساب Telegram. يمكنك إعداد جلسة جديدة هنا؛ وستُحذف نسخة المحادثات والملفات المؤقتة من هذا الجهاز. لن يُحذف حساب Telegram.",
+  "telegramSessionRecoveryConfirmation": "سيحذف Sanovabase نسخة Telegram المحفوظة على هذا الجهاز ويُعد جلسة جديدة. ستحتاج إلى تسجيل الدخول إلى Telegram مرة أخرى. لن يُحذف حسابك أو محادثاتك السحابية.",
+  "telegramSessionRecoveryFailed": "تعذر على Sanovabase إعداد جلسة جديدة. أغلق نوافذ Sanovabase الأخرى ثم حاول مرة أخرى.",
+  "reconnectTelegram": "أعِد ربط Telegram",
+  "runtimeCouldNotStart": "تعذر بدء التطبيق. تحقق من إعداداته ثم حاول مرة أخرى."
 }

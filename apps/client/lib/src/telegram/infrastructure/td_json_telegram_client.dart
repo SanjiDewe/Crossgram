@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import '../../core/security/secure_secret_store.dart';
 import '../../features/chat/domain/chat_id.dart';
 import '../application/telegram_authorization_port.dart';
@@ -11,6 +13,8 @@ import '../application/telegram_client_port.dart';
 import '../application/telegram_message_actions_port.dart';
 import '../application/telegram_message_capabilities_port.dart';
 import '../application/telegram_message_view_port.dart';
+import '../application/telegram_user_presence_port.dart';
+import '../application/telegram_peer_profile_port.dart';
 import '../application/telegram_media_port.dart';
 import '../domain/telegram_models.dart';
 import 'local_telegram_session_destroyer.dart';
@@ -19,9 +23,15 @@ import 'td_json_ffi.dart';
 import 'td_json_request_router.dart';
 
 final class TdLibRequestException implements Exception {
-  const TdLibRequestException({required this.code});
+  const TdLibRequestException({
+    required this.code,
+    required this.requestType,
+    required this.message,
+  });
 
   final int code;
+  final String requestType;
+  final String message;
 }
 
 final class TdJsonTelegramClient
@@ -34,7 +44,9 @@ final class TdJsonTelegramClient
         TelegramMessageActionsPort,
         TelegramMessageCapabilitiesPort,
         TelegramMessageViewPort,
-        TelegramMediaPort {
+        TelegramMediaPort,
+        TelegramUserPresencePort,
+        TelegramPeerProfilePort {
   TdJsonTelegramClient({
     required TdJsonRequestRouter router,
     required LocalTelegramSessionDestroyer sessionDestroyer,
@@ -74,6 +86,9 @@ final class TdJsonTelegramClient
   final _sendAttemptsBySendingId = <int, _SendAttempt>{};
   final _messageDirections = <(int, int), bool>{};
   final _senderNames = <(TelegramSenderKind, int), String>{};
+  final _senderAvatarFileIds = <int, (TelegramSenderKind, int)>{};
+  final _senderAvatarPaths = <(TelegramSenderKind, int), String>{};
+  final _memberCountLookups = <int>{};
   final _senderLookups = <(TelegramSenderKind, int), Future<void>>{};
   final _chatListQueryLimits = <String, int>{};
   final _exhaustedChatLists = <String>{};
@@ -152,8 +167,21 @@ final class TdJsonTelegramClient
       final state = await _request({'@type': 'getAuthorizationState'});
       _handleAuthorizationState(state);
     } on TdLibRequestException catch (error) {
-      _setAuthorizationState(TelegramAuthorizationFailure(code: error.code));
-    } on Object {
+      debugPrint(
+        '[Sanovabase TDLib] request=${error.requestType} failed; '
+        'code=${error.code}; reason=${_safeDiagnosticMessage(error.message)}',
+      );
+      _setAuthorizationState(
+        TelegramAuthorizationFailure(
+          code: error.code,
+          diagnosticCode: _authorizationDiagnosticCode(error),
+        ),
+      );
+    } on Object catch (error) {
+      debugPrint(
+        '[Sanovabase TDLib] authorization initialization failed; '
+        'errorType=${error.runtimeType}',
+      );
       _setAuthorizationState(
         const TelegramAuthorizationUnsupported('initialization_failed'),
       );
@@ -171,6 +199,180 @@ final class TdJsonTelegramClient
       userId: userId,
       displayName: '$firstName $lastName'.trim(),
     );
+  }
+
+  @override
+  Future<TelegramUserPresence?> getUserPresence(int userId) async {
+    if (userId <= 0) throw ArgumentError.value(userId, 'userId');
+    final user = await _request({'@type': 'getUser', 'user_id': userId});
+    final status = user['status'];
+    if (status is! Map<String, dynamic>) return null;
+    return _mapUserPresence(status);
+  }
+
+  @override
+  Future<TelegramPeerProfile> getPeerProfile({
+    int? userId,
+    String? username,
+  }) async {
+    if (userId != null) return _getUserPeerProfile(userId);
+    final normalized = username?.replaceFirst(RegExp(r'^@'), '').trim();
+    if (normalized == null ||
+        !RegExp(r'^[A-Za-z0-9_]{5,32}$').hasMatch(normalized)) {
+      throw ArgumentError.value(username, 'username');
+    }
+    final chat = await _request({
+      '@type': 'searchPublicChat',
+      'username': normalized,
+    });
+    final chatId = _asInt(chat['id']);
+    final type = chat['type'];
+    if (chatId == null || type is! Map<String, dynamic>) {
+      throw const TelegramPeerProfileUnavailable();
+    }
+    switch (type['@type']) {
+      case 'chatTypePrivate':
+        final resolvedUserId = _asInt(type['user_id']);
+        if (resolvedUserId == null) {
+          throw const TelegramPeerProfileUnavailable();
+        }
+        return _getUserPeerProfile(resolvedUserId);
+      case 'chatTypeBasicGroup':
+        return _getGroupPeerProfile(
+          chat: chat,
+          chatId: chatId,
+          kind: TelegramPeerProfileKind.basicGroup,
+          requestedUsername: normalized,
+          basicGroupId: _asInt(type['basic_group_id']),
+        );
+      case 'chatTypeSupergroup':
+        return _getGroupPeerProfile(
+          chat: chat,
+          chatId: chatId,
+          kind: type['is_channel'] == true
+              ? TelegramPeerProfileKind.channel
+              : TelegramPeerProfileKind.supergroup,
+          requestedUsername: normalized,
+          supergroupId: _asInt(type['supergroup_id']),
+        );
+      default:
+        throw const TelegramPeerProfileUnavailable();
+    }
+  }
+
+  Future<TelegramPeerProfile> _getUserPeerProfile(int userId) async {
+    if (userId <= 0) throw ArgumentError.value(userId, 'userId');
+    final user = await _request({'@type': 'getUser', 'user_id': userId});
+    final fullInfo = await _request({
+      '@type': 'getUserFullInfo',
+      'user_id': userId,
+    });
+    final usernames = user['usernames'];
+    final activeUsernames = usernames is Map<String, dynamic>
+        ? usernames['active_usernames']
+        : null;
+    final activeUsername = activeUsernames is List && activeUsernames.isNotEmpty
+        ? _nonEmptyString(activeUsernames.first)
+        : null;
+    final legacyUsername = _nonEmptyString(user['username']);
+    final photo = user['profile_photo'];
+    final smallPhoto = photo is Map<String, dynamic> ? photo['small'] : null;
+    final photoLocal = smallPhoto is Map<String, dynamic>
+        ? smallPhoto['local']
+        : null;
+    final photoPath =
+        photoLocal is Map<String, dynamic> &&
+            photoLocal['is_downloading_completed'] == true
+        ? _nonEmptyString(photoLocal['path'])
+        : _senderAvatarPaths[(TelegramSenderKind.user, userId)];
+    final firstName = _asString(user['first_name']).trim();
+    final lastName = _asString(user['last_name']).trim();
+    final displayName = '$firstName $lastName'.trim();
+    return TelegramPeerProfile(
+      peerId: userId,
+      title: displayName.isEmpty
+          ? activeUsername ?? 'Telegram user'
+          : displayName,
+      kind: TelegramPeerProfileKind.user,
+      username: activeUsername ?? legacyUsername,
+      phoneNumber: _nonEmptyString(user['phone_number']),
+      description: _nonEmptyString(fullInfo['bio']),
+      avatarLocalPath: photoPath,
+      presence: user['status'] is Map<String, dynamic>
+          ? _mapUserPresence(user['status'] as Map<String, dynamic>)
+          : null,
+    );
+  }
+
+  Future<TelegramPeerProfile> _getGroupPeerProfile({
+    required Map<String, dynamic> chat,
+    required int chatId,
+    required TelegramPeerProfileKind kind,
+    required String requestedUsername,
+    int? basicGroupId,
+    int? supergroupId,
+  }) async {
+    final supergroup = supergroupId == null
+        ? null
+        : await _request({
+            '@type': 'getSupergroup',
+            'supergroup_id': supergroupId,
+          });
+    final fullInfo = switch (kind) {
+      TelegramPeerProfileKind.basicGroup when basicGroupId != null =>
+        await _request({
+          '@type': 'getBasicGroupFullInfo',
+          'basic_group_id': basicGroupId,
+        }),
+      TelegramPeerProfileKind.supergroup || TelegramPeerProfileKind.channel
+          when supergroupId != null =>
+        await _request({
+          '@type': 'getSupergroupFullInfo',
+          'supergroup_id': supergroupId,
+        }),
+      _ => throw const TelegramPeerProfileUnavailable(),
+    };
+    final smallPhoto = _chatSmallPhoto(chat);
+    final photoPath = smallPhoto == null
+        ? null
+        : _localFilePath(smallPhoto['local']);
+    final usernames = supergroup?['usernames'] ?? chat['usernames'];
+    final activeUsernames = usernames is Map<String, dynamic>
+        ? usernames['active_usernames']
+        : null;
+    final username = activeUsernames is List && activeUsernames.isNotEmpty
+        ? _nonEmptyString(activeUsernames.first)
+        : _nonEmptyString(chat['username']) ?? requestedUsername;
+    final groupMembers = fullInfo['members'];
+    final fullInfoMemberCount =
+        _asInt(fullInfo['member_count']) ??
+        (groupMembers is List ? groupMembers.length : null);
+    return TelegramPeerProfile(
+      peerId: chatId,
+      title: _nonEmptyString(chat['title']) ?? 'Telegram chat',
+      kind: kind,
+      username: username,
+      description: _nonEmptyString(fullInfo['description']),
+      avatarLocalPath: photoPath ?? _chatSummaries[chatId]?.avatarLocalPath,
+      memberCount:
+          fullInfoMemberCount ??
+          _asInt(supergroup?['member_count']) ??
+          _asInt(chat['member_count']),
+    );
+  }
+
+  Map<String, dynamic>? _chatSmallPhoto(Map<String, dynamic> chat) {
+    final photo = chat['photo'];
+    final small = photo is Map<String, dynamic> ? photo['small'] : null;
+    return small is Map<String, dynamic> ? small : null;
+  }
+
+  String? _localFilePath(Object? local) {
+    if (local is Map<String, dynamic> &&
+        local['is_downloading_completed'] == true) {
+      return _nonEmptyString(local['path']);
+    }
+    return null;
   }
 
   @override
@@ -258,6 +460,7 @@ final class TdJsonTelegramClient
     if (limit <= 0 || limit > 100) {
       throw ArgumentError.value(limit, 'limit', 'must be between 1 and 100');
     }
+    final savedMessages = await _ensureSavedMessagesChat();
     final result = <TelegramChatSummary>[];
     final seenChatIds = <int>{};
     final avatarFiles = <int>{};
@@ -288,29 +491,79 @@ final class TdJsonTelegramClient
       if (chatIds is! List<Object?>) {
         throw const TdJsonProtocolException('chat_ids_not_list');
       }
+      final ids = <int>[];
       for (final rawChatId in chatIds) {
         final chatId = _asInt(rawChatId);
         if (chatId == null) {
           throw const TdJsonProtocolException('chat_id_not_integer');
         }
-        if (!seenChatIds.add(chatId)) continue;
-        var summary = _chatSummaries[chatId];
-        if (summary == null || summary.isArchived != list.archived) {
-          final chat = await _request({'@type': 'getChat', 'chat_id': chatId});
-          summary = _mapChatSummary(chat, fallbackArchived: list.archived);
-          if (summary != null) _chatSummaries[chatId] = summary;
-        }
-        if (summary == null) continue;
-        result.add(summary);
-        if (summary.avatarFileId != null && summary.avatarLocalPath == null) {
-          avatarFiles.add(summary.avatarFileId!);
+        ids.add(chatId);
+      }
+      final hydrated = List<TelegramChatSummary?>.filled(ids.length, null);
+      var nextIndex = 0;
+      Future<void> hydrateNextChat() async {
+        while (true) {
+          final index = nextIndex++;
+          if (index >= ids.length) return;
+          final chatId = ids[index];
+          if (!seenChatIds.add(chatId)) continue;
+          var summary = _chatSummaries[chatId];
+          Map<String, dynamic>? chat;
+          if (summary == null || summary.isArchived != list.archived) {
+            chat = await _request({'@type': 'getChat', 'chat_id': chatId});
+            summary = _mapChatSummary(chat, fallbackArchived: list.archived);
+            if (summary != null) {
+              _chatSummaries[chatId] = summary;
+              _scheduleMemberCountLookup(chatId, chat['type']);
+            }
+          }
+          if (summary == null) continue;
+          hydrated[index] = summary;
+          _updates.add(TelegramChatSummaryUpdate(summary));
+          if (summary.avatarFileId != null && summary.avatarLocalPath == null) {
+            avatarFiles.add(summary.avatarFileId!);
+          }
         }
       }
+
+      await Future.wait(
+        List<Future<void>>.generate(
+          ids.length < 12 ? ids.length : 12,
+          (_) => hydrateNextChat(),
+        ),
+      );
+      result.addAll(hydrated.whereType<TelegramChatSummary>());
+    }
+    if (savedMessages != null &&
+        !seenChatIds.contains(savedMessages.chatId.value)) {
+      result.insert(0, savedMessages);
+      _updates.add(TelegramChatSummaryUpdate(savedMessages));
     }
     for (final fileId in avatarFiles) {
       unawaited(downloadFile(fileId));
     }
     return result;
+  }
+
+  Future<TelegramChatSummary?> _ensureSavedMessagesChat() async {
+    for (final summary in _chatSummaries.values) {
+      if (summary.isSavedMessages) return summary;
+    }
+
+    final ownUserId = _ownUserId;
+    if (ownUserId == null) return null;
+    final chat = await _request({
+      '@type': 'createPrivateChat',
+      'user_id': ownUserId,
+      'force': false,
+    });
+    final summary = _mapChatSummary(chat);
+    if (summary == null || !summary.isSavedMessages) return null;
+    _chatSummaries[summary.chatId.value] = summary;
+    if (summary.avatarFileId != null && summary.avatarLocalPath == null) {
+      unawaited(downloadFile(summary.avatarFileId!));
+    }
+    return summary;
   }
 
   TelegramChatSummary? _mapChatSummary(
@@ -322,6 +575,10 @@ final class TdJsonTelegramClient
     if (chatId == null || type is! Map<String, dynamic>) return null;
     final kind = _mapChatKind(type);
     if (kind == null) return null;
+    final isSavedMessages =
+        kind == TelegramChatKind.privateChat &&
+        _ownUserId != null &&
+        _asInt(type['user_id']) == _ownUserId;
     final positions = chat['positions'];
     var archived = fallbackArchived;
     var inList = positions is! List<Object?>;
@@ -367,12 +624,12 @@ final class TdJsonTelegramClient
       title: _asString(chat['title']),
       lastActivityUnixMilliseconds: lastActivitySeconds * 1000,
       kind: kind,
-      isArchived: archived,
+      isArchived: isSavedMessages ? false : archived,
       avatarFileId: _asInt(avatar?['id']),
       avatarLocalPath: avatarPath,
       listOrder: order,
       unreadCount: _asInt(chat['unread_count']) ?? 0,
-      isInChatList: inList,
+      isInChatList: isSavedMessages || inList,
       lastMessageId: lastMessage is Map<String, dynamic>
           ? _asInt(lastMessage['id'])
           : null,
@@ -380,6 +637,11 @@ final class TdJsonTelegramClient
       lastMessageMediaKind: mappedLastContent?.media?.kind,
       lastMessageUnsupported:
           lastContent is Map<String, dynamic> && mappedLastContent == null,
+      isSavedMessages: isSavedMessages,
+      peerUserId: kind == TelegramChatKind.privateChat
+          ? _asInt(type['user_id'])
+          : null,
+      memberCount: _asInt(chat['member_count']),
     );
   }
 
@@ -390,11 +652,50 @@ final class TdJsonTelegramClient
       if (summary == null) return;
       _chatSummaries[chatId] = summary;
       _updates.add(TelegramChatSummaryUpdate(summary));
+      _scheduleMemberCountLookup(chatId, chat['type']);
       if (summary.avatarFileId != null && summary.avatarLocalPath == null) {
         unawaited(downloadFile(summary.avatarFileId!));
       }
     } on Object {
       // A later TDLib update or hydration can retry transient metadata failures.
+    }
+  }
+
+  void _scheduleMemberCountLookup(int chatId, Object? typeValue) {
+    if (typeValue is! Map<String, dynamic> ||
+        _chatSummaries[chatId]?.memberCount != null ||
+        !_memberCountLookups.add(chatId)) {
+      return;
+    }
+    unawaited(_loadMemberCount(chatId, typeValue));
+  }
+
+  Future<void> _loadMemberCount(
+    int chatId,
+    Map<String, dynamic> chatType,
+  ) async {
+    final Map<String, dynamic>? request = switch (chatType['@type']) {
+      'chatTypeBasicGroup' => {
+        '@type': 'getBasicGroup',
+        'basic_group_id': _asInt(chatType['basic_group_id']),
+      },
+      'chatTypeSupergroup' => {
+        '@type': 'getSupergroup',
+        'supergroup_id': _asInt(chatType['supergroup_id']),
+      },
+      _ => null,
+    };
+    if (request == null || request.values.any((value) => value == null)) return;
+    try {
+      final result = await _request(request);
+      final count = _asInt(result['member_count']);
+      final current = _chatSummaries[chatId];
+      if (count == null || current == null) return;
+      final summary = current.copyWith(memberCount: count);
+      _chatSummaries[chatId] = summary;
+      _updates.add(TelegramChatSummaryUpdate(summary));
+    } on Object {
+      // If membership is unavailable, no unverified status text is shown.
     }
   }
 
@@ -775,6 +1076,16 @@ final class TdJsonTelegramClient
   }
 
   @override
+  Future<void> cancelQrCodeAuthentication() async {
+    _requireAuthorizationState(TelegramAuthorizationWaitOtherDevice);
+    final closed = _authorizationStates.stream
+        .firstWhere((state) => state is TelegramAuthorizationClosed)
+        .timeout(const Duration(seconds: 20));
+    await _request({'@type': 'logOut'});
+    await closed;
+  }
+
+  @override
   Future<void> close() async {
     if (_closed) {
       return;
@@ -833,7 +1144,11 @@ final class TdJsonTelegramClient
     }
     final response = await _router.send(request);
     if (response['@type'] == 'error') {
-      throw TdLibRequestException(code: _asInt(response['code']) ?? 0);
+      throw TdLibRequestException(
+        code: _asInt(response['code']) ?? 0,
+        requestType: _asString(request['@type']),
+        message: _asString(response['message']),
+      );
     }
     return response;
   }
@@ -856,6 +1171,17 @@ final class TdJsonTelegramClient
       case 'updateUser':
         final user = update['user'];
         if (user is Map<String, dynamic>) _recordUserName(user);
+      case 'updateUserStatus':
+        final userId = _asInt(update['user_id']);
+        final status = update['status'];
+        if (userId != null && status is Map<String, dynamic>) {
+          _updates.add(
+            TelegramUserPresenceUpdate(
+              userId: userId,
+              presence: _mapUserPresence(status),
+            ),
+          );
+        }
       case 'updateActiveNotifications':
         _handleActiveNotifications(update);
       case 'updateNotificationGroup':
@@ -1062,7 +1388,16 @@ final class TdJsonTelegramClient
         'application_version': configuration.applicationVersion,
       });
     } on TdLibRequestException catch (error) {
-      _setAuthorizationState(TelegramAuthorizationFailure(code: error.code));
+      debugPrint(
+        '[Sanovabase TDLib] request=${error.requestType} failed; '
+        'code=${error.code}; reason=${_safeDiagnosticMessage(error.message)}',
+      );
+      _setAuthorizationState(
+        TelegramAuthorizationFailure(
+          code: error.code,
+          diagnosticCode: _authorizationDiagnosticCode(error),
+        ),
+      );
     }
   }
 
@@ -1179,6 +1514,7 @@ final class TdJsonTelegramClient
       chatId: ChatId(chatId),
       messageId: messageId,
       text: mappedContent?.text ?? '',
+      entities: mappedContent?.entities ?? const [],
       media: mappedContent?.media,
       unsupportedContentType: mappedContent == null
           ? _asString(content['@type'])
@@ -1210,6 +1546,7 @@ final class TdJsonTelegramClient
           chatId: ChatId(chatId),
           messageId: messageId,
           text: mappedContent?.text ?? '',
+          entities: mappedContent?.entities ?? const [],
           media: mappedContent?.media,
           unsupportedContentType: mappedContent == null
               ? _asString(content['@type'])
@@ -1250,6 +1587,7 @@ final class TdJsonTelegramClient
         chatId: ChatId(chatId),
         messageId: messageId,
         text: mappedContent?.text ?? '',
+        entities: mappedContent?.entities ?? const [],
         media: mappedContent?.media,
         unsupportedContentType: mappedContent == null
             ? _asString(content['@type'])
@@ -1430,6 +1768,14 @@ final class TdJsonTelegramClient
         isDownloadingActive: local['is_downloading_active'] == true,
       ),
     );
+    if (local['is_downloading_completed'] == true) {
+      final key = _senderAvatarFileIds[fileId];
+      final path = _nonEmptyString(local['path']);
+      if (key != null && path != null) {
+        _senderAvatarPaths[key] = path;
+        _emitSenderProfile(key);
+      }
+    }
   }
 
   TelegramMessageSender? _mapSender(Object? value) {
@@ -1458,6 +1804,7 @@ final class TdJsonTelegramClient
       kind: kind,
       id: id,
       displayName: _senderNames[key],
+      avatarLocalPath: _senderAvatarPaths[key],
     );
   }
 
@@ -1483,31 +1830,96 @@ final class TdJsonTelegramClient
         '${_asString(user['first_name'])} '
                 '${_asString(user['last_name'])}'
             .trim();
-    if (name.isNotEmpty) _recordSenderName((TelegramSenderKind.user, id), name);
+    if (name.isEmpty) return;
+    final key = (TelegramSenderKind.user, id);
+    final photo = user['profile_photo'];
+    final small = photo is Map<String, dynamic> ? photo['small'] : null;
+    final fileId = small is Map<String, dynamic> ? _asInt(small['id']) : null;
+    final local = small is Map<String, dynamic> ? small['local'] : null;
+    final localPath =
+        local is Map<String, dynamic> &&
+            local['is_downloading_completed'] == true
+        ? _nonEmptyString(local['path'])
+        : null;
+    if (fileId != null) {
+      _senderAvatarFileIds[fileId] = key;
+      if (localPath != null) {
+        _senderAvatarPaths[key] = localPath;
+      } else {
+        unawaited(_downloadSenderAvatar(fileId));
+      }
+    }
+    _recordSenderName(key, name);
   }
+
+  static TelegramUserPresence _mapUserPresence(Map<String, dynamic> status) =>
+      switch (status['@type']) {
+        'userStatusOnline' => const TelegramUserPresence(
+          TelegramUserPresenceKind.online,
+        ),
+        'userStatusOffline' => TelegramUserPresence(
+          TelegramUserPresenceKind.offline,
+          lastSeenUnixSeconds: _asInt(status['was_online']),
+        ),
+        'userStatusRecently' => const TelegramUserPresence(
+          TelegramUserPresenceKind.recently,
+        ),
+        'userStatusLastWeek' => const TelegramUserPresence(
+          TelegramUserPresenceKind.lastWeek,
+        ),
+        'userStatusLastMonth' => const TelegramUserPresence(
+          TelegramUserPresenceKind.lastMonth,
+        ),
+        _ => const TelegramUserPresence(TelegramUserPresenceKind.empty),
+      };
 
   void _recordSenderName((TelegramSenderKind, int) key, String name) {
     if (_senderNames[key] == name) return;
     _senderNames[key] = name;
+    _emitSenderProfile(key);
+  }
+
+  void _emitSenderProfile((TelegramSenderKind, int) key) {
     if (!_updates.isClosed) {
       _updates.add(
-        TelegramSenderNameUpdate(kind: key.$1, id: key.$2, displayName: name),
+        TelegramSenderNameUpdate(
+          kind: key.$1,
+          id: key.$2,
+          displayName: _senderNames[key] ?? '',
+          avatarLocalPath: _senderAvatarPaths[key],
+        ),
       );
     }
   }
 
-  static ({String text, TelegramMediaAttachment? media})? _mapMessageContent(
-    Map<String, dynamic> content,
-  ) {
+  Future<void> _downloadSenderAvatar(int fileId) async {
+    try {
+      await downloadFile(fileId);
+    } on Object {
+      // Sender names remain available when Telegram hides the profile photo.
+    }
+  }
+
+  static ({
+    String text,
+    List<TelegramTextEntity> entities,
+    TelegramMediaAttachment? media,
+  })?
+  _mapMessageContent(Map<String, dynamic> content) {
     switch (content['@type']) {
       case 'messageText':
-        final formatted = content['text'];
-        if (formatted is! Map<String, dynamic>) return null;
-        return (text: _asString(formatted['text']), media: null);
+        final formatted = _mapFormattedText(content['text']);
+        return (
+          text: formatted.text,
+          entities: formatted.entities,
+          media: null,
+        );
       case 'messagePhoto':
         final photo = content['photo'];
+        final caption = _mapFormattedText(content['caption']);
         return (
-          text: _formattedText(content['caption']),
+          text: caption.text,
+          entities: caption.entities,
           media: _mapPhoto(photo),
         );
       case 'messageVideo':
@@ -1557,7 +1969,12 @@ final class TdJsonTelegramClient
     }
   }
 
-  static ({String text, TelegramMediaAttachment? media}) _mapNamedMedia(
+  static ({
+    String text,
+    List<TelegramTextEntity> entities,
+    TelegramMediaAttachment? media,
+  })
+  _mapNamedMedia(
     Map<String, dynamic> content, {
     required String field,
     required String fileField,
@@ -1567,8 +1984,10 @@ final class TdJsonTelegramClient
     final details = value is Map<String, dynamic> ? value : null;
     final fileValue = details?[fileField];
     final file = fileValue is Map<String, dynamic> ? fileValue : null;
+    final caption = _mapFormattedText(content['caption']);
     return (
-      text: _formattedText(content['caption']),
+      text: caption.text,
+      entities: caption.entities,
       media: _mapFileMedia(kind, file, details),
     );
   }
@@ -1600,8 +2019,23 @@ final class TdJsonTelegramClient
   ) {
     final local = file?['local'];
     final localFile = local is Map<String, dynamic> ? local : null;
+    final thumbnailValue = details?['thumbnail'];
+    final thumbnail = thumbnailValue is Map<String, dynamic>
+        ? thumbnailValue
+        : null;
+    final thumbnailFileValue = thumbnail?['file'];
+    final thumbnailFile = thumbnailFileValue is Map<String, dynamic>
+        ? thumbnailFileValue
+        : null;
+    final thumbnailLocalValue = thumbnailFile?['local'];
+    final thumbnailLocal = thumbnailLocalValue is Map<String, dynamic>
+        ? thumbnailLocalValue
+        : null;
     final path = localFile?['is_downloading_completed'] == true
         ? _asString(localFile?['path'])
+        : '';
+    final thumbnailPath = thumbnailLocal?['is_downloading_completed'] == true
+        ? _asString(thumbnailLocal?['path'])
         : '';
     return TelegramMediaAttachment(
       kind: kind,
@@ -1613,13 +2047,96 @@ final class TdJsonTelegramClient
       width: _asInt(details?['width']),
       height: _asInt(details?['height']),
       localPath: path.isEmpty ? null : path,
+      thumbnailFileId: _asInt(thumbnailFile?['id']),
+      thumbnailLocalPath: thumbnailPath.isEmpty ? null : thumbnailPath,
       isDownloading: localFile?['is_downloading_active'] == true,
     );
   }
 
-  static String _formattedText(Object? value) {
-    if (value is! Map<String, dynamic>) return '';
-    return _asString(value['text']);
+  static ({String text, List<TelegramTextEntity> entities}) _mapFormattedText(
+    Object? value,
+  ) {
+    if (value is! Map<String, dynamic>) {
+      return (text: '', entities: const []);
+    }
+    final text = _asString(value['text']);
+    final rawEntities = value['entities'];
+    if (text.isEmpty || rawEntities is! List<Object?>) {
+      return (text: text, entities: const []);
+    }
+    final entities = <TelegramTextEntity>[];
+    for (final raw in rawEntities) {
+      if (raw is! Map<String, dynamic>) continue;
+      final type = raw['type'];
+      if (type is! Map<String, dynamic>) continue;
+      final typeName = _asString(type['@type']);
+      final offset = _asInt(raw['offset']);
+      final length = _asInt(raw['length']);
+      if (typeName.isEmpty ||
+          offset == null ||
+          length == null ||
+          offset < 0 ||
+          length <= 0 ||
+          offset + length > text.length ||
+          !_isUtf16Boundary(text, offset) ||
+          !_isUtf16Boundary(text, offset + length)) {
+        continue;
+      }
+      final kind = switch (typeName) {
+        'textEntityTypeBold' => TelegramTextEntityKind.bold,
+        'textEntityTypeItalic' => TelegramTextEntityKind.italic,
+        'textEntityTypeUnderline' => TelegramTextEntityKind.underline,
+        'textEntityTypeStrikethrough' => TelegramTextEntityKind.strikethrough,
+        'textEntityTypeSpoiler' => TelegramTextEntityKind.spoiler,
+        'textEntityTypeCode' => TelegramTextEntityKind.code,
+        'textEntityTypePre' => TelegramTextEntityKind.pre,
+        'textEntityTypeUrl' => TelegramTextEntityKind.url,
+        'textEntityTypeTextUrl' => TelegramTextEntityKind.textUrl,
+        'textEntityTypeEmailAddress' => TelegramTextEntityKind.email,
+        'textEntityTypePhoneNumber' => TelegramTextEntityKind.phoneNumber,
+        'textEntityTypeMention' => TelegramTextEntityKind.mention,
+        'textEntityTypeMentionName' => TelegramTextEntityKind.mentionName,
+        'textEntityTypeHashtag' => TelegramTextEntityKind.hashtag,
+        'textEntityTypeCashtag' => TelegramTextEntityKind.cashtag,
+        'textEntityTypeBotCommand' => TelegramTextEntityKind.botCommand,
+        'textEntityTypeBankCardNumber' => TelegramTextEntityKind.bankCard,
+        'textEntityTypeCustomEmoji' => TelegramTextEntityKind.customEmoji,
+        _ => TelegramTextEntityKind.unknown,
+      };
+      final argument = switch (kind) {
+        TelegramTextEntityKind.textUrl => _nonEmptyString(type['url']),
+        TelegramTextEntityKind.mentionName => _asInt(
+          type['user_id'],
+        )?.toString(),
+        TelegramTextEntityKind.pre => _nonEmptyString(type['language']),
+        TelegramTextEntityKind.customEmoji => _asInt(
+          type['custom_emoji_id'],
+        )?.toString(),
+        _ => null,
+      };
+      entities.add(
+        TelegramTextEntity(
+          offset: offset,
+          length: length,
+          kind: kind,
+          typeName: typeName,
+          argument: argument,
+        ),
+      );
+    }
+    return (text: text, entities: List.unmodifiable(entities));
+  }
+
+  static bool _isUtf16Boundary(String text, int offset) {
+    if (offset == 0 || offset == text.length) return true;
+    final previous = text.codeUnitAt(offset - 1);
+    final current = text.codeUnitAt(offset);
+    final splitsSurrogatePair =
+        previous >= 0xd800 &&
+        previous <= 0xdbff &&
+        current >= 0xdc00 &&
+        current <= 0xdfff;
+    return !splitsSurrogatePair;
   }
 
   static String? _nonEmptyString(Object? value) {
@@ -1672,6 +2189,28 @@ final class TdJsonTelegramClient
   };
 
   static String _asString(Object? value) => value is String ? value : '';
+
+  static String _safeDiagnosticMessage(String message) {
+    final normalized = message.replaceAll(RegExp(r'[\r\n\t]+'), ' ').trim();
+    if (normalized.contains('/') ||
+        normalized.contains(String.fromCharCode(92)) ||
+        normalized.contains('@')) {
+      return 'details omitted';
+    }
+    if (normalized.length > 160) {
+      return '${normalized.substring(0, 160)}…';
+    }
+    return normalized.isEmpty ? 'not provided by TDLib' : normalized;
+  }
+
+  static String? _authorizationDiagnosticCode(TdLibRequestException error) {
+    if (error.requestType == 'setTdlibParameters' &&
+        error.code == 401 &&
+        error.message == 'Wrong database encryption key') {
+      return 'database_key_mismatch';
+    }
+    return null;
+  }
 }
 
 final class _SendAttempt {

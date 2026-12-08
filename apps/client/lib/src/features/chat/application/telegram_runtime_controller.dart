@@ -3,6 +3,7 @@
 // ignore_for_file: prefer_initializing_formals
 
 import 'dart:async';
+import 'dart:developer' as developer;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -65,6 +66,8 @@ final class TelegramRuntimeController extends ChangeNotifier {
   bool _disposed = false;
   Future<void>? _hydrateFuture;
   bool _loadingMoreChats = false;
+  bool _initialChatsLoading = false;
+  bool _initialChatsFailed = false;
 
   ChatListPresentationState get presentationState {
     final ordered = _threads.values
@@ -92,6 +95,8 @@ final class TelegramRuntimeController extends ChangeNotifier {
           _telegramClient is TelegramChatListPaginationPort &&
           (_telegramClient as TelegramChatListPaginationPort).hasMoreChats,
       loadingMoreChats: _loadingMoreChats,
+      initialChatsLoading: _initialChatsLoading,
+      initialChatsFailed: _initialChatsFailed,
     );
   }
 
@@ -120,6 +125,13 @@ final class TelegramRuntimeController extends ChangeNotifier {
       _loadingMoreChats = false;
       if (!_disposed) notifyListeners();
     }
+  }
+
+  void retryInitialChatLoad() {
+    _ensureUsable();
+    if (_initialChatsLoading) return;
+    _initialChatsFailed = false;
+    unawaited(_hydrate());
   }
 
   TranslationPreferences get preferences => _preferences;
@@ -368,9 +380,22 @@ final class TelegramRuntimeController extends ChangeNotifier {
   }
 
   Future<void> _hydrateOnce() async {
+    if (_disposed) return;
+    var stage = 'getMe';
+    _loadingMoreChats = true;
+    _initialChatsLoading = true;
+    _initialChatsFailed = false;
+    notifyListeners();
     try {
       _account = await _telegramClient.getMe();
+      if (_disposed) return;
+      // Show the connected shell before the full chat snapshot is fetched.
+      // TDLib can then publish chat summaries progressively while the initial
+      // list is being hydrated.
+      notifyListeners();
+      stage = 'loadChats';
       final summaries = await _telegramClient.loadChats(limit: 100);
+      if (_disposed) return;
       for (final summary in summaries) {
         _threads.putIfAbsent(
           summary.chatId,
@@ -389,9 +414,17 @@ final class TelegramRuntimeController extends ChangeNotifier {
         // Backend authentication can be completed from the connected shell.
         // A backend failure must not hide locally available Telegram chats.
       }
-    } on Object {
-      // Connection state remains authoritative; a transient hydrate failure is
-      // retried on the next ready event and is not reported as fake data.
+    } on Object catch (error) {
+      _initialChatsFailed = true;
+      developer.log(
+        'Telegram account/chat hydration failed during $stage (${error.runtimeType})',
+        name: 'sanovabase.telegram',
+      );
+      // Connection state remains authoritative; a later ready event can retry.
+    } finally {
+      _loadingMoreChats = false;
+      _initialChatsLoading = false;
+      if (!_disposed) notifyListeners();
     }
   }
 

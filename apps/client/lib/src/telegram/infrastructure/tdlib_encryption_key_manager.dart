@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import '../../core/security/secure_secret_store.dart';
@@ -10,7 +11,82 @@ final class TdlibEncryptionKeyManager {
   final SecureSecretStore _secrets;
   final List<int> Function() _randomBytes;
 
-  Future<List<int>> loadOrCreate() async {
+  Future<List<int>> loadOrCreate({
+    Directory? existingDatabaseDirectory,
+    File? creationLockFile,
+  }) async {
+    if (creationLockFile == null) {
+      return _loadOrCreate(existingDatabaseDirectory);
+    }
+
+    await creationLockFile.parent.create(recursive: true);
+    final lock = await creationLockFile.open(mode: FileMode.append);
+    var locked = false;
+    try {
+      await lock.lock(FileLock.exclusive);
+      locked = true;
+      return await _loadOrCreate(existingDatabaseDirectory);
+    } finally {
+      if (locked) await lock.unlock();
+      await lock.close();
+    }
+  }
+
+  /// Explicitly resets only the on-device TDLib state after user confirmation.
+  /// The encrypted data is deleted before the key, so a failed deletion never
+  /// strands data that could still be opened with the old key.
+  Future<void> resetLocalData({
+    required Directory databaseDirectory,
+    required Directory filesDirectory,
+    File? creationLockFile,
+  }) async {
+    if (creationLockFile == null) {
+      await _resetLocalData(databaseDirectory, filesDirectory);
+      return;
+    }
+
+    await creationLockFile.parent.create(recursive: true);
+    final lock = await creationLockFile.open(mode: FileMode.append);
+    var locked = false;
+    try {
+      await lock.lock(FileLock.exclusive);
+      locked = true;
+      await _resetLocalData(databaseDirectory, filesDirectory);
+    } finally {
+      if (locked) await lock.unlock();
+      await lock.close();
+    }
+  }
+
+  Future<void> _resetLocalData(
+    Directory databaseDirectory,
+    Directory filesDirectory,
+  ) async {
+    final databaseDeleted = await _deleteDirectory(databaseDirectory);
+    final filesDeleted =
+        filesDirectory.absolute.path == databaseDirectory.absolute.path
+        ? databaseDeleted
+        : await _deleteDirectory(filesDirectory);
+    if (!databaseDeleted || !filesDeleted) {
+      throw const TdlibEncryptionKeyException('local_data_reset_failed');
+    }
+
+    await _secrets.delete(SecureSecret.tdlibDatabaseEncryptionKey);
+    if (await _secrets.read(SecureSecret.tdlibDatabaseEncryptionKey) != null) {
+      throw const TdlibEncryptionKeyException('local_data_reset_failed');
+    }
+  }
+
+  static Future<bool> _deleteDirectory(Directory directory) async {
+    try {
+      if (await directory.exists()) await directory.delete(recursive: true);
+      return !await directory.exists();
+    } on FileSystemException {
+      return false;
+    }
+  }
+
+  Future<List<int>> _loadOrCreate(Directory? existingDatabaseDirectory) async {
     final encoded = await _secrets.read(
       SecureSecret.tdlibDatabaseEncryptionKey,
     );
@@ -20,6 +96,12 @@ final class TdlibEncryptionKeyManager {
         throw const TdlibEncryptionKeyException('stored_key_invalid');
       }
       return decoded;
+    }
+
+    if (await _hasExistingDatabase(existingDatabaseDirectory)) {
+      throw const TdlibEncryptionKeyException(
+        'stored_key_missing_for_existing_database',
+      );
     }
 
     final generated = _randomBytes();
@@ -41,6 +123,14 @@ final class TdlibEncryptionKeyManager {
       throw const TdlibEncryptionKeyException('key_persistence_failed');
     }
     return List<int>.unmodifiable(generated);
+  }
+
+  static Future<bool> _hasExistingDatabase(Directory? directory) async {
+    if (directory == null || !await directory.exists()) return false;
+    await for (final _ in directory.list(recursive: true, followLinks: false)) {
+      return true;
+    }
+    return false;
   }
 
   static List<int> _decode(String value) {

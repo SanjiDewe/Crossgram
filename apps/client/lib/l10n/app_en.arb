@@ -9,6 +9,8 @@
   "telegramNotConnected": "Telegram is not connected",
   "connectTelegram": "Connect Telegram",
   "connectService": "Connect Sanovabase services",
+  "backendConnectDescription": "Telegram is connected locally. Sign in with Telegram to link this device to Sanovabase AI and account services. Your chat session stays on this device.",
+  "backendAwaitingApproval": "Approve the Sanovabase sign-in in Telegram to finish setup.",
   "invoiceHistory": "Invoices and payments",
   "unlinkAccount": "Disconnect account",
   "offline": "Offline — local chats remain available. New messages will wait for connection.",
@@ -40,10 +42,18 @@
   "freeTrialUsage": "{characters} characters • {seconds} voice seconds • today: {textRequests} text / {voiceRequests} voice",
   "@freeTrialUsage": {
     "placeholders": {
-      "characters": { "type": "String" },
-      "seconds": { "type": "String" },
-      "textRequests": { "type": "String" },
-      "voiceRequests": { "type": "String" }
+      "characters": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      },
+      "textRequests": {
+        "type": "String"
+      },
+      "voiceRequests": {
+        "type": "String"
+      }
     }
   },
   "phoneConnectTitle": "Connect your Telegram account",
@@ -206,9 +216,9 @@
     }
   },
   "disconnectDeviceTitle": "Disconnect this account from this device?",
-  "disconnectDeviceDescription": "This revokes the Sanovabase session and deletes the local Telegram database, encryption key, cache, and tokens from this device. Invoice and payment history remains on the backend.",
+  "disconnectDeviceDescription": "This signs you out of Sanovabase and removes the local chat copy and temporary files from this device. Cloud chats, invoices, and payment history remain in your accounts. You will need to sign in again to use the app.",
   "accountDisconnected": "Account disconnected.",
-  "disconnectIncomplete": "Cleanup is incomplete ({code}). Do not assume this device is clean.",
+  "disconnectIncomplete": "Sign-out is not finished. {code}",
   "@disconnectIncomplete": {
     "placeholders": {
       "code": {
@@ -216,8 +226,12 @@
       }
     }
   },
-  "disconnecting": "Disconnecting…",
-  "disconnectAndDeleteLocalData": "Disconnect and delete local data",
+  "disconnecting": "Signing out and cleaning this device…",
+  "disconnectAndDeleteLocalData": "Sign out and clear this device",
+  "disconnectBackendFailed": "Sanovabase could not confirm sign-out. Check your internet connection and try again.",
+  "disconnectTelegramCleanupFailed": "Some Telegram data could not be removed from this device. Try again before signing in with another account.",
+  "disconnectSecretCleanupFailed": "Some account data could not be removed from this device. Try again.",
+  "disconnectGenericFailed": "Sign-out did not finish. Please try again.",
   "deleteMessagePrompt": "Delete message?",
   "deleteMessageExplanation": "Choose whether to delete this message only for this account or for everyone if Telegram allows it.",
   "deleteForMe": "Delete for me",
@@ -235,6 +249,10 @@
   "operationFailed": "The operation failed. Please try again.",
   "telegramActionNotAllowed": "Telegram does not allow this action in this chat.",
   "cancelUnconfirmed": "Cancellation could not be confirmed.",
+  "messageStatusSending": "Sending",
+  "messageStatusSent": "Sent by Telegram",
+  "messageStatusFailed": "Telegram could not send this message",
+  "messageStatusRead": "Read by Telegram",
   "messageSent": "Message sent.",
   "messageNotSent": "Telegram confirmed the message was not sent.",
   "sendStatusUnknown": "Send status is unknown. The message was not sent again automatically.",
@@ -251,5 +269,55 @@
   "attachMedia": "Attach media",
   "downloadMedia": "Download media",
   "openMedia": "Open media",
-  "downloadingMedia": "Downloading media…"
+  "downloadingMedia": "Downloading media…",
+  "selectMessage": "Select message",
+  "selectedMessagesCount": "{count} selected",
+  "@selectedMessagesCount": {
+    "description": "Number of selected Telegram messages",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "copySelectedMessages": "Copy selected messages",
+  "cancelSelection": "Cancel selection",
+  "savedMessages": "Saved Messages",
+  "presenceOnline": "Online",
+  "presenceOffline": "Offline",
+  "presenceRecently": "Last seen recently",
+  "presenceLastWeek": "Last seen within a week",
+  "presenceLastMonth": "Last seen within a month",
+  "presenceLastSeenAt": "Last seen {time}",
+  "groupMemberCount": "{count} members",
+  "@presenceLastSeenAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@groupMemberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectCountry": "Select country",
+  "searchCountry": "Search country",
+  "phoneNumberHint": "Choose your country code and enter your number",
+  "phoneNumberHelp": "Select your country, then enter your number without the country code. You can also paste a full number starting with +.",
+  "qrScanInstruction": "Scan this QR code with Telegram on a device that is already logged in.",
+  "usePhoneNumber": "Use phone number",
+  "invalidPhoneNumber": "Enter a valid phone number for the selected country.",
+  "cancelQrLoginTitle": "Cancel QR sign-in?",
+  "cancelQrLoginDescription": "This cancels the current QR sign-in. Telegram must end the TDLib session to switch to phone login, which clears local Telegram data for this session. Continue?",
+  "chatListLoadFailed": "Could not load the chat list.",
+  "telegramSessionRecoveryTitle": "Reconnect your Telegram account",
+  "telegramSessionRecoveryMessage": "Sanovabase cannot open the Telegram session on this device. Your cloud chats remain in your Telegram account. You can set up a fresh session here; the local chat copy and temporary files on this device will be removed. Your Telegram account will not be deleted.",
+  "telegramSessionRecoveryConfirmation": "Sanovabase will remove the Telegram copy stored on this device and prepare a new session. You will need to sign in to Telegram again. Your account and cloud chats will not be deleted.",
+  "telegramSessionRecoveryFailed": "Sanovabase could not prepare a new session. Close any other Sanovabase windows, then try again.",
+  "reconnectTelegram": "Reconnect Telegram",
+  "runtimeCouldNotStart": "The app could not start. Check the app configuration and try again."
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sanovabase_client/src/app/sanovabase_app.dart';
@@ -9,6 +10,7 @@ import 'package:sanovabase_client/src/features/chat/application/chat_history_sta
 import 'package:sanovabase_client/src/features/chat/domain/chat_id.dart';
 import 'package:sanovabase_client/src/features/chat/presentation/chat_list_screen.dart';
 import 'package:sanovabase_client/src/features/chat/presentation/chat_screen.dart';
+import 'package:sanovabase_client/src/features/chat/presentation/telegram_formatted_text.dart';
 import 'package:sanovabase_client/src/features/payment/infrastructure/backend_payment_api.dart';
 import 'package:sanovabase_client/src/features/subscription/infrastructure/backend_subscription_api.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
@@ -178,7 +180,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Connected to Telegram'), findsOneWidget);
+    expect(find.text('Connected to Telegram'), findsNothing);
     expect(find.text('online'), findsNothing);
   });
 
@@ -186,10 +188,9 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const SanovabaseApp());
-
-    expect(find.text('Chats'), findsOneWidget);
+    await tester.pumpAndSettle();
     expect(find.text('Telegram is not connected'), findsOneWidget);
-    expect(find.text('Loading Telegram chats…'), findsNothing);
+    expect(find.text('Connect Telegram'), findsNothing);
   });
 
   testWidgets('switching every supported app language keeps Material labels', (
@@ -426,7 +427,7 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.text('Disconnect and delete local data'));
+    await tester.tap(find.text('Sign out and clear this device'));
     await tester.pumpAndSettle();
 
     expect(unlink.calls, 1);
@@ -583,8 +584,8 @@ void main() {
       ),
     );
 
-    expect(find.text('Photo'), findsOneWidget);
-    expect(find.text('4.0 KB'), findsOneWidget);
+    expect(find.text('Download media'), findsOneWidget);
+    expect(find.text('Photo'), findsNothing);
     expect(find.text('QA photo caption'), findsOneWidget);
   });
 
@@ -827,13 +828,23 @@ void main() {
         ),
       );
 
-      Finder actionButton(LocalMessageState message) => find.descendant(
-        of: find.byKey(ValueKey<MessageIdentity>(message.identity)),
-        matching: find.byType(IconButton),
-      );
+      Finder messageBubble(LocalMessageState message) =>
+          find.byKey(ValueKey<MessageIdentity>(message.identity));
 
-      await tester.tap(actionButton(incoming));
-      await tester.pumpAndSettle();
+      Future<void> openActions(LocalMessageState message) async {
+        final gesture = tester.widget<GestureDetector>(
+          find
+              .descendant(
+                of: messageBubble(message),
+                matching: find.byType(GestureDetector),
+              )
+              .first,
+        );
+        gesture.onLongPress!();
+        await tester.pumpAndSettle();
+      }
+
+      await openActions(incoming);
       expect(find.text('Reply'), findsOneWidget);
       expect(find.widgetWithText(ListTile, 'Translate'), findsOneWidget);
       expect(find.text('Copy'), findsOneWidget);
@@ -848,41 +859,91 @@ void main() {
       expect(translated, [1]);
       expect(replies, isEmpty);
 
-      await tester.ensureVisible(actionButton(incoming));
-      await tester.tap(actionButton(incoming));
-      await tester.pumpAndSettle();
+      await tester.ensureVisible(messageBubble(incoming));
+      await openActions(incoming);
       await tester.tap(find.text('Copy'));
       await tester.pump();
       expect(find.text('Copy'), findsWidgets);
       await tester.pump(const Duration(seconds: 3));
 
-      await tester.ensureVisible(actionButton(outgoing));
-      await tester.tap(actionButton(outgoing));
-      await tester.pumpAndSettle();
+      await tester.ensureVisible(messageBubble(outgoing));
+      await openActions(outgoing);
       expect(find.text('Edit'), findsOneWidget);
       await tester.tap(find.text('Edit'));
       await tester.pumpAndSettle();
       expect(edited, [2]);
 
-      await tester.ensureVisible(actionButton(outgoing));
-      await tester.tap(actionButton(outgoing));
-      await tester.pumpAndSettle();
+      await tester.ensureVisible(messageBubble(outgoing));
+      await openActions(outgoing);
       await tester.tap(find.text('Forward'));
       await tester.pumpAndSettle();
       expect(forwarded, [2]);
 
-      await tester.ensureVisible(actionButton(outgoing));
-      await tester.tap(actionButton(outgoing));
-      await tester.pumpAndSettle();
+      await tester.ensureVisible(messageBubble(outgoing));
+      await openActions(outgoing);
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
       expect(deleted, [2]);
-      expect(
-        find.bySemanticsLabel('Terkirim menurut Telegram'),
-        findsOneWidget,
-      );
+      expect(find.byIcon(Icons.check), findsOneWidget);
     },
   );
+
+  testWidgets('Select Message supports multi-select and exits cleanly', (
+    WidgetTester tester,
+  ) async {
+    const first = LocalMessageState(
+      identity: MessageIdentity(chatId: ChatId(42), messageId: 31),
+      originalText: 'First message',
+      isOutgoing: false,
+      delivery: TelegramUpdateDelivery.live,
+    );
+    const second = LocalMessageState(
+      identity: MessageIdentity(chatId: ChatId(42), messageId: 32),
+      originalText: 'Second message',
+      isOutgoing: true,
+      delivery: TelegramUpdateDelivery.live,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Selection',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [first, second],
+        ),
+      ),
+    );
+
+    final firstActions = tester.widget<GestureDetector>(
+      find
+          .descendant(
+            of: find.byKey(ValueKey<MessageIdentity>(first.identity)),
+            matching: find.byType(GestureDetector),
+          )
+          .first,
+    );
+    firstActions.onLongPress!();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select message'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 selected'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+
+    await tester.tap(find.byKey(ValueKey<MessageIdentity>(second.identity)));
+    await tester.pumpAndSettle();
+    expect(find.text('2 selected'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(ValueKey<MessageIdentity>(first.identity)),
+        matching: find.byType(TelegramFormattedText),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('Cancel selection'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 selected'), findsNothing);
+    expect(find.byType(TextField), findsOneWidget);
+  });
 
   testWidgets('message menu offers only TDLib-permitted actions', (
     WidgetTester tester,
@@ -916,11 +977,10 @@ void main() {
         ),
       ),
     );
-    final actionButton = find.descendant(
-      of: find.byKey(ValueKey<MessageIdentity>(message.identity)),
-      matching: find.byType(IconButton),
+    await tester.tap(
+      find.byKey(ValueKey<MessageIdentity>(message.identity)),
+      buttons: kSecondaryMouseButton,
     );
-    await tester.tap(actionButton);
     await tester.pumpAndSettle();
     expect(find.text('Reply'), findsOneWidget);
     expect(find.text('Delete'), findsOneWidget);
@@ -928,5 +988,11 @@ void main() {
     expect(find.widgetWithText(ListTile, 'Translate'), findsNothing);
     expect(find.text('Edit'), findsNothing);
     expect(find.text('Forward'), findsNothing);
+    await tester.tap(find.text('Select message'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 selected'), findsOneWidget);
+    expect(find.byTooltip('Copy selected messages'), findsNothing);
+    await tester.tap(find.byTooltip('Cancel selection'));
+    await tester.pumpAndSettle();
   });
 }

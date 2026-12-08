@@ -23,6 +23,9 @@ final class TelegramChatSummary {
     this.lastMessageText,
     this.lastMessageMediaKind,
     this.lastMessageUnsupported = false,
+    this.isSavedMessages = false,
+    this.peerUserId,
+    this.memberCount,
   });
 
   final ChatId chatId;
@@ -39,24 +42,33 @@ final class TelegramChatSummary {
   final String? lastMessageText;
   final TelegramMediaKind? lastMessageMediaKind;
   final bool lastMessageUnsupported;
+  final bool isSavedMessages;
+  final int? peerUserId;
+  final int? memberCount;
 
-  TelegramChatSummary copyWith({String? avatarLocalPath, int? unreadCount}) =>
-      TelegramChatSummary(
-        chatId: chatId,
-        title: title,
-        lastActivityUnixMilliseconds: lastActivityUnixMilliseconds,
-        kind: kind,
-        isArchived: isArchived,
-        avatarFileId: avatarFileId,
-        avatarLocalPath: avatarLocalPath ?? this.avatarLocalPath,
-        listOrder: listOrder,
-        unreadCount: unreadCount ?? this.unreadCount,
-        isInChatList: isInChatList,
-        lastMessageId: lastMessageId,
-        lastMessageText: lastMessageText,
-        lastMessageMediaKind: lastMessageMediaKind,
-        lastMessageUnsupported: lastMessageUnsupported,
-      );
+  TelegramChatSummary copyWith({
+    String? avatarLocalPath,
+    int? unreadCount,
+    int? memberCount,
+  }) => TelegramChatSummary(
+    chatId: chatId,
+    title: title,
+    lastActivityUnixMilliseconds: lastActivityUnixMilliseconds,
+    kind: kind,
+    isArchived: isArchived,
+    avatarFileId: avatarFileId,
+    avatarLocalPath: avatarLocalPath ?? this.avatarLocalPath,
+    listOrder: listOrder,
+    unreadCount: unreadCount ?? this.unreadCount,
+    isInChatList: isInChatList,
+    lastMessageId: lastMessageId,
+    lastMessageText: lastMessageText,
+    lastMessageMediaKind: lastMessageMediaKind,
+    lastMessageUnsupported: lastMessageUnsupported,
+    isSavedMessages: isSavedMessages,
+    peerUserId: peerUserId,
+    memberCount: memberCount ?? this.memberCount,
+  );
 }
 
 /// The Telegram peer constructor returned by TDLib.
@@ -65,6 +77,48 @@ final class TelegramChatSummary {
 /// channel, since Telegram exposes channels and supergroups through the same
 /// underlying peer constructor.
 enum TelegramChatKind { privateChat, basicGroup, supergroup, channel }
+
+enum TelegramUserPresenceKind {
+  online,
+  offline,
+  recently,
+  lastWeek,
+  lastMonth,
+  empty,
+}
+
+final class TelegramUserPresence {
+  const TelegramUserPresence(this.kind, {this.lastSeenUnixSeconds});
+
+  final TelegramUserPresenceKind kind;
+  final int? lastSeenUnixSeconds;
+}
+
+enum TelegramPeerProfileKind { user, basicGroup, supergroup, channel }
+
+final class TelegramPeerProfile {
+  const TelegramPeerProfile({
+    required this.title,
+    required this.kind,
+    this.peerId,
+    this.username,
+    this.phoneNumber,
+    this.description,
+    this.avatarLocalPath,
+    this.presence,
+    this.memberCount,
+  });
+
+  final int? peerId;
+  final String title;
+  final TelegramPeerProfileKind kind;
+  final String? username;
+  final String? phoneNumber;
+  final String? description;
+  final String? avatarLocalPath;
+  final TelegramUserPresence? presence;
+  final int? memberCount;
+}
 
 final class TelegramSendReceipt {
   const TelegramSendReceipt({
@@ -93,6 +147,8 @@ final class TelegramMediaAttachment {
     this.width,
     this.height,
     this.localPath,
+    this.thumbnailFileId,
+    this.thumbnailLocalPath,
     this.isDownloading = false,
   });
 
@@ -105,21 +161,28 @@ final class TelegramMediaAttachment {
   final int? width;
   final int? height;
   final String? localPath;
+  final int? thumbnailFileId;
+  final String? thumbnailLocalPath;
   final bool isDownloading;
 
-  TelegramMediaAttachment copyWith({String? localPath, bool? isDownloading}) =>
-      TelegramMediaAttachment(
-        kind: kind,
-        fileId: fileId,
-        fileName: fileName,
-        mimeType: mimeType,
-        fileSize: fileSize,
-        durationSeconds: durationSeconds,
-        width: width,
-        height: height,
-        localPath: localPath ?? this.localPath,
-        isDownloading: isDownloading ?? this.isDownloading,
-      );
+  TelegramMediaAttachment copyWith({
+    String? localPath,
+    String? thumbnailLocalPath,
+    bool? isDownloading,
+  }) => TelegramMediaAttachment(
+    kind: kind,
+    fileId: fileId,
+    fileName: fileName,
+    mimeType: mimeType,
+    fileSize: fileSize,
+    durationSeconds: durationSeconds,
+    width: width,
+    height: height,
+    localPath: localPath ?? this.localPath,
+    thumbnailFileId: thumbnailFileId,
+    thumbnailLocalPath: thumbnailLocalPath ?? this.thumbnailLocalPath,
+    isDownloading: isDownloading ?? this.isDownloading,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -133,6 +196,8 @@ final class TelegramMediaAttachment {
       other.width == width &&
       other.height == height &&
       other.localPath == localPath &&
+      other.thumbnailFileId == thumbnailFileId &&
+      other.thumbnailLocalPath == thumbnailLocalPath &&
       other.isDownloading == isDownloading;
 
   @override
@@ -146,6 +211,8 @@ final class TelegramMediaAttachment {
     width,
     height,
     localPath,
+    thumbnailFileId,
+    thumbnailLocalPath,
     isDownloading,
   );
 }
@@ -168,29 +235,101 @@ enum TelegramSendReconciliationStatus { sent, confirmedNotSent, unknown }
 
 enum TelegramSenderKind { user, chat }
 
+enum TelegramTextEntityKind {
+  bold,
+  italic,
+  underline,
+  strikethrough,
+  spoiler,
+  code,
+  pre,
+  url,
+  textUrl,
+  email,
+  phoneNumber,
+  mention,
+  mentionName,
+  hashtag,
+  cashtag,
+  botCommand,
+  bankCard,
+  customEmoji,
+  unknown,
+}
+
+/// A formatting or semantic range supplied by TDLib. Offsets and lengths use
+/// UTF-16 code units, matching Dart string indexing and TDLib's API.
+final class TelegramTextEntity {
+  const TelegramTextEntity({
+    required this.offset,
+    required this.length,
+    required this.kind,
+    required this.typeName,
+    this.argument,
+  });
+
+  final int offset;
+  final int length;
+  final TelegramTextEntityKind kind;
+  final String typeName;
+
+  /// Constructor-specific payload: URL, mention user ID, pre language, or
+  /// custom emoji ID. The type name identifies how to interpret it.
+  final String? argument;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TelegramTextEntity &&
+      other.offset == offset &&
+      other.length == length &&
+      other.kind == kind &&
+      other.typeName == typeName &&
+      other.argument == argument;
+
+  @override
+  int get hashCode => Object.hash(offset, length, kind, typeName, argument);
+}
+
 final class TelegramMessageSender {
   const TelegramMessageSender({
     required this.kind,
     required this.id,
     this.displayName,
+    this.avatarLocalPath,
   });
 
   final TelegramSenderKind kind;
   final int id;
   final String? displayName;
+  final String? avatarLocalPath;
 
-  TelegramMessageSender withDisplayName(String name) =>
-      TelegramMessageSender(kind: kind, id: id, displayName: name);
+  TelegramMessageSender withDisplayName(String name) => TelegramMessageSender(
+    kind: kind,
+    id: id,
+    displayName: name,
+    avatarLocalPath: avatarLocalPath,
+  );
+
+  TelegramMessageSender withProfile({
+    String? displayName,
+    String? avatarLocalPath,
+  }) => TelegramMessageSender(
+    kind: kind,
+    id: id,
+    displayName: displayName ?? this.displayName,
+    avatarLocalPath: avatarLocalPath ?? this.avatarLocalPath,
+  );
 
   @override
   bool operator ==(Object other) =>
       other is TelegramMessageSender &&
       other.kind == kind &&
       other.id == id &&
-      other.displayName == displayName;
+      other.displayName == displayName &&
+      other.avatarLocalPath == avatarLocalPath;
 
   @override
-  int get hashCode => Object.hash(kind, id, displayName);
+  int get hashCode => Object.hash(kind, id, displayName, avatarLocalPath);
 }
 
 final class TelegramSendReconciliation {
@@ -257,6 +396,7 @@ final class TelegramMessageUpdate extends TelegramUpdate {
     required this.isOutgoing,
     required this.delivery,
     this.media,
+    this.entities = const [],
     this.unsupportedContentType,
     this.sender,
     this.status = TelegramMessageStatus.sent,
@@ -268,6 +408,7 @@ final class TelegramMessageUpdate extends TelegramUpdate {
   final bool isOutgoing;
   final TelegramUpdateDelivery delivery;
   final TelegramMediaAttachment? media;
+  final List<TelegramTextEntity> entities;
   final String? unsupportedContentType;
   final TelegramMessageSender? sender;
   final TelegramMessageStatus status;
@@ -278,11 +419,23 @@ final class TelegramSenderNameUpdate extends TelegramUpdate {
     required this.kind,
     required this.id,
     required this.displayName,
+    this.avatarLocalPath,
   });
 
   final TelegramSenderKind kind;
   final int id;
   final String displayName;
+  final String? avatarLocalPath;
+}
+
+final class TelegramUserPresenceUpdate extends TelegramUpdate {
+  const TelegramUserPresenceUpdate({
+    required this.userId,
+    required this.presence,
+  });
+
+  final int userId;
+  final TelegramUserPresence presence;
 }
 
 enum TelegramMessageStatus { sending, sent, failed, read }

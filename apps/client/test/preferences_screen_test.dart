@@ -108,7 +108,9 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('translation-target-language')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Bahasa Indonesia').last);
+    await tester.enterText(find.byType(TextField).last, 'Indonesian');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Indonesian').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Send translations directly'));
     await tester.tap(find.text('Save settings'));
@@ -136,16 +138,17 @@ void main() {
     );
 
     expect(
-      tester
-          .widget<DropdownButtonFormField<String>>(
-            find.byKey(const ValueKey('translation-target-language')),
-          )
-          .initialValue,
-      'Japanese',
+      find.descendant(
+        of: find.byKey(const ValueKey('translation-target-language')),
+        matching: find.text('Japanese'),
+      ),
+      findsOneWidget,
     );
     await tester.tap(find.byKey(const ValueKey('translation-target-language')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Bahasa Indonesia').last);
+    await tester.enterText(find.byType(TextField).last, 'Indonesian');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Indonesian').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Automatically translate incoming messages'));
     await tester.tap(find.text('Save settings'));

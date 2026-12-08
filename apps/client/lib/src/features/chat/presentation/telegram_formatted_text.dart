@@ -1,0 +1,279 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../../src/telegram/domain/telegram_models.dart';
+
+/// Displays the plain message text with Telegram's supported formatting and
+/// link entities. Unknown entities are preserved in the model but leave text
+/// unchanged until Sanovabase has a renderer for them.
+class TelegramFormattedText extends StatefulWidget {
+  const TelegramFormattedText({
+    super.key,
+    required this.text,
+    this.entities = const [],
+    this.selectable = true,
+    this.onOpenTelegramProfile,
+  });
+
+  final String text;
+  final List<TelegramTextEntity> entities;
+  final bool selectable;
+  final Future<void> Function({int? userId, String? username})?
+  onOpenTelegramProfile;
+
+  @override
+  State<TelegramFormattedText> createState() => _TelegramFormattedTextState();
+}
+
+class _TelegramFormattedTextState extends State<TelegramFormattedText> {
+  final List<TapGestureRecognizer> _recognizers = [];
+  final Set<String> _revealedSpoilers = {};
+
+  @override
+  void dispose() {
+    _disposeRecognizers();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _disposeRecognizers();
+    final baseStyle = DefaultTextStyle.of(context).style;
+    final spans = _buildSpans(context, baseStyle);
+    final text = TextSpan(style: baseStyle, children: spans);
+    return widget.selectable ? SelectableText.rich(text) : Text.rich(text);
+  }
+
+  List<InlineSpan> _buildSpans(BuildContext context, TextStyle baseStyle) {
+    final text = widget.text;
+    if (text.isEmpty) return const [];
+    final entities = widget.entities
+        .where((entity) {
+          return entity.offset >= 0 &&
+              entity.length > 0 &&
+              entity.offset + entity.length <= text.length;
+        })
+        .toList(growable: false);
+    if (entities.isEmpty) return [TextSpan(text: text)];
+
+    final boundaries = <int>{0, text.length};
+    for (final entity in entities) {
+      boundaries
+        ..add(entity.offset)
+        ..add(entity.offset + entity.length);
+    }
+    final sorted = boundaries.toList()..sort();
+    final spans = <InlineSpan>[];
+    for (var index = 0; index < sorted.length - 1; index++) {
+      final start = sorted[index];
+      final end = sorted[index + 1];
+      if (start == end) continue;
+      final active = entities
+          .where(
+            (entity) =>
+                entity.offset <= start && entity.offset + entity.length >= end,
+          )
+          .toList(growable: false);
+      final style = _styleFor(context, baseStyle, active);
+      final target = _linkTarget(text.substring(start, end), active);
+      TapGestureRecognizer? recognizer;
+      if (target != null) {
+        recognizer = TapGestureRecognizer()
+          ..onTap = () {
+            final peer = _profileTarget(
+              text.substring(start, end),
+              active,
+              target,
+            );
+            final callback = widget.onOpenTelegramProfile;
+            if (peer != null && callback != null) {
+              unawaited(callback(userId: peer.$1, username: peer.$2));
+            } else {
+              unawaited(_openLink(target));
+            }
+          };
+        _recognizers.add(recognizer);
+      } else if (active.any(
+        (entity) => entity.kind == TelegramTextEntityKind.spoiler,
+      )) {
+        final spoilerKeys = active
+            .where((entity) => entity.kind == TelegramTextEntityKind.spoiler)
+            .map(_spoilerKey)
+            .toList(growable: false);
+        recognizer = TapGestureRecognizer()
+          ..onTap = () => setState(() => _revealedSpoilers.addAll(spoilerKeys));
+        _recognizers.add(recognizer);
+      }
+      spans.add(
+        TextSpan(
+          text: text.substring(start, end),
+          style: style,
+          recognizer: recognizer,
+        ),
+      );
+    }
+    return spans;
+  }
+
+  TextStyle _styleFor(
+    BuildContext context,
+    TextStyle baseStyle,
+    List<TelegramTextEntity> entities,
+  ) {
+    var style = baseStyle;
+    final kinds = entities.map((entity) => entity.kind).toSet();
+    if (kinds.contains(TelegramTextEntityKind.bold)) {
+      style = style.merge(const TextStyle(fontWeight: FontWeight.bold));
+    }
+    if (kinds.contains(TelegramTextEntityKind.italic)) {
+      style = style.merge(const TextStyle(fontStyle: FontStyle.italic));
+    }
+    final decorations = <TextDecoration>[];
+    if (kinds.contains(TelegramTextEntityKind.underline)) {
+      decorations.add(TextDecoration.underline);
+    }
+    if (kinds.contains(TelegramTextEntityKind.strikethrough)) {
+      decorations.add(TextDecoration.lineThrough);
+    }
+    if (decorations.isNotEmpty) {
+      style = style.merge(
+        TextStyle(decoration: TextDecoration.combine(decorations)),
+      );
+    }
+    if (kinds.contains(TelegramTextEntityKind.code) ||
+        kinds.contains(TelegramTextEntityKind.pre)) {
+      style = style.merge(
+        TextStyle(
+          fontFamily: 'monospace',
+          backgroundColor: Theme.of(context)
+              .colorScheme
+              .surfaceContainerHighest,
+        ),
+      );
+    }
+    final hiddenSpoiler = entities.any(
+      (entity) =>
+          entity.kind == TelegramTextEntityKind.spoiler &&
+          !_revealedSpoilers.contains(_spoilerKey(entity)),
+    );
+    if (kinds.contains(TelegramTextEntityKind.spoiler)) {
+      final spoilerColor = Theme.of(context).colorScheme.secondaryContainer;
+      style = style.merge(
+        TextStyle(
+          backgroundColor: spoilerColor,
+          color: hiddenSpoiler ? spoilerColor : null,
+        ),
+      );
+    }
+    if (kinds.any(_isLinkKind)) {
+      style = style.merge(
+        TextStyle(
+          color: Theme.of(context).colorScheme.primary,
+          decoration: TextDecoration.underline,
+        ),
+      );
+    }
+    return style;
+  }
+
+  String _spoilerKey(TelegramTextEntity entity) =>
+      '${entity.offset}:${entity.length}';
+
+  String? _linkTarget(String visibleText, List<TelegramTextEntity> active) {
+    for (final entity in active.reversed) {
+      switch (entity.kind) {
+        case TelegramTextEntityKind.textUrl:
+          return entity.argument;
+        case TelegramTextEntityKind.url:
+          return visibleText;
+        case TelegramTextEntityKind.email:
+          return 'mailto:$visibleText';
+        case TelegramTextEntityKind.phoneNumber:
+          return 'tel:$visibleText';
+        case TelegramTextEntityKind.mention:
+          final username = visibleText.startsWith('@')
+              ? visibleText.substring(1)
+              : visibleText;
+          if (RegExp(r'^[A-Za-z0-9_]{5,32}$').hasMatch(username)) {
+            return 'https://t.me/$username';
+          }
+          break;
+        case TelegramTextEntityKind.mentionName:
+          final userId = int.tryParse(entity.argument ?? '');
+          if (userId != null && userId > 0) return 'tg://user?id=$userId';
+          break;
+        default:
+          break;
+      }
+    }
+    return null;
+  }
+
+  (int?, String?)? _profileTarget(
+    String visibleText,
+    List<TelegramTextEntity> active,
+    String target,
+  ) {
+    for (final entity in active.reversed) {
+      if (entity.kind == TelegramTextEntityKind.mention) {
+        final username = visibleText.startsWith('@')
+            ? visibleText.substring(1)
+            : visibleText;
+        if (RegExp(r'^[A-Za-z0-9_]{5,32}$').hasMatch(username)) {
+          return (null, username);
+        }
+      }
+      if (entity.kind == TelegramTextEntityKind.mentionName) {
+        final userId = int.tryParse(entity.argument ?? '');
+        if (userId != null && userId > 0) return (userId, null);
+      }
+    }
+    final uri = Uri.tryParse(target);
+    if (uri == null ||
+        !const {
+          't.me',
+          'www.t.me',
+          'telegram.me',
+          'www.telegram.me',
+        }.contains(uri.host.toLowerCase())) {
+      return null;
+    }
+    final segments = uri.pathSegments;
+    if (segments.length != 1 ||
+        !RegExp(r'^[A-Za-z0-9_]{5,32}$').hasMatch(segments.single)) {
+      return null;
+    }
+    return (null, segments.single);
+  }
+
+  bool _isLinkKind(TelegramTextEntityKind kind) => switch (kind) {
+    TelegramTextEntityKind.url ||
+    TelegramTextEntityKind.textUrl ||
+    TelegramTextEntityKind.email ||
+    TelegramTextEntityKind.phoneNumber => true,
+    TelegramTextEntityKind.mention ||
+    TelegramTextEntityKind.mentionName => true,
+    _ => false,
+  };
+
+  Future<void> _openLink(String target) async {
+    final parsed = Uri.tryParse(target);
+    if (parsed == null) return;
+    final uri = parsed.hasScheme ? parsed : Uri.tryParse('https://$target');
+    if (uri == null ||
+        !const {'http', 'https', 'mailto', 'tel', 'tg'}.contains(uri.scheme)) {
+      return;
+    }
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  void _disposeRecognizers() {
+    for (final recognizer in _recognizers) {
+      recognizer.dispose();
+    }
+    _recognizers.clear();
+  }
+}

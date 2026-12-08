@@ -30,6 +30,7 @@ final class LocalMessageState {
     this.translationRequestKey,
     this.translationError,
     this.media,
+    this.entities = const [],
     this.unsupportedContentType,
     this.sender,
     this.status = TelegramMessageStatus.sent,
@@ -44,6 +45,7 @@ final class LocalMessageState {
   final String? translationRequestKey;
   final String? translationError;
   final TelegramMediaAttachment? media;
+  final List<TelegramTextEntity> entities;
   final String? unsupportedContentType;
   final TelegramMessageSender? sender;
   final TelegramMessageStatus status;
@@ -59,6 +61,7 @@ final class LocalMessageState {
     String? translationError,
     bool clearError = false,
     TelegramMediaAttachment? media,
+    List<TelegramTextEntity>? entities,
     String? unsupportedContentType,
     TelegramMessageSender? sender,
     bool clearUnsupportedContentType = false,
@@ -81,6 +84,7 @@ final class LocalMessageState {
           ? null
           : translationError ?? this.translationError,
       media: clearMedia ? null : media ?? this.media,
+      entities: entities ?? this.entities,
       unsupportedContentType: clearUnsupportedContentType
           ? null
           : unsupportedContentType ?? this.unsupportedContentType,
@@ -154,6 +158,7 @@ final class ChatMessageReducer {
         isOutgoing: update.isOutgoing,
         delivery: update.delivery,
         media: update.media,
+        entities: update.entities,
         unsupportedContentType: update.unsupportedContentType,
         sender: update.sender,
         status: update.status,
@@ -169,17 +174,22 @@ final class ChatMessageReducer {
         existing.media == update.media &&
         existing.unsupportedContentType == update.unsupportedContentType;
     if (contentUnchanged) {
-      if (update.sender == null || existing.sender == update.sender) {
+      if ((update.sender == null || existing.sender == update.sender) &&
+          _sameEntities(existing.entities, update.entities)) {
         return MessageReduction(message: existing, inserted: false);
       }
-      final withSender = existing.copyWith(sender: update.sender);
-      _messages[identity] = withSender;
-      return MessageReduction(message: withSender, inserted: false);
+      final withMetadata = existing.copyWith(
+        sender: update.sender,
+        entities: update.entities,
+      );
+      _messages[identity] = withMetadata;
+      return MessageReduction(message: withMetadata, inserted: false);
     }
     final edited = existing.copyWith(
       originalText: update.text,
       delivery: update.delivery,
       media: update.media,
+      entities: update.entities,
       unsupportedContentType: update.unsupportedContentType,
       sender: update.sender,
       clearUnsupportedContentType: update.unsupportedContentType == null,
@@ -229,6 +239,7 @@ final class ChatMessageReducer {
       isOutgoing: incoming.isOutgoing,
       delivery: incoming.delivery,
       media: incoming.media,
+      entities: incoming.entities,
       unsupportedContentType: incoming.unsupportedContentType,
       sender: incoming.sender,
       status: incoming.status,
@@ -259,6 +270,18 @@ final class ChatMessageReducer {
     }
   }
 
+  static bool _sameEntities(
+    List<TelegramTextEntity> left,
+    List<TelegramTextEntity> right,
+  ) {
+    if (identical(left, right)) return true;
+    if (left.length != right.length) return false;
+    for (var index = 0; index < left.length; index++) {
+      if (left[index] != right[index]) return false;
+    }
+    return true;
+  }
+
   Set<ChatId> resolveSenderName(TelegramSenderNameUpdate update) {
     final changed = <ChatId>{};
     for (final entry in _messages.entries.toList(growable: false)) {
@@ -266,11 +289,16 @@ final class ChatMessageReducer {
       if (sender == null ||
           sender.kind != update.kind ||
           sender.id != update.id ||
-          sender.displayName == update.displayName) {
+          (sender.displayName == update.displayName &&
+              (update.avatarLocalPath == null ||
+                  sender.avatarLocalPath == update.avatarLocalPath))) {
         continue;
       }
       _messages[entry.key] = entry.value.copyWith(
-        sender: sender.withDisplayName(update.displayName),
+        sender: sender.withProfile(
+          displayName: update.displayName,
+          avatarLocalPath: update.avatarLocalPath,
+        ),
       );
       changed.add(entry.key.chatId);
     }
@@ -309,14 +337,26 @@ final class ChatMessageReducer {
     for (final entry in _messages.entries.toList(growable: false)) {
       final message = entry.value;
       final media = message.media;
-      if (media?.fileId == update.fileId) {
+      if (media?.fileId == update.fileId ||
+          media?.thumbnailFileId == update.fileId) {
+        final isThumbnail = media?.thumbnailFileId == update.fileId;
         _messages[entry.key] = message.copyWith(
           media: media!.copyWith(
             localPath:
-                update.isDownloadingCompleted && update.localPath.isNotEmpty
+                isThumbnail ||
+                    !update.isDownloadingCompleted ||
+                    update.localPath.isEmpty
+                ? null
+                : update.localPath,
+            thumbnailLocalPath:
+                isThumbnail &&
+                    update.isDownloadingCompleted &&
+                    update.localPath.isNotEmpty
                 ? update.localPath
                 : null,
-            isDownloading: update.isDownloadingActive,
+            isDownloading: isThumbnail
+                ? media.isDownloading
+                : update.isDownloadingActive,
           ),
         );
       }

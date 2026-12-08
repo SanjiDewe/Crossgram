@@ -74,7 +74,9 @@ final class AccountUnlinkController implements AccountUnlinkPort {
 
     SecretDeletionResult? secretDeletion;
     try {
-      secretDeletion = await _secrets.clearForUnlink();
+      secretDeletion = await _secrets.clearForUnlink(
+        preserveTdlibEncryptionKey: !(telegramDeletion?.isComplete ?? false),
+      );
       if (!secretDeletion.isComplete) {
         errorCode ??= 'secret_cleanup_incomplete';
       }

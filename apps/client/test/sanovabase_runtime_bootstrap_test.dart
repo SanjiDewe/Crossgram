@@ -104,6 +104,9 @@ final class _FakeTelegram
   Future<void> requestQrCodeAuthentication() async {}
 
   @override
+  Future<void> cancelQrCodeAuthentication() async {}
+
+  @override
   Future<void> submitAuthenticationCode(String code) async {}
 
   @override

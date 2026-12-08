@@ -37,6 +37,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectService => 'Connect Sanovabase services';
 
   @override
+  String get backendConnectDescription =>
+      'Telegram is connected locally. Sign in with Telegram to link this device to Sanovabase AI and account services. Your chat session stays on this device.';
+
+  @override
+  String get backendAwaitingApproval =>
+      'Approve the Sanovabase sign-in in Telegram to finish setup.';
+
+  @override
   String get invoiceHistory => 'Invoices and payments';
 
   @override
@@ -439,21 +447,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get disconnectDeviceDescription =>
-      'This revokes the Sanovabase session and deletes the local Telegram database, encryption key, cache, and tokens from this device. Invoice and payment history remains on the backend.';
+      'This signs you out of Sanovabase and removes the local chat copy and temporary files from this device. Cloud chats, invoices, and payment history remain in your accounts. You will need to sign in again to use the app.';
 
   @override
   String get accountDisconnected => 'Account disconnected.';
 
   @override
   String disconnectIncomplete(String code) {
-    return 'Cleanup is incomplete ($code). Do not assume this device is clean.';
+    return 'Sign-out is not finished. $code';
   }
 
   @override
-  String get disconnecting => 'Disconnecting…';
+  String get disconnecting => 'Signing out and cleaning this device…';
 
   @override
-  String get disconnectAndDeleteLocalData => 'Disconnect and delete local data';
+  String get disconnectAndDeleteLocalData => 'Sign out and clear this device';
+
+  @override
+  String get disconnectBackendFailed =>
+      'Sanovabase could not confirm sign-out. Check your internet connection and try again.';
+
+  @override
+  String get disconnectTelegramCleanupFailed =>
+      'Some Telegram data could not be removed from this device. Try again before signing in with another account.';
+
+  @override
+  String get disconnectSecretCleanupFailed =>
+      'Some account data could not be removed from this device. Try again.';
+
+  @override
+  String get disconnectGenericFailed =>
+      'Sign-out did not finish. Please try again.';
 
   @override
   String get deleteMessagePrompt => 'Delete message?';
@@ -511,6 +535,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancelUnconfirmed => 'Cancellation could not be confirmed.';
 
   @override
+  String get messageStatusSending => 'Sending';
+
+  @override
+  String get messageStatusSent => 'Sent by Telegram';
+
+  @override
+  String get messageStatusFailed => 'Telegram could not send this message';
+
+  @override
+  String get messageStatusRead => 'Read by Telegram';
+
+  @override
   String get messageSent => 'Message sent.';
 
   @override
@@ -563,4 +599,103 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get downloadingMedia => 'Downloading media…';
+
+  @override
+  String get selectMessage => 'Select message';
+
+  @override
+  String selectedMessagesCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get copySelectedMessages => 'Copy selected messages';
+
+  @override
+  String get cancelSelection => 'Cancel selection';
+
+  @override
+  String get savedMessages => 'Saved Messages';
+
+  @override
+  String get presenceOnline => 'Online';
+
+  @override
+  String get presenceOffline => 'Offline';
+
+  @override
+  String get presenceRecently => 'Last seen recently';
+
+  @override
+  String get presenceLastWeek => 'Last seen within a week';
+
+  @override
+  String get presenceLastMonth => 'Last seen within a month';
+
+  @override
+  String presenceLastSeenAt(String time) {
+    return 'Last seen $time';
+  }
+
+  @override
+  String groupMemberCount(int count) {
+    return '$count members';
+  }
+
+  @override
+  String get selectCountry => 'Select country';
+
+  @override
+  String get searchCountry => 'Search country';
+
+  @override
+  String get phoneNumberHint =>
+      'Choose your country code and enter your number';
+
+  @override
+  String get phoneNumberHelp =>
+      'Select your country, then enter your number without the country code. You can also paste a full number starting with +.';
+
+  @override
+  String get qrScanInstruction =>
+      'Scan this QR code with Telegram on a device that is already logged in.';
+
+  @override
+  String get usePhoneNumber => 'Use phone number';
+
+  @override
+  String get invalidPhoneNumber =>
+      'Enter a valid phone number for the selected country.';
+
+  @override
+  String get cancelQrLoginTitle => 'Cancel QR sign-in?';
+
+  @override
+  String get cancelQrLoginDescription =>
+      'This cancels the current QR sign-in. Telegram must end the TDLib session to switch to phone login, which clears local Telegram data for this session. Continue?';
+
+  @override
+  String get chatListLoadFailed => 'Could not load the chat list.';
+
+  @override
+  String get telegramSessionRecoveryTitle => 'Reconnect your Telegram account';
+
+  @override
+  String get telegramSessionRecoveryMessage =>
+      'Sanovabase cannot open the Telegram session on this device. Your cloud chats remain in your Telegram account. You can set up a fresh session here; the local chat copy and temporary files on this device will be removed. Your Telegram account will not be deleted.';
+
+  @override
+  String get telegramSessionRecoveryConfirmation =>
+      'Sanovabase will remove the Telegram copy stored on this device and prepare a new session. You will need to sign in to Telegram again. Your account and cloud chats will not be deleted.';
+
+  @override
+  String get telegramSessionRecoveryFailed =>
+      'Sanovabase could not prepare a new session. Close any other Sanovabase windows, then try again.';
+
+  @override
+  String get reconnectTelegram => 'Reconnect Telegram';
+
+  @override
+  String get runtimeCouldNotStart =>
+      'The app could not start. Check the app configuration and try again.';
 }

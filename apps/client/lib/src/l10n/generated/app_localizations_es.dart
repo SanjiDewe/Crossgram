@@ -37,6 +37,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get connectService => 'Conectar los servicios de Sanovabase';
 
   @override
+  String get backendConnectDescription =>
+      'Telegram está conectado localmente. Inicia sesión con Telegram para vincular este dispositivo con la IA y los servicios de cuenta de Sanovabase. Tu sesión de chats permanece en este dispositivo.';
+
+  @override
+  String get backendAwaitingApproval =>
+      'Aprueba el inicio de sesión de Sanovabase en Telegram para terminar la configuración.';
+
+  @override
   String get invoiceHistory => 'Facturas y pagos';
 
   @override
@@ -458,6 +466,22 @@ class AppLocalizationsEs extends AppLocalizations {
       'Desconectar y eliminar datos locales';
 
   @override
+  String get disconnectBackendFailed =>
+      'Sanovabase no pudo confirmar el cierre de sesión. Comprueba tu conexión a Internet e inténtalo de nuevo.';
+
+  @override
+  String get disconnectTelegramCleanupFailed =>
+      'No se pudieron eliminar algunos datos de Telegram de este dispositivo. Inténtalo de nuevo antes de iniciar sesión con otra cuenta.';
+
+  @override
+  String get disconnectSecretCleanupFailed =>
+      'No se pudieron eliminar algunos datos de la cuenta de este dispositivo. Inténtalo de nuevo.';
+
+  @override
+  String get disconnectGenericFailed =>
+      'No se completó el cierre de sesión. Inténtalo de nuevo.';
+
+  @override
   String get deleteMessagePrompt => '¿Eliminar mensaje?';
 
   @override
@@ -514,6 +538,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cancelUnconfirmed => 'No se pudo confirmar la cancelación.';
 
   @override
+  String get messageStatusSending => 'Enviando';
+
+  @override
+  String get messageStatusSent => 'Enviado por Telegram';
+
+  @override
+  String get messageStatusFailed => 'Telegram no pudo enviar este mensaje';
+
+  @override
+  String get messageStatusRead => 'Leído por Telegram';
+
+  @override
   String get messageSent => 'Mensaje enviado.';
 
   @override
@@ -567,4 +603,104 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get downloadingMedia => 'Descargando contenido…';
+
+  @override
+  String get selectMessage => 'Seleccionar mensaje';
+
+  @override
+  String selectedMessagesCount(int count) {
+    return '$count seleccionados';
+  }
+
+  @override
+  String get copySelectedMessages => 'Copiar mensajes seleccionados';
+
+  @override
+  String get cancelSelection => 'Cancelar selección';
+
+  @override
+  String get savedMessages => 'Mensajes guardados';
+
+  @override
+  String get presenceOnline => 'En línea';
+
+  @override
+  String get presenceOffline => 'Desconectado';
+
+  @override
+  String get presenceRecently => 'Visto recientemente';
+
+  @override
+  String get presenceLastWeek => 'Visto durante la última semana';
+
+  @override
+  String get presenceLastMonth => 'Visto durante el último mes';
+
+  @override
+  String presenceLastSeenAt(String time) {
+    return 'Visto $time';
+  }
+
+  @override
+  String groupMemberCount(int count) {
+    return '$count miembros';
+  }
+
+  @override
+  String get selectCountry => 'Seleccionar país';
+
+  @override
+  String get searchCountry => 'Buscar país';
+
+  @override
+  String get phoneNumberHint =>
+      'Elige el prefijo de tu país e introduce tu número';
+
+  @override
+  String get phoneNumberHelp =>
+      'Selecciona tu país e introduce tu número sin el prefijo. También puedes pegar un número completo que empiece por +.';
+
+  @override
+  String get qrScanInstruction =>
+      'Escanea este código QR con Telegram en un dispositivo que ya tenga una sesión iniciada.';
+
+  @override
+  String get usePhoneNumber => 'Usar número de teléfono';
+
+  @override
+  String get invalidPhoneNumber =>
+      'Introduce un número de teléfono válido para el país seleccionado.';
+
+  @override
+  String get cancelQrLoginTitle => '¿Cancelar el inicio de sesión con QR?';
+
+  @override
+  String get cancelQrLoginDescription =>
+      'Se cancelará el inicio de sesión actual con QR. Telegram debe finalizar la sesión de TDLib para cambiar al inicio por teléfono, lo que borrará los datos locales de Telegram de esta sesión. ¿Continuar?';
+
+  @override
+  String get chatListLoadFailed => 'No se pudo cargar la lista de chats.';
+
+  @override
+  String get telegramSessionRecoveryTitle =>
+      'Vuelve a conectar tu cuenta de Telegram';
+
+  @override
+  String get telegramSessionRecoveryMessage =>
+      'Sanovabase no puede abrir la sesión de Telegram en este dispositivo. Tus chats en la nube siguen en tu cuenta de Telegram. Puedes configurar una sesión nueva aquí; se eliminarán la copia local de los chats y los archivos temporales de este dispositivo. Tu cuenta de Telegram no se eliminará.';
+
+  @override
+  String get telegramSessionRecoveryConfirmation =>
+      'Sanovabase eliminará la copia de Telegram de este dispositivo y preparará una sesión nueva. Tendrás que volver a iniciar sesión en Telegram. No se eliminarán tu cuenta ni tus chats en la nube.';
+
+  @override
+  String get telegramSessionRecoveryFailed =>
+      'Sanovabase no pudo preparar una sesión nueva. Cierra las demás ventanas de Sanovabase e inténtalo de nuevo.';
+
+  @override
+  String get reconnectTelegram => 'Volver a conectar Telegram';
+
+  @override
+  String get runtimeCouldNotStart =>
+      'No se pudo iniciar la aplicación. Comprueba su configuración e inténtalo de nuevo.';
 }

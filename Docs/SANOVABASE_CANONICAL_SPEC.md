@@ -206,6 +206,11 @@ Production gates:
   public key didaftarkan ke backend dan diverifikasi dengan challenge-response.
 - Backend menerbitkan internal access token berumur pendek dan refresh token yang
   dirotasi, terikat ke identitas Telegram terverifikasi serta Device Key.
+- Onboarding client menyajikan autentikasi TDLib lokal dan Telegram Login OIDC
+  sebagai satu alur berurutan: setelah sesi TDLib siap, OIDC langsung dimulai
+  untuk menghubungkan identitas yang sama ke layanan Sanovabase. Jika OIDC
+  dibatalkan atau gagal, komunikasi Telegram lokal tetap dapat digunakan dan
+  koneksi backend dapat dicoba lagi dari aplikasi.
 - Harus ada revocation, replay protection, dan proof-of-possession atau mekanisme
   setara.
 - OIDC membuktikan kontrol akun, tetapi client termodifikasi masih dapat berbohong

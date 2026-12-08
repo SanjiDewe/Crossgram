@@ -3,6 +3,7 @@
 
 import 'dart:io';
 
+import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../core/network/json_http_transport.dart';
@@ -56,12 +57,16 @@ final class SanovabaseRuntimeBootstrap {
         (_configuration ?? ClientRuntimeConfiguration.fromEnvironment())
             .validated();
     final supportDirectory = await _supportDirectoryLoader();
+    final tdlibDirectory = Directory(
+      '${supportDirectory.path}${Platform.pathSeparator}tdlib',
+    );
     final databaseDirectory = Directory(
-      '${supportDirectory.path}${Platform.pathSeparator}tdlib${Platform.pathSeparator}database',
+      '${tdlibDirectory.path}${Platform.pathSeparator}database',
     );
     final filesDirectory = Directory(
-      '${supportDirectory.path}${Platform.pathSeparator}tdlib${Platform.pathSeparator}files',
+      '${tdlibDirectory.path}${Platform.pathSeparator}files',
     );
+    await tdlibDirectory.create(recursive: true);
     await databaseDirectory.create(recursive: true);
     await filesDirectory.create(recursive: true);
 
@@ -73,8 +78,24 @@ final class SanovabaseRuntimeBootstrap {
     final preferences = await preferencesRepository.load(
       defaultTargetLanguage: configuration.defaultTargetLanguage,
     );
-    final encryptionKey = await TdlibEncryptionKeyManager(secrets)
-        .loadOrCreate();
+    final keyManager = TdlibEncryptionKeyManager(secrets);
+    final keyLockFile = File(
+      '${tdlibDirectory.path}${Platform.pathSeparator}encryption-key.lock',
+    );
+    late final List<int> encryptionKey;
+    try {
+      encryptionKey = await keyManager.loadOrCreate(
+        existingDatabaseDirectory: databaseDirectory,
+        creationLockFile: keyLockFile,
+      );
+    } on TdlibEncryptionKeyException catch (error) {
+      final locale = applicationLanguage.locale;
+      applicationLanguage.dispose();
+      throw SanovabaseRuntimeBootstrapFailure(
+        code: 'tdlib_key_${error.code}',
+        locale: locale,
+      );
+    }
     final telegram =
         _telegramFactory?.call(secrets) ??
         _createNativeTelegramRuntime(secrets);
@@ -136,6 +157,28 @@ final class SanovabaseRuntimeBootstrap {
     }
   }
 
+  /// Resets the local Telegram copy after the user confirms the action.
+  /// Backend credentials and account history are intentionally left intact.
+  Future<void> resetLocalTelegramSession() async {
+    final supportDirectory = await _supportDirectoryLoader();
+    final tdlibDirectory = Directory(
+      '${supportDirectory.path}${Platform.pathSeparator}tdlib',
+    );
+    await TdlibEncryptionKeyManager(
+      SecureSecretStore(_secureStorage ?? FlutterSecureStoragePort()),
+    ).resetLocalData(
+      databaseDirectory: Directory(
+        '${tdlibDirectory.path}${Platform.pathSeparator}database',
+      ),
+      filesDirectory: Directory(
+        '${tdlibDirectory.path}${Platform.pathSeparator}files',
+      ),
+      creationLockFile: File(
+        '${tdlibDirectory.path}${Platform.pathSeparator}encryption-key.lock',
+      ),
+    );
+  }
+
   static ({TelegramClientPort client, TelegramAuthorizationPort authorization})
   _createNativeTelegramRuntime(SecureSecretStore secrets) {
     final client = TdJsonTelegramClient.native(
@@ -148,6 +191,16 @@ final class SanovabaseRuntimeBootstrap {
     final locale = Platform.localeName.split(RegExp('[-_]')).first.trim();
     return locale.isEmpty ? 'en' : locale;
   }
+}
+
+final class SanovabaseRuntimeBootstrapFailure implements Exception {
+  const SanovabaseRuntimeBootstrapFailure({
+    required this.code,
+    required this.locale,
+  });
+
+  final String code;
+  final Locale locale;
 }
 
 final class SanovabaseRuntimeSession {

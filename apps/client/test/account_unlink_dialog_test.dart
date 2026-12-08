@@ -72,7 +72,7 @@ void main() {
     );
     expect(
       find.textContaining(
-        'Invoice and payment history remains on the backend.',
+        'Cloud chats, invoices, and payment history remain in your accounts.',
       ),
       findsOneWidget,
     );
@@ -91,7 +91,7 @@ void main() {
     await tester.tap(find.text('Buka unlink'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Disconnect and delete local data'));
+    await tester.tap(find.text('Sign out and clear this device'));
     await tester.pumpAndSettle();
 
     expect(unlink.calls, 1);
@@ -118,13 +118,15 @@ void main() {
       await tester.tap(find.text('Buka unlink'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Disconnect and delete local data'));
+      await tester.tap(find.text('Sign out and clear this device'));
       await tester.pumpAndSettle();
 
       expect(find.byType(AccountUnlinkDialog), findsOneWidget);
-      expect(find.textContaining('Cleanup is incomplete'), findsOneWidget);
+      expect(find.textContaining('Sign-out is not finished.'), findsOneWidget);
       expect(
-        find.textContaining('Do not assume this device is clean.'),
+        find.textContaining(
+          'Try again before signing in with another account.',
+        ),
         findsOneWidget,
       );
     },
@@ -145,11 +147,14 @@ void main() {
       await tester.tap(find.text('Buka unlink'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Disconnect and delete local data'));
+      await tester.tap(find.text('Sign out and clear this device'));
       await tester.pumpAndSettle();
 
       expect(find.byType(AccountUnlinkDialog), findsOneWidget);
-      expect(find.textContaining('backend_revoke_failed'), findsOneWidget);
+      expect(
+        find.textContaining('Sanovabase could not confirm sign-out.'),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
 

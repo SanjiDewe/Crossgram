@@ -37,6 +37,14 @@ class AppLocalizationsId extends AppLocalizations {
   String get connectService => 'Hubungkan layanan Sanovabase';
 
   @override
+  String get backendConnectDescription =>
+      'Telegram sudah terhubung secara lokal. Masuk dengan Telegram untuk menghubungkan perangkat ini ke AI dan layanan akun Sanovabase. Sesi chat Anda tetap berada di perangkat ini.';
+
+  @override
+  String get backendAwaitingApproval =>
+      'Setujui proses masuk Sanovabase di Telegram untuk menyelesaikan penyiapan.';
+
+  @override
   String get invoiceHistory => 'Invoice dan pembayaran';
 
   @override
@@ -439,22 +447,37 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get disconnectDeviceDescription =>
-      'Tindakan ini akan mencabut sesi Sanovabase dan menghapus database Telegram lokal, kunci enkripsi, cache, dan token dari perangkat ini. Riwayat faktur dan pembayaran tetap ada di backend.';
+      'Anda akan keluar dari Sanovabase dan menghapus salinan chat serta file sementara dari perangkat ini. Chat cloud, invoice, dan riwayat pembayaran di akun Anda tetap tersimpan. Anda perlu masuk lagi untuk memakai aplikasi.';
 
   @override
   String get accountDisconnected => 'Akun terputus.';
 
   @override
   String disconnectIncomplete(String code) {
-    return 'Pembersihan tidak lengkap ($code). Jangan menganggap perangkat ini bersih.';
+    return 'Proses keluar belum selesai. $code';
   }
 
   @override
-  String get disconnecting => 'Memutuskan sambungan…';
+  String get disconnecting => 'Mengeluarkan akun dan membersihkan perangkat…';
 
   @override
-  String get disconnectAndDeleteLocalData =>
-      'Putuskan sambungan dan hapus data lokal';
+  String get disconnectAndDeleteLocalData => 'Keluar dan hapus data perangkat';
+
+  @override
+  String get disconnectBackendFailed =>
+      'Sanovabase belum dapat mengonfirmasi proses keluar. Periksa koneksi internet lalu coba lagi.';
+
+  @override
+  String get disconnectTelegramCleanupFailed =>
+      'Sebagian data Telegram di perangkat ini belum terhapus. Coba lagi sebelum masuk dengan akun lain.';
+
+  @override
+  String get disconnectSecretCleanupFailed =>
+      'Sebagian data akun di perangkat ini belum terhapus. Coba lagi.';
+
+  @override
+  String get disconnectGenericFailed =>
+      'Proses keluar belum selesai. Coba lagi.';
 
   @override
   String get deleteMessagePrompt => 'Hapus pesan?';
@@ -512,6 +535,18 @@ class AppLocalizationsId extends AppLocalizations {
   String get cancelUnconfirmed => 'Pembatalan tidak dapat dikonfirmasi.';
 
   @override
+  String get messageStatusSending => 'Mengirim';
+
+  @override
+  String get messageStatusSent => 'Terkirim di Telegram';
+
+  @override
+  String get messageStatusFailed => 'Telegram gagal mengirim pesan ini';
+
+  @override
+  String get messageStatusRead => 'Dibaca di Telegram';
+
+  @override
   String get messageSent => 'Pesan terkirim.';
 
   @override
@@ -565,4 +600,103 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get downloadingMedia => 'Mengunduh media…';
+
+  @override
+  String get selectMessage => 'Pilih pesan';
+
+  @override
+  String selectedMessagesCount(int count) {
+    return '$count dipilih';
+  }
+
+  @override
+  String get copySelectedMessages => 'Salin pesan yang dipilih';
+
+  @override
+  String get cancelSelection => 'Batalkan pilihan';
+
+  @override
+  String get savedMessages => 'Pesan Tersimpan';
+
+  @override
+  String get presenceOnline => 'Online';
+
+  @override
+  String get presenceOffline => 'Offline';
+
+  @override
+  String get presenceRecently => 'Terakhir dilihat baru-baru ini';
+
+  @override
+  String get presenceLastWeek => 'Terakhir dilihat dalam seminggu';
+
+  @override
+  String get presenceLastMonth => 'Terakhir dilihat dalam sebulan';
+
+  @override
+  String presenceLastSeenAt(String time) {
+    return 'Terakhir dilihat $time';
+  }
+
+  @override
+  String groupMemberCount(int count) {
+    return '$count anggota';
+  }
+
+  @override
+  String get selectCountry => 'Pilih negara';
+
+  @override
+  String get searchCountry => 'Cari negara';
+
+  @override
+  String get phoneNumberHint => 'Pilih kode negara lalu masukkan nomor Anda';
+
+  @override
+  String get phoneNumberHelp =>
+      'Pilih negara, lalu masukkan nomor tanpa kode negara. Anda juga dapat menempelkan nomor lengkap yang diawali tanda +.';
+
+  @override
+  String get qrScanInstruction =>
+      'Pindai kode QR ini dengan Telegram di perangkat yang sudah masuk.';
+
+  @override
+  String get usePhoneNumber => 'Gunakan nomor telepon';
+
+  @override
+  String get invalidPhoneNumber =>
+      'Masukkan nomor telepon yang valid untuk negara yang dipilih.';
+
+  @override
+  String get cancelQrLoginTitle => 'Batalkan login QR?';
+
+  @override
+  String get cancelQrLoginDescription =>
+      'Ini akan membatalkan login QR saat ini. Telegram perlu mengakhiri sesi TDLib untuk beralih ke login nomor telepon, sehingga data Telegram lokal untuk sesi ini akan dihapus. Lanjutkan?';
+
+  @override
+  String get chatListLoadFailed => 'Daftar chat tidak dapat dimuat.';
+
+  @override
+  String get telegramSessionRecoveryTitle =>
+      'Akun Telegram perlu disambungkan kembali';
+
+  @override
+  String get telegramSessionRecoveryMessage =>
+      'Sanovabase tidak dapat membuka sesi Telegram di perangkat ini. Chat cloud tetap tersimpan di akun Telegram Anda. Anda dapat menyiapkan ulang sesi di perangkat ini; salinan chat dan file sementara lokal akan dihapus. Akun Telegram Anda tidak akan dihapus.';
+
+  @override
+  String get telegramSessionRecoveryConfirmation =>
+      'Sanovabase akan menghapus salinan data Telegram di perangkat ini dan menyiapkan sesi baru. Anda perlu masuk kembali ke Telegram. Tindakan ini tidak menghapus akun atau chat cloud Anda.';
+
+  @override
+  String get telegramSessionRecoveryFailed =>
+      'Sanovabase belum dapat menyiapkan ulang sesi. Tutup jendela Sanovabase lain yang sedang terbuka, lalu coba lagi.';
+
+  @override
+  String get reconnectTelegram => 'Hubungkan kembali Telegram';
+
+  @override
+  String get runtimeCouldNotStart =>
+      'Aplikasi belum dapat dimulai. Pastikan konfigurasi aplikasi tersedia, lalu coba lagi.';
 }

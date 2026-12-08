@@ -10,6 +10,8 @@ import '../../../telegram/application/telegram_message_actions_port.dart';
 import '../../../telegram/application/telegram_message_capabilities_port.dart';
 import '../../../telegram/application/telegram_chat_send_capabilities_port.dart';
 import '../../../telegram/application/telegram_media_port.dart';
+import '../../../telegram/application/telegram_user_presence_port.dart';
+import '../../../telegram/application/telegram_peer_profile_port.dart';
 import '../../../telegram/application/telegram_send_reconciliation.dart';
 import '../../../telegram/domain/telegram_models.dart';
 import '../../translation/application/outgoing_translation_controller.dart';
@@ -22,6 +24,7 @@ import '../application/telegram_runtime_controller.dart';
 import '../domain/chat_id.dart';
 import 'chat_list_screen.dart';
 import 'chat_screen.dart';
+import 'telegram_peer_profile_screen.dart';
 
 class ComposedChatScreen extends StatefulWidget {
   const ComposedChatScreen({
@@ -51,6 +54,8 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   Future<void>? _voiceTranslationStart;
   Future<void> Function()? _cancelOperation;
   TelegramChatSendCapabilities? _sendCapabilities;
+  TelegramUserPresence? _presence;
+  int? _presenceUserId;
   StreamSubscription<TelegramUpdate>? _permissionsSubscription;
 
   @override
@@ -59,6 +64,10 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     unawaited(widget.runtime.loadChatHistory(_chatId));
     _permissionsSubscription = widget.composition.telegramClient.updates.listen(
       (update) {
+        if (update is TelegramUserPresenceUpdate &&
+            update.userId == _presenceUserId) {
+          setState(() => _presence = update.presence);
+        }
         if (update is TelegramChatPermissionsChangedUpdate &&
             update.chatId == _chatId) {
           unawaited(_loadSendCapabilities());
@@ -72,6 +81,13 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
           unawaited(_loadSendCapabilities());
         }
       },
+    );
+    unawaited(
+      _loadUserPresence(
+        widget.initialThread.summary.isSavedMessages
+            ? null
+            : widget.initialThread.summary.peerUserId,
+      ),
     );
     unawaited(_loadSendCapabilities());
   }
@@ -96,14 +112,37 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     }
   }
 
+  Future<void> _loadUserPresence(int? userId) async {
+    _presenceUserId = userId;
+    _presence = null;
+    if (userId == null) return;
+    final port = widget.composition.telegramClient;
+    final TelegramUserPresencePort? presencePort =
+        port is TelegramUserPresencePort
+        ? port as TelegramUserPresencePort
+        : null;
+    if (presencePort == null) return;
+    try {
+      final presence = await presencePort.getUserPresence(userId);
+      if (mounted && _presenceUserId == userId) {
+        setState(() => _presence = presence);
+      }
+    } on Object {
+      // Telegram privacy settings can hide presence; omit it in that case.
+    }
+  }
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: widget.runtime,
     builder: (context, _) {
       final state = widget.runtime.presentationState;
       final thread = _findThread(state) ?? widget.initialThread;
+      final l10n = appLocalizationsOf(context);
       return ChatScreen(
-        title: thread.summary.title,
+        title: thread.summary.isSavedMessages
+            ? l10n.savedMessages
+            : thread.summary.title,
         chatKind: thread.summary.kind,
         canSendText:
             thread.summary.kind == TelegramChatKind.privateChat ||
@@ -115,6 +154,14 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
             thread.summary.kind == TelegramChatKind.privateChat ||
             (_sendCapabilities?.canSendVoiceNote ?? false),
         avatarLocalPath: thread.summary.avatarLocalPath,
+        presence: _presenceUserId == thread.summary.peerUserId
+            ? _presence
+            : null,
+        memberCount: thread.summary.memberCount,
+        sendTranslationsDirectly: widget.composition.preferences.sendDirectly,
+        onTranslateAndSend: _operationInProgress
+            ? null
+            : _translateAndSendDraft,
         connectionState: state.connectionState,
         messages: thread.messages,
         historyState: widget.runtime.historyStateFor(_chatId),
@@ -134,11 +181,23 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
                 final fileId = media.fileId;
                 if (fileId != null) {
                   unawaited(
-                    _runOperation(() => widget.runtime.downloadMedia(fileId)),
+                    _runOperation(() async {
+                      final thumbnailFileId = media.thumbnailFileId;
+                      if (thumbnailFileId != null &&
+                          thumbnailFileId != fileId) {
+                        try {
+                          await widget.runtime.downloadMedia(thumbnailFileId);
+                        } on Object {
+                          // A preview is optional; still try to download the media.
+                        }
+                      }
+                      await widget.runtime.downloadMedia(fileId);
+                    }),
                   );
                 }
               },
         onOpenMedia: (path) => unawaited(launchUrl(Uri.file(path))),
+        onOpenTelegramProfile: _openTelegramProfile,
         onTranslateDraft: _operationInProgress
             ? null
             : (text) => unawaited(_translateDraft(text)),
@@ -172,28 +231,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         onFinishVoiceTranslation: () => unawaited(_finishVoiceTranslation()),
         onCancelVoiceTranslation: () => unawaited(_cancelVoiceTranslation()),
         voiceTranslationRecording: _voiceTranslationRecording,
-        onOpenSettings: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => PreferencesScreen(
-              preferences: widget.composition.preferences,
-              chatId: _chatId,
-              subscription: state.subscription,
-              onRefreshSubscription: widget.runtime.refreshSubscription,
-              onSave: widget.composition.persistPreferences,
-              onOpenSupportTelegram: widget.composition.openSupportTelegram,
-              onOpenSupportEmail: widget.composition.openSupportEmail,
-              onOpenPaymentPurchase: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => PaymentPurchaseScreen(
-                    loadOptions: widget.composition.loadPaymentOptions,
-                    issueInvoice: widget.composition.issuePaymentInvoice,
-                    onIssued: widget.runtime.refreshBackendMetadata,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        onOpenSettings: () => unawaited(_openPreferences()),
         operationInProgress: _operationInProgress,
         onCancelOperation: _cancelOperation == null
             ? null
@@ -209,6 +247,48 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       }
     }
     return null;
+  }
+
+  Future<void> _openPreferences() async {
+    final state = widget.runtime.presentationState;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => PreferencesScreen(
+          preferences: widget.composition.preferences,
+          chatId: _chatId,
+          subscription: state.subscription,
+          onRefreshSubscription: widget.runtime.refreshSubscription,
+          onSave: widget.composition.persistPreferences,
+          onOpenSupportTelegram: widget.composition.openSupportTelegram,
+          onOpenSupportEmail: widget.composition.openSupportEmail,
+          onOpenPaymentPurchase: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => PaymentPurchaseScreen(
+                loadOptions: widget.composition.loadPaymentOptions,
+                issueInvoice: widget.composition.issuePaymentInvoice,
+                onIssued: widget.runtime.refreshBackendMetadata,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openTelegramProfile({int? userId, String? username}) async {
+    final client = widget.composition.telegramClient;
+    if (client is! TelegramPeerProfilePort) return;
+    final profilePort = client as TelegramPeerProfilePort;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => TelegramPeerProfileScreen(
+          port: profilePort,
+          userId: userId,
+          username: username,
+        ),
+      ),
+    );
   }
 
   TelegramMessageActionsPort? get _messageActions =>
@@ -339,6 +419,21 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       if (!mounted) return;
       _showOutgoingState(_outgoing.state);
     });
+  }
+
+  Future<bool> _translateAndSendDraft(String text) async {
+    if (!await _maySendText()) return false;
+    var sentOrUncertain = false;
+    await _runOperation(() async {
+      await _outgoing.translate(text);
+      if (!mounted) return;
+      final state = _outgoing.state;
+      _showOutgoingState(state);
+      sentOrUncertain =
+          state.phase == OutgoingTranslationPhase.sent ||
+          state.phase == OutgoingTranslationPhase.sendUncertain;
+    });
+    return sentOrUncertain;
   }
 
   Future<void> _translateMessage(LocalMessageState message) async {
@@ -740,7 +835,6 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
           content: Text(message),
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 2),
-          width: MediaQuery.sizeOf(context).width < 460 ? null : 420,
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),

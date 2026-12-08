@@ -9,6 +9,8 @@
   "telegramNotConnected": "Telegram 尚未連線",
   "connectTelegram": "連結 Telegram",
   "connectService": "連結 Sanovabase 服務",
+  "backendConnectDescription": "Telegram 已在本機連線。請使用 Telegram 登入，將此裝置連結至 Sanovabase AI 與帳戶服務。聊天工作階段會保留在此裝置上。",
+  "backendAwaitingApproval": "請在 Telegram 中核准 Sanovabase 登入以完成設定。",
   "invoiceHistory": "帳單與付款",
   "unlinkAccount": "解除帳戶連結",
   "offline": "離線 — 本機聊天仍可使用。新訊息會等待重新連線。",
@@ -218,6 +220,10 @@
   "operationFailed": "操作失敗。請再試一次。",
   "telegramActionNotAllowed": "Telegram 不允許在此聊天中執行此操作。",
   "cancelUnconfirmed": "無法確認取消。",
+  "messageStatusSending": "傳送中",
+  "messageStatusSent": "已透過 Telegram 傳送",
+  "messageStatusFailed": "Telegram 無法傳送此訊息",
+  "messageStatusRead": "已在 Telegram 中讀取",
   "messageSent": "訊息已發送。",
   "messageNotSent": "Telegram 確認訊息未發送。",
   "sendStatusUnknown": "發送狀態未知。該訊息不會自動再次發送。",
@@ -259,5 +265,59 @@
         "type": "String"
       }
     }
-  }
+  },
+  "selectMessage": "選取訊息",
+  "selectedMessagesCount": "已選取 {count} 則",
+  "@selectedMessagesCount": {
+    "description": "Number of selected Telegram messages",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "copySelectedMessages": "複製已選訊息",
+  "cancelSelection": "取消選取",
+  "savedMessages": "已儲存的訊息",
+  "presenceOnline": "線上",
+  "presenceOffline": "離線",
+  "presenceRecently": "最近上線",
+  "presenceLastWeek": "一週內上線",
+  "presenceLastMonth": "一個月內上線",
+  "presenceLastSeenAt": "最後上線時間：{time}",
+  "groupMemberCount": "{count} 位成員",
+  "@presenceLastSeenAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@groupMemberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectCountry": "選擇國家/地區",
+  "searchCountry": "搜尋國家/地區",
+  "phoneNumberHint": "選擇國家/地區代碼並輸入號碼",
+  "phoneNumberHelp": "選擇國家/地區，然後輸入不含國家/地區代碼的號碼。也可以貼上以 + 開頭的完整號碼。",
+  "qrScanInstruction": "請使用已登入裝置上的 Telegram 掃描此 QR 碼。",
+  "usePhoneNumber": "使用電話號碼",
+  "invalidPhoneNumber": "請輸入所選國家/地區的有效電話號碼。",
+  "cancelQrLoginTitle": "取消 QR 登入？",
+  "cancelQrLoginDescription": "這會取消目前的 QR 登入。切換至電話號碼登入需要 Telegram 結束 TDLib 工作階段，並清除此工作階段的本機 Telegram 資料。要繼續嗎？",
+  "chatListLoadFailed": "無法載入聊天清單。",
+  "disconnectBackendFailed": "Sanovabase 無法確認已登出。請檢查網路連線後再試一次。",
+  "disconnectTelegramCleanupFailed": "無法從此裝置移除部分 Telegram 資料。使用其他帳號登入前請再試一次。",
+  "disconnectSecretCleanupFailed": "無法從此裝置移除部分帳號資料。請再試一次。",
+  "disconnectGenericFailed": "登出尚未完成，請再試一次。",
+  "telegramSessionRecoveryTitle": "重新連結 Telegram 帳號",
+  "telegramSessionRecoveryMessage": "Sanovabase 無法在此裝置開啟 Telegram 工作階段。雲端聊天仍會保留在你的 Telegram 帳號中。你可以在此設定新的工作階段；此裝置上的聊天副本和暫存檔案會被移除。你的 Telegram 帳號不會被刪除。",
+  "telegramSessionRecoveryConfirmation": "Sanovabase 會移除此裝置上儲存的 Telegram 副本，並準備新的工作階段。你需要重新登入 Telegram。帳號和雲端聊天不會被刪除。",
+  "telegramSessionRecoveryFailed": "Sanovabase 無法準備新的工作階段。請關閉其他 Sanovabase 視窗後再試一次。",
+  "reconnectTelegram": "重新連接 Telegram",
+  "runtimeCouldNotStart": "應用程式無法啟動。請檢查應用程式設定後再試一次。"
 }

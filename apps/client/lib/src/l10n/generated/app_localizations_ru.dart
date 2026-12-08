@@ -37,6 +37,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get connectService => 'Подключить сервисы Sanovabase';
 
   @override
+  String get backendConnectDescription =>
+      'Telegram подключён локально. Войдите через Telegram, чтобы связать это устройство с ИИ и службами учётной записи Sanovabase. Сеанс чатов остаётся на этом устройстве.';
+
+  @override
+  String get backendAwaitingApproval =>
+      'Подтвердите вход в Sanovabase в Telegram, чтобы завершить настройку.';
+
+  @override
   String get invoiceHistory => 'Счета и платежи';
 
   @override
@@ -459,6 +467,22 @@ class AppLocalizationsRu extends AppLocalizations {
       'Отключите и удалите локальные данные';
 
   @override
+  String get disconnectBackendFailed =>
+      'Sanovabase не удалось подтвердить выход. Проверьте подключение к интернету и попробуйте снова.';
+
+  @override
+  String get disconnectTelegramCleanupFailed =>
+      'Не удалось удалить некоторые данные Telegram с этого устройства. Повторите попытку, прежде чем входить в другой аккаунт.';
+
+  @override
+  String get disconnectSecretCleanupFailed =>
+      'Не удалось удалить некоторые данные аккаунта с этого устройства. Попробуйте снова.';
+
+  @override
+  String get disconnectGenericFailed =>
+      'Не удалось завершить выход. Попробуйте ещё раз.';
+
+  @override
   String get deleteMessagePrompt => 'Удалить сообщение?';
 
   @override
@@ -515,6 +539,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get cancelUnconfirmed => 'Отмена не может быть подтверждена.';
 
   @override
+  String get messageStatusSending => 'Отправка';
+
+  @override
+  String get messageStatusSent => 'Отправлено через Telegram';
+
+  @override
+  String get messageStatusFailed =>
+      'Telegram не удалось отправить это сообщение';
+
+  @override
+  String get messageStatusRead => 'Прочитано в Telegram';
+
+  @override
   String get messageSent => 'Сообщение отправлено.';
 
   @override
@@ -568,4 +605,103 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get downloadingMedia => 'Загрузка медиа…';
+
+  @override
+  String get selectMessage => 'Выбрать сообщение';
+
+  @override
+  String selectedMessagesCount(int count) {
+    return 'Выбрано: $count';
+  }
+
+  @override
+  String get copySelectedMessages => 'Копировать выбранные сообщения';
+
+  @override
+  String get cancelSelection => 'Отменить выбор';
+
+  @override
+  String get savedMessages => 'Избранное';
+
+  @override
+  String get presenceOnline => 'В сети';
+
+  @override
+  String get presenceOffline => 'Не в сети';
+
+  @override
+  String get presenceRecently => 'Был(а) недавно';
+
+  @override
+  String get presenceLastWeek => 'Был(а) в течение недели';
+
+  @override
+  String get presenceLastMonth => 'Был(а) в течение месяца';
+
+  @override
+  String presenceLastSeenAt(String time) {
+    return 'Был(а) $time';
+  }
+
+  @override
+  String groupMemberCount(int count) {
+    return 'Участники: $count';
+  }
+
+  @override
+  String get selectCountry => 'Выберите страну';
+
+  @override
+  String get searchCountry => 'Поиск страны';
+
+  @override
+  String get phoneNumberHint => 'Выберите код страны и введите номер';
+
+  @override
+  String get phoneNumberHelp =>
+      'Выберите страну и введите номер без кода страны. Также можно вставить полный номер, начинающийся с +.';
+
+  @override
+  String get qrScanInstruction =>
+      'Отсканируйте этот QR-код в Telegram на устройстве, где уже выполнен вход.';
+
+  @override
+  String get usePhoneNumber => 'Использовать номер телефона';
+
+  @override
+  String get invalidPhoneNumber =>
+      'Введите действительный номер телефона для выбранной страны.';
+
+  @override
+  String get cancelQrLoginTitle => 'Отменить вход по QR-коду?';
+
+  @override
+  String get cancelQrLoginDescription =>
+      'Текущий вход по QR-коду будет отменён. Для перехода к входу по номеру телефона Telegram должен завершить сеанс TDLib, что удалит локальные данные Telegram этого сеанса. Продолжить?';
+
+  @override
+  String get chatListLoadFailed => 'Не удалось загрузить список чатов.';
+
+  @override
+  String get telegramSessionRecoveryTitle =>
+      'Повторно подключите аккаунт Telegram';
+
+  @override
+  String get telegramSessionRecoveryMessage =>
+      'Sanovabase не удаётся открыть сеанс Telegram на этом устройстве. Облачные чаты останутся в вашем аккаунте Telegram. Здесь можно настроить новый сеанс; локальная копия чатов и временные файлы на этом устройстве будут удалены. Аккаунт Telegram не будет удалён.';
+
+  @override
+  String get telegramSessionRecoveryConfirmation =>
+      'Sanovabase удалит копию Telegram с этого устройства и подготовит новый сеанс. Вам потребуется снова войти в Telegram. Аккаунт и облачные чаты не будут удалены.';
+
+  @override
+  String get telegramSessionRecoveryFailed =>
+      'Не удалось подготовить новый сеанс. Закройте другие окна Sanovabase и попробуйте снова.';
+
+  @override
+  String get reconnectTelegram => 'Подключить Telegram повторно';
+
+  @override
+  String get runtimeCouldNotStart =>
+      'Не удалось запустить приложение. Проверьте настройки и попробуйте снова.';
 }

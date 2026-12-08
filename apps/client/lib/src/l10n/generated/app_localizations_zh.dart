@@ -37,6 +37,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get connectService => '连接 Sanovabase 服务';
 
   @override
+  String get backendConnectDescription =>
+      'Telegram 已在本機連線。請使用 Telegram 登入，將此裝置連結至 Sanovabase AI 與帳戶服務。聊天工作階段會保留在此裝置上。';
+
+  @override
+  String get backendAwaitingApproval => '請在 Telegram 中核准 Sanovabase 登入以完成設定。';
+
+  @override
   String get invoiceHistory => '账单和付款';
 
   @override
@@ -441,6 +448,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get disconnectAndDeleteLocalData => '断开连接并删除本地数据';
 
   @override
+  String get disconnectBackendFailed => 'Sanovabase 无法确认已退出登录。请检查网络连接后重试。';
+
+  @override
+  String get disconnectTelegramCleanupFailed =>
+      '无法从此设备删除部分 Telegram 数据。请在使用其他账号登录前重试。';
+
+  @override
+  String get disconnectSecretCleanupFailed => '无法从此设备删除部分账号数据。请重试。';
+
+  @override
+  String get disconnectGenericFailed => '退出登录未完成，请重试。';
+
+  @override
   String get deleteMessagePrompt => '删除消息？';
 
   @override
@@ -493,6 +513,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cancelUnconfirmed => '无法确认取消。';
 
   @override
+  String get messageStatusSending => '发送中';
+
+  @override
+  String get messageStatusSent => '已通过 Telegram 发送';
+
+  @override
+  String get messageStatusFailed => 'Telegram 无法发送此消息';
+
+  @override
+  String get messageStatusRead => '已在 Telegram 中读过';
+
+  @override
   String get messageSent => '消息已发送。';
 
   @override
@@ -542,6 +574,100 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get downloadingMedia => '正在下载媒体…';
+
+  @override
+  String get selectMessage => '选择消息';
+
+  @override
+  String selectedMessagesCount(int count) {
+    return '已选择 $count 条';
+  }
+
+  @override
+  String get copySelectedMessages => '复制所选消息';
+
+  @override
+  String get cancelSelection => '取消选择';
+
+  @override
+  String get savedMessages => '收藏的消息';
+
+  @override
+  String get presenceOnline => '在线';
+
+  @override
+  String get presenceOffline => '离线';
+
+  @override
+  String get presenceRecently => '最近上线';
+
+  @override
+  String get presenceLastWeek => '一周内上线';
+
+  @override
+  String get presenceLastMonth => '一个月内上线';
+
+  @override
+  String presenceLastSeenAt(String time) {
+    return '最后上线时间：$time';
+  }
+
+  @override
+  String groupMemberCount(int count) {
+    return '$count 位成员';
+  }
+
+  @override
+  String get selectCountry => '选择国家/地区';
+
+  @override
+  String get searchCountry => '搜索国家/地区';
+
+  @override
+  String get phoneNumberHint => '选择国家/地区代码并输入号码';
+
+  @override
+  String get phoneNumberHelp => '选择国家/地区，然后输入不含国家/地区代码的号码。也可以粘贴以 + 开头的完整号码。';
+
+  @override
+  String get qrScanInstruction => '请使用已登录设备上的 Telegram 扫描此二维码。';
+
+  @override
+  String get usePhoneNumber => '使用电话号码';
+
+  @override
+  String get invalidPhoneNumber => '请输入所选国家/地区的有效电话号码。';
+
+  @override
+  String get cancelQrLoginTitle => '取消二维码登录？';
+
+  @override
+  String get cancelQrLoginDescription =>
+      '这会取消当前二维码登录。切换到手机号登录需要 Telegram 结束 TDLib 会话，这会清除此会话的本地 Telegram 数据。要继续吗？';
+
+  @override
+  String get chatListLoadFailed => '无法加载聊天列表。';
+
+  @override
+  String get telegramSessionRecoveryTitle => '重新连接 Telegram 账号';
+
+  @override
+  String get telegramSessionRecoveryMessage =>
+      'Sanovabase 无法打开此设备上的 Telegram 会话。云端聊天仍保存在你的 Telegram 账号中。你可以在此设置新会话；此设备上的聊天副本和临时文件将被删除。你的 Telegram 账号不会被删除。';
+
+  @override
+  String get telegramSessionRecoveryConfirmation =>
+      'Sanovabase 将删除此设备上保存的 Telegram 副本并准备新会话。你需要重新登录 Telegram。账号和云端聊天不会被删除。';
+
+  @override
+  String get telegramSessionRecoveryFailed =>
+      'Sanovabase 无法准备新会话。请关闭其他 Sanovabase 窗口后重试。';
+
+  @override
+  String get reconnectTelegram => '重新连接 Telegram';
+
+  @override
+  String get runtimeCouldNotStart => '应用无法启动。请检查应用配置后重试。';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -576,6 +702,13 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get connectService => '连接 Sanovabase 服务';
 
   @override
+  String get backendConnectDescription =>
+      'Telegram 已在本机连接。请使用 Telegram 登录，将此设备关联到 Sanovabase AI 和账户服务。聊天会话会保留在此设备上。';
+
+  @override
+  String get backendAwaitingApproval => '请在 Telegram 中批准 Sanovabase 登录以完成设置。';
+
+  @override
   String get invoiceHistory => '账单和付款';
 
   @override
@@ -980,6 +1113,19 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get disconnectAndDeleteLocalData => '断开连接并删除本地数据';
 
   @override
+  String get disconnectBackendFailed => 'Sanovabase 无法确认已退出登录。请检查网络连接后重试。';
+
+  @override
+  String get disconnectTelegramCleanupFailed =>
+      '无法从此设备删除部分 Telegram 数据。请在使用其他账号登录前重试。';
+
+  @override
+  String get disconnectSecretCleanupFailed => '无法从此设备删除部分账号数据。请重试。';
+
+  @override
+  String get disconnectGenericFailed => '退出登录未完成，请重试。';
+
+  @override
   String get deleteMessagePrompt => '删除消息？';
 
   @override
@@ -1032,6 +1178,18 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get cancelUnconfirmed => '无法确认取消。';
 
   @override
+  String get messageStatusSending => '发送中';
+
+  @override
+  String get messageStatusSent => '已通过 Telegram 发送';
+
+  @override
+  String get messageStatusFailed => 'Telegram 无法发送此消息';
+
+  @override
+  String get messageStatusRead => '已在 Telegram 中读过';
+
+  @override
   String get messageSent => '消息已发送。';
 
   @override
@@ -1081,6 +1239,100 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get downloadingMedia => '正在下载媒体…';
+
+  @override
+  String get selectMessage => '选择消息';
+
+  @override
+  String selectedMessagesCount(int count) {
+    return '已选择 $count 条';
+  }
+
+  @override
+  String get copySelectedMessages => '复制所选消息';
+
+  @override
+  String get cancelSelection => '取消选择';
+
+  @override
+  String get savedMessages => '收藏的消息';
+
+  @override
+  String get presenceOnline => '在线';
+
+  @override
+  String get presenceOffline => '离线';
+
+  @override
+  String get presenceRecently => '最近上线';
+
+  @override
+  String get presenceLastWeek => '一周内上线';
+
+  @override
+  String get presenceLastMonth => '一个月内上线';
+
+  @override
+  String presenceLastSeenAt(String time) {
+    return '最后上线时间：$time';
+  }
+
+  @override
+  String groupMemberCount(int count) {
+    return '$count 位成员';
+  }
+
+  @override
+  String get selectCountry => '选择国家/地区';
+
+  @override
+  String get searchCountry => '搜索国家/地区';
+
+  @override
+  String get phoneNumberHint => '选择国家/地区代码并输入号码';
+
+  @override
+  String get phoneNumberHelp => '选择国家/地区，然后输入不含国家/地区代码的号码。也可以粘贴以 + 开头的完整号码。';
+
+  @override
+  String get qrScanInstruction => '请使用已登录设备上的 Telegram 扫描此二维码。';
+
+  @override
+  String get usePhoneNumber => '使用电话号码';
+
+  @override
+  String get invalidPhoneNumber => '请输入所选国家/地区的有效电话号码。';
+
+  @override
+  String get cancelQrLoginTitle => '取消二维码登录？';
+
+  @override
+  String get cancelQrLoginDescription =>
+      '这会取消当前二维码登录。切换到手机号登录需要 Telegram 结束 TDLib 会话，这会清除此会话的本地 Telegram 数据。要继续吗？';
+
+  @override
+  String get chatListLoadFailed => '无法加载聊天列表。';
+
+  @override
+  String get telegramSessionRecoveryTitle => '重新连接 Telegram 账号';
+
+  @override
+  String get telegramSessionRecoveryMessage =>
+      'Sanovabase 无法打开此设备上的 Telegram 会话。云端聊天仍保存在你的 Telegram 账号中。你可以在此设置新会话；此设备上的聊天副本和临时文件将被删除。你的 Telegram 账号不会被删除。';
+
+  @override
+  String get telegramSessionRecoveryConfirmation =>
+      'Sanovabase 将删除此设备上保存的 Telegram 副本并准备新会话。你需要重新登录 Telegram。账号和云端聊天不会被删除。';
+
+  @override
+  String get telegramSessionRecoveryFailed =>
+      'Sanovabase 无法准备新会话。请关闭其他 Sanovabase 窗口后重试。';
+
+  @override
+  String get reconnectTelegram => '重新连接 Telegram';
+
+  @override
+  String get runtimeCouldNotStart => '应用无法启动。请检查应用配置后重试。';
 }
 
 /// The translations for Chinese, as used in Hong Kong (`zh_HK`).
@@ -1113,6 +1365,13 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get connectService => '連接 Sanovabase 服務';
+
+  @override
+  String get backendConnectDescription =>
+      'Telegram 已在本機連線。請使用 Telegram 登入，將此裝置連結至 Sanovabase AI 與帳戶服務。聊天工作階段會保留在此裝置上。';
+
+  @override
+  String get backendAwaitingApproval => '請在 Telegram 中核准 Sanovabase 登入以完成設定。';
 
   @override
   String get invoiceHistory => '帳單及付款';
@@ -1519,6 +1778,19 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
   String get disconnectAndDeleteLocalData => '斷開連接並刪除本地數據';
 
   @override
+  String get disconnectBackendFailed => 'Sanovabase 無法確認已登出。請檢查網絡連線後再試。';
+
+  @override
+  String get disconnectTelegramCleanupFailed =>
+      '無法從此裝置移除部分 Telegram 資料。使用其他帳戶登入前請再試一次。';
+
+  @override
+  String get disconnectSecretCleanupFailed => '無法從此裝置移除部分帳戶資料。請再試一次。';
+
+  @override
+  String get disconnectGenericFailed => '登出未完成，請再試一次。';
+
+  @override
   String get deleteMessagePrompt => '刪除訊息？';
 
   @override
@@ -1571,6 +1843,18 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
   String get cancelUnconfirmed => '無法確認取消。';
 
   @override
+  String get messageStatusSending => '傳送中';
+
+  @override
+  String get messageStatusSent => '已透過 Telegram 傳送';
+
+  @override
+  String get messageStatusFailed => 'Telegram 無法傳送此訊息';
+
+  @override
+  String get messageStatusRead => '已在 Telegram 中讀取';
+
+  @override
   String get messageSent => '訊息已發送。';
 
   @override
@@ -1620,6 +1904,100 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get downloadingMedia => '正在下載媒體…';
+
+  @override
+  String get selectMessage => '選取訊息';
+
+  @override
+  String selectedMessagesCount(int count) {
+    return '已選取 $count 則';
+  }
+
+  @override
+  String get copySelectedMessages => '複製已選訊息';
+
+  @override
+  String get cancelSelection => '取消選取';
+
+  @override
+  String get savedMessages => '已儲存的訊息';
+
+  @override
+  String get presenceOnline => '在線';
+
+  @override
+  String get presenceOffline => '離線';
+
+  @override
+  String get presenceRecently => '最近上線';
+
+  @override
+  String get presenceLastWeek => '一週內上線';
+
+  @override
+  String get presenceLastMonth => '一個月內上線';
+
+  @override
+  String presenceLastSeenAt(String time) {
+    return '最後上線時間：$time';
+  }
+
+  @override
+  String groupMemberCount(int count) {
+    return '$count 位成員';
+  }
+
+  @override
+  String get selectCountry => '選擇國家/地區';
+
+  @override
+  String get searchCountry => '搜尋國家/地區';
+
+  @override
+  String get phoneNumberHint => '選擇國家/地區代碼並輸入號碼';
+
+  @override
+  String get phoneNumberHelp => '選擇國家/地區，然後輸入不含國家/地區代碼的號碼。也可以貼上以 + 開頭的完整號碼。';
+
+  @override
+  String get qrScanInstruction => '請使用已登入裝置上的 Telegram 掃描此 QR 碼。';
+
+  @override
+  String get usePhoneNumber => '使用電話號碼';
+
+  @override
+  String get invalidPhoneNumber => '請輸入所選國家/地區的有效電話號碼。';
+
+  @override
+  String get cancelQrLoginTitle => '取消 QR 登入？';
+
+  @override
+  String get cancelQrLoginDescription =>
+      '這會取消目前的 QR 登入。切換至電話號碼登入需要 Telegram 結束 TDLib 工作階段，並清除此工作階段的本機 Telegram 資料。要繼續嗎？';
+
+  @override
+  String get chatListLoadFailed => '無法載入聊天清單。';
+
+  @override
+  String get telegramSessionRecoveryTitle => '重新連接 Telegram 帳戶';
+
+  @override
+  String get telegramSessionRecoveryMessage =>
+      'Sanovabase 無法在此裝置開啟 Telegram 工作階段。雲端聊天仍會保留在你的 Telegram 帳戶。你可以在此設定新工作階段；此裝置上的聊天副本及暫存檔案會被移除。你的 Telegram 帳戶不會被刪除。';
+
+  @override
+  String get telegramSessionRecoveryConfirmation =>
+      'Sanovabase 會移除此裝置上儲存的 Telegram 副本，並準備新的工作階段。你需要重新登入 Telegram。帳戶及雲端聊天不會被刪除。';
+
+  @override
+  String get telegramSessionRecoveryFailed =>
+      'Sanovabase 無法準備新工作階段。請關閉其他 Sanovabase 視窗後再試。';
+
+  @override
+  String get reconnectTelegram => '重新連接 Telegram';
+
+  @override
+  String get runtimeCouldNotStart => '應用程式無法啟動。請檢查應用程式設定後再試。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -1652,6 +2030,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get connectService => '連結 Sanovabase 服務';
+
+  @override
+  String get backendConnectDescription =>
+      'Telegram 已在本機連線。請使用 Telegram 登入，將此裝置連結至 Sanovabase AI 與帳戶服務。聊天工作階段會保留在此裝置上。';
+
+  @override
+  String get backendAwaitingApproval => '請在 Telegram 中核准 Sanovabase 登入以完成設定。';
 
   @override
   String get invoiceHistory => '帳單與付款';
@@ -2058,6 +2443,19 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get disconnectAndDeleteLocalData => '斷開連接並刪除本地數據';
 
   @override
+  String get disconnectBackendFailed => 'Sanovabase 無法確認已登出。請檢查網路連線後再試一次。';
+
+  @override
+  String get disconnectTelegramCleanupFailed =>
+      '無法從此裝置移除部分 Telegram 資料。使用其他帳號登入前請再試一次。';
+
+  @override
+  String get disconnectSecretCleanupFailed => '無法從此裝置移除部分帳號資料。請再試一次。';
+
+  @override
+  String get disconnectGenericFailed => '登出尚未完成，請再試一次。';
+
+  @override
   String get deleteMessagePrompt => '刪除訊息？';
 
   @override
@@ -2110,6 +2508,18 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get cancelUnconfirmed => '無法確認取消。';
 
   @override
+  String get messageStatusSending => '傳送中';
+
+  @override
+  String get messageStatusSent => '已透過 Telegram 傳送';
+
+  @override
+  String get messageStatusFailed => 'Telegram 無法傳送此訊息';
+
+  @override
+  String get messageStatusRead => '已在 Telegram 中讀取';
+
+  @override
   String get messageSent => '訊息已發送。';
 
   @override
@@ -2159,4 +2569,98 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get downloadingMedia => '正在下載媒體…';
+
+  @override
+  String get selectMessage => '選取訊息';
+
+  @override
+  String selectedMessagesCount(int count) {
+    return '已選取 $count 則';
+  }
+
+  @override
+  String get copySelectedMessages => '複製已選訊息';
+
+  @override
+  String get cancelSelection => '取消選取';
+
+  @override
+  String get savedMessages => '已儲存的訊息';
+
+  @override
+  String get presenceOnline => '線上';
+
+  @override
+  String get presenceOffline => '離線';
+
+  @override
+  String get presenceRecently => '最近上線';
+
+  @override
+  String get presenceLastWeek => '一週內上線';
+
+  @override
+  String get presenceLastMonth => '一個月內上線';
+
+  @override
+  String presenceLastSeenAt(String time) {
+    return '最後上線時間：$time';
+  }
+
+  @override
+  String groupMemberCount(int count) {
+    return '$count 位成員';
+  }
+
+  @override
+  String get selectCountry => '選擇國家/地區';
+
+  @override
+  String get searchCountry => '搜尋國家/地區';
+
+  @override
+  String get phoneNumberHint => '選擇國家/地區代碼並輸入號碼';
+
+  @override
+  String get phoneNumberHelp => '選擇國家/地區，然後輸入不含國家/地區代碼的號碼。也可以貼上以 + 開頭的完整號碼。';
+
+  @override
+  String get qrScanInstruction => '請使用已登入裝置上的 Telegram 掃描此 QR 碼。';
+
+  @override
+  String get usePhoneNumber => '使用電話號碼';
+
+  @override
+  String get invalidPhoneNumber => '請輸入所選國家/地區的有效電話號碼。';
+
+  @override
+  String get cancelQrLoginTitle => '取消 QR 登入？';
+
+  @override
+  String get cancelQrLoginDescription =>
+      '這會取消目前的 QR 登入。切換至電話號碼登入需要 Telegram 結束 TDLib 工作階段，並清除此工作階段的本機 Telegram 資料。要繼續嗎？';
+
+  @override
+  String get chatListLoadFailed => '無法載入聊天清單。';
+
+  @override
+  String get telegramSessionRecoveryTitle => '重新連結 Telegram 帳號';
+
+  @override
+  String get telegramSessionRecoveryMessage =>
+      'Sanovabase 無法在此裝置開啟 Telegram 工作階段。雲端聊天仍會保留在你的 Telegram 帳號中。你可以在此設定新的工作階段；此裝置上的聊天副本和暫存檔案會被移除。你的 Telegram 帳號不會被刪除。';
+
+  @override
+  String get telegramSessionRecoveryConfirmation =>
+      'Sanovabase 會移除此裝置上儲存的 Telegram 副本，並準備新的工作階段。你需要重新登入 Telegram。帳號和雲端聊天不會被刪除。';
+
+  @override
+  String get telegramSessionRecoveryFailed =>
+      'Sanovabase 無法準備新的工作階段。請關閉其他 Sanovabase 視窗後再試一次。';
+
+  @override
+  String get reconnectTelegram => '重新連接 Telegram';
+
+  @override
+  String get runtimeCouldNotStart => '應用程式無法啟動。請檢查應用程式設定後再試一次。';
 }

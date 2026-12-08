@@ -1,15 +1,15 @@
 # Sanovabase Telegram Capability and Gap Map
 
-**Assessment date:** 7 December 2026
+**Assessment date:** 8 December 2026
 **Purpose:** Evidence-based inventory of Telegram/TDLib capabilities, native app
 integration opportunities, and the capabilities found or not found in the
 current Sanovabase Flutter client source.
-**Code baseline:** branch `main`, commit `771c75ffd1d251f8f7e439efa58fac112c0c753a`.
-**Important:** the worktree contained local Flutter UI, localization, and
-Phase 1 implementation changes not included in the baseline commit above. This
-note describes the current inspected working-tree source; use the verification
-section below for the latest local test/build results. No claim is made that
-those changes are committed, deployed, or E2E-verified.
+**Review baseline:** branch `main` at `f28d28b7889e9858d7674b65aa3d97493acbd1eb`.
+**Current source under review:** the local checkpoint includes later client work
+for onboarding/session recovery, media, Saved Messages, peer profiles and
+presence, searchable translation targets, direct-send behavior, and localized
+message states. Local tests/analyzer cover the source as recorded below; this
+checkpoint has no new GitHub CI or real-account E2E evidence.
 
 **Evidence boundary:** This is a capability-family comparison, not a claim to
 enumerate every generated TDLib class or every MTProto method. The current
@@ -150,29 +150,29 @@ account-wide chat-list completeness is not established.
 | Local data and encryption | TDLib local database/files and user-provided database encryption key | Client config supplies local database/files directories and encryption key; secure storage integration exists | **Implemented in source.** Per-platform storage and restart behavior still require platform E2E. |
 | Account profile, privacy and devices | Telegram/TDLib exposes profile editing, privacy rules, blocked users, and active-session management | The reviewed client exposes local authorization, `getMe`, and Sanovabase device binding/revocation, but no Telegram account privacy/device-management UI | **Not found for Telegram account management.** Sanovabase's backend device session is a different state from Telegram's active sessions. |
 | Main and archived chat lists | TDLib main/archive/folder lists, load/paginate chat items, position updates | Local implementation now requests additional main/archive pages, expands the `getChats` query, exposes a Load more control, and maps TDLib chat-position/unread/title/photo/last-message updates to the list | **Implemented locally for basic main/archive paging and metadata; E2E unverified.** Custom folders remain outside Phase 1; real account ordering, large lists, and reconnect behavior still require verification. |
-| Drafts, scheduled messages and saved messages | TDLib has chat draft, scheduled-message and Saved Messages operations | Ordinary message history/send exists; no draft persistence, scheduling UI/request, or special Saved Messages handling was found | **Partial.** A Saved Messages chat may appear as an ordinary accessible chat, but that does not establish Telegram's dedicated saved-message experience. |
+| Drafts, scheduled messages and saved messages | TDLib represents Saved Messages as the account's private chat with itself; drafts and scheduled messages have separate TDLib operations | Client identifies the self chat from `chatTypePrivate.user_id == getMe().id`, ensures it through `createPrivateChat`, and shows a localized Saved Messages bookmark row that opens the normal TDLib chat/history/send flow | **Saved Messages entry implemented locally; real-account E2E unverified.** Draft persistence and scheduled-message UI/request remain unimplemented; Telegram Saved Messages tags/search organization are not represented. |
 | Supported chat types | Private, basic group, supergroup/channel are different TDLib chat types | Mapping recognizes private, basic group, supergroup, channel | **Implemented in source for type mapping.** Forum/topic subtype behavior and permissions are not represented. |
 | Group sender identity | Messages identify sender as user/chat; member information and rights are provided by TDLib | Current adapter/model/reducer/UI retain `messageSenderUser` and `messageSenderChat`, resolve names through TDLib and display them on incoming group messages | **Implemented locally; E2E unverified.** Adapter/reducer/widget regressions pass. A real Telegram group with normal and anonymous senders is still required for runtime verification. |
-| Chat metadata and profile | Users/chats provide names, usernames, photos, bio/about, status, member/admin data, etc. | `getMe` keeps numeric ID and display name. Chat summary keeps ID/title/type/archive/photo path. | **Partial.** No profile/details screen, username/bio, member list, admin rights/capabilities, or presence/status projection found. |
-| Chat avatars | TDLib exposes chat/user photos and downloadable file metadata | Small chat photo is mapped and downloaded; local file updates update avatar path | **Partial.** User/profile-photo details and photo selection/history are not implemented in the reviewed UI. |
-| Text history | `getChatHistory` with cursor pagination and live updates | History adapter maps up to 100 messages/page; runtime has older-page cursor and merge behavior | **Implemented in source, bounded.** End-to-end completeness, saved messages and topic history not established. |
-| Text communication | Send, reply, edit/delete where account and message permissions allow | Text send with reconciliation; reply/edit/delete/forward ports and TDLib requests. The local message menu asks TDLib `getMessageProperties` before offering reply/copy/edit/forward/delete; composer controls use TDLib chat send capabilities. | **Partial.** Permission-aware message and composer controls are implemented in source; current-account behavior after permission changes still needs Windows E2E. Telegram remains final authority. The canonical `Select Message` action is not implemented in the message menu. |
+| Chat metadata and profile | Users/chats provide names, usernames, photos, bio/about, status, member/admin data, etc. | TDLib peer-profile requests populate a dedicated in-app profile/details screen for users, basic groups, supergroups and channels. It shows available name, username, bio/about, photo and member counts; chat headers use TDLib member counts where available. Public usernames and message mention entities route to the in-app profile flow. | **Partial / local source implemented; E2E unverified.** The screen does not yet provide member lists, admin rights/actions, privacy controls, or profile editing. Missing fields stay omitted rather than fabricated. |
+| Chat avatars | TDLib exposes chat/user photos and downloadable file metadata | Small chat photos are mapped/downloaded for rows and headers; peer-profile requests expose user/chat photo data and local file updates update paths | **Partial.** Profile display is implemented, but photo editing/history and verified behavior across all platforms remain absent. |
+| Text history | `getChatHistory` with cursor pagination and live updates | History adapter maps up to 100 messages/page; runtime has older-page cursor and merge behavior; Saved Messages opens through the same history port | **Implemented in source, bounded.** End-to-end completeness, saved-message history, and topic history still need account-level E2E verification. |
+| Text communication | Send, reply, edit/delete/select/copy/forward where account and message permissions allow | Text send with reconciliation; reply/edit/delete/forward ports and TDLib requests. The local message menu asks TDLib `getMessageProperties` before offering permission-gated actions; composer controls use TDLib chat send capabilities. `Select Message` enters local multi-select mode with a selected-count toolbar and copy-selected action. | **Implemented locally with a deliberately limited selection action set.** Multi-select and copy are covered by widget tests; multi-forward and multi-delete are not included. Permission changes and action results still need Windows E2E. Telegram remains final authority. |
 | Send receipts/read state | TDLib sends pending/success/failure and read updates | Adapter maps selected outgoing send states and `updateChatReadOutbox` to sent/read; maps incoming `updateChatReadInbox` to message read state and unread badge; maps `updateChatUnreadCount` by refreshing the summary from TDLib; runtime calls `viewMessages(force_read: true)` for loaded incoming messages when a conversation is opened | **Implemented locally for opening loaded history; E2E unverified.** It acknowledges all loaded incoming messages on chat open, not only the currently visible viewport. Typing/read marker parity and a comprehensive delivery state model are not established. |
 | Chat management | Pin/unpin, archive/unarchive, mute, mark read/unread, delete/clear, folders, chat settings | Archive list is read; no corresponding chat-management methods in the client port/adapter/UI found | **Not found in inspected client.** Existing context menu is not equivalent to Telegram's chat-management menu. |
 | Chat membership and discovery | Telegram clients can search contacts, join/leave supported groups/channels, use invite links and inspect member information subject to permissions | The reviewed ports expose existing accessible chats only; no contact, invite/join/leave, or member-management flow was found | **Not found.** This is distinct from listing chats already joined by the account. |
 | Search | Search chats/contacts and message history, including server-side queries, subject to API semantics | Chat list filters already loaded titles and last local message preview | **Partial.** Search is local-only; no TDLib search request, contacts search, or message search UI found. |
-| Photo/video/file/audio receive | TDLib supports many media constructors, file download state and local paths | Maps photo, video, video note, document, audio, voice note, animation; download on request; photo rendered inline, others opened with OS handler | **Partial.** No in-app video/audio player, albums, streaming/thumbnail variants, or verified type-specific unsupported-content fallback. |
-| Photo/video/file/audio send | TDLib supports input media, captions, albums, effects and additional options | UI file picker sends photo, video, audio and document; microphone tap records temporary mono AAC/M4A and maps it to TDLib `inputMessageVoiceNote`; long-press remains a separate AI Voice Translation flow. Recorder currently enforces a three-minute maximum. | **Implemented in local source for common send types; runtime/E2E partially unverified.** Ordinary voice-note capture, permission/error/cleanup, and TDLib request mapping have regression tests, and Windows/Android debug builds pass. No real Telegram voice-note send/receive test has been run on the latest source. The three-minute limit is a Sanovabase implementation constraint whose product approval/desired value should be confirmed; it is not established here as a Telegram limit. Albums, native camera, video-note recording, spoiler/TTL options, and message effects remain unimplemented. |
+| Photo/video/file/audio receive | TDLib supports many media constructors, file download state and local paths | Maps photo, video, video note, document, audio, voice note, animation; downloads on request; photos render inline without an inner card; videos render an in-chat play surface with duration and a thumbnail when TDLib already has a local thumbnail path, then open through the platform handler; other files use a compact inline row | **Partial.** Playback remains external to the app; thumbnail availability is not guaranteed because there is no managed thumbnail-fetch pipeline. No in-app video/audio player, albums, streaming pipeline, or verified type-specific unsupported-content fallback. |
+| Photo/video/file/audio send | TDLib supports input media, captions, albums, effects and additional options | UI file picker sends photo, video, audio and document; microphone tap records temporary mono AAC/M4A and maps it to TDLib `inputMessageVoiceNote`; long-press remains a separate AI Voice Translation flow. Recorder currently enforces a three-minute maximum. | **Implemented in local source for common send types; runtime/E2E partially unverified.** Ordinary voice-note capture, permission/error/cleanup, and TDLib request mapping have regression tests. A Windows debug build passed on 8 December before the current checkpoint changes and was not rerun; Android debug build evidence is from 7 December. No real Telegram voice-note send/receive test has been run on the latest source. The three-minute limit is a Sanovabase implementation constraint whose product approval/desired value should be confirmed; it is not established here as a Telegram limit. Albums, native camera, video-note recording, spoiler/TTL options, and message effects remain unimplemented. |
 | File transfer control | TDLib reports file state and supports download/upload management | Adapter handles `updateFile`, triggers avatar downloads and offers manual message-media download | **Partial.** No general transfer queue, visible progress/cancel/retry UI, or in-app playback/streaming pipeline found. |
 | Unsupported message content | TDLib defines many content constructors beyond the eight mapped here, including sticker, poll, contact, location, game, invoice, story and paid media | `_mapMessageContent` returns `null` for unknown constructors; the adapter/reducer/UI retains an `unsupportedContentType` marker and displays a generic fallback | **Partial; local regression verified, E2E unverified.** Adapter/reducer/widget tests pass; unsupported content is still not functionally rendered. |
-| Text formatting and entities | TDLib formatted text may include entities for links, formatting, mentions, spoilers, custom emoji, etc. | `_formattedText` extracts only the `text` string; models do not carry entities | **Confirmed gap.** Rich formatting, link semantics, mentions, spoilers, and custom emoji rendering are not preserved in the local model. |
+| Text formatting and entities | TDLib formatted text may include entities for links, formatting, mentions, spoilers, custom emoji, etc. | The model preserves TDLib entity type, UTF-16 offset/length, and constructor payload. The renderer styles bold, italic, underline, strikethrough, code/pre and spoiler ranges; spoilers reveal on tap. URL, text-URL, email and phone entities render as links and open only `http`, `https`, `tg`, `mailto` or `tel` targets. | **Core formatting and common link entities implemented and unit-tested locally; Windows E2E unverified.** Other semantic entities remain preserved but do not yet have dedicated navigation/rendering; custom emoji still lacks its document/render pipeline. |
 | Emoji | Unicode emoji are regular text; Telegram custom emoji are document-backed message entities | Plain text can carry Unicode code points; no entity/custom-emoji document pipeline found | **Partial.** Ordinary emoji rely on installed fonts; Telegram custom static/animated emoji are not rendered as Telegram does. See [custom emoji API](https://core.telegram.org/api/custom-emoji). |
 | Reactions | TDLib exposes available/recent reactions and add/remove reaction operations | No reaction fields, update mappings, adapter requests, or UI found | **Not found.** |
 | Polls/quizzes/checklists | TDLib message-content constructors and poll/vote/update operations | No models or UI mappings found; the fallback can only show an unsupported-content notice | **Not found as functional content; excluded from approved Phase 1 scope.** |
 | Stickers/GIF/animation | TDLib sticker-set/search/send APIs and animation/sticker content | `messageAnimation` is reduced to a generic media attachment; sticker constructors not mapped; no picker/search UI | **Partial / not found.** Generic animation metadata is not a Telegram sticker/emoji experience. |
 | Forum topics | TDLib supports forum topics, topic lists and topic-specific history/replies | Send request hard-codes `topic_id: null`; no topic model/list/navigation found | **Not found in inspected client.** Forum topics are also explicitly outside the currently approved Phase 1 scope. |
 | Notifications | TDLib Notification API produces grouped active-notification updates; OS presentation is implemented by the client | Adapter enables TDLib notification groups and maps active/add/update/remove events; Flutter local notifications displays one generic, content-free OS notification per TDLib notification ID and removes it when TDLib removes it | **Implemented in source; OS E2E unverified.** Native permission settings, Windows toast activation/packaging, and push/background delivery are not verified. No message body is exposed in OS previews. See [TDLib Notification API](https://core.telegram.org/tdlib/notification-api). |
-| Online/last-seen status | TDLib can expose user status subject to Telegram privacy settings | Current chat model has no status field; UI shows connection-to-Telegram state, not peer presence | **Not found.** No fake presence should be added; real status requires TDLib mapping and privacy-aware UI. |
+| Online/last-seen status | TDLib can expose user status subject to Telegram privacy settings | User presence is projected from TDLib status updates and peer lookup into private-chat headers; readiness of the local TDLib connection is not used as peer presence | **Implemented locally; E2E unverified.** Telegram privacy may return approximate or unavailable presence, which the UI preserves without inventing a timestamp. Group/channel headers use member counts or omit the subtitle. |
 | Typing and activity | TDLib exposes chat-action updates and send-chat-action requests | No `updateChatAction` handling or `sendChatAction` request found in the reviewed adapter | **Not found.** UI cannot accurately show peer typing or report local typing from this implementation. |
 | Calls and live streams | Telegram API/TDLib surfaces private calls, group calls/video chats, livestreams and related state | No call API port, audio/video engine integration, call UI, or call updates found | **Not found.** Requires substantial native media/device integration; group calls are outside approved Phase 1 scope. See [group calls](https://core.telegram.org/api/group-calls). |
 | Stories | Telegram API supports viewing/posting/managing stories subject to eligibility and permissions | No story model, request mapping, viewer, capture or posting UI found | **Not found; outside Phase 1 scope.** See [Stories API](https://core.telegram.org/api/stories). |
@@ -208,10 +208,9 @@ review still finds incomplete or unverified evidence:
    platform local notifications. Native notification behavior still needs OS
    and Windows packaged-app verification.
 4. A familiar, responsive chat experience that keeps working when AI is
-   inactive. Desktop resize/right-click source changes exist locally, but
-   source presence alone does not prove the Windows experience or other
-   platforms' behavior. The current message menu also lacks the canonical
-   `Select Message` action.
+   inactive. Desktop resize/right-click source changes and message selection
+   exist locally, but source presence alone does not prove the Windows
+   experience or other platforms' behavior.
 
 Custom folders, rich Telegram account management, custom emoji/stickers,
 reactions, advanced search, bots/Web Apps and Telegram-native payments are
@@ -226,8 +225,8 @@ implementation failure, and their feasibility does not authorize adding them.
 These are code facts from the inspected working tree:
 
 1. `TelegramChatSummary` only carries chat ID, title, last activity, type,
-   archived flag, and avatar metadata. `TelegramMessageUpdate`
-   now carries sender identity, but still no formatted-text entity list:
+   archived flag, and avatar metadata. `TelegramMessageUpdate` carries sender
+   identity and the local text entity list:
    [telegram_models.dart](../apps/client/lib/src/telegram/domain/telegram_models.dart).
 2. `loadChats` loads main and archive lists with a caller-supplied maximum of
    100; runtime hydration asks for 100: [TDLib adapter](../apps/client/lib/src/telegram/infrastructure/td_json_telegram_client.dart), [runtime](../apps/client/lib/src/features/chat/application/telegram_runtime_controller.dart).
@@ -241,8 +240,8 @@ These are code facts from the inspected working tree:
    audio, voice note, and animation; its default branch is `null`. The current
    caller paths retain a generic unsupported-content marker rather
    than dropping the message; local adapter/reducer/widget tests now cover it.
-   Captions and formatted text retain only the raw text value, discarding
-   entities: same [TDLib adapter](../apps/client/lib/src/telegram/infrastructure/td_json_telegram_client.dart).
+   Captions and formatted text now retain validated TDLib entities and the raw
+   text value: same [TDLib adapter](../apps/client/lib/src/telegram/infrastructure/td_json_telegram_client.dart).
 5. Outgoing media supports photo, video, audio, document, and voice note. The
    voice-note composer records an AAC/M4A file into the application temporary
    directory and removes it after send/cancel, on recorder disposal, or on next
@@ -251,8 +250,9 @@ These are code facts from the inspected working tree:
    Telegram delivery check remain unverified: [recorder](../apps/client/lib/src/features/chat/infrastructure/transient_telegram_voice_note_recorder.dart),
    [adapter](../apps/client/lib/src/telegram/infrastructure/td_json_telegram_client.dart).
 6. The outgoing message request supplies `topic_id: null`; no chat-management,
-   reaction, poll, or notification ports were found in the Telegram client
-   contracts listed above.
+   reaction, or poll ports were found in the Telegram client contracts. The
+   notification stream and local-notification port are implemented separately
+   as described in the capability table above.
 7. The approved Phase 1 specification requires common text/media communication
    across private chats, groups, supergroups and channels; it explicitly defers
    complex forum topics, polls/quizzes, calls, stories, and other advanced
@@ -265,9 +265,9 @@ These are code facts from the inspected working tree:
 9. The voice-note recorder defaults to a three-minute maximum via
    `TransientTelegramVoiceNoteRecorder._maximumDuration`; confirm this product
    constraint before treating it as final policy: [recorder](../apps/client/lib/src/features/chat/infrastructure/transient_telegram_voice_note_recorder.dart).
-10. The canonical specification includes `Select Message`, but the current
-    message action enum contains reply, translate, copy, edit, forward and
-    delete only: [canonical requirement](SANOVABASE_CANONICAL_SPEC.md),
+10. The canonical `Select Message` action now opens local multi-select mode;
+    the toolbar supports copy and cancel. Bulk forward/delete are not wired to
+    the existing single-message actions: [canonical requirement](SANOVABASE_CANONICAL_SPEC.md),
     [chat screen](../apps/client/lib/src/features/chat/presentation/chat_screen.dart).
 
 ### Direct official API anchors for selected gaps
@@ -321,10 +321,10 @@ by the canonical specification.
 This is a fact-based sequencing suggestion, not a change to Owner-approved
 scope:
 
-1. **Finish Phase 1 communication parity foundations:** prove complete chat
+1. **Verify Phase 1 communication parity foundations:** prove complete chat
    discovery/pagination, group sender identity, chat metadata/avatars, recent
-   previews/unread/read status, message entities, the canonical `Select Message`
-   action, and permission-aware actions.
+   previews/unread/read status, the implemented common text-entity rendering,
+   message selection, and permission-aware actions on Windows.
 2. **Complete common media:** add inline photo/video/audio experiences and
    proper voice-note handling, send progress/cancellation, and clear fallbacks
    for unsupported content.
@@ -348,22 +348,66 @@ verified. Platform readiness is a separate axis from source feature coverage.
 
 ### Latest local verification
 
-On 7 December 2026, from `apps/client`, after ordinary voice-note
-recording/sending was added:
+On 8 December 2026, from `apps/client`, the full Flutter test suite and static
+analysis were rerun after the local UI, profile, presence, language catalog,
+onboarding, unlink-flow, and localization updates. The latest Windows debug
+build and real-account E2E were not run as part of this verification. The
+Android debug APK last passed on 7 December, before the current source changes.
+No GitHub CI run has verified this local checkpoint.
 
-- Focused recorder/adapter/widget/runtime-bootstrap command covering four test
-  files: **65 tests passed**, exit code 0.
-- Full `flutter test --no-pub`: **224 tests passed**, exit code 0.
+The latest local UI adjustment removes the nested media card, renders photos
+inline, presents videos as an in-chat play surface that delegates playback to
+the OS, and removes the permanently visible message overflow button (right
+click/long-press remain). It also fixes a Flutter `SnackBar` assertion caused
+by setting both `width` and `margin`; the Owner's log showed this assertion
+masking a TDLib media-send rejection. The current full test suite and analyzer results are recorded in the verification
+section below. A new Windows build has not been run for this checkpoint; the exact
+TDLib reason for rejecting the Owner's media send is still unknown from the supplied
+log.
+
+Saved Messages is implemented locally by recognizing the account's self chat
+through TDLib, ensuring the chat with `createPrivateChat`, and pinning a
+localized bookmark row in the main chat list. It is covered by local source
+checks; real-account E2E remains pending.
+
+### New UX defects reported on 8 December 2026
+
+Local source edits now address these reports across the shared Flutter client:
+
+- A `ready` TDLib connection is no longer presented as a peer's “Connected to
+  Telegram” status. Private chats read the peer status through TDLib and apply
+  live `updateUserStatus` changes. Telegram privacy restrictions can return
+  approximate status or no status; the UI does not infer a more precise value.
+- Group/channel header metadata comes from TDLib member counts. If TDLib does
+  not provide a count, the subtitle is omitted instead of showing a fabricated
+  connection status.
+- Group messages display the TDLib sender name and local profile photo when
+  available. Telegram mention entities open the referenced peer inside the
+  in-app profile flow; profile fields depend on TDLib and Telegram privacy.
+- In direct-translation mode, Enter and the send/translate controls translate
+  the draft and send only the translated text. The source draft is cleared only
+  after a confirmed send or an uncertain send outcome, preventing an accidental
+  raw-source duplicate. In review mode, Enter continues to send ordinary text;
+  the translation control opens the existing review flow.
+- Translation targets are separate from app locale and can be searched in a
+  modal. The catalog matches the 92 languages currently documented for Alibaba
+  Qwen-MT Flash/Plus. Per-chat settings remain available for private chats,
+  groups, supergroups and channels.
+
+The current source is shared Flutter/TDLib code; local test and analyzer
+results are recorded below. Windows build, CI and real-device E2E were not run
+in this verification. The Qwen language catalog is based on [Alibaba's Qwen-MT
+supported-language list](https://help.aliyun.com/en/model-studio/machine-translation).
+
+### Verification on 8 December 2026
+
+- `flutter test --no-pub`: **230 tests passed**, exit code 0.
 - `flutter analyze --no-pub`: exit code 0, **No issues found**.
-- `dart format lib test`: exit code 0, **0 files changed**.
-- `flutter build windows --debug --no-pub`, with the configured local TDLib
-  package: exit code 0, Windows debug executable built.
-- `flutter build apk --debug --no-pub`: exit code 0, Android debug APK built.
-
-The latest observed Windows launch did not reach Telegram authorization because
-the Telegram API ID and API hash were not supplied as compile-time `dart-define`
-values. Therefore there is no fresh Windows account E2E result for that source.
-These local checks also do not establish GitHub CI for later local changes.
+- All 16 application ARB files parse and contain the same 206 user-facing
+  message keys; `flutter gen-l10n` completed without untranslated-message
+  warnings.
+- Windows/Android builds, GitHub CI, and real-account E2E were not run for this
+  checkpoint. This is source/test evidence, not platform release verification.
 
 The voice-note tests cover temporary-file lifecycle, permission and encoder
 failures, duration limit, disposal/cancel, and the TDLib voice-note request

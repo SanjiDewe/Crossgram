@@ -4,6 +4,46 @@ import 'package:sanovabase_client/src/features/chat/domain/chat_id.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
 
 void main() {
+  test('keeps text entities in the message projection and edit update', () {
+    final reducer = ChatMessageReducer();
+    const identity = MessageIdentity(chatId: ChatId(55), messageId: 10);
+    const bold = TelegramTextEntity(
+      offset: 0,
+      length: 5,
+      kind: TelegramTextEntityKind.bold,
+      typeName: 'textEntityTypeBold',
+    );
+    reducer.apply(
+      const TelegramMessageUpdate(
+        chatId: ChatId(55),
+        messageId: 10,
+        text: 'hello',
+        entities: [bold],
+        isOutgoing: false,
+        delivery: TelegramUpdateDelivery.synchronized,
+      ),
+    );
+    expect(reducer.message(identity)?.entities, [bold]);
+
+    const italic = TelegramTextEntity(
+      offset: 0,
+      length: 5,
+      kind: TelegramTextEntityKind.italic,
+      typeName: 'textEntityTypeItalic',
+    );
+    reducer.apply(
+      const TelegramMessageUpdate(
+        chatId: ChatId(55),
+        messageId: 10,
+        text: 'hello',
+        entities: [italic],
+        isOutgoing: false,
+        delivery: TelegramUpdateDelivery.live,
+      ),
+    );
+    expect(reducer.message(identity)?.entities, [italic]);
+  });
+
   test('sender name resolution updates one group message in place', () {
     final reducer = ChatMessageReducer();
     const identity = MessageIdentity(chatId: ChatId(55), messageId: 90);

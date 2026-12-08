@@ -9,6 +9,8 @@
   "telegramNotConnected": "Telegram не подключён",
   "connectTelegram": "Подключить Telegram",
   "connectService": "Подключить сервисы Sanovabase",
+  "backendConnectDescription": "Telegram подключён локально. Войдите через Telegram, чтобы связать это устройство с ИИ и службами учётной записи Sanovabase. Сеанс чатов остаётся на этом устройстве.",
+  "backendAwaitingApproval": "Подтвердите вход в Sanovabase в Telegram, чтобы завершить настройку.",
   "invoiceHistory": "Счета и платежи",
   "unlinkAccount": "Отключить аккаунт",
   "offline": "Нет подключения — локальные чаты доступны. Новые сообщения будут ждать подключения.",
@@ -218,6 +220,10 @@
   "operationFailed": "Операция провалилась. Пожалуйста, попробуйте еще раз.",
   "telegramActionNotAllowed": "Telegram не разрешает это действие в этом чате.",
   "cancelUnconfirmed": "Отмена не может быть подтверждена.",
+  "messageStatusSending": "Отправка",
+  "messageStatusSent": "Отправлено через Telegram",
+  "messageStatusFailed": "Telegram не удалось отправить это сообщение",
+  "messageStatusRead": "Прочитано в Telegram",
   "messageSent": "Сообщение отправлено.",
   "messageNotSent": "Telegram подтвердил, что сообщение не было отправлено.",
   "sendStatusUnknown": "Статус отправки неизвестен. Сообщение не было отправлено повторно автоматически.",
@@ -259,5 +265,59 @@
         "type": "String"
       }
     }
-  }
+  },
+  "selectMessage": "Выбрать сообщение",
+  "selectedMessagesCount": "Выбрано: {count}",
+  "@selectedMessagesCount": {
+    "description": "Number of selected Telegram messages",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "copySelectedMessages": "Копировать выбранные сообщения",
+  "cancelSelection": "Отменить выбор",
+  "savedMessages": "Избранное",
+  "presenceOnline": "В сети",
+  "presenceOffline": "Не в сети",
+  "presenceRecently": "Был(а) недавно",
+  "presenceLastWeek": "Был(а) в течение недели",
+  "presenceLastMonth": "Был(а) в течение месяца",
+  "presenceLastSeenAt": "Был(а) {time}",
+  "groupMemberCount": "Участники: {count}",
+  "@presenceLastSeenAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@groupMemberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectCountry": "Выберите страну",
+  "searchCountry": "Поиск страны",
+  "phoneNumberHint": "Выберите код страны и введите номер",
+  "phoneNumberHelp": "Выберите страну и введите номер без кода страны. Также можно вставить полный номер, начинающийся с +.",
+  "qrScanInstruction": "Отсканируйте этот QR-код в Telegram на устройстве, где уже выполнен вход.",
+  "usePhoneNumber": "Использовать номер телефона",
+  "invalidPhoneNumber": "Введите действительный номер телефона для выбранной страны.",
+  "cancelQrLoginTitle": "Отменить вход по QR-коду?",
+  "cancelQrLoginDescription": "Текущий вход по QR-коду будет отменён. Для перехода к входу по номеру телефона Telegram должен завершить сеанс TDLib, что удалит локальные данные Telegram этого сеанса. Продолжить?",
+  "chatListLoadFailed": "Не удалось загрузить список чатов.",
+  "disconnectBackendFailed": "Sanovabase не удалось подтвердить выход. Проверьте подключение к интернету и попробуйте снова.",
+  "disconnectTelegramCleanupFailed": "Не удалось удалить некоторые данные Telegram с этого устройства. Повторите попытку, прежде чем входить в другой аккаунт.",
+  "disconnectSecretCleanupFailed": "Не удалось удалить некоторые данные аккаунта с этого устройства. Попробуйте снова.",
+  "disconnectGenericFailed": "Не удалось завершить выход. Попробуйте ещё раз.",
+  "telegramSessionRecoveryTitle": "Повторно подключите аккаунт Telegram",
+  "telegramSessionRecoveryMessage": "Sanovabase не удаётся открыть сеанс Telegram на этом устройстве. Облачные чаты останутся в вашем аккаунте Telegram. Здесь можно настроить новый сеанс; локальная копия чатов и временные файлы на этом устройстве будут удалены. Аккаунт Telegram не будет удалён.",
+  "telegramSessionRecoveryConfirmation": "Sanovabase удалит копию Telegram с этого устройства и подготовит новый сеанс. Вам потребуется снова войти в Telegram. Аккаунт и облачные чаты не будут удалены.",
+  "telegramSessionRecoveryFailed": "Не удалось подготовить новый сеанс. Закройте другие окна Sanovabase и попробуйте снова.",
+  "reconnectTelegram": "Подключить Telegram повторно",
+  "runtimeCouldNotStart": "Не удалось запустить приложение. Проверьте настройки и попробуйте снова."
 }

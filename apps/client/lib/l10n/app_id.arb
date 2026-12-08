@@ -9,6 +9,8 @@
   "telegramNotConnected": "Telegram belum terhubung",
   "connectTelegram": "Hubungkan Telegram",
   "connectService": "Hubungkan layanan Sanovabase",
+  "backendConnectDescription": "Telegram sudah terhubung secara lokal. Masuk dengan Telegram untuk menghubungkan perangkat ini ke AI dan layanan akun Sanovabase. Sesi chat Anda tetap berada di perangkat ini.",
+  "backendAwaitingApproval": "Setujui proses masuk Sanovabase di Telegram untuk menyelesaikan penyiapan.",
   "invoiceHistory": "Invoice dan pembayaran",
   "unlinkAccount": "Putuskan akun",
   "offline": "Offline — chat lokal tetap tersedia. Pesan baru menunggu koneksi.",
@@ -189,9 +191,9 @@
     }
   },
   "disconnectDeviceTitle": "Putuskan sambungan akun ini dari perangkat ini?",
-  "disconnectDeviceDescription": "Tindakan ini akan mencabut sesi Sanovabase dan menghapus database Telegram lokal, kunci enkripsi, cache, dan token dari perangkat ini. Riwayat faktur dan pembayaran tetap ada di backend.",
+  "disconnectDeviceDescription": "Anda akan keluar dari Sanovabase dan menghapus salinan chat serta file sementara dari perangkat ini. Chat cloud, invoice, dan riwayat pembayaran di akun Anda tetap tersimpan. Anda perlu masuk lagi untuk memakai aplikasi.",
   "accountDisconnected": "Akun terputus.",
-  "disconnectIncomplete": "Pembersihan tidak lengkap ({code}). Jangan menganggap perangkat ini bersih.",
+  "disconnectIncomplete": "Proses keluar belum selesai. {code}",
   "@disconnectIncomplete": {
     "placeholders": {
       "code": {
@@ -199,8 +201,12 @@
       }
     }
   },
-  "disconnecting": "Memutuskan sambungan…",
-  "disconnectAndDeleteLocalData": "Putuskan sambungan dan hapus data lokal",
+  "disconnecting": "Mengeluarkan akun dan membersihkan perangkat…",
+  "disconnectAndDeleteLocalData": "Keluar dan hapus data perangkat",
+  "disconnectBackendFailed": "Sanovabase belum dapat mengonfirmasi proses keluar. Periksa koneksi internet lalu coba lagi.",
+  "disconnectTelegramCleanupFailed": "Sebagian data Telegram di perangkat ini belum terhapus. Coba lagi sebelum masuk dengan akun lain.",
+  "disconnectSecretCleanupFailed": "Sebagian data akun di perangkat ini belum terhapus. Coba lagi.",
+  "disconnectGenericFailed": "Proses keluar belum selesai. Coba lagi.",
   "deleteMessagePrompt": "Hapus pesan?",
   "deleteMessageExplanation": "Pilih apakah akan menghapus pesan ini hanya untuk akun ini atau untuk semua orang jika Telegram mengizinkannya.",
   "deleteForMe": "Hapus untuk saya",
@@ -218,6 +224,10 @@
   "operationFailed": "Operasi gagal. Silakan coba lagi.",
   "telegramActionNotAllowed": "Telegram tidak mengizinkan tindakan ini di chat tersebut.",
   "cancelUnconfirmed": "Pembatalan tidak dapat dikonfirmasi.",
+  "messageStatusSending": "Mengirim",
+  "messageStatusSent": "Terkirim di Telegram",
+  "messageStatusFailed": "Telegram gagal mengirim pesan ini",
+  "messageStatusRead": "Dibaca di Telegram",
   "messageSent": "Pesan terkirim.",
   "messageNotSent": "Telegram mengonfirmasi pesan tersebut tidak terkirim.",
   "sendStatusUnknown": "Status pengiriman tidak diketahui. Pesan tidak terkirim lagi secara otomatis.",
@@ -259,5 +269,55 @@
         "type": "String"
       }
     }
-  }
+  },
+  "selectMessage": "Pilih pesan",
+  "selectedMessagesCount": "{count} dipilih",
+  "@selectedMessagesCount": {
+    "description": "Number of selected Telegram messages",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "copySelectedMessages": "Salin pesan yang dipilih",
+  "cancelSelection": "Batalkan pilihan",
+  "savedMessages": "Pesan Tersimpan",
+  "presenceOnline": "Online",
+  "presenceOffline": "Offline",
+  "presenceRecently": "Terakhir dilihat baru-baru ini",
+  "presenceLastWeek": "Terakhir dilihat dalam seminggu",
+  "presenceLastMonth": "Terakhir dilihat dalam sebulan",
+  "presenceLastSeenAt": "Terakhir dilihat {time}",
+  "groupMemberCount": "{count} anggota",
+  "@presenceLastSeenAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@groupMemberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectCountry": "Pilih negara",
+  "searchCountry": "Cari negara",
+  "phoneNumberHint": "Pilih kode negara lalu masukkan nomor Anda",
+  "phoneNumberHelp": "Pilih negara, lalu masukkan nomor tanpa kode negara. Anda juga dapat menempelkan nomor lengkap yang diawali tanda +.",
+  "qrScanInstruction": "Pindai kode QR ini dengan Telegram di perangkat yang sudah masuk.",
+  "usePhoneNumber": "Gunakan nomor telepon",
+  "invalidPhoneNumber": "Masukkan nomor telepon yang valid untuk negara yang dipilih.",
+  "cancelQrLoginTitle": "Batalkan login QR?",
+  "cancelQrLoginDescription": "Ini akan membatalkan login QR saat ini. Telegram perlu mengakhiri sesi TDLib untuk beralih ke login nomor telepon, sehingga data Telegram lokal untuk sesi ini akan dihapus. Lanjutkan?",
+  "chatListLoadFailed": "Daftar chat tidak dapat dimuat.",
+  "telegramSessionRecoveryTitle": "Akun Telegram perlu disambungkan kembali",
+  "telegramSessionRecoveryMessage": "Sanovabase tidak dapat membuka sesi Telegram di perangkat ini. Chat cloud tetap tersimpan di akun Telegram Anda. Anda dapat menyiapkan ulang sesi di perangkat ini; salinan chat dan file sementara lokal akan dihapus. Akun Telegram Anda tidak akan dihapus.",
+  "telegramSessionRecoveryConfirmation": "Sanovabase akan menghapus salinan data Telegram di perangkat ini dan menyiapkan sesi baru. Anda perlu masuk kembali ke Telegram. Tindakan ini tidak menghapus akun atau chat cloud Anda.",
+  "telegramSessionRecoveryFailed": "Sanovabase belum dapat menyiapkan ulang sesi. Tutup jendela Sanovabase lain yang sedang terbuka, lalu coba lagi.",
+  "reconnectTelegram": "Hubungkan kembali Telegram",
+  "runtimeCouldNotStart": "Aplikasi belum dapat dimulai. Pastikan konfigurasi aplikasi tersedia, lalu coba lagi."
 }

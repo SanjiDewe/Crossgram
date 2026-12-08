@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/app_localizations_context.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../application/account_unlink_controller.dart';
 
 Future<AccountUnlinkResult?> showAccountUnlinkDialog({
@@ -41,8 +42,7 @@ final class _AccountUnlinkDialogState extends State<AccountUnlinkDialog> {
             Text(
               result.isComplete
                   ? appLocalizationsOf(context).accountDisconnected
-                  : appLocalizationsOf(context)
-                        .disconnectIncomplete(result.errorCode ?? 'unknown'),
+                  : _failureMessage(result, appLocalizationsOf(context)),
               key: const ValueKey('unlink-result'),
               style: TextStyle(
                 color: result.isComplete
@@ -54,7 +54,8 @@ final class _AccountUnlinkDialogState extends State<AccountUnlinkDialog> {
         ],
       ),
       actions: [
-        if (_result case final result? when result.localCleanupComplete)
+        if (_result case final result?
+            when result.telegramDeletion?.isComplete == true)
           FilledButton(
             onPressed: _busy ? null : () => Navigator.of(context).pop(result),
             child: Text(appLocalizationsOf(context).continueButton),
@@ -72,7 +73,9 @@ final class _AccountUnlinkDialogState extends State<AccountUnlinkDialog> {
             child: Text(
               _busy
                   ? appLocalizationsOf(context).disconnecting
-                  : appLocalizationsOf(context).disconnectAndDeleteLocalData,
+                  : _result == null
+                  ? appLocalizationsOf(context).disconnectAndDeleteLocalData
+                  : appLocalizationsOf(context).retry,
             ),
           ),
         ],
@@ -95,5 +98,18 @@ final class _AccountUnlinkDialogState extends State<AccountUnlinkDialog> {
       _busy = false;
       _result = result;
     });
+  }
+
+  String _failureMessage(AccountUnlinkResult result, AppLocalizations l10n) {
+    if (!result.backendRevoked) {
+      return l10n.disconnectIncomplete(l10n.disconnectBackendFailed);
+    }
+    if (!(result.telegramDeletion?.isComplete ?? false)) {
+      return l10n.disconnectIncomplete(l10n.disconnectTelegramCleanupFailed);
+    }
+    if (!(result.secretDeletion?.isComplete ?? false)) {
+      return l10n.disconnectIncomplete(l10n.disconnectSecretCleanupFailed);
+    }
+    return l10n.disconnectIncomplete(l10n.disconnectGenericFailed);
   }
 }

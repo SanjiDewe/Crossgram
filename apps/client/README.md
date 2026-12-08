@@ -4,6 +4,10 @@ The Flutter client targets Android, iOS, Windows, and macOS. A platform scaffold
 
 The implemented client boundaries include Telegram OIDC/PKCE authentication, Device Key and DPoP flows, secure storage, subscription and payment views, text and voice-translation orchestration, local chat state, and explicit Unlink/Revoke behavior. The default entry point validates `dart-define` configuration, loads or creates the TDLib encryption key through secure storage, prepares local TDLib directories, and composes the concrete TDLib adapter with browser/deep-link, recording, backend, and UI components. Missing configuration or a missing native TDLib library fails safely; the app does not substitute demo data.
 
+## Sign-in and first-run onboarding
+
+Telegram phone/QR authorization creates the local TDLib session and remains on the device. Once that succeeds, a new installation automatically continues to Telegram Login OIDC in the browser to link the same Telegram identity to Sanovabase services. This is one guided onboarding flow with two protocol steps; OIDC is not deferred to an unexplained toolbar action. The app-language picker remains available on the OIDC step. The client checks that the OIDC identity matches the local TDLib account before creating a backend device session. If the user cancels or backend linking fails, the local Telegram chat client remains usable; the backend-link step can be started again from the connected app. The one-time onboarding prompt is recorded locally so cancellation does not cause a prompt loop on every launch.
+
 ## Runtime configuration
 
 Provide these values through `--dart-define`; do not hard-code provider credentials:
@@ -47,6 +51,8 @@ $telegramApiHash = Read-Host 'Telegram API Hash'
 ```
 
 Replace the TDLib path with the actual extracted directory. Obtain the Telegram API ID/hash from the Telegram developer portal; they are not the Admin Bot credentials. Re-enter both values whenever you start a new Flutter process because `dart-define` values are not persisted by PowerShell. First launch compiles the Windows app and can take several minutes. Once the window opens, the app should proceed from TDLib initialization to its Telegram authorization screen. A blank or stuck initialization screen is not a successful login; check the terminal for a non-secret error and confirm the DLL directory and both compile-time values.
+
+After Telegram authorization succeeds, first-run onboarding opens the Sanovabase OIDC sign-in in the system browser. Approve the same Telegram account used in TDLib; the app verifies that both identities match before linking the backend session.
 
 The application stores its TDLib session and database locally. Closing/reopening should reuse the local authorization session when TDLib login has completed; do not delete app data to troubleshoot unless you intentionally want to erase that local session.
 

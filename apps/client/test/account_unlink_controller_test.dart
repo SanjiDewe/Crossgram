@@ -175,7 +175,7 @@ void main() {
       expect(events, ['backend', 'telegram', 'secrets']);
       expect(result.errorCode, 'telegram_cleanup_incomplete');
       expect(result.isComplete, isFalse);
-      expect(storage.values, isEmpty);
+      expect(storage.values.keys, {'tdlib_database_encryption_key'});
     },
   );
 }

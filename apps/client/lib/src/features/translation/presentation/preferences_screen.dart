@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'dart:math' as math;
+
 import '../../chat/domain/chat_id.dart';
 import '../../subscription/infrastructure/backend_subscription_api.dart';
 import '../application/translation_preferences.dart';
+import '../domain/translation_language_catalog.dart';
 import '../../../app/application_language_controller.dart';
 import '../../../l10n/app_localizations_context.dart';
 
@@ -35,24 +38,6 @@ final class PreferencesScreen extends StatefulWidget {
 }
 
 class _PreferencesScreenState extends State<PreferencesScreen> {
-  static const _translationLanguages = <({String value, String name})>[
-    (value: 'Arabic', name: 'العربية'),
-    (value: 'German', name: 'Deutsch'),
-    (value: 'English', name: 'English'),
-    (value: 'Spanish', name: 'Español'),
-    (value: 'French', name: 'Français'),
-    (value: 'Indonesian', name: 'Bahasa Indonesia'),
-    (value: 'Japanese', name: '日本語'),
-    (value: 'Korean', name: '한국어'),
-    (value: 'Portuguese', name: 'Português'),
-    (value: 'Russian', name: 'Русский'),
-    (value: 'Ukrainian', name: 'Українська'),
-    (value: 'Simplified Chinese', name: '简体中文'),
-    (value: 'Traditional Chinese (Hong Kong)', name: '繁體中文（香港）'),
-    (value: 'Traditional Chinese (Taiwan)', name: '繁體中文（台灣）'),
-    (value: 'Turkish', name: 'Türkçe'),
-  ];
-
   late String _targetLanguage;
   late bool _sendDirectly;
   late bool _autoTranslateIncoming;
@@ -66,9 +51,12 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     final storedLanguage = chatId == null
         ? widget.preferences.defaultTargetLanguage
         : widget.preferences.settingsFor(chatId).targetLanguage;
-    _targetLanguage = storedLanguage == 'Indonesia'
-        ? 'Indonesian'
-        : storedLanguage;
+    _targetLanguage = switch (storedLanguage) {
+      'Indonesia' => 'Indonesian',
+      'Traditional Chinese (Hong Kong)' ||
+      'Traditional Chinese (Taiwan)' => 'Traditional Chinese',
+      _ => storedLanguage,
+    };
     _sendDirectly = widget.preferences.sendDirectly;
     _autoTranslateIncoming = chatId == null
         ? false
@@ -117,31 +105,25 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            key: const ValueKey('translation-target-language'),
-            initialValue: _targetLanguage,
+          InputDecorator(
             decoration: InputDecoration(
               labelText: l10n.targetLanguageLabel,
               helperText: l10n.targetLanguageHint,
               border: const OutlineInputBorder(),
             ),
-            items: [
-              if (!_translationLanguages.any(
-                (language) => language.value == _targetLanguage,
-              ))
-                DropdownMenuItem<String>(
-                  value: _targetLanguage,
-                  child: Text(_targetLanguage),
+            child: InkWell(
+              key: const ValueKey('translation-target-language'),
+              onTap: _chooseTranslationLanguage,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(_targetLanguage)),
+                    const Icon(Icons.search),
+                  ],
                 ),
-              for (final language in _translationLanguages)
-                DropdownMenuItem<String>(
-                  value: language.value,
-                  child: Text(language.name),
-                ),
-            ],
-            onChanged: (language) {
-              if (language != null) setState(() => _targetLanguage = language);
-            },
+              ),
+            ),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -220,6 +202,75 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _chooseTranslationLanguage() async {
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        var query = '';
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final normalized = query.trim().toLowerCase();
+            final results = translationLanguages
+                .where((language) {
+                  return normalized.isEmpty ||
+                      language.name.toLowerCase().contains(normalized) ||
+                      language.code.toLowerCase().contains(normalized);
+                })
+                .toList(growable: false);
+            return AlertDialog(
+              title: Text(appLocalizationsOf(context).targetLanguageLabel),
+              content: SizedBox(
+                width: 420,
+                height: math.min(
+                  520,
+                  math.max(
+                    220,
+                    MediaQuery.sizeOf(context).height -
+                        MediaQuery.viewInsetsOf(context).bottom -
+                        180,
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    TextField(
+                      autofocus: true,
+                      onChanged: (value) => setDialogState(() => query = value),
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.search),
+                        hintText: appLocalizationsOf(context).searchChatsHint,
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: results.length,
+                        itemBuilder: (context, index) {
+                          final language = results[index];
+                          return ListTile(
+                            dense: true,
+                            title: Text(language.name),
+                            trailing: Text(language.code),
+                            selected: language.name == _targetLanguage,
+                            onTap: () =>
+                                Navigator.of(context).pop(language.name),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    if (selected != null && mounted) {
+      setState(() => _targetLanguage = selected);
+    }
   }
 
   Future<void> _save() async {

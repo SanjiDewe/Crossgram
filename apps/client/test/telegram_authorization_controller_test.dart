@@ -33,6 +33,11 @@ final class _FakeAuthorization implements TelegramAuthorizationPort {
   Future<void> requestQrCodeAuthentication() async {}
 
   @override
+  Future<void> cancelQrCodeAuthentication() async {
+    current = const TelegramAuthorizationClosed();
+  }
+
+  @override
   Future<void> registerUser({
     required String firstName,
     required String lastName,

@@ -37,6 +37,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String get connectService => 'Sanovabase hizmetlerine bağlan';
 
   @override
+  String get backendConnectDescription =>
+      'Telegram bu cihaza yerel olarak bağlandı. Bu cihazı Sanovabase yapay zekâ ve hesap hizmetlerine bağlamak için Telegram ile giriş yapın. Sohbet oturumunuz bu cihazda kalır.';
+
+  @override
+  String get backendAwaitingApproval =>
+      'Kurulumu tamamlamak için Telegram’da Sanovabase girişini onaylayın.';
+
+  @override
   String get invoiceHistory => 'Faturalar ve ödemeler';
 
   @override
@@ -457,6 +465,22 @@ class AppLocalizationsTr extends AppLocalizations {
       'Yerel verilerin bağlantısını kesin ve silin';
 
   @override
+  String get disconnectBackendFailed =>
+      'Sanovabase oturum kapatmayı doğrulayamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.';
+
+  @override
+  String get disconnectTelegramCleanupFailed =>
+      'Bu cihazdaki bazı Telegram verileri kaldırılamadı. Başka bir hesapla giriş yapmadan önce yeniden deneyin.';
+
+  @override
+  String get disconnectSecretCleanupFailed =>
+      'Bu cihazdaki bazı hesap verileri kaldırılamadı. Yeniden deneyin.';
+
+  @override
+  String get disconnectGenericFailed =>
+      'Oturum kapatma tamamlanmadı. Yeniden deneyin.';
+
+  @override
   String get deleteMessagePrompt => 'Mesaj silinsin mi?';
 
   @override
@@ -512,6 +536,18 @@ class AppLocalizationsTr extends AppLocalizations {
   String get cancelUnconfirmed => 'İptal onaylanamadı.';
 
   @override
+  String get messageStatusSending => 'Gönderiliyor';
+
+  @override
+  String get messageStatusSent => 'Telegram üzerinden gönderildi';
+
+  @override
+  String get messageStatusFailed => 'Telegram bu mesajı gönderemedi';
+
+  @override
+  String get messageStatusRead => 'Telegram üzerinden okundu';
+
+  @override
   String get messageSent => 'Mesaj gönderildi.';
 
   @override
@@ -564,4 +600,103 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get downloadingMedia => 'Medya indiriliyor…';
+
+  @override
+  String get selectMessage => 'Mesajı seç';
+
+  @override
+  String selectedMessagesCount(int count) {
+    return '$count seçildi';
+  }
+
+  @override
+  String get copySelectedMessages => 'Seçilen mesajları kopyala';
+
+  @override
+  String get cancelSelection => 'Seçimi iptal et';
+
+  @override
+  String get savedMessages => 'Kayıtlı Mesajlar';
+
+  @override
+  String get presenceOnline => 'Çevrimiçi';
+
+  @override
+  String get presenceOffline => 'Çevrimdışı';
+
+  @override
+  String get presenceRecently => 'Yakın zamanda görüldü';
+
+  @override
+  String get presenceLastWeek => 'Son bir hafta içinde görüldü';
+
+  @override
+  String get presenceLastMonth => 'Son bir ay içinde görüldü';
+
+  @override
+  String presenceLastSeenAt(String time) {
+    return 'Son görülme: $time';
+  }
+
+  @override
+  String groupMemberCount(int count) {
+    return '$count üye';
+  }
+
+  @override
+  String get selectCountry => 'Ülke seçin';
+
+  @override
+  String get searchCountry => 'Ülke ara';
+
+  @override
+  String get phoneNumberHint => 'Ülke kodunu seçip numaranızı girin';
+
+  @override
+  String get phoneNumberHelp =>
+      'Ülkenizi seçin ve ülke kodu olmadan numaranızı girin. + ile başlayan tam numarayı da yapıştırabilirsiniz.';
+
+  @override
+  String get qrScanInstruction =>
+      'Bu QR kodunu oturum açılmış bir cihazdaki Telegram ile tarayın.';
+
+  @override
+  String get usePhoneNumber => 'Telefon numarası kullan';
+
+  @override
+  String get invalidPhoneNumber =>
+      'Seçilen ülke için geçerli bir telefon numarası girin.';
+
+  @override
+  String get cancelQrLoginTitle => 'QR ile giriş iptal edilsin mi?';
+
+  @override
+  String get cancelQrLoginDescription =>
+      'Bu işlem mevcut QR ile girişi iptal eder. Telefon numarasıyla girişe geçmek için Telegram TDLib oturumunu sonlandırmalıdır; bu oturumun yerel Telegram verileri silinir. Devam edilsin mi?';
+
+  @override
+  String get chatListLoadFailed => 'Sohbet listesi yüklenemedi.';
+
+  @override
+  String get telegramSessionRecoveryTitle =>
+      'Telegram hesabınızı yeniden bağlayın';
+
+  @override
+  String get telegramSessionRecoveryMessage =>
+      'Sanovabase bu cihazdaki Telegram oturumunu açamıyor. Bulut sohbetleriniz Telegram hesabınızda kalır. Burada yeni bir oturum kurabilirsiniz; bu cihazdaki sohbet kopyası ve geçici dosyalar silinir. Telegram hesabınız silinmez.';
+
+  @override
+  String get telegramSessionRecoveryConfirmation =>
+      'Sanovabase bu cihazda saklanan Telegram kopyasını silip yeni bir oturum hazırlayacak. Telegram\'a yeniden giriş yapmanız gerekir. Hesabınız ve bulut sohbetleriniz silinmez.';
+
+  @override
+  String get telegramSessionRecoveryFailed =>
+      'Sanovabase yeni bir oturum hazırlayamadı. Diğer Sanovabase pencerelerini kapatıp yeniden deneyin.';
+
+  @override
+  String get reconnectTelegram => 'Telegram\'ı yeniden bağla';
+
+  @override
+  String get runtimeCouldNotStart =>
+      'Uygulama başlatılamadı. Uygulama ayarlarını kontrol edip yeniden deneyin.';
 }

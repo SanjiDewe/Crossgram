@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/security/telegram_login_coordinator.dart';
+import '../../../app/application_language_controller.dart';
 import '../application/telegram_login_presenter.dart';
 import '../../../l10n/app_localizations_context.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -12,10 +13,14 @@ class TelegramLoginScreen extends StatefulWidget {
     super.key,
     required this.presenter,
     this.onAuthenticated,
+    this.startImmediately = false,
+    this.applicationLanguage,
   });
 
   final TelegramLoginPresenter presenter;
   final Future<void> Function()? onAuthenticated;
+  final bool startImmediately;
+  final ApplicationLanguageController? applicationLanguage;
 
   @override
   State<TelegramLoginScreen> createState() => _TelegramLoginScreenState();
@@ -28,6 +33,14 @@ class _TelegramLoginScreenState extends State<TelegramLoginScreen> {
   void initState() {
     super.initState();
     widget.presenter.addListener(_changed);
+    if (widget.startImmediately) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            widget.presenter.state.phase == TelegramLoginPhase.idle) {
+          unawaited(widget.presenter.start());
+        }
+      });
+    }
   }
 
   @override
@@ -75,7 +88,12 @@ class _TelegramLoginScreenState extends State<TelegramLoginScreen> {
         state.phase == TelegramLoginPhase.starting ||
         state.phase == TelegramLoginPhase.completing;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.connectTelegram)),
+      appBar: AppBar(
+        title: Text(l10n.connectService),
+        actions: [
+          if (widget.applicationLanguage != null) _languageMenu(context),
+        ],
+      ),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -138,19 +156,33 @@ class _TelegramLoginScreenState extends State<TelegramLoginScreen> {
 
   static String _headline(TelegramLoginPhase phase, AppLocalizations l10n) =>
       switch (phase) {
-        TelegramLoginPhase.idle => l10n.phoneConnectTitle,
+        TelegramLoginPhase.idle => l10n.connectService,
         TelegramLoginPhase.starting => l10n.starting,
-        TelegramLoginPhase.awaitingCallback => l10n.awaitingCode,
+        TelegramLoginPhase.awaitingCallback => l10n.backendAwaitingApproval,
         TelegramLoginPhase.completing => l10n.starting,
-        TelegramLoginPhase.authenticated => l10n.connectTelegram,
+        TelegramLoginPhase.authenticated => l10n.connectService,
         TelegramLoginPhase.cancelled => l10n.cancel,
         TelegramLoginPhase.failed => l10n.loginGenericError,
       };
+
+  Widget _languageMenu(BuildContext context) => PopupMenuButton<String>(
+    tooltip: appLocalizationsOf(context).appLanguage,
+    initialValue: widget.applicationLanguage!.language.tag,
+    onSelected: (tag) => widget.applicationLanguage!.setLanguage(tag),
+    itemBuilder: (context) => [
+      for (final language in ApplicationLanguageController.languages)
+        PopupMenuItem<String>(
+          value: language.tag,
+          child: Text(language.nativeName),
+        ),
+    ],
+    icon: const Icon(Icons.language),
+  );
 
   static String _description(TelegramLoginPhase phase, AppLocalizations l10n) =>
       switch (phase) {
         TelegramLoginPhase.awaitingCallback => l10n.verifyOtherDevice,
         TelegramLoginPhase.authenticated => l10n.connectService,
-        _ => l10n.phoneConnectTitle,
+        _ => l10n.backendConnectDescription,
       };
 }

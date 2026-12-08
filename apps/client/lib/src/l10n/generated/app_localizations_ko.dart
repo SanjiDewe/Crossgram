@@ -37,6 +37,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get connectService => 'Sanovabase 서비스 연결';
 
   @override
+  String get backendConnectDescription =>
+      'Telegram이 이 기기에 로컬로 연결되었습니다. Telegram으로 로그인하여 이 기기를 Sanovabase AI 및 계정 서비스에 연결하세요. 채팅 세션은 이 기기에 유지됩니다.';
+
+  @override
+  String get backendAwaitingApproval =>
+      '설정을 마치려면 Telegram에서 Sanovabase 로그인을 승인하세요.';
+
+  @override
   String get invoiceHistory => '청구서 및 결제';
 
   @override
@@ -442,6 +450,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get disconnectAndDeleteLocalData => '로컬 데이터 연결 끊기 및 삭제';
 
   @override
+  String get disconnectBackendFailed =>
+      'Sanovabase에서 로그아웃을 확인하지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.';
+
+  @override
+  String get disconnectTelegramCleanupFailed =>
+      '이 기기에서 일부 Telegram 데이터를 삭제하지 못했습니다. 다른 계정으로 로그인하기 전에 다시 시도하세요.';
+
+  @override
+  String get disconnectSecretCleanupFailed =>
+      '이 기기에서 일부 계정 데이터를 삭제하지 못했습니다. 다시 시도하세요.';
+
+  @override
+  String get disconnectGenericFailed => '로그아웃을 완료하지 못했습니다. 다시 시도하세요.';
+
+  @override
   String get deleteMessagePrompt => '메시지를 삭제하시겠습니까?';
 
   @override
@@ -495,6 +518,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get cancelUnconfirmed => '취소를 확인할 수 없습니다.';
 
   @override
+  String get messageStatusSending => '전송 중';
+
+  @override
+  String get messageStatusSent => 'Telegram에서 전송됨';
+
+  @override
+  String get messageStatusFailed => 'Telegram에서 이 메시지를 보내지 못했습니다';
+
+  @override
+  String get messageStatusRead => 'Telegram에서 읽음';
+
+  @override
   String get messageSent => '메시지가 전송되었습니다.';
 
   @override
@@ -544,4 +579,99 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get downloadingMedia => '미디어 다운로드 중…';
+
+  @override
+  String get selectMessage => '메시지 선택';
+
+  @override
+  String selectedMessagesCount(int count) {
+    return '$count개 선택됨';
+  }
+
+  @override
+  String get copySelectedMessages => '선택한 메시지 복사';
+
+  @override
+  String get cancelSelection => '선택 취소';
+
+  @override
+  String get savedMessages => '저장된 메시지';
+
+  @override
+  String get presenceOnline => '온라인';
+
+  @override
+  String get presenceOffline => '오프라인';
+
+  @override
+  String get presenceRecently => '최근 접속';
+
+  @override
+  String get presenceLastWeek => '지난 1주 이내 접속';
+
+  @override
+  String get presenceLastMonth => '지난 1개월 이내 접속';
+
+  @override
+  String presenceLastSeenAt(String time) {
+    return '마지막 접속 $time';
+  }
+
+  @override
+  String groupMemberCount(int count) {
+    return '멤버 $count명';
+  }
+
+  @override
+  String get selectCountry => '국가 선택';
+
+  @override
+  String get searchCountry => '국가 검색';
+
+  @override
+  String get phoneNumberHint => '국가 코드를 선택하고 전화번호를 입력하세요';
+
+  @override
+  String get phoneNumberHelp =>
+      '국가를 선택한 다음 국가 코드를 제외한 전화번호를 입력하세요. +로 시작하는 전체 번호를 붙여넣을 수도 있습니다.';
+
+  @override
+  String get qrScanInstruction => '이미 로그인된 기기의 Telegram으로 이 QR 코드를 스캔하세요.';
+
+  @override
+  String get usePhoneNumber => '전화번호 사용';
+
+  @override
+  String get invalidPhoneNumber => '선택한 국가의 올바른 전화번호를 입력하세요.';
+
+  @override
+  String get cancelQrLoginTitle => 'QR 로그인을 취소할까요?';
+
+  @override
+  String get cancelQrLoginDescription =>
+      '현재 QR 로그인이 취소됩니다. 전화번호 로그인으로 전환하려면 TDLib 세션을 종료해야 하며, 이 세션의 로컬 Telegram 데이터가 삭제됩니다. 계속할까요?';
+
+  @override
+  String get chatListLoadFailed => '채팅 목록을 불러오지 못했습니다.';
+
+  @override
+  String get telegramSessionRecoveryTitle => 'Telegram 계정 다시 연결';
+
+  @override
+  String get telegramSessionRecoveryMessage =>
+      '이 기기에서 Telegram 세션을 열 수 없습니다. 클라우드 채팅은 Telegram 계정에 계속 저장됩니다. 여기서 새 세션을 설정할 수 있으며, 이 기기의 채팅 사본과 임시 파일은 삭제됩니다. Telegram 계정은 삭제되지 않습니다.';
+
+  @override
+  String get telegramSessionRecoveryConfirmation =>
+      '이 기기에 저장된 Telegram 사본을 삭제하고 새 세션을 준비합니다. Telegram에 다시 로그인해야 합니다. 계정과 클라우드 채팅은 삭제되지 않습니다.';
+
+  @override
+  String get telegramSessionRecoveryFailed =>
+      '새 세션을 준비하지 못했습니다. 다른 Sanovabase 창을 닫고 다시 시도하세요.';
+
+  @override
+  String get reconnectTelegram => 'Telegram 다시 연결';
+
+  @override
+  String get runtimeCouldNotStart => '앱을 시작하지 못했습니다. 앱 설정을 확인하고 다시 시도하세요.';
 }

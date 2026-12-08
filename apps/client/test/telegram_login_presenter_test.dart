@@ -131,10 +131,11 @@ void main() {
   ) async {
     final presenter = TelegramLoginPresenter(FakeLoginWorkflow());
     await tester.pumpWidget(SanovabaseApp(loginPresenter: presenter));
-
-    expect(find.text('Connect Telegram'), findsOneWidget);
-    await tester.tap(find.text('Connect Telegram'));
     await tester.pumpAndSettle();
-    expect(find.text('Connect your Telegram account'), findsWidgets);
+
+    expect(find.byIcon(Icons.login), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.login));
+    await tester.pumpAndSettle();
+    expect(find.byType(TelegramLoginScreen), findsOneWidget);
   });
 }

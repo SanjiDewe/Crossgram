@@ -37,6 +37,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get connectService => 'Sanovabase サービスに接続';
 
   @override
+  String get backendConnectDescription =>
+      'Telegram はこの端末に接続済みです。Telegram でサインインして、この端末を Sanovabase の AI とアカウントサービスに接続してください。チャットセッションはこの端末に保持されます。';
+
+  @override
+  String get backendAwaitingApproval =>
+      'Telegram で Sanovabase へのサインインを承認して設定を完了してください。';
+
+  @override
   String get invoiceHistory => '請求と支払い';
 
   @override
@@ -442,6 +450,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get disconnectAndDeleteLocalData => 'ローカルデータの切断と削除';
 
   @override
+  String get disconnectBackendFailed =>
+      'Sanovabaseでログアウトを確認できませんでした。インターネット接続を確認して、もう一度お試しください。';
+
+  @override
+  String get disconnectTelegramCleanupFailed =>
+      'このデバイスから一部のTelegramデータを削除できませんでした。別のアカウントでログインする前に、もう一度お試しください。';
+
+  @override
+  String get disconnectSecretCleanupFailed =>
+      'このデバイスから一部のアカウントデータを削除できませんでした。もう一度お試しください。';
+
+  @override
+  String get disconnectGenericFailed => 'ログアウトを完了できませんでした。もう一度お試しください。';
+
+  @override
   String get deleteMessagePrompt => 'メッセージを削除しますか?';
 
   @override
@@ -495,6 +518,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get cancelUnconfirmed => 'キャンセルは確認できませんでした。';
 
   @override
+  String get messageStatusSending => '送信中';
+
+  @override
+  String get messageStatusSent => 'Telegramで送信済み';
+
+  @override
+  String get messageStatusFailed => 'Telegramでメッセージを送信できませんでした';
+
+  @override
+  String get messageStatusRead => 'Telegramで既読';
+
+  @override
   String get messageSent => 'メッセージが送信されました。';
 
   @override
@@ -544,4 +579,100 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get downloadingMedia => 'メディアをダウンロード中…';
+
+  @override
+  String get selectMessage => 'メッセージを選択';
+
+  @override
+  String selectedMessagesCount(int count) {
+    return '$count 件選択中';
+  }
+
+  @override
+  String get copySelectedMessages => '選択したメッセージをコピー';
+
+  @override
+  String get cancelSelection => '選択を解除';
+
+  @override
+  String get savedMessages => '保存したメッセージ';
+
+  @override
+  String get presenceOnline => 'オンライン';
+
+  @override
+  String get presenceOffline => 'オフライン';
+
+  @override
+  String get presenceRecently => '最近オンライン';
+
+  @override
+  String get presenceLastWeek => '1週間以内にオンライン';
+
+  @override
+  String get presenceLastMonth => '1か月以内にオンライン';
+
+  @override
+  String presenceLastSeenAt(String time) {
+    return '最終オンライン $time';
+  }
+
+  @override
+  String groupMemberCount(int count) {
+    return 'メンバー $count 人';
+  }
+
+  @override
+  String get selectCountry => '国を選択';
+
+  @override
+  String get searchCountry => '国を検索';
+
+  @override
+  String get phoneNumberHint => '国番号を選択して電話番号を入力してください';
+
+  @override
+  String get phoneNumberHelp =>
+      '国を選択し、国番号を除いた電話番号を入力してください。「+」から始まる国際電話番号を貼り付けることもできます。';
+
+  @override
+  String get qrScanInstruction =>
+      'すでにログイン済みの端末の Telegram でこの QR コードをスキャンしてください。';
+
+  @override
+  String get usePhoneNumber => '電話番号を使用';
+
+  @override
+  String get invalidPhoneNumber => '選択した国の有効な電話番号を入力してください。';
+
+  @override
+  String get cancelQrLoginTitle => 'QR ログインをキャンセルしますか？';
+
+  @override
+  String get cancelQrLoginDescription =>
+      '現在の QR ログインをキャンセルします。電話番号ログインに切り替えるには TDLib セッションを終了する必要があり、このセッションの Telegram ローカルデータが削除されます。続行しますか？';
+
+  @override
+  String get chatListLoadFailed => 'チャット一覧を読み込めませんでした。';
+
+  @override
+  String get telegramSessionRecoveryTitle => 'Telegramアカウントを再接続';
+
+  @override
+  String get telegramSessionRecoveryMessage =>
+      'このデバイスでTelegramセッションを開けません。クラウドチャットはTelegramアカウントに保存されています。ここで新しいセッションを設定できます。このデバイスにあるチャットのコピーと一時ファイルは削除されます。Telegramアカウントは削除されません。';
+
+  @override
+  String get telegramSessionRecoveryConfirmation =>
+      'このデバイスに保存されたTelegramのコピーを削除し、新しいセッションを準備します。Telegramに再度ログインする必要があります。アカウントやクラウドチャットは削除されません。';
+
+  @override
+  String get telegramSessionRecoveryFailed =>
+      '新しいセッションを準備できませんでした。ほかのSanovabaseウィンドウを閉じて、もう一度お試しください。';
+
+  @override
+  String get reconnectTelegram => 'Telegramを再接続';
+
+  @override
+  String get runtimeCouldNotStart => 'アプリを起動できませんでした。アプリの設定を確認して、もう一度お試しください。';
 }

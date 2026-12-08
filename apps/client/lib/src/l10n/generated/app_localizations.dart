@@ -177,6 +177,18 @@ abstract class AppLocalizations {
   /// **'Connect Sanovabase services'**
   String get connectService;
 
+  /// No description provided for @backendConnectDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram is connected locally. Sign in with Telegram to link this device to Sanovabase AI and account services. Your chat session stays on this device.'**
+  String get backendConnectDescription;
+
+  /// No description provided for @backendAwaitingApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve the Sanovabase sign-in in Telegram to finish setup.'**
+  String get backendAwaitingApproval;
+
   /// No description provided for @invoiceHistory.
   ///
   /// In en, this message translates to:
@@ -905,7 +917,7 @@ abstract class AppLocalizations {
   /// No description provided for @disconnectDeviceDescription.
   ///
   /// In en, this message translates to:
-  /// **'This revokes the Sanovabase session and deletes the local Telegram database, encryption key, cache, and tokens from this device. Invoice and payment history remains on the backend.'**
+  /// **'This signs you out of Sanovabase and removes the local chat copy and temporary files from this device. Cloud chats, invoices, and payment history remain in your accounts. You will need to sign in again to use the app.'**
   String get disconnectDeviceDescription;
 
   /// No description provided for @accountDisconnected.
@@ -917,20 +929,44 @@ abstract class AppLocalizations {
   /// No description provided for @disconnectIncomplete.
   ///
   /// In en, this message translates to:
-  /// **'Cleanup is incomplete ({code}). Do not assume this device is clean.'**
+  /// **'Sign-out is not finished. {code}'**
   String disconnectIncomplete(String code);
 
   /// No description provided for @disconnecting.
   ///
   /// In en, this message translates to:
-  /// **'Disconnecting…'**
+  /// **'Signing out and cleaning this device…'**
   String get disconnecting;
 
   /// No description provided for @disconnectAndDeleteLocalData.
   ///
   /// In en, this message translates to:
-  /// **'Disconnect and delete local data'**
+  /// **'Sign out and clear this device'**
   String get disconnectAndDeleteLocalData;
+
+  /// No description provided for @disconnectBackendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sanovabase could not confirm sign-out. Check your internet connection and try again.'**
+  String get disconnectBackendFailed;
+
+  /// No description provided for @disconnectTelegramCleanupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Some Telegram data could not be removed from this device. Try again before signing in with another account.'**
+  String get disconnectTelegramCleanupFailed;
+
+  /// No description provided for @disconnectSecretCleanupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Some account data could not be removed from this device. Try again.'**
+  String get disconnectSecretCleanupFailed;
+
+  /// No description provided for @disconnectGenericFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-out did not finish. Please try again.'**
+  String get disconnectGenericFailed;
 
   /// No description provided for @deleteMessagePrompt.
   ///
@@ -1034,6 +1070,30 @@ abstract class AppLocalizations {
   /// **'Cancellation could not be confirmed.'**
   String get cancelUnconfirmed;
 
+  /// No description provided for @messageStatusSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get messageStatusSending;
+
+  /// No description provided for @messageStatusSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent by Telegram'**
+  String get messageStatusSent;
+
+  /// No description provided for @messageStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram could not send this message'**
+  String get messageStatusFailed;
+
+  /// No description provided for @messageStatusRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read by Telegram'**
+  String get messageStatusRead;
+
   /// No description provided for @messageSent.
   ///
   /// In en, this message translates to:
@@ -1135,6 +1195,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Downloading media…'**
   String get downloadingMedia;
+
+  /// No description provided for @selectMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Select message'**
+  String get selectMessage;
+
+  /// Number of selected Telegram messages
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String selectedMessagesCount(int count);
+
+  /// No description provided for @copySelectedMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy selected messages'**
+  String get copySelectedMessages;
+
+  /// No description provided for @cancelSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel selection'**
+  String get cancelSelection;
+
+  /// No description provided for @savedMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved Messages'**
+  String get savedMessages;
+
+  /// No description provided for @presenceOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get presenceOnline;
+
+  /// No description provided for @presenceOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get presenceOffline;
+
+  /// No description provided for @presenceRecently.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen recently'**
+  String get presenceRecently;
+
+  /// No description provided for @presenceLastWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen within a week'**
+  String get presenceLastWeek;
+
+  /// No description provided for @presenceLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen within a month'**
+  String get presenceLastMonth;
+
+  /// No description provided for @presenceLastSeenAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen {time}'**
+  String presenceLastSeenAt(String time);
+
+  /// No description provided for @groupMemberCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} members'**
+  String groupMemberCount(int count);
+
+  /// No description provided for @selectCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Select country'**
+  String get selectCountry;
+
+  /// No description provided for @searchCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Search country'**
+  String get searchCountry;
+
+  /// No description provided for @phoneNumberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your country code and enter your number'**
+  String get phoneNumberHint;
+
+  /// No description provided for @phoneNumberHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Select your country, then enter your number without the country code. You can also paste a full number starting with +.'**
+  String get phoneNumberHelp;
+
+  /// No description provided for @qrScanInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan this QR code with Telegram on a device that is already logged in.'**
+  String get qrScanInstruction;
+
+  /// No description provided for @usePhoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Use phone number'**
+  String get usePhoneNumber;
+
+  /// No description provided for @invalidPhoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid phone number for the selected country.'**
+  String get invalidPhoneNumber;
+
+  /// No description provided for @cancelQrLoginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel QR sign-in?'**
+  String get cancelQrLoginTitle;
+
+  /// No description provided for @cancelQrLoginDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'This cancels the current QR sign-in. Telegram must end the TDLib session to switch to phone login, which clears local Telegram data for this session. Continue?'**
+  String get cancelQrLoginDescription;
+
+  /// No description provided for @chatListLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the chat list.'**
+  String get chatListLoadFailed;
+
+  /// No description provided for @telegramSessionRecoveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect your Telegram account'**
+  String get telegramSessionRecoveryTitle;
+
+  /// No description provided for @telegramSessionRecoveryMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sanovabase cannot open the Telegram session on this device. Your cloud chats remain in your Telegram account. You can set up a fresh session here; the local chat copy and temporary files on this device will be removed. Your Telegram account will not be deleted.'**
+  String get telegramSessionRecoveryMessage;
+
+  /// No description provided for @telegramSessionRecoveryConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Sanovabase will remove the Telegram copy stored on this device and prepare a new session. You will need to sign in to Telegram again. Your account and cloud chats will not be deleted.'**
+  String get telegramSessionRecoveryConfirmation;
+
+  /// No description provided for @telegramSessionRecoveryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sanovabase could not prepare a new session. Close any other Sanovabase windows, then try again.'**
+  String get telegramSessionRecoveryFailed;
+
+  /// No description provided for @reconnectTelegram.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect Telegram'**
+  String get reconnectTelegram;
+
+  /// No description provided for @runtimeCouldNotStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The app could not start. Check the app configuration and try again.'**
+  String get runtimeCouldNotStart;
 }
 
 class _AppLocalizationsDelegate

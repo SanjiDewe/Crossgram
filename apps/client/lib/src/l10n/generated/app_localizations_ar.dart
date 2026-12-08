@@ -37,6 +37,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get connectService => 'اتصال بخدمات سانوفابيز';
 
   @override
+  String get backendConnectDescription =>
+      'تم توصيل Telegram محليًا. سجّل الدخول باستخدام Telegram لربط هذا الجهاز بميزات الذكاء الاصطناعي وخدمات الحساب في Sanovabase. تظل جلسة المحادثة على هذا الجهاز.';
+
+  @override
+  String get backendAwaitingApproval =>
+      'وافق على تسجيل الدخول إلى Sanovabase في Telegram لإكمال الإعداد.';
+
+  @override
   String get invoiceHistory => 'الفواتير والمدفوعات';
 
   @override
@@ -457,6 +465,21 @@ class AppLocalizationsAr extends AppLocalizations {
       'قطع الاتصال وحذف البيانات المحلية';
 
   @override
+  String get disconnectBackendFailed =>
+      'تعذر على Sanovabase تأكيد تسجيل الخروج. تحقق من اتصال الإنترنت وحاول مرة أخرى.';
+
+  @override
+  String get disconnectTelegramCleanupFailed =>
+      'تعذر حذف بعض بيانات Telegram من هذا الجهاز. حاول مرة أخرى قبل تسجيل الدخول بحساب آخر.';
+
+  @override
+  String get disconnectSecretCleanupFailed =>
+      'تعذر حذف بعض بيانات الحساب من هذا الجهاز. حاول مرة أخرى.';
+
+  @override
+  String get disconnectGenericFailed => 'لم يكتمل تسجيل الخروج. حاول مرة أخرى.';
+
+  @override
   String get deleteMessagePrompt => 'هل تريد حذف الرسالة؟';
 
   @override
@@ -512,6 +535,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cancelUnconfirmed => 'لا يمكن تأكيد الإلغاء.';
 
   @override
+  String get messageStatusSending => 'جارٍ الإرسال';
+
+  @override
+  String get messageStatusSent => 'أُرسلت عبر تيليجرام';
+
+  @override
+  String get messageStatusFailed => 'تعذر على تيليجرام إرسال هذه الرسالة';
+
+  @override
+  String get messageStatusRead => 'قُرئت عبر تيليجرام';
+
+  @override
   String get messageSent => 'تم إرسال الرسالة.';
 
   @override
@@ -564,4 +599,101 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get downloadingMedia => 'يتم تنزيل الوسائط…';
+
+  @override
+  String get selectMessage => 'تحديد الرسالة';
+
+  @override
+  String selectedMessagesCount(int count) {
+    return 'تم تحديد $count';
+  }
+
+  @override
+  String get copySelectedMessages => 'نسخ الرسائل المحددة';
+
+  @override
+  String get cancelSelection => 'إلغاء التحديد';
+
+  @override
+  String get savedMessages => 'الرسائل المحفوظة';
+
+  @override
+  String get presenceOnline => 'متصل الآن';
+
+  @override
+  String get presenceOffline => 'غير متصل';
+
+  @override
+  String get presenceRecently => 'آخر ظهور مؤخرًا';
+
+  @override
+  String get presenceLastWeek => 'آخر ظهور خلال الأسبوع الماضي';
+
+  @override
+  String get presenceLastMonth => 'آخر ظهور خلال الشهر الماضي';
+
+  @override
+  String presenceLastSeenAt(String time) {
+    return 'آخر ظهور $time';
+  }
+
+  @override
+  String groupMemberCount(int count) {
+    return '$count أعضاء';
+  }
+
+  @override
+  String get selectCountry => 'اختر الدولة';
+
+  @override
+  String get searchCountry => 'ابحث عن دولة';
+
+  @override
+  String get phoneNumberHint => 'اختر رمز الدولة وأدخل رقمك';
+
+  @override
+  String get phoneNumberHelp =>
+      'اختر دولتك، ثم أدخل رقمك دون رمز الدولة. يمكنك أيضًا لصق رقم كامل يبدأ بـ +.';
+
+  @override
+  String get qrScanInstruction =>
+      'امسح رمز QR باستخدام تيليجرام على جهاز مسجّل الدخول بالفعل.';
+
+  @override
+  String get usePhoneNumber => 'استخدم رقم الهاتف';
+
+  @override
+  String get invalidPhoneNumber => 'أدخل رقم هاتف صحيحًا للدولة المحددة.';
+
+  @override
+  String get cancelQrLoginTitle => 'إلغاء تسجيل الدخول عبر QR؟';
+
+  @override
+  String get cancelQrLoginDescription =>
+      'سيؤدي ذلك إلى إلغاء تسجيل الدخول الحالي عبر QR. يتطلب تيليجرام إنهاء جلسة TDLib للتبديل إلى تسجيل الدخول برقم الهاتف، وسيؤدي ذلك إلى مسح بيانات تيليجرام المحلية لهذه الجلسة. هل تريد المتابعة؟';
+
+  @override
+  String get chatListLoadFailed => 'تعذر تحميل قائمة المحادثات.';
+
+  @override
+  String get telegramSessionRecoveryTitle => 'أعِد ربط حساب Telegram';
+
+  @override
+  String get telegramSessionRecoveryMessage =>
+      'يتعذر على Sanovabase فتح جلسة Telegram على هذا الجهاز. ستبقى محادثاتك السحابية محفوظة في حساب Telegram. يمكنك إعداد جلسة جديدة هنا؛ وستُحذف نسخة المحادثات والملفات المؤقتة من هذا الجهاز. لن يُحذف حساب Telegram.';
+
+  @override
+  String get telegramSessionRecoveryConfirmation =>
+      'سيحذف Sanovabase نسخة Telegram المحفوظة على هذا الجهاز ويُعد جلسة جديدة. ستحتاج إلى تسجيل الدخول إلى Telegram مرة أخرى. لن يُحذف حسابك أو محادثاتك السحابية.';
+
+  @override
+  String get telegramSessionRecoveryFailed =>
+      'تعذر على Sanovabase إعداد جلسة جديدة. أغلق نوافذ Sanovabase الأخرى ثم حاول مرة أخرى.';
+
+  @override
+  String get reconnectTelegram => 'أعِد ربط Telegram';
+
+  @override
+  String get runtimeCouldNotStart =>
+      'تعذر بدء التطبيق. تحقق من إعداداته ثم حاول مرة أخرى.';
 }

@@ -1,0 +1,161 @@
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../../l10n/app_localizations_context.dart';
+import '../../../l10n/generated/app_localizations.dart';
+import '../../../telegram/application/telegram_peer_profile_port.dart';
+import '../../../telegram/domain/telegram_models.dart';
+
+final class TelegramPeerProfileScreen extends StatefulWidget {
+  const TelegramPeerProfileScreen({
+    super.key,
+    required this.port,
+    this.userId,
+    this.username,
+  });
+
+  final TelegramPeerProfilePort port;
+  final int? userId;
+  final String? username;
+
+  @override
+  State<TelegramPeerProfileScreen> createState() =>
+      _TelegramPeerProfileScreenState();
+}
+
+final class _TelegramPeerProfileScreenState
+    extends State<TelegramPeerProfileScreen> {
+  late Future<TelegramPeerProfile> _profile = _load();
+
+  Future<TelegramPeerProfile> _load() => widget.port.getPeerProfile(
+    userId: widget.userId,
+    username: widget.username,
+  );
+
+  void _retry() => setState(() => _profile = _load());
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Profile')),
+    body: FutureBuilder<TelegramPeerProfile>(
+      future: _profile,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Could not load this Telegram profile.'),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: _retry,
+                  child: Text(appLocalizationsOf(context).retry),
+                ),
+              ],
+            ),
+          );
+        }
+        final profile = snapshot.data;
+        if (profile == null) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final l10n = appLocalizationsOf(context);
+        final avatarPath = profile.avatarLocalPath;
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(24, 36, 24, 24),
+          children: [
+            Center(
+              child: CircleAvatar(
+                radius: 54,
+                backgroundImage: avatarPath == null
+                    ? null
+                    : FileImage(File(avatarPath)),
+                onBackgroundImageError: avatarPath == null ? null : (_, _) {},
+                child: avatarPath == null
+                    ? Text(_initials(profile.title))
+                    : null,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              profile.title,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            if (profile.kind != TelegramPeerProfileKind.user)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(_kindLabel(profile.kind)),
+              ),
+            if (profile.memberCount case final count?)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(l10n.groupMemberCount(count)),
+              ),
+            if (profile.presence case final presence?)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  _presenceLabel(presence, l10n),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ),
+            const SizedBox(height: 28),
+            if (profile.username case final username?)
+              ListTile(
+                leading: const Icon(Icons.alternate_email),
+                title: Text(username),
+                subtitle: const Text('Username'),
+              ),
+            if (profile.phoneNumber case final phone?)
+              ListTile(
+                leading: const Icon(Icons.phone_outlined),
+                title: Text(phone),
+                subtitle: const Text('Phone'),
+              ),
+            if (profile.description case final description?)
+              ListTile(
+                leading: const Icon(Icons.info_outline),
+                title: Text(description),
+                subtitle: Text(
+                  profile.kind == TelegramPeerProfileKind.user
+                      ? 'Bio'
+                      : 'Description',
+                ),
+              ),
+          ],
+        );
+      },
+    ),
+  );
+
+  static String _initials(String name) {
+    final words = name.trim().split(RegExp(r'\s+'));
+    return words
+        .take(2)
+        .where((word) => word.isNotEmpty)
+        .map((word) => word.substring(0, 1))
+        .join();
+  }
+
+  static String _kindLabel(TelegramPeerProfileKind kind) => switch (kind) {
+    TelegramPeerProfileKind.user => 'User',
+    TelegramPeerProfileKind.basicGroup => 'Group',
+    TelegramPeerProfileKind.supergroup => 'Supergroup',
+    TelegramPeerProfileKind.channel => 'Channel',
+  };
+
+  static String _presenceLabel(
+    TelegramUserPresence presence,
+    AppLocalizations l10n,
+  ) => switch (presence.kind) {
+    TelegramUserPresenceKind.online => l10n.presenceOnline,
+    TelegramUserPresenceKind.offline => l10n.presenceOffline,
+    TelegramUserPresenceKind.recently => l10n.presenceRecently,
+    TelegramUserPresenceKind.lastWeek => l10n.presenceLastWeek,
+    TelegramUserPresenceKind.lastMonth => l10n.presenceLastMonth,
+    TelegramUserPresenceKind.empty => '',
+  };
+}

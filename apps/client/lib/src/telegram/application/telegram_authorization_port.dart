@@ -59,9 +59,10 @@ final class TelegramAuthorizationUnsupported
 }
 
 final class TelegramAuthorizationFailure extends TelegramAuthorizationState {
-  const TelegramAuthorizationFailure({required this.code});
+  const TelegramAuthorizationFailure({required this.code, this.diagnosticCode});
 
   final int code;
+  final String? diagnosticCode;
 }
 
 final class TelegramAuthorizationReady extends TelegramAuthorizationState {
@@ -97,4 +98,8 @@ abstract interface class TelegramAuthorizationPort {
   });
 
   Future<void> requestQrCodeAuthentication();
+
+  /// Aborts a pending QR sign-in; TDLib closes the client and clears its local
+  /// data before it can return to the phone-number authorization state.
+  Future<void> cancelQrCodeAuthentication();
 }

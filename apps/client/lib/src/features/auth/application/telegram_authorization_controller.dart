@@ -59,6 +59,9 @@ final class TelegramAuthorizationController extends ChangeNotifier {
   Future<void> requestQrCodeAuthentication() =>
       _run(_authorization.requestQrCodeAuthentication);
 
+  Future<void> cancelQrCodeAuthentication() =>
+      _run(_authorization.cancelQrCodeAuthentication);
+
   Future<void> _run(Future<void> Function() operation) async {
     if (_state.busy) {
       return;
@@ -94,7 +97,7 @@ final class TelegramAuthorizationController extends ChangeNotifier {
       return;
     }
     final errorCode = value is TelegramAuthorizationFailure
-        ? 'tdlib_${value.code}'
+        ? 'tdlib_${value.diagnosticCode ?? value.code}'
         : null;
     _setState(
       TelegramAuthorizationViewState(

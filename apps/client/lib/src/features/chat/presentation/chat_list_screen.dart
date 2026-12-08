@@ -34,6 +34,8 @@ final class ChatListPresentationState {
     this.paymentHistory,
     this.hasMoreChats = false,
     this.loadingMoreChats = false,
+    this.initialChatsLoading = false,
+    this.initialChatsFailed = false,
   });
 
   const ChatListPresentationState.disconnected()
@@ -46,6 +48,8 @@ final class ChatListPresentationState {
   final PaymentHistory? paymentHistory;
   final bool hasMoreChats;
   final bool loadingMoreChats;
+  final bool initialChatsLoading;
+  final bool initialChatsFailed;
 }
 
 class ChatListScreen extends StatelessWidget {
@@ -59,6 +63,7 @@ class ChatListScreen extends StatelessWidget {
     this.onUnlinked,
     this.chatBuilder,
     this.onLoadMoreChats,
+    this.onRetryLoad,
   });
 
   final ChatListPresentationState state;
@@ -70,6 +75,7 @@ class ChatListScreen extends StatelessWidget {
   final Widget Function(BuildContext context, ChatThreadPresentation thread)?
   chatBuilder;
   final VoidCallback? onLoadMoreChats;
+  final VoidCallback? onRetryLoad;
 
   @override
   Widget build(BuildContext context) {
@@ -118,11 +124,15 @@ class ChatListScreen extends StatelessWidget {
       body: isDisconnected
           ? _DisconnectedState(onReconnect: onReconnect)
           : accountUnavailable
-          ? const _LoadingAccountState()
+          ? _LoadingAccountState(
+              failed: state.initialChatsFailed,
+              onRetry: onRetryLoad,
+            )
           : _ConnectedChatList(
               state: state,
               chatBuilder: chatBuilder,
               onLoadMoreChats: onLoadMoreChats,
+              onRetryLoad: onRetryLoad,
             ),
     );
   }
@@ -132,24 +142,38 @@ class ChatListScreen extends StatelessWidget {
       context: context,
       unlink: accountUnlink!,
     );
-    if (result?.localCleanupComplete ?? false) onUnlinked?.call();
+    if (result?.telegramDeletion?.isComplete ?? false) onUnlinked?.call();
   }
 }
 
 class _LoadingAccountState extends StatelessWidget {
-  const _LoadingAccountState();
+  const _LoadingAccountState({required this.failed, this.onRetry});
+
+  final bool failed;
+  final VoidCallback? onRetry;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const CircularProgressIndicator(),
-        const SizedBox(height: 16),
-        Text(appLocalizationsOf(context).loadingChats),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final l10n = appLocalizationsOf(context);
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!failed) const CircularProgressIndicator(),
+          if (!failed) const SizedBox(height: 16),
+          Text(failed ? l10n.chatListLoadFailed : l10n.loadingChats),
+          if (failed && onRetry != null) ...[
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+              label: Text(l10n.retry),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 class _DisconnectedState extends StatelessWidget {
@@ -191,12 +215,14 @@ class _ConnectedChatList extends StatefulWidget {
     required this.state,
     this.chatBuilder,
     this.onLoadMoreChats,
+    this.onRetryLoad,
   });
 
   final ChatListPresentationState state;
   final Widget Function(BuildContext context, ChatThreadPresentation thread)?
   chatBuilder;
   final VoidCallback? onLoadMoreChats;
+  final VoidCallback? onRetryLoad;
 
   @override
   State<_ConnectedChatList> createState() => _ConnectedChatListState();
@@ -222,7 +248,11 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     final archivedThreads = state.threads
         .where((thread) => thread.summary.isArchived)
         .toList(growable: false);
+    final savedMessagesThread = state.threads
+        .where((thread) => thread.summary.isSavedMessages)
+        .firstOrNull;
     final displayedThreads = (_showArchived ? archivedThreads : activeThreads)
+        .where((thread) => !thread.summary.isSavedMessages)
         .where(_matchesSearch)
         .toList(growable: false);
     final selectedThread = _selectedThread(activeThreads);
@@ -236,6 +266,18 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
             content: Text(l10n.offline),
             actions: const [SizedBox.shrink()],
           ),
+        if (state.initialChatsLoading) const LinearProgressIndicator(),
+        if (state.initialChatsFailed)
+          MaterialBanner(
+            content: Text(l10n.chatListLoadFailed),
+            actions: [
+              TextButton.icon(
+                onPressed: widget.onRetryLoad,
+                icon: const Icon(Icons.refresh),
+                label: Text(l10n.retry),
+              ),
+            ],
+          ),
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -246,6 +288,12 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                 displayedThreads: displayedThreads,
                 archivedCount: archivedThreads.length,
                 selectedThread: selectedThread,
+                savedMessagesThread:
+                    _showArchived ||
+                        savedMessagesThread == null ||
+                        !_matchesSearch(savedMessagesThread)
+                    ? null
+                    : savedMessagesThread,
                 isDesktop: isDesktop,
                 l10n: l10n,
               );
@@ -283,7 +331,11 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
   bool _matchesSearch(ChatThreadPresentation thread) {
     final query = _searchQuery.trim().toLowerCase();
     if (query.isEmpty) return true;
-    final title = thread.summary.title.toLowerCase();
+    final title =
+        (thread.summary.isSavedMessages
+                ? appLocalizationsOf(context).savedMessages
+                : thread.summary.title)
+            .toLowerCase();
     final preview = _threadPreview(
       thread,
       appLocalizationsOf(context),
@@ -305,6 +357,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     required List<ChatThreadPresentation> displayedThreads,
     required int archivedCount,
     required ChatThreadPresentation? selectedThread,
+    required ChatThreadPresentation? savedMessagesThread,
     required bool isDesktop,
     required AppLocalizations l10n,
   }) {
@@ -350,6 +403,27 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
             ),
           ),
         ),
+        if (!_showArchived && savedMessagesThread != null)
+          ListTile(
+            key: const ValueKey<String>('saved-messages-chat-row'),
+            selected:
+                isDesktop &&
+                savedMessagesThread.summary.chatId ==
+                    selectedThread?.summary.chatId,
+            leading: const CircleAvatar(child: Icon(Icons.bookmark)),
+            title: Text(l10n.savedMessages),
+            subtitle: Text(_threadPreview(savedMessagesThread, l10n)),
+            trailing: savedMessagesThread.summary.unreadCount > 0
+                ? CircleAvatar(
+                    radius: 12,
+                    child: Text(
+                      '${savedMessagesThread.summary.unreadCount}',
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                  )
+                : null,
+            onTap: () => _openThread(context, savedMessagesThread, isDesktop),
+          ),
         if (!_showArchived && archivedCount > 0)
           ListTile(
             key: const ValueKey<String>('archive-folder-row'),
@@ -440,7 +514,9 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
       child:
           widget.chatBuilder?.call(context, thread) ??
           ChatScreen(
-            title: thread.summary.title,
+            title: thread.summary.isSavedMessages
+                ? l10n.savedMessages
+                : thread.summary.title,
             chatKind: thread.summary.kind,
             avatarLocalPath: thread.summary.avatarLocalPath,
             connectionState: widget.state.connectionState,
@@ -465,7 +541,9 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
         builder: (context) =>
             widget.chatBuilder?.call(context, thread) ??
             ChatScreen(
-              title: thread.summary.title,
+              title: thread.summary.isSavedMessages
+                  ? appLocalizationsOf(context).savedMessages
+                  : thread.summary.title,
               chatKind: thread.summary.kind,
               avatarLocalPath: thread.summary.avatarLocalPath,
               connectionState: widget.state.connectionState,
@@ -528,6 +606,9 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
   }
 
   static Widget _chatAvatar(TelegramChatSummary summary) {
+    if (summary.isSavedMessages) {
+      return const CircleAvatar(child: Icon(Icons.bookmark));
+    }
     final path = summary.avatarLocalPath;
     if (path != null && path.isNotEmpty) {
       return CircleAvatar(

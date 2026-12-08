@@ -9,6 +9,8 @@
   "telegramNotConnected": "Telegram 未连接",
   "connectTelegram": "连接 Telegram",
   "connectService": "连接 Sanovabase 服务",
+  "backendConnectDescription": "Telegram 已在本机连接。请使用 Telegram 登录，将此设备关联到 Sanovabase AI 和账户服务。聊天会话会保留在此设备上。",
+  "backendAwaitingApproval": "请在 Telegram 中批准 Sanovabase 登录以完成设置。",
   "invoiceHistory": "账单和付款",
   "unlinkAccount": "断开账号",
   "offline": "离线 — 本地聊天仍可查看。新消息将在恢复连接后处理。",
@@ -218,6 +220,10 @@
   "operationFailed": "操作失败。请再试一次。",
   "telegramActionNotAllowed": "Telegram 不允许在此聊天中执行此操作。",
   "cancelUnconfirmed": "无法确认取消。",
+  "messageStatusSending": "发送中",
+  "messageStatusSent": "已通过 Telegram 发送",
+  "messageStatusFailed": "Telegram 无法发送此消息",
+  "messageStatusRead": "已在 Telegram 中读过",
   "messageSent": "消息已发送。",
   "messageNotSent": "Telegram 确认消息未发送。",
   "sendStatusUnknown": "发送状态未知。该消息不会自动再次发送。",
@@ -259,5 +265,59 @@
         "type": "String"
       }
     }
-  }
+  },
+  "selectMessage": "选择消息",
+  "selectedMessagesCount": "已选择 {count} 条",
+  "@selectedMessagesCount": {
+    "description": "Number of selected Telegram messages",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "copySelectedMessages": "复制所选消息",
+  "cancelSelection": "取消选择",
+  "savedMessages": "收藏的消息",
+  "presenceOnline": "在线",
+  "presenceOffline": "离线",
+  "presenceRecently": "最近上线",
+  "presenceLastWeek": "一周内上线",
+  "presenceLastMonth": "一个月内上线",
+  "presenceLastSeenAt": "最后上线时间：{time}",
+  "groupMemberCount": "{count} 位成员",
+  "@presenceLastSeenAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@groupMemberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectCountry": "选择国家/地区",
+  "searchCountry": "搜索国家/地区",
+  "phoneNumberHint": "选择国家/地区代码并输入号码",
+  "phoneNumberHelp": "选择国家/地区，然后输入不含国家/地区代码的号码。也可以粘贴以 + 开头的完整号码。",
+  "qrScanInstruction": "请使用已登录设备上的 Telegram 扫描此二维码。",
+  "usePhoneNumber": "使用电话号码",
+  "invalidPhoneNumber": "请输入所选国家/地区的有效电话号码。",
+  "cancelQrLoginTitle": "取消二维码登录？",
+  "cancelQrLoginDescription": "这会取消当前二维码登录。切换到手机号登录需要 Telegram 结束 TDLib 会话，这会清除此会话的本地 Telegram 数据。要继续吗？",
+  "chatListLoadFailed": "无法加载聊天列表。",
+  "disconnectBackendFailed": "Sanovabase 无法确认已退出登录。请检查网络连接后重试。",
+  "disconnectTelegramCleanupFailed": "无法从此设备删除部分 Telegram 数据。请在使用其他账号登录前重试。",
+  "disconnectSecretCleanupFailed": "无法从此设备删除部分账号数据。请重试。",
+  "disconnectGenericFailed": "退出登录未完成，请重试。",
+  "telegramSessionRecoveryTitle": "重新连接 Telegram 账号",
+  "telegramSessionRecoveryMessage": "Sanovabase 无法打开此设备上的 Telegram 会话。云端聊天仍保存在你的 Telegram 账号中。你可以在此设置新会话；此设备上的聊天副本和临时文件将被删除。你的 Telegram 账号不会被删除。",
+  "telegramSessionRecoveryConfirmation": "Sanovabase 将删除此设备上保存的 Telegram 副本并准备新会话。你需要重新登录 Telegram。账号和云端聊天不会被删除。",
+  "telegramSessionRecoveryFailed": "Sanovabase 无法准备新会话。请关闭其他 Sanovabase 窗口后重试。",
+  "reconnectTelegram": "重新连接 Telegram",
+  "runtimeCouldNotStart": "应用无法启动。请检查应用配置后重试。"
 }

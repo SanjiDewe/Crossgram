@@ -1,4 +1,11 @@
+import 'package:country_code_picker/country_code_picker.dart';
+// country_code_picker uses Flutter Material directly while this app uses the
+// material_ui fork, so its search decoration must use Flutter's matching type.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' as flutter_material show InputDecoration;
 import 'package:material_ui/material_ui.dart';
+import 'package:phone_numbers_parser/phone_numbers_parser.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../telegram/application/telegram_authorization_port.dart';
 import '../application/telegram_authorization_controller.dart';
@@ -12,11 +19,15 @@ class TelegramAuthorizationScreen extends StatefulWidget {
     required this.controller,
     this.applicationLanguage,
     this.openExternalLink,
+    this.onRetry,
+    this.onBackToPhoneNumber,
   });
 
   final TelegramAuthorizationController controller;
   final ApplicationLanguageController? applicationLanguage;
   final Future<bool> Function(Uri link)? openExternalLink;
+  final VoidCallback? onRetry;
+  final VoidCallback? onBackToPhoneNumber;
 
   @override
   State<TelegramAuthorizationScreen> createState() =>
@@ -27,10 +38,14 @@ class _TelegramAuthorizationScreenState
     extends State<TelegramAuthorizationScreen> {
   final _primary = TextEditingController();
   final _secondary = TextEditingController();
+  late String _selectedCountryCode;
+  String? _phoneInputError;
 
   @override
   void initState() {
     super.initState();
+    _selectedCountryCode =
+        WidgetsBinding.instance.platformDispatcher.locale.countryCode ?? 'ID';
     widget.controller.addListener(_changed);
   }
 
@@ -70,6 +85,13 @@ class _TelegramAuthorizationScreenState
     return Scaffold(
       appBar: AppBar(
         title: Text(appLocalizationsOf(context).phoneConnectTitle),
+        leading: state is TelegramAuthorizationWaitOtherDevice
+            ? IconButton(
+                tooltip: l10n.usePhoneNumber,
+                onPressed: view.busy ? null : _confirmReturnToPhoneNumber,
+                icon: const Icon(Icons.arrow_back),
+              )
+            : null,
         actions: [
           if (widget.applicationLanguage != null) _languageMenu(context),
         ],
@@ -105,6 +127,14 @@ class _TelegramAuthorizationScreenState
                       ),
                       textAlign: TextAlign.center,
                     ),
+                    if (view.errorCode!.startsWith('tdlib_')) ...[
+                      const SizedBox(height: 6),
+                      SelectableText(
+                        view.errorCode!,
+                        key: const ValueKey('tdlib-authorization-error-code'),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                   ],
                   if (view.busy ||
                       state is TelegramAuthorizationInitializing) ...[
@@ -136,6 +166,80 @@ class _TelegramAuthorizationScreenState
   );
 
   List<Widget> _fields(TelegramAuthorizationState state) {
+    if (state is TelegramAuthorizationWaitPhoneNumber) {
+      final l10n = appLocalizationsOf(context);
+      return [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: Theme.of(context).dividerColor),
+            ),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              CountryCodePicker(
+                key: const ValueKey('tdlib-country-code-picker'),
+                initialSelection: _selectedCountryCode,
+                favorite: const ['ID', 'US', 'GB'],
+                showFlag: true,
+                showDropDownButton: true,
+                headerText: l10n.selectCountry,
+                searchDecoration: flutter_material.InputDecoration(
+                  hintText: l10n.searchCountry,
+                ),
+                onInit: (country) {
+                  if (country?.code != null) {
+                    _selectedCountryCode = country!.code!;
+                  }
+                },
+                onChanged: (country) {
+                  if (country.code != null) {
+                    setState(() {
+                      _selectedCountryCode = country.code!;
+                      _phoneInputError = null;
+                    });
+                  }
+                },
+              ),
+              Expanded(
+                child: TextField(
+                  key: const ValueKey('tdlib-phone'),
+                  controller: _primary,
+                  keyboardType: TextInputType.phone,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  textInputAction: TextInputAction.done,
+                  decoration: InputDecoration(
+                    labelText: l10n.phoneNumber,
+                    border: InputBorder.none,
+                    hintText: l10n.phoneNumberHint,
+                  ),
+                  onChanged: (_) {
+                    if (_phoneInputError != null) {
+                      setState(() => _phoneInputError = null);
+                    }
+                  },
+                  onSubmitted: (_) => _submit(state),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          l10n.phoneNumberHelp,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        if (_phoneInputError != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            _phoneInputError!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ],
+      ];
+    }
     if (state is TelegramAuthorizationWaitRegistration) {
       return [
         TextField(
@@ -162,12 +266,6 @@ class _TelegramAuthorizationScreenState
       ];
     }
     final field = switch (state) {
-      TelegramAuthorizationWaitPhoneNumber() => (
-        key: 'tdlib-phone',
-        label: appLocalizationsOf(context).phoneNumber,
-        obscure: false,
-        keyboard: TextInputType.phone,
-      ),
       TelegramAuthorizationWaitEmailAddress() => (
         key: 'tdlib-email',
         label: appLocalizationsOf(context).emailAddress,
@@ -218,8 +316,41 @@ class _TelegramAuthorizationScreenState
     TelegramAuthorizationState state, {
     required bool busy,
   }) {
+    if (state is TelegramAuthorizationFailure &&
+        state.diagnosticCode == 'database_key_mismatch') {
+      return const [];
+    }
+    if (state is TelegramAuthorizationFailure ||
+        state is TelegramAuthorizationUnsupported) {
+      return [
+        const SizedBox(height: 20),
+        FilledButton.icon(
+          onPressed: busy ? null : widget.onRetry,
+          icon: const Icon(Icons.refresh),
+          label: Text(appLocalizationsOf(context).retry),
+        ),
+      ];
+    }
     if (state is TelegramAuthorizationWaitOtherDevice) {
       return [
+        Center(
+          child: SizedBox.square(
+            dimension: 240,
+            child: QrImageView(
+              key: const ValueKey('telegram-login-qr'),
+              data: state.link.toString(),
+              version: QrVersions.auto,
+              backgroundColor: Colors.white,
+              errorCorrectionLevel: QrErrorCorrectLevel.Q,
+              semanticsLabel: appLocalizationsOf(context).qrScanInstruction,
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          appLocalizationsOf(context).qrScanInstruction,
+          textAlign: TextAlign.center,
+        ),
         const SizedBox(height: 20),
         FilledButton.icon(
           onPressed: busy || widget.openExternalLink == null
@@ -228,8 +359,6 @@ class _TelegramAuthorizationScreenState
           icon: const Icon(Icons.open_in_new),
           label: Text(appLocalizationsOf(context).verifyOtherDevice),
         ),
-        const SizedBox(height: 8),
-        SelectableText(state.link.toString(), textAlign: TextAlign.center),
       ];
     }
     if (state is TelegramAuthorizationReady ||
@@ -266,7 +395,19 @@ class _TelegramAuthorizationScreenState
   Future<void> _submit(TelegramAuthorizationState state) async {
     final value = _primary.text;
     if (state is TelegramAuthorizationWaitPhoneNumber) {
-      await widget.controller.submitPhoneNumber(value);
+      String formatted;
+      try {
+        formatted = _formatPhoneNumber(value);
+      } on ArgumentError {
+        if (mounted) {
+          setState(() {
+            _phoneInputError = appLocalizationsOf(context).invalidPhoneNumber;
+          });
+        }
+        return;
+      }
+      setState(() => _phoneInputError = null);
+      await widget.controller.submitPhoneNumber(formatted);
     } else if (state is TelegramAuthorizationWaitEmailAddress) {
       await widget.controller.submitEmailAddress(value);
     } else if (state is TelegramAuthorizationWaitEmailCode) {
@@ -280,6 +421,59 @@ class _TelegramAuthorizationScreenState
         firstName: value,
         lastName: _secondary.text,
       );
+    }
+  }
+
+  String _formatPhoneNumber(String input) {
+    final raw = input.trim();
+    if (raw.isEmpty) {
+      throw ArgumentError.value(
+        input,
+        'phoneNumber',
+        'A phone number is required.',
+      );
+    }
+    try {
+      final country = IsoCode.values.firstWhere(
+        (code) => code.name == _selectedCountryCode.toUpperCase(),
+      );
+      final number = PhoneNumber.parse(raw, callerCountry: country);
+      if (!number.isValid()) {
+        throw ArgumentError.value(
+          input,
+          'phoneNumber',
+          'Invalid phone number.',
+        );
+      }
+      return number.format(format: PhoneNumberFormat.e164);
+    } on ArgumentError {
+      rethrow;
+    } on Object {
+      throw ArgumentError.value(input, 'phoneNumber', 'Invalid phone number.');
+    }
+  }
+
+  Future<void> _confirmReturnToPhoneNumber() async {
+    final l10n = appLocalizationsOf(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.cancelQrLoginTitle),
+        content: Text(l10n.cancelQrLoginDescription),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.usePhoneNumber),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      widget.onBackToPhoneNumber?.call();
     }
   }
 
@@ -315,6 +509,14 @@ class _TelegramAuthorizationScreenState
   };
 
   static String _safeError(String code, AppLocalizations l10n) {
+    if (code == 'tdlib_database_key_mismatch') {
+      return 'TDLib cannot open the local Telegram database because its stored '
+          'encryption key does not match. Retry will not fix this. Preserve a '
+          'backup of the local TDLib data first. Recovery requires restoring '
+          'the matching key or resetting only the local TDLib database and '
+          'key, then signing in to Telegram again. This screen has not deleted '
+          'your local data.';
+    }
     if (code == 'input_invalid') {
       return l10n.loginGenericError;
     }

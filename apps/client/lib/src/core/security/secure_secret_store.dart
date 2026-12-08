@@ -59,9 +59,24 @@ final class SecureSessionWriteError implements Exception {
 final class SecureSecretStore {
   SecureSecretStore(this._storage);
 
+  static const backendOnboardingPromptedKey =
+      'sanovabase.backend_onboarding_prompted.v2';
+
   final SecureStoragePort _storage;
 
   Future<String?> read(SecureSecret secret) => _storage.read(secret.storageKey);
+
+  Future<bool> hasBackendSession() async =>
+      await read(SecureSecret.internalAccessToken) != null;
+
+  Future<bool> wasBackendOnboardingPrompted() async =>
+      await _storage.read(backendOnboardingPromptedKey) == 'true';
+
+  Future<void> markBackendOnboardingPrompted() =>
+      _storage.write(backendOnboardingPromptedKey, 'true');
+
+  Future<void> resetBackendOnboardingPrompted() =>
+      _storage.delete(backendOnboardingPromptedKey);
 
   Future<void> write(SecureSecret secret, String value) async {
     if (value.isEmpty) {
@@ -132,8 +147,15 @@ final class SecureSecretStore {
   });
 
   /// Destructive unlink removes every Sanovabase/TDLib secret on this install.
-  Future<SecretDeletionResult> clearForUnlink() =>
-      _deleteAndVerify(SecureSecret.values.toSet());
+  Future<SecretDeletionResult> clearForUnlink({
+    bool preserveTdlibEncryptionKey = false,
+  }) {
+    final targets = SecureSecret.values.toSet();
+    if (preserveTdlibEncryptionKey) {
+      targets.remove(SecureSecret.tdlibDatabaseEncryptionKey);
+    }
+    return _deleteAndVerify(targets);
+  }
 
   Future<SecretDeletionResult> _deleteAndVerify(
     Set<SecureSecret> targets,

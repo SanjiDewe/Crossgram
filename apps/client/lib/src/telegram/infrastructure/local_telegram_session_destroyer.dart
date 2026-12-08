@@ -31,7 +31,11 @@ final class FilesystemLocalTelegramSessionDestroyer
     final cacheDeleted = filesPath == databasePath
         ? databaseDeleted
         : await _deleteDirectory(filesPath);
-    final encryptionKeyDeleted = await _deleteEncryptionKey();
+    // Keep the key whenever any encrypted TDLib data remains. Removing it
+    // would make a partial cleanup unrecoverable on the next launch.
+    final encryptionKeyDeleted = databaseDeleted && cacheDeleted
+        ? await _deleteEncryptionKey()
+        : false;
     return LocalTelegramDeletionResult(
       databaseDeleted: databaseDeleted,
       encryptionKeyDeleted: encryptionKeyDeleted,

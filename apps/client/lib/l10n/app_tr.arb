@@ -9,6 +9,8 @@
   "telegramNotConnected": "Telegram bağlı değil",
   "connectTelegram": "Telegram'ı bağla",
   "connectService": "Sanovabase hizmetlerine bağlan",
+  "backendConnectDescription": "Telegram bu cihaza yerel olarak bağlandı. Bu cihazı Sanovabase yapay zekâ ve hesap hizmetlerine bağlamak için Telegram ile giriş yapın. Sohbet oturumunuz bu cihazda kalır.",
+  "backendAwaitingApproval": "Kurulumu tamamlamak için Telegram’da Sanovabase girişini onaylayın.",
   "invoiceHistory": "Faturalar ve ödemeler",
   "unlinkAccount": "Hesabın bağlantısını kes",
   "offline": "Çevrimdışı — yerel sohbetler kullanılabilir. Yeni mesajlar bağlantı kurulana kadar bekler.",
@@ -218,6 +220,10 @@
   "operationFailed": "İşlem başarısız oldu. Lütfen tekrar deneyin.",
   "telegramActionNotAllowed": "Telegram bu sohbette bu işleme izin vermiyor.",
   "cancelUnconfirmed": "İptal onaylanamadı.",
+  "messageStatusSending": "Gönderiliyor",
+  "messageStatusSent": "Telegram üzerinden gönderildi",
+  "messageStatusFailed": "Telegram bu mesajı gönderemedi",
+  "messageStatusRead": "Telegram üzerinden okundu",
   "messageSent": "Mesaj gönderildi.",
   "messageNotSent": "Telegram mesajın gönderilmediğini doğruladı.",
   "sendStatusUnknown": "Gönderme durumu bilinmiyor. Mesaj otomatik olarak tekrar gönderilmedi.",
@@ -259,5 +265,59 @@
         "type": "String"
       }
     }
-  }
+  },
+  "selectMessage": "Mesajı seç",
+  "selectedMessagesCount": "{count} seçildi",
+  "@selectedMessagesCount": {
+    "description": "Number of selected Telegram messages",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "copySelectedMessages": "Seçilen mesajları kopyala",
+  "cancelSelection": "Seçimi iptal et",
+  "savedMessages": "Kayıtlı Mesajlar",
+  "presenceOnline": "Çevrimiçi",
+  "presenceOffline": "Çevrimdışı",
+  "presenceRecently": "Yakın zamanda görüldü",
+  "presenceLastWeek": "Son bir hafta içinde görüldü",
+  "presenceLastMonth": "Son bir ay içinde görüldü",
+  "presenceLastSeenAt": "Son görülme: {time}",
+  "groupMemberCount": "{count} üye",
+  "@presenceLastSeenAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@groupMemberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectCountry": "Ülke seçin",
+  "searchCountry": "Ülke ara",
+  "phoneNumberHint": "Ülke kodunu seçip numaranızı girin",
+  "phoneNumberHelp": "Ülkenizi seçin ve ülke kodu olmadan numaranızı girin. + ile başlayan tam numarayı da yapıştırabilirsiniz.",
+  "qrScanInstruction": "Bu QR kodunu oturum açılmış bir cihazdaki Telegram ile tarayın.",
+  "usePhoneNumber": "Telefon numarası kullan",
+  "invalidPhoneNumber": "Seçilen ülke için geçerli bir telefon numarası girin.",
+  "cancelQrLoginTitle": "QR ile giriş iptal edilsin mi?",
+  "cancelQrLoginDescription": "Bu işlem mevcut QR ile girişi iptal eder. Telefon numarasıyla girişe geçmek için Telegram TDLib oturumunu sonlandırmalıdır; bu oturumun yerel Telegram verileri silinir. Devam edilsin mi?",
+  "chatListLoadFailed": "Sohbet listesi yüklenemedi.",
+  "disconnectBackendFailed": "Sanovabase oturum kapatmayı doğrulayamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.",
+  "disconnectTelegramCleanupFailed": "Bu cihazdaki bazı Telegram verileri kaldırılamadı. Başka bir hesapla giriş yapmadan önce yeniden deneyin.",
+  "disconnectSecretCleanupFailed": "Bu cihazdaki bazı hesap verileri kaldırılamadı. Yeniden deneyin.",
+  "disconnectGenericFailed": "Oturum kapatma tamamlanmadı. Yeniden deneyin.",
+  "telegramSessionRecoveryTitle": "Telegram hesabınızı yeniden bağlayın",
+  "telegramSessionRecoveryMessage": "Sanovabase bu cihazdaki Telegram oturumunu açamıyor. Bulut sohbetleriniz Telegram hesabınızda kalır. Burada yeni bir oturum kurabilirsiniz; bu cihazdaki sohbet kopyası ve geçici dosyalar silinir. Telegram hesabınız silinmez.",
+  "telegramSessionRecoveryConfirmation": "Sanovabase bu cihazda saklanan Telegram kopyasını silip yeni bir oturum hazırlayacak. Telegram'a yeniden giriş yapmanız gerekir. Hesabınız ve bulut sohbetleriniz silinmez.",
+  "telegramSessionRecoveryFailed": "Sanovabase yeni bir oturum hazırlayamadı. Diğer Sanovabase pencerelerini kapatıp yeniden deneyin.",
+  "reconnectTelegram": "Telegram'ı yeniden bağla",
+  "runtimeCouldNotStart": "Uygulama başlatılamadı. Uygulama ayarlarını kontrol edip yeniden deneyin."
 }

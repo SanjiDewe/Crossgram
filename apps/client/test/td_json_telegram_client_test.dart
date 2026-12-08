@@ -119,13 +119,21 @@ final class _Harness {
   }
 
   Future<_SentRequest> requestAt(int index, String type) async {
+    const metadataRequests = {
+      'getUser',
+      'getBasicGroup',
+      'getSupergroup',
+      'getBasicGroupFullInfo',
+      'getSupergroupFullInfo',
+    };
     List<_SentRequest> requests() => native.sent.where((request) {
       final requestType = request.body['@type'];
-      if (type == 'setTdlibParameters') {
-        return requestType == type;
+      if (requestType == 'getAuthorizationState' ||
+          requestType == 'setTdlibParameters') {
+        return type == requestType;
       }
-      return requestType != 'getAuthorizationState' &&
-          requestType != 'setTdlibParameters';
+      if (metadataRequests.contains(type)) return requestType == type;
+      return !metadataRequests.contains(requestType);
     }).toList();
 
     for (
@@ -949,6 +957,78 @@ void main() {
         ),
         isTrue,
       );
+      await harness.close();
+    },
+  );
+
+  test(
+    'preserves TDLib text entities and UTF-16 ranges in message updates',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      final historyFuture = harness.client.loadHistory(
+        chatId: const ChatId(55),
+        limit: 10,
+      );
+      final history = await harness.requestAt(0, 'getChatHistory');
+      harness.respond(history, {
+        '@type': 'messages',
+        'total_count': 1,
+        'messages': [
+          {
+            ..._textMessage(id: 21, isFromOffline: true),
+            'content': {
+              '@type': 'messageText',
+              'text': {
+                '@type': 'formattedText',
+                'text': 'Hi 😀 world',
+                'entities': [
+                  {
+                    '@type': 'textEntity',
+                    'offset': 6,
+                    'length': 5,
+                    'type': {'@type': 'textEntityTypeBold'},
+                  },
+                  {
+                    '@type': 'textEntity',
+                    'offset': 0,
+                    'length': 2,
+                    'type': {
+                      '@type': 'textEntityTypeTextUrl',
+                      'url': 'https://example.com',
+                    },
+                  },
+                  {
+                    '@type': 'textEntity',
+                    'offset': 3,
+                    'length': 2,
+                    'type': {
+                      '@type': 'textEntityTypeCustomEmoji',
+                      'custom_emoji_id': 987,
+                    },
+                  },
+                  {
+                    '@type': 'textEntity',
+                    'offset': 3,
+                    'length': 1,
+                    'type': {'@type': 'textEntityTypeItalic'},
+                  },
+                ],
+              },
+            },
+          },
+        ],
+      });
+
+      final message = (await historyFuture).single;
+      expect(message.text, 'Hi 😀 world');
+      expect(message.entities, hasLength(3));
+      expect(message.entities[0].kind, TelegramTextEntityKind.bold);
+      expect(message.entities[0].offset, 6);
+      expect(message.entities[1].kind, TelegramTextEntityKind.textUrl);
+      expect(message.entities[1].argument, 'https://example.com');
+      expect(message.entities[2].kind, TelegramTextEntityKind.customEmoji);
+      expect(message.entities[2].argument, '987');
       await harness.close();
     },
   );

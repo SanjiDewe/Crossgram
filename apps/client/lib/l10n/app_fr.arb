@@ -9,6 +9,8 @@
   "telegramNotConnected": "Telegram n’est pas connecté",
   "connectTelegram": "Connecter Telegram",
   "connectService": "Connecter les services Sanovabase",
+  "backendConnectDescription": "Telegram est connecté localement. Connectez-vous avec Telegram pour associer cet appareil aux services de compte et d’IA de Sanovabase. Votre session de discussion reste sur cet appareil.",
+  "backendAwaitingApproval": "Approuvez la connexion à Sanovabase dans Telegram pour terminer la configuration.",
   "invoiceHistory": "Factures et paiements",
   "unlinkAccount": "Déconnecter le compte",
   "offline": "Hors ligne — les discussions locales restent disponibles. Les nouveaux messages attendront la reconnexion.",
@@ -218,6 +220,10 @@
   "operationFailed": "L'opération a échoué. Veuillez réessayer.",
   "telegramActionNotAllowed": "Telegram n'autorise pas cette action dans cette discussion.",
   "cancelUnconfirmed": "L'annulation n'a pas pu être confirmée.",
+  "messageStatusSending": "Envoi en cours",
+  "messageStatusSent": "Envoyé par Telegram",
+  "messageStatusFailed": "Telegram n’a pas pu envoyer ce message",
+  "messageStatusRead": "Lu par Telegram",
   "messageSent": "Message envoyé.",
   "messageNotSent": "Telegram a confirmé que le message n'avait pas été envoyé.",
   "sendStatusUnknown": "Le statut d'envoi est inconnu. Le message n'a pas été renvoyé automatiquement.",
@@ -259,5 +265,59 @@
         "type": "String"
       }
     }
-  }
+  },
+  "selectMessage": "Sélectionner le message",
+  "selectedMessagesCount": "{count} sélectionnés",
+  "@selectedMessagesCount": {
+    "description": "Number of selected Telegram messages",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "copySelectedMessages": "Copier les messages sélectionnés",
+  "cancelSelection": "Annuler la sélection",
+  "savedMessages": "Messages enregistrés",
+  "presenceOnline": "En ligne",
+  "presenceOffline": "Hors ligne",
+  "presenceRecently": "Vu récemment",
+  "presenceLastWeek": "Vu au cours de la dernière semaine",
+  "presenceLastMonth": "Vu au cours du dernier mois",
+  "presenceLastSeenAt": "Vu {time}",
+  "groupMemberCount": "{count} membres",
+  "@presenceLastSeenAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@groupMemberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectCountry": "Choisir un pays",
+  "searchCountry": "Rechercher un pays",
+  "phoneNumberHint": "Choisissez votre indicatif et saisissez votre numéro",
+  "phoneNumberHelp": "Sélectionnez votre pays, puis saisissez votre numéro sans indicatif. Vous pouvez aussi coller un numéro complet commençant par +.",
+  "qrScanInstruction": "Scannez ce code QR avec Telegram sur un appareil déjà connecté.",
+  "usePhoneNumber": "Utiliser le numéro de téléphone",
+  "invalidPhoneNumber": "Saisissez un numéro de téléphone valide pour le pays sélectionné.",
+  "cancelQrLoginTitle": "Annuler la connexion par QR ?",
+  "cancelQrLoginDescription": "La connexion QR en cours sera annulée. Telegram doit terminer la session TDLib pour passer à la connexion par téléphone, ce qui effacera les données Telegram locales de cette session. Continuer ?",
+  "chatListLoadFailed": "Impossible de charger la liste des discussions.",
+  "disconnectBackendFailed": "Sanovabase n’a pas pu confirmer la déconnexion. Vérifiez votre connexion Internet et réessayez.",
+  "disconnectTelegramCleanupFailed": "Certaines données Telegram n’ont pas pu être supprimées de cet appareil. Réessayez avant de vous connecter avec un autre compte.",
+  "disconnectSecretCleanupFailed": "Certaines données du compte n’ont pas pu être supprimées de cet appareil. Réessayez.",
+  "disconnectGenericFailed": "La déconnexion n’est pas terminée. Réessayez.",
+  "telegramSessionRecoveryTitle": "Reconnecter votre compte Telegram",
+  "telegramSessionRecoveryMessage": "Sanovabase ne peut pas ouvrir la session Telegram sur cet appareil. Vos discussions cloud restent dans votre compte Telegram. Vous pouvez configurer une nouvelle session ici ; la copie locale des discussions et les fichiers temporaires de cet appareil seront supprimés. Votre compte Telegram ne sera pas supprimé.",
+  "telegramSessionRecoveryConfirmation": "Sanovabase supprimera la copie Telegram stockée sur cet appareil et préparera une nouvelle session. Vous devrez vous reconnecter à Telegram. Votre compte et vos discussions cloud ne seront pas supprimés.",
+  "telegramSessionRecoveryFailed": "Sanovabase n’a pas pu préparer une nouvelle session. Fermez les autres fenêtres Sanovabase, puis réessayez.",
+  "reconnectTelegram": "Reconnecter Telegram",
+  "runtimeCouldNotStart": "L’application n’a pas pu démarrer. Vérifiez sa configuration, puis réessayez."
 }
