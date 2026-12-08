@@ -319,5 +319,12 @@
   "telegramSessionRecoveryConfirmation": "Sanovabase eliminará la copia de Telegram de este dispositivo y preparará una sesión nueva. Tendrás que volver a iniciar sesión en Telegram. No se eliminarán tu cuenta ni tus chats en la nube.",
   "telegramSessionRecoveryFailed": "Sanovabase no pudo preparar una sesión nueva. Cierra las demás ventanas de Sanovabase e inténtalo de nuevo.",
   "reconnectTelegram": "Volver a conectar Telegram",
-  "runtimeCouldNotStart": "No se pudo iniciar la aplicación. Comprueba su configuración e inténtalo de nuevo."
+  "runtimeCouldNotStart": "No se pudo iniciar la aplicación. Comprueba su configuración e inténtalo de nuevo.",
+  "archiveChat": "Archivar chat",
+  "unarchiveChat": "Sacar del archivo",
+  "pinChat": "Fijar chat",
+  "unpinChat": "Desfijar chat",
+  "markChatUnread": "Marcar como no leído",
+  "markChatRead": "Marcar como leído",
+  "chatActionFailed": "No se pudo actualizar el chat. Inténtalo de nuevo."
 }

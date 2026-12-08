@@ -15,18 +15,18 @@ Sanovabase is a cross-platform Telegram communication client with optional AI tr
 
 ## Current status
 
-**GitHub CI checked 8 December 2026:** remote `main` is at `771c75f`. Flutter quality, Windows build, backend/PostgreSQL, and Secret Scan passed on that commit. The latest Apple integration and Android build passed on `18be7a1`; the latest TDLib Android integration passed on `ad1fd84`. The current local checkpoint `a77fa9c` is not on GitHub and has no CI result yet. Recent local CI-filter updates are also unpushed. See the [CI handoff](Docs/CODEX_HANDOFF.md) for run links and exact limits.
+**CI and local checkpoint checked 9 December 2026:** the reviewed local chat-list search/action change set is based on `e562427` and has passed 231 Flutter tests, analyzer, formatting, and staged diff checks. It has no completed GitHub CI result. The latest known Flutter quality and Windows build runs passed on `cb87abf`; Android build, TDLib Android integration, and Secret Scan passed on `e562427`. The Apple run on `cb87abf` timed out in its iOS Simulator FFI smoke test after the app builds and macOS FFI check completed. Backend/PostgreSQL last passed on `771c75f`. See the [CI handoff](Docs/CODEX_HANDOFF.md) for run links, exact limits, and distinctions between workflow commits.
 
 The backend is deployed at the Hostless URL and `/health` returned HTTP 200 in the Owner's reported check. That confirms process availability only. Current local Flutter test and analyzer results are recorded in the [capability gap map](Docs/SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md); they do not prove a Windows/Android release build, GitHub CI, or real-account E2E. The latest Windows debug build and Android debug build were not rerun for this local checkpoint. The Windows runtime still requires Telegram API ID/hash passed as compile-time `dart-define` values. Treat group/channel, Saved Messages, voice-note, notification, device, and release readiness as pending until current authorized E2E and operational evidence is recorded.
 
-The local client source covers truthful Telegram presence/group metadata in chat headers, group sender names and locally downloaded avatars, an in-app peer profile flow, clickable Telegram mentions, Enter-to-send/direct-translate draft clearing, and a searchable Qwen-MT language target picker separate from app locale. These are shared Flutter/TDLib changes intended for every configured platform; source coverage does not establish each platform's build or runtime behavior. No platform has been removed from scope.
+The local client source covers truthful Telegram presence/group metadata in chat headers, group sender names and locally downloaded avatars, an in-app peer profile flow, clickable Telegram mentions, Enter-to-send/direct-translate draft clearing, a searchable Qwen-MT target picker separate from app locale, TDLib-known chat search, and chat-list archive/pin/read-state actions. These are shared Flutter/TDLib changes intended for every configured platform; source coverage does not establish each platform's build or runtime behavior. No platform has been removed from scope.
 
 ## Documentation
 
 - [Historical development status and readiness snapshot (6 December)](Docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md)
-- [Historical CI handoff and workflow evidence](Docs/CODEX_HANDOFF.md)
-- [Security audit findings](SECURITY_AUDIT_REPORT.md)
-- [Security remediation plan](SECURITY_REMEDIATION_PLAN.md)
+- [Current CI handoff and workflow evidence](Docs/CODEX_HANDOFF.md)
+- [Security audit findings](Docs/SECURITY_AUDIT_REPORT.md)
+- [Security remediation plan](Docs/SECURITY_REMEDIATION_PLAN.md)
 - [Implementation roadmap](Docs/SANOVABASE_IMPLEMENTATION_ROADMAP.md)
 - [Canonical product specification](Docs/SANOVABASE_CANONICAL_SPEC.md)
 - [Telegram capability comparison and remaining gaps](Docs/SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md)

@@ -319,5 +319,12 @@
   "telegramSessionRecoveryConfirmation": "Sanovabase supprimera la copie Telegram stockée sur cet appareil et préparera une nouvelle session. Vous devrez vous reconnecter à Telegram. Votre compte et vos discussions cloud ne seront pas supprimés.",
   "telegramSessionRecoveryFailed": "Sanovabase n’a pas pu préparer une nouvelle session. Fermez les autres fenêtres Sanovabase, puis réessayez.",
   "reconnectTelegram": "Reconnecter Telegram",
-  "runtimeCouldNotStart": "L’application n’a pas pu démarrer. Vérifiez sa configuration, puis réessayez."
+  "runtimeCouldNotStart": "L’application n’a pas pu démarrer. Vérifiez sa configuration, puis réessayez.",
+  "archiveChat": "Archiver la discussion",
+  "unarchiveChat": "Désarchiver la discussion",
+  "pinChat": "Épingler la discussion",
+  "unpinChat": "Désépingler la discussion",
+  "markChatUnread": "Marquer comme non lu",
+  "markChatRead": "Marquer comme lu",
+  "chatActionFailed": "Impossible de mettre à jour la discussion. Réessayez."
 }

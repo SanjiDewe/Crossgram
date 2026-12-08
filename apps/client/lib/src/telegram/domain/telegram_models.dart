@@ -14,6 +14,8 @@ final class TelegramChatSummary {
     required this.lastActivityUnixMilliseconds,
     this.kind = TelegramChatKind.privateChat,
     this.isArchived = false,
+    this.isPinned = false,
+    this.isMarkedUnread = false,
     this.avatarFileId,
     this.avatarLocalPath,
     this.listOrder = 0,
@@ -33,6 +35,8 @@ final class TelegramChatSummary {
   final int lastActivityUnixMilliseconds;
   final TelegramChatKind kind;
   final bool isArchived;
+  final bool isPinned;
+  final bool isMarkedUnread;
   final int? avatarFileId;
   final String? avatarLocalPath;
   final int listOrder;
@@ -56,6 +60,8 @@ final class TelegramChatSummary {
     lastActivityUnixMilliseconds: lastActivityUnixMilliseconds,
     kind: kind,
     isArchived: isArchived,
+    isPinned: isPinned,
+    isMarkedUnread: isMarkedUnread,
     avatarFileId: avatarFileId,
     avatarLocalPath: avatarLocalPath ?? this.avatarLocalPath,
     listOrder: listOrder,

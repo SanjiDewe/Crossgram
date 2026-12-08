@@ -319,5 +319,12 @@
   "telegramSessionRecoveryConfirmation": "Sanovabase akan menghapus salinan data Telegram di perangkat ini dan menyiapkan sesi baru. Anda perlu masuk kembali ke Telegram. Tindakan ini tidak menghapus akun atau chat cloud Anda.",
   "telegramSessionRecoveryFailed": "Sanovabase belum dapat menyiapkan ulang sesi. Tutup jendela Sanovabase lain yang sedang terbuka, lalu coba lagi.",
   "reconnectTelegram": "Hubungkan kembali Telegram",
-  "runtimeCouldNotStart": "Aplikasi belum dapat dimulai. Pastikan konfigurasi aplikasi tersedia, lalu coba lagi."
+  "runtimeCouldNotStart": "Aplikasi belum dapat dimulai. Pastikan konfigurasi aplikasi tersedia, lalu coba lagi.",
+  "archiveChat": "Arsipkan chat",
+  "unarchiveChat": "Keluarkan dari arsip",
+  "pinChat": "Sematkan chat",
+  "unpinChat": "Lepas sematan chat",
+  "markChatUnread": "Tandai belum dibaca",
+  "markChatRead": "Tandai sudah dibaca",
+  "chatActionFailed": "Chat tidak dapat diperbarui. Coba lagi."
 }

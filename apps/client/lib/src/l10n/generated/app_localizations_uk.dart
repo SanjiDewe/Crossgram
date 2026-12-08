@@ -702,4 +702,25 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get runtimeCouldNotStart =>
       'Не вдалося запустити програму. Перевірте її налаштування й повторіть спробу.';
+
+  @override
+  String get archiveChat => 'Архівувати чат';
+
+  @override
+  String get unarchiveChat => 'Вилучити з архіву';
+
+  @override
+  String get pinChat => 'Закріпити чат';
+
+  @override
+  String get unpinChat => 'Відкріпити чат';
+
+  @override
+  String get markChatUnread => 'Позначити як непрочитане';
+
+  @override
+  String get markChatRead => 'Позначити як прочитане';
+
+  @override
+  String get chatActionFailed => 'Не вдалося оновити чат. Спробуйте ще раз.';
 }

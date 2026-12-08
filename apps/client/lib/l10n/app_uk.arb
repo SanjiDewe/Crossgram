@@ -319,5 +319,12 @@
   "telegramSessionRecoveryConfirmation": "Sanovabase видалить копію Telegram із цього пристрою та підготує новий сеанс. Вам потрібно буде знову ввійти в Telegram. Обліковий запис і хмарні чати не буде видалено.",
   "telegramSessionRecoveryFailed": "Не вдалося підготувати новий сеанс. Закрийте інші вікна Sanovabase й повторіть спробу.",
   "reconnectTelegram": "Підключити Telegram знову",
-  "runtimeCouldNotStart": "Не вдалося запустити програму. Перевірте її налаштування й повторіть спробу."
+  "runtimeCouldNotStart": "Не вдалося запустити програму. Перевірте її налаштування й повторіть спробу.",
+  "archiveChat": "Архівувати чат",
+  "unarchiveChat": "Вилучити з архіву",
+  "pinChat": "Закріпити чат",
+  "unpinChat": "Відкріпити чат",
+  "markChatUnread": "Позначити як непрочитане",
+  "markChatRead": "Позначити як прочитане",
+  "chatActionFailed": "Не вдалося оновити чат. Спробуйте ще раз."
 }

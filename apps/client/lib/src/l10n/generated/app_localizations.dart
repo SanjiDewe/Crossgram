@@ -1363,6 +1363,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The app could not start. Check the app configuration and try again.'**
   String get runtimeCouldNotStart;
+
+  /// No description provided for @archiveChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive chat'**
+  String get archiveChat;
+
+  /// No description provided for @unarchiveChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to chats'**
+  String get unarchiveChat;
+
+  /// No description provided for @pinChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin chat'**
+  String get pinChat;
+
+  /// No description provided for @unpinChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin chat'**
+  String get unpinChat;
+
+  /// No description provided for @markChatUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as unread'**
+  String get markChatUnread;
+
+  /// No description provided for @markChatRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as read'**
+  String get markChatRead;
+
+  /// No description provided for @chatActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update the chat. Try again.'**
+  String get chatActionFailed;
 }
 
 class _AppLocalizationsDelegate

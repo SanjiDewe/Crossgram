@@ -150,6 +150,17 @@ final class _Harness {
     return request;
   }
 
+  Future<_SentRequest> nextRequest(String type, {int afterIndex = 0}) async {
+    for (var attempt = 0; attempt < 100; attempt++) {
+      final matches = native.sent
+          .skip(afterIndex)
+          .where((request) => request.body['@type'] == type);
+      if (matches.isNotEmpty) return matches.first;
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+    }
+    fail('Timed out waiting for TDLib request $type');
+  }
+
   void respond(_SentRequest request, Map<String, dynamic> body) {
     native.incoming.add(
       jsonEncode({
@@ -544,6 +555,137 @@ void main() {
     });
     await harness.close();
   });
+
+  test(
+    'searches known chats and applies chat-list actions through TDLib',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+
+      final searchFuture = harness.client.searchChats('  group  ');
+      final searchRequest = await harness.nextRequest('searchChats');
+      expect(searchRequest.body['query'], 'group');
+      expect(searchRequest.body['limit'], 100);
+      harness.respond(searchRequest, {
+        '@type': 'chats',
+        'chat_ids': [55],
+      });
+      final chatRequest = await harness.nextRequest(
+        'getChat',
+        afterIndex: harness.native.sent.indexOf(searchRequest) + 1,
+      );
+      harness.respond(chatRequest, {
+        '@type': 'chat',
+        'id': 55,
+        'title': 'A group',
+        'type': {'@type': 'chatTypeBasicGroup', 'basic_group_id': 9},
+        'positions': [
+          {
+            'list': {'@type': 'chatListArchive'},
+            'order': 5,
+            'is_pinned': false,
+          },
+        ],
+        'is_marked_as_unread': true,
+      });
+      final results = await searchFuture;
+      expect(results.single.title, 'A group');
+      expect(results.single.isArchived, isTrue);
+      expect(results.single.isMarkedUnread, isTrue);
+
+      var requestCount = harness.native.sent.length;
+      final unarchiveFuture = harness.client.setArchived(
+        chatId: const ChatId(55),
+        archived: false,
+      );
+      final unarchive = await harness.nextRequest(
+        'addChatToList',
+        afterIndex: requestCount,
+      );
+      expect(unarchive.body['chat_list']['@type'], 'chatListMain');
+      harness.respond(unarchive, {'@type': 'ok'});
+      final refreshedAfterUnarchive = await harness.nextRequest(
+        'getChat',
+        afterIndex: harness.native.sent.indexOf(unarchive) + 1,
+      );
+      harness.respond(refreshedAfterUnarchive, {
+        '@type': 'chat',
+        'id': 55,
+        'title': 'A group',
+        'type': {'@type': 'chatTypeBasicGroup', 'basic_group_id': 9},
+        'positions': [
+          {
+            'list': {'@type': 'chatListMain'},
+            'order': 10,
+            'is_pinned': false,
+          },
+        ],
+      });
+      await unarchiveFuture;
+
+      requestCount = harness.native.sent.length;
+      final pinFuture = harness.client.setPinned(
+        chatId: const ChatId(55),
+        pinned: true,
+      );
+      final pin = await harness.nextRequest(
+        'toggleChatIsPinned',
+        afterIndex: requestCount,
+      );
+      expect(pin.body['chat_list']['@type'], 'chatListMain');
+      expect(pin.body['is_pinned'], isTrue);
+      harness.respond(pin, {'@type': 'ok'});
+      final refreshedAfterPin = await harness.nextRequest(
+        'getChat',
+        afterIndex: harness.native.sent.indexOf(pin) + 1,
+      );
+      harness.respond(refreshedAfterPin, {
+        '@type': 'chat',
+        'id': 55,
+        'title': 'A group',
+        'type': {'@type': 'chatTypeBasicGroup', 'basic_group_id': 9},
+        'positions': [
+          {
+            'list': {'@type': 'chatListMain'},
+            'order': 20,
+            'is_pinned': true,
+          },
+        ],
+      });
+      await pinFuture;
+
+      final markReadFuture = harness.client.setMarkedUnread(
+        chatId: const ChatId(55),
+        unread: false,
+      );
+      final markRead = await harness.nextRequest(
+        'toggleChatIsMarkedAsUnread',
+        afterIndex: harness.native.sent.length - 1,
+      );
+      expect(markRead.body['is_marked_as_unread'], isFalse);
+      harness.respond(markRead, {'@type': 'ok'});
+      final refreshedAfterRead = await harness.nextRequest(
+        'getChat',
+        afterIndex: harness.native.sent.indexOf(markRead) + 1,
+      );
+      harness.respond(refreshedAfterRead, {
+        '@type': 'chat',
+        'id': 55,
+        'title': 'A group',
+        'type': {'@type': 'chatTypeBasicGroup', 'basic_group_id': 9},
+        'positions': [
+          {
+            'list': {'@type': 'chatListMain'},
+            'order': 20,
+            'is_pinned': true,
+          },
+        ],
+        'is_marked_as_unread': false,
+      });
+      await markReadFuture;
+      await harness.close();
+    },
+  );
 
   test(
     'TDLib chat metadata updates refresh archive position and unread count',

@@ -66,4 +66,4 @@ From `apps/client`, use the repository-local Flutter SDK:
 ..\..\.tools\flutter\bin\dart.bat format --output=none --set-exit-if-changed lib test
 ```
 
-The current platform and CI evidence is maintained in [`../../Docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md`](../../Docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md). The native TDLib workflow and its cache strategy are documented in [`../../Docs/TDLIB_ANDROID_BUILD_LOCK.md`](../../Docs/TDLIB_ANDROID_BUILD_LOCK.md).
+Current platform and CI evidence is maintained in [`../../Docs/CODEX_HANDOFF.md`](../../Docs/CODEX_HANDOFF.md); Telegram feature coverage and remaining gaps are tracked in [`../../Docs/SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md`](../../Docs/SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md). The dated [6 December audit](../../Docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md) is historical. The native TDLib workflow and its cache strategy are documented in [`../../Docs/TDLIB_ANDROID_BUILD_LOCK.md`](../../Docs/TDLIB_ANDROID_BUILD_LOCK.md).

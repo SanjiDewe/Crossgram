@@ -675,4 +675,25 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get runtimeCouldNotStart => 'アプリを起動できませんでした。アプリの設定を確認して、もう一度お試しください。';
+
+  @override
+  String get archiveChat => 'チャットをアーカイブ';
+
+  @override
+  String get unarchiveChat => 'チャットをアーカイブ解除';
+
+  @override
+  String get pinChat => 'チャットをピン留め';
+
+  @override
+  String get unpinChat => 'チャットのピン留めを解除';
+
+  @override
+  String get markChatUnread => '未読にする';
+
+  @override
+  String get markChatRead => '既読にする';
+
+  @override
+  String get chatActionFailed => 'チャットを更新できませんでした。もう一度お試しください。';
 }

@@ -319,5 +319,12 @@
   "telegramSessionRecoveryConfirmation": "このデバイスに保存されたTelegramのコピーを削除し、新しいセッションを準備します。Telegramに再度ログインする必要があります。アカウントやクラウドチャットは削除されません。",
   "telegramSessionRecoveryFailed": "新しいセッションを準備できませんでした。ほかのSanovabaseウィンドウを閉じて、もう一度お試しください。",
   "reconnectTelegram": "Telegramを再接続",
-  "runtimeCouldNotStart": "アプリを起動できませんでした。アプリの設定を確認して、もう一度お試しください。"
+  "runtimeCouldNotStart": "アプリを起動できませんでした。アプリの設定を確認して、もう一度お試しください。",
+  "archiveChat": "チャットをアーカイブ",
+  "unarchiveChat": "チャットをアーカイブ解除",
+  "pinChat": "チャットをピン留め",
+  "unpinChat": "チャットのピン留めを解除",
+  "markChatUnread": "未読にする",
+  "markChatRead": "既読にする",
+  "chatActionFailed": "チャットを更新できませんでした。もう一度お試しください。"
 }

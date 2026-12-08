@@ -1,16 +1,20 @@
 # Sanovabase Implementation Roadmap
 
-Updated: 8 December 2026
+Updated: 9 December 2026
 Product source: [Canonical specification](SANOVABASE_CANONICAL_SPEC.md)
 
-This is a forward-looking implementation plan, not a live CI dashboard. For current code and workflow evidence, use the [development implementation audit](DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md) and [CI handoff](CODEX_HANDOFF.md). Older dated progress reports are historical snapshots.
+This is a forward-looking implementation plan, not a live CI dashboard. For current source and workflow evidence, use the [capability gap map](SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md) and [CI handoff](CODEX_HANDOFF.md). The 6 December [development audit](DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md) is a historical snapshot.
+
+## Current checkpoint — 9 December 2026
+
+The reviewed local change set is based on `e562427`. Shared Flutter code now connects the chat search field to TDLib `searchChats` (known local chats only) and provides right-click archive/unarchive, pin/unpin, and mark-read/unread actions. All 16 ARB locales include the new action/error labels. Local verification passed: 231 Flutter tests, analyzer, formatter, and staged diff checks. This change set has no hosted CI or real-account E2E result; platform builds were not rerun. Exact CI evidence and commit coverage are in the [handoff](CODEX_HANDOFF.md).
 
 ## Current implementation baseline
 
 - The Python backend has FastAPI routes, PostgreSQL migrations, identity/device-binding foundations, quota and subscription logic, provider-neutral AI boundaries, payment state machines, maintenance workers, and Owner-only Admin Bot operations.
 - The Flutter client has a composed runtime, secure storage, authentication and translation flows, local chat state, voice-to-text orchestration, and a concrete TDLib adapter over Dart FFI.
 - **Product scope approved on 6 December 2026:** the communication baseline includes private chats, basic groups, supergroups, and channels, plus common photo, video, file, and voice/audio messages. The current local client source discovers those chat types and main/archive lists. Desktop uses a resizable two-pane shell with chat search, a TDLib-sourced Archived Chats folder, and the selected conversation; mobile keeps single-screen chat navigation. Rows show names, avatars and previews. History uses TDLib message-ID pagination, explicit loading/error/empty states and retry; older-page merges preserve newer live updates and TDLib deletions. The adapter maps photos, video, video notes, documents, audio, voice notes, animations and unknown-content fallbacks; downloads media on request, renders photos inline without an inner card, and shows videos in an in-chat play surface with duration and a locally available TDLib thumbnail when present, then opens the platform player (no in-app playback or managed thumbnail-fetch pipeline). Other files use a compact inline row. The client sends selected photo/video/audio/document files through TDLib. Saved Messages is recognized as the TDLib self chat (`chatTypePrivate.user_id == getMe().id`), ensured with `createPrivateChat`, and displayed as a localized bookmark row; it opens the ordinary TDLib history/composer. The microphone tap records a temporary mono AAC/M4A voice note and sends it through TDLib's voice-note content; this is distinct from hold-to-translate and audio stays local until the user sends it. Chat and message action visibility is derived from TDLib capabilities; opening loaded conversation history acknowledges incoming messages through `viewMessages`. Generic content-free local OS notifications are connected to TDLib notification updates. `Select Message` multi-select/copy and common formatted-text entities are implemented locally. Latest local test and analyzer results are recorded in the capability gap map verification section. The Windows debug build has not been rerun for this checkpoint. The Android debug APK last passed on 7 December. The Owner's previously reported Windows login, history, and text send/receive remain manual observations from before the newest local changes. Current checks do not verify live group/channel behavior, Saved Messages visibility/history, real microphone capture and Telegram voice-note delivery, media transfer/playback, notification delivery, restart behavior, or all four chat types; see the capability gap map for precise gates.
-- **GitHub CI checked 8 December 2026:** remote `main` is at `771c75f`. Flutter quality, Windows build, backend/PostgreSQL, and Secret Scan passed on that commit; Apple integration and Android build last passed on `18be7a1`, and TDLib Android integration last passed on `ad1fd84`. The local checkpoint `a77fa9c` has no CI result until pushed. Current local changes widen Windows, Android, and Apple workflow filters to cover all shared client source under `apps/client/lib/**`, so UI-only edits receive platform build coverage. Exact run links and limits are recorded in the [CI handoff](CODEX_HANDOFF.md).
+- **GitHub CI evidence:** see the dated [9 December handoff](CODEX_HANDOFF.md). It records each latest known workflow SHA separately, including the Apple Simulator timeout. The reviewed chat-list change set has no completed GitHub CI result yet.
 - CI success is not physical-device E2E evidence. Apple integration last passed on `18be7a1`; it does not establish real iPhone or Mac behavior.
 - The Owner previously confirmed a Windows Telegram login, loaded history, and normal text send/receive. The latest full-suite and analyzer results, plus their limits, are recorded in the capability gap map. Windows/Android builds, GitHub CI, and authorized-account E2E were not rerun for this checkpoint.
 - **Local chat UX work (8 December):** the header now distinguishes TDLib connection state from Telegram user presence, obtains private-chat presence from `getUser` plus `updateUserStatus`, and obtains group/channel member counts through TDLib group metadata. Group message sender rows now use TDLib user names and downloaded local profile photos when available. Telegram mention entities are clickable. Direct translation mode routes Enter and Send through translation and clears the submitted source draft only after a sent or uncertain send result. Translation target selection is a searchable picker with the documented Qwen-MT Flash/Plus 92-language catalog; app locale remains a separate preference. Current local test and analyzer results are recorded in the capability gap map; Windows E2E and platform builds remain unverified for this snapshot. See the capability gap map for privacy/metadata limits.
@@ -132,6 +136,14 @@ Keep core and product code independent of Telegram and concrete AI/payment provi
 - Configure the Admin Bot token, webhook endpoint, Owner identity, and delivery monitoring.
 - Select approved payment networks/assets, wallets, price sources, RPC/indexer providers, and finality policies.
 - Verify provider credentials, regional availability, usage evidence, retention, retry, and reconciliation in an authorized test environment.
+
+The following choices are intentionally not made by implementation work and
+remain blocked until the Owner approves them: payment networks/assets, wallet
+and RPC/indexer providers, transaction finality and pricing; production AI/STT
+provider credentials or retention changes; refund-policy changes; and any
+privacy disclosure that cannot be confirmed from the implemented retention
+behavior. Do not infer approval from the existing provider-neutral interfaces.
+Continue only with code and documentation that do not commit these choices.
 
 ### 3. Production deployment and release
 

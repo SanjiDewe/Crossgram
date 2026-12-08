@@ -709,4 +709,26 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get runtimeCouldNotStart =>
       'Die App konnte nicht gestartet werden. Prüfe die App-Einstellungen und versuche es erneut.';
+
+  @override
+  String get archiveChat => 'Chat archivieren';
+
+  @override
+  String get unarchiveChat => 'Aus dem Archiv holen';
+
+  @override
+  String get pinChat => 'Chat anheften';
+
+  @override
+  String get unpinChat => 'Chat loslösen';
+
+  @override
+  String get markChatUnread => 'Als ungelesen markieren';
+
+  @override
+  String get markChatRead => 'Als gelesen markieren';
+
+  @override
+  String get chatActionFailed =>
+      'Chat konnte nicht aktualisiert werden. Bitte erneut versuchen.';
 }

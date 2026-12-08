@@ -319,5 +319,12 @@
   "telegramSessionRecoveryConfirmation": "Sanovabase bu cihazda saklanan Telegram kopyasını silip yeni bir oturum hazırlayacak. Telegram'a yeniden giriş yapmanız gerekir. Hesabınız ve bulut sohbetleriniz silinmez.",
   "telegramSessionRecoveryFailed": "Sanovabase yeni bir oturum hazırlayamadı. Diğer Sanovabase pencerelerini kapatıp yeniden deneyin.",
   "reconnectTelegram": "Telegram'ı yeniden bağla",
-  "runtimeCouldNotStart": "Uygulama başlatılamadı. Uygulama ayarlarını kontrol edip yeniden deneyin."
+  "runtimeCouldNotStart": "Uygulama başlatılamadı. Uygulama ayarlarını kontrol edip yeniden deneyin.",
+  "archiveChat": "Sohbeti arşivle",
+  "unarchiveChat": "Sohbeti arşivden çıkar",
+  "pinChat": "Sohbeti sabitle",
+  "unpinChat": "Sohbetin sabitlemesini kaldır",
+  "markChatUnread": "Okunmadı olarak işaretle",
+  "markChatRead": "Okundu olarak işaretle",
+  "chatActionFailed": "Sohbet güncellenemedi. Tekrar deneyin."
 }

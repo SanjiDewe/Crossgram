@@ -696,4 +696,25 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get runtimeCouldNotStart =>
       'تعذر بدء التطبيق. تحقق من إعداداته ثم حاول مرة أخرى.';
+
+  @override
+  String get archiveChat => 'أرشفة المحادثة';
+
+  @override
+  String get unarchiveChat => 'إلغاء أرشفة المحادثة';
+
+  @override
+  String get pinChat => 'تثبيت المحادثة';
+
+  @override
+  String get unpinChat => 'إلغاء تثبيت المحادثة';
+
+  @override
+  String get markChatUnread => 'تحديد كمقروءة لاحقًا';
+
+  @override
+  String get markChatRead => 'تحديد كمقروءة';
+
+  @override
+  String get chatActionFailed => 'تعذر تحديث المحادثة. حاول مرة أخرى.';
 }

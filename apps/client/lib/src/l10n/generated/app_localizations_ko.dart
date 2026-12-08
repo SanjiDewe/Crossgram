@@ -674,4 +674,25 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get runtimeCouldNotStart => '앱을 시작하지 못했습니다. 앱 설정을 확인하고 다시 시도하세요.';
+
+  @override
+  String get archiveChat => '채팅 보관';
+
+  @override
+  String get unarchiveChat => '채팅 보관 해제';
+
+  @override
+  String get pinChat => '채팅 고정';
+
+  @override
+  String get unpinChat => '채팅 고정 해제';
+
+  @override
+  String get markChatUnread => '읽지 않음으로 표시';
+
+  @override
+  String get markChatRead => '읽음으로 표시';
+
+  @override
+  String get chatActionFailed => '채팅을 업데이트하지 못했습니다. 다시 시도하세요.';
 }

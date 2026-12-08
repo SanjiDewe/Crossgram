@@ -706,4 +706,26 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get runtimeCouldNotStart =>
       'L’application n’a pas pu démarrer. Vérifiez sa configuration, puis réessayez.';
+
+  @override
+  String get archiveChat => 'Archiver la discussion';
+
+  @override
+  String get unarchiveChat => 'Désarchiver la discussion';
+
+  @override
+  String get pinChat => 'Épingler la discussion';
+
+  @override
+  String get unpinChat => 'Désépingler la discussion';
+
+  @override
+  String get markChatUnread => 'Marquer comme non lu';
+
+  @override
+  String get markChatRead => 'Marquer comme lu';
+
+  @override
+  String get chatActionFailed =>
+      'Impossible de mettre à jour la discussion. Réessayez.';
 }

@@ -319,5 +319,12 @@
   "telegramSessionRecoveryConfirmation": "سيحذف Sanovabase نسخة Telegram المحفوظة على هذا الجهاز ويُعد جلسة جديدة. ستحتاج إلى تسجيل الدخول إلى Telegram مرة أخرى. لن يُحذف حسابك أو محادثاتك السحابية.",
   "telegramSessionRecoveryFailed": "تعذر على Sanovabase إعداد جلسة جديدة. أغلق نوافذ Sanovabase الأخرى ثم حاول مرة أخرى.",
   "reconnectTelegram": "أعِد ربط Telegram",
-  "runtimeCouldNotStart": "تعذر بدء التطبيق. تحقق من إعداداته ثم حاول مرة أخرى."
+  "runtimeCouldNotStart": "تعذر بدء التطبيق. تحقق من إعداداته ثم حاول مرة أخرى.",
+  "archiveChat": "أرشفة المحادثة",
+  "unarchiveChat": "إلغاء أرشفة المحادثة",
+  "pinChat": "تثبيت المحادثة",
+  "unpinChat": "إلغاء تثبيت المحادثة",
+  "markChatUnread": "تحديد كمقروءة لاحقًا",
+  "markChatRead": "تحديد كمقروءة",
+  "chatActionFailed": "تعذر تحديث المحادثة. حاول مرة أخرى."
 }

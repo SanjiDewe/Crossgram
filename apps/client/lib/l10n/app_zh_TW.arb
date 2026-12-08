@@ -319,5 +319,12 @@
   "telegramSessionRecoveryConfirmation": "Sanovabase 會移除此裝置上儲存的 Telegram 副本，並準備新的工作階段。你需要重新登入 Telegram。帳號和雲端聊天不會被刪除。",
   "telegramSessionRecoveryFailed": "Sanovabase 無法準備新的工作階段。請關閉其他 Sanovabase 視窗後再試一次。",
   "reconnectTelegram": "重新連接 Telegram",
-  "runtimeCouldNotStart": "應用程式無法啟動。請檢查應用程式設定後再試一次。"
+  "runtimeCouldNotStart": "應用程式無法啟動。請檢查應用程式設定後再試一次。",
+  "archiveChat": "封存聊天",
+  "unarchiveChat": "取消封存",
+  "pinChat": "釘選聊天",
+  "unpinChat": "取消釘選",
+  "markChatUnread": "標示為未讀",
+  "markChatRead": "標示為已讀",
+  "chatActionFailed": "無法更新聊天，請再試一次。"
 }

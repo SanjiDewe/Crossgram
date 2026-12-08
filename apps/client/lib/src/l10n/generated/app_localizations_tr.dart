@@ -699,4 +699,25 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get runtimeCouldNotStart =>
       'Uygulama başlatılamadı. Uygulama ayarlarını kontrol edip yeniden deneyin.';
+
+  @override
+  String get archiveChat => 'Sohbeti arşivle';
+
+  @override
+  String get unarchiveChat => 'Sohbeti arşivden çıkar';
+
+  @override
+  String get pinChat => 'Sohbeti sabitle';
+
+  @override
+  String get unpinChat => 'Sohbetin sabitlemesini kaldır';
+
+  @override
+  String get markChatUnread => 'Okunmadı olarak işaretle';
+
+  @override
+  String get markChatRead => 'Okundu olarak işaretle';
+
+  @override
+  String get chatActionFailed => 'Sohbet güncellenemedi. Tekrar deneyin.';
 }

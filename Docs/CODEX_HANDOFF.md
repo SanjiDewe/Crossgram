@@ -1,8 +1,27 @@
 # CI and Development Handoff
 
-Updated: 8 December 2026 (Asia/Jakarta)
+Updated: 9 December 2026 (Asia/Jakarta)
 
-## Current CI check — 8 December 2026
+## Current checkpoint — 9 December 2026
+
+The reviewed local change set is based on `e562427b3fa086117aca211d4e343d25fca51051` and adds shared Flutter chat-list search/actions and localization updates. GitHub CI evidence below predates this change set; do not treat older green runs as validation for it.
+
+Most recent CI evidence available in this workspace (runs validate their stated commit only):
+
+- Flutter quality: [run 48100923667](https://github.com/SanjiDewe/TG-Translator/actions/runs/48100923667), `cb87abf` — **success**.
+- Flutter Windows build: [run 48100923640](https://github.com/SanjiDewe/TG-Translator/actions/runs/48100923640), `cb87abf` — **success**.
+- Android build: [run 48103938737](https://github.com/SanjiDewe/TG-Translator/actions/runs/48103938737), `e562427` — **success**.
+- The earlier Android build on `cb87abf` failed ([run 48100923748](https://github.com/SanjiDewe/TG-Translator/actions/runs/48100923748)); the successful `e562427` run above is the later result.
+- Official TDLib Android integration: [run 48103938869](https://github.com/SanjiDewe/TG-Translator/actions/runs/48103938869), `e562427` — **success**.
+- Secret scan: [run 48103939232](https://github.com/SanjiDewe/TG-Translator/actions/runs/48103939232), `e562427` — **success**.
+- Flutter Apple integration: [run 48100923831](https://github.com/SanjiDewe/TG-Translator/actions/runs/48100923831), `cb87abf` — **failed** because the iOS Simulator FFI smoke test exceeded its 15-minute timeout; iOS/macOS builds and macOS FFI smoke completed. The workflow needs diagnosis; this is not evidence that Apple builds generally fail.
+- Backend/PostgreSQL: [run 47724121404](https://github.com/SanjiDewe/TG-Translator/actions/runs/47724121404), `771c75f` — **success**; backend source has not changed since that validation according to the current change set.
+
+Local verification for this change set: `flutter test --no-pub` passed **231 tests**, `flutter analyze --no-pub` reported no issues, `dart format --output=none --set-exit-if-changed lib test` passed across 136 Dart files, `git diff --cached --check` passed, and a local staged-file secret/artifact pattern scan found no matches. No platform build or real-account/device E2E was run. See [the capability gap map](SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md) for implementation limits and [the roadmap](SANOVABASE_IMPLEMENTATION_ROADMAP.md) for Owner decisions. The 6 December audit and 8 December CI block below are retained as dated history, not current status.
+
+---
+
+## Historical CI check — 8 December 2026
 
 Remote `main` is at `771c75ffd1d251f8f7e439efa58fac112c0c753a` (`771c75f`). Latest visible workflow runs are successful, but they do not all validate the same commit:
 

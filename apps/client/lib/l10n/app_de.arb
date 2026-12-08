@@ -319,5 +319,12 @@
   "telegramSessionRecoveryConfirmation": "Sanovabase entfernt die Telegram-Kopie auf diesem Gerät und richtet eine neue Sitzung ein. Du musst dich erneut bei Telegram anmelden. Dein Konto und deine Cloud-Chats werden nicht gelöscht.",
   "telegramSessionRecoveryFailed": "Sanovabase konnte keine neue Sitzung einrichten. Schließe andere Sanovabase-Fenster und versuche es erneut.",
   "reconnectTelegram": "Telegram erneut verbinden",
-  "runtimeCouldNotStart": "Die App konnte nicht gestartet werden. Prüfe die App-Einstellungen und versuche es erneut."
+  "runtimeCouldNotStart": "Die App konnte nicht gestartet werden. Prüfe die App-Einstellungen und versuche es erneut.",
+  "archiveChat": "Chat archivieren",
+  "unarchiveChat": "Aus dem Archiv holen",
+  "pinChat": "Chat anheften",
+  "unpinChat": "Chat loslösen",
+  "markChatUnread": "Als ungelesen markieren",
+  "markChatRead": "Als gelesen markieren",
+  "chatActionFailed": "Chat konnte nicht aktualisiert werden. Bitte erneut versuchen."
 }

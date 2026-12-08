@@ -704,4 +704,25 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get runtimeCouldNotStart =>
       'Не удалось запустить приложение. Проверьте настройки и попробуйте снова.';
+
+  @override
+  String get archiveChat => 'В архив';
+
+  @override
+  String get unarchiveChat => 'Вернуть из архива';
+
+  @override
+  String get pinChat => 'Закрепить чат';
+
+  @override
+  String get unpinChat => 'Открепить чат';
+
+  @override
+  String get markChatUnread => 'Отметить как непрочитанное';
+
+  @override
+  String get markChatRead => 'Отметить как прочитанное';
+
+  @override
+  String get chatActionFailed => 'Не удалось обновить чат. Попробуйте ещё раз.';
 }

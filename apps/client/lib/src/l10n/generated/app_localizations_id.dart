@@ -699,4 +699,25 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get runtimeCouldNotStart =>
       'Aplikasi belum dapat dimulai. Pastikan konfigurasi aplikasi tersedia, lalu coba lagi.';
+
+  @override
+  String get archiveChat => 'Arsipkan chat';
+
+  @override
+  String get unarchiveChat => 'Keluarkan dari arsip';
+
+  @override
+  String get pinChat => 'Sematkan chat';
+
+  @override
+  String get unpinChat => 'Lepas sematan chat';
+
+  @override
+  String get markChatUnread => 'Tandai belum dibaca';
+
+  @override
+  String get markChatRead => 'Tandai sudah dibaca';
+
+  @override
+  String get chatActionFailed => 'Chat tidak dapat diperbarui. Coba lagi.';
 }

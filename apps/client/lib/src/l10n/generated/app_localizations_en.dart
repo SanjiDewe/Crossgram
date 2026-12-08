@@ -698,4 +698,25 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get runtimeCouldNotStart =>
       'The app could not start. Check the app configuration and try again.';
+
+  @override
+  String get archiveChat => 'Archive chat';
+
+  @override
+  String get unarchiveChat => 'Move to chats';
+
+  @override
+  String get pinChat => 'Pin chat';
+
+  @override
+  String get unpinChat => 'Unpin chat';
+
+  @override
+  String get markChatUnread => 'Mark as unread';
+
+  @override
+  String get markChatRead => 'Mark as read';
+
+  @override
+  String get chatActionFailed => 'Couldn\'t update the chat. Try again.';
 }

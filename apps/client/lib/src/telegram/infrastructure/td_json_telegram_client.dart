@@ -6,9 +6,11 @@ import 'package:flutter/foundation.dart';
 import '../../core/security/secure_secret_store.dart';
 import '../../features/chat/domain/chat_id.dart';
 import '../application/telegram_authorization_port.dart';
+import '../application/telegram_chat_actions_port.dart';
 import '../application/telegram_chat_history_port.dart';
 import '../application/telegram_chat_list_pagination_port.dart';
 import '../application/telegram_chat_send_capabilities_port.dart';
+import '../application/telegram_chat_search_port.dart';
 import '../application/telegram_client_port.dart';
 import '../application/telegram_message_actions_port.dart';
 import '../application/telegram_message_capabilities_port.dart';
@@ -37,8 +39,10 @@ final class TdLibRequestException implements Exception {
 final class TdJsonTelegramClient
     implements
         TelegramClientPort,
+        TelegramChatActionsPort,
         TelegramChatHistoryPort,
         TelegramChatListPaginationPort,
+        TelegramChatSearchPort,
         TelegramChatSendCapabilitiesPort,
         TelegramAuthorizationPort,
         TelegramMessageActionsPort,
@@ -545,6 +549,41 @@ final class TdJsonTelegramClient
     return result;
   }
 
+  @override
+  Future<List<TelegramChatSummary>> searchChats(String query) async {
+    final normalized = query.trim();
+    if (normalized.isEmpty) return const <TelegramChatSummary>[];
+    final response = await _request({
+      '@type': 'searchChats',
+      'query': normalized,
+      'limit': 100,
+    });
+    final rawIds = response['chat_ids'];
+    if (rawIds is! List<Object?>) {
+      throw const TdJsonProtocolException('chat_ids_not_list');
+    }
+    final results = <TelegramChatSummary>[];
+    final seen = <int>{};
+    for (final rawId in rawIds) {
+      final chatId = _asInt(rawId);
+      if (chatId == null) {
+        throw const TdJsonProtocolException('chat_id_not_integer');
+      }
+      if (!seen.add(chatId)) continue;
+      final chat = await _request({'@type': 'getChat', 'chat_id': chatId});
+      final summary = _mapChatSummary(chat);
+      if (summary == null) continue;
+      _chatSummaries[chatId] = summary;
+      results.add(summary);
+      _updates.add(TelegramChatSummaryUpdate(summary));
+      _scheduleMemberCountLookup(chatId, chat['type']);
+      if (summary.avatarFileId != null && summary.avatarLocalPath == null) {
+        unawaited(downloadFile(summary.avatarFileId!));
+      }
+    }
+    return List<TelegramChatSummary>.unmodifiable(results);
+  }
+
   Future<TelegramChatSummary?> _ensureSavedMessagesChat() async {
     for (final summary in _chatSummaries.values) {
       if (summary.isSavedMessages) return summary;
@@ -566,6 +605,48 @@ final class TdJsonTelegramClient
     return summary;
   }
 
+  @override
+  Future<void> setArchived({
+    required ChatId chatId,
+    required bool archived,
+  }) async {
+    await _request({
+      '@type': 'addChatToList',
+      'chat_id': chatId.value,
+      'chat_list': {'@type': archived ? 'chatListArchive' : 'chatListMain'},
+    });
+    await _refreshChatSummary(chatId.value);
+  }
+
+  @override
+  Future<void> setPinned({required ChatId chatId, required bool pinned}) async {
+    final summary = _chatSummaries[chatId.value];
+    await _request({
+      '@type': 'toggleChatIsPinned',
+      'chat_id': chatId.value,
+      'chat_list': {
+        '@type': summary?.isArchived == true
+            ? 'chatListArchive'
+            : 'chatListMain',
+      },
+      'is_pinned': pinned,
+    });
+    await _refreshChatSummary(chatId.value);
+  }
+
+  @override
+  Future<void> setMarkedUnread({
+    required ChatId chatId,
+    required bool unread,
+  }) async {
+    await _request({
+      '@type': 'toggleChatIsMarkedAsUnread',
+      'chat_id': chatId.value,
+      'is_marked_as_unread': unread,
+    });
+    await _refreshChatSummary(chatId.value);
+  }
+
   TelegramChatSummary? _mapChatSummary(
     Map<String, dynamic> chat, {
     bool fallbackArchived = false,
@@ -582,6 +663,7 @@ final class TdJsonTelegramClient
     final positions = chat['positions'];
     var archived = fallbackArchived;
     var inList = positions is! List<Object?>;
+    var pinned = false;
     var order = 0;
     if (positions is List<Object?>) {
       for (final raw in positions) {
@@ -592,6 +674,7 @@ final class TdJsonTelegramClient
           continue;
         }
         final candidate = _asInt(raw['order']) ?? 0;
+        pinned = raw['is_pinned'] == true;
         if (candidate > 0) {
           inList = true;
           archived = listType == 'chatListArchive';
@@ -625,6 +708,8 @@ final class TdJsonTelegramClient
       lastActivityUnixMilliseconds: lastActivitySeconds * 1000,
       kind: kind,
       isArchived: isSavedMessages ? false : archived,
+      isPinned: pinned,
+      isMarkedUnread: chat['is_marked_as_unread'] == true,
       avatarFileId: _asInt(avatar?['id']),
       avatarLocalPath: avatarPath,
       listOrder: order,
@@ -1197,6 +1282,7 @@ final class TdJsonTelegramClient
       case 'updateChatPhoto':
       case 'updateChatUnreadMentionCount':
       case 'updateChatUnreadCount':
+      case 'updateChatIsMarkedAsUnread':
         final chatId = _asInt(update['chat_id']);
         if (chatId != null) unawaited(_refreshChatSummary(chatId));
       case 'updateChatReadInbox':

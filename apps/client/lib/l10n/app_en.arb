@@ -319,5 +319,12 @@
   "telegramSessionRecoveryConfirmation": "Sanovabase will remove the Telegram copy stored on this device and prepare a new session. You will need to sign in to Telegram again. Your account and cloud chats will not be deleted.",
   "telegramSessionRecoveryFailed": "Sanovabase could not prepare a new session. Close any other Sanovabase windows, then try again.",
   "reconnectTelegram": "Reconnect Telegram",
-  "runtimeCouldNotStart": "The app could not start. Check the app configuration and try again."
+  "runtimeCouldNotStart": "The app could not start. Check the app configuration and try again.",
+  "archiveChat": "Archive chat",
+  "unarchiveChat": "Move to chats",
+  "pinChat": "Pin chat",
+  "unpinChat": "Unpin chat",
+  "markChatUnread": "Mark as unread",
+  "markChatRead": "Mark as read",
+  "chatActionFailed": "Couldn't update the chat. Try again."
 }

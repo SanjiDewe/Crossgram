@@ -319,5 +319,12 @@
   "telegramSessionRecoveryConfirmation": "O Sanovabase removerá a cópia do Telegram armazenada neste dispositivo e preparará uma nova sessão. Você precisará entrar no Telegram novamente. Sua conta e suas conversas na nuvem não serão excluídas.",
   "telegramSessionRecoveryFailed": "O Sanovabase não conseguiu preparar uma nova sessão. Feche outras janelas do Sanovabase e tente novamente.",
   "reconnectTelegram": "Reconectar Telegram",
-  "runtimeCouldNotStart": "Não foi possível iniciar o aplicativo. Verifique a configuração e tente novamente."
+  "runtimeCouldNotStart": "Não foi possível iniciar o aplicativo. Verifique a configuração e tente novamente.",
+  "archiveChat": "Arquivar conversa",
+  "unarchiveChat": "Desarquivar conversa",
+  "pinChat": "Fixar conversa",
+  "unpinChat": "Desafixar conversa",
+  "markChatUnread": "Marcar como não lida",
+  "markChatRead": "Marcar como lida",
+  "chatActionFailed": "Não foi possível atualizar a conversa. Tente novamente."
 }

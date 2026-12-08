@@ -1,15 +1,19 @@
 # Sanovabase Telegram Capability and Gap Map
 
-**Assessment date:** 8 December 2026
+**Assessment date:** 9 December 2026
 **Purpose:** Evidence-based inventory of Telegram/TDLib capabilities, native app
 integration opportunities, and the capabilities found or not found in the
 current Sanovabase Flutter client source.
-**Review baseline:** branch `main` at `f28d28b7889e9858d7674b65aa3d97493acbd1eb`.
+**Review baseline:** branch `main` at `e562427b3fa086117aca211d4e343d25fca51051` plus the 9 December local change set.
 **Current source under review:** the local checkpoint includes later client work
 for onboarding/session recovery, media, Saved Messages, peer profiles and
 presence, searchable translation targets, direct-send behavior, and localized
-message states. Local tests/analyzer cover the source as recorded below; this
-checkpoint has no new GitHub CI or real-account E2E evidence.
+message states. The current local changes additionally implement TDLib-known
+chat search plus archive/unarchive, pin/unpin, and mark read/unread actions
+from the chat-list context menu. On 9 December, all 231 Flutter tests,
+`flutter analyze --no-pub`, Dart formatting, staged diff checks, and a local
+secret/artifact pattern scan passed. Platform builds, GitHub CI for these
+changes, and real-account E2E have not been run for this checkpoint.
 
 **Evidence boundary:** This is a capability-family comparison, not a claim to
 enumerate every generated TDLib class or every MTProto method. The current
@@ -158,9 +162,9 @@ account-wide chat-list completeness is not established.
 | Text history | `getChatHistory` with cursor pagination and live updates | History adapter maps up to 100 messages/page; runtime has older-page cursor and merge behavior; Saved Messages opens through the same history port | **Implemented in source, bounded.** End-to-end completeness, saved-message history, and topic history still need account-level E2E verification. |
 | Text communication | Send, reply, edit/delete/select/copy/forward where account and message permissions allow | Text send with reconciliation; reply/edit/delete/forward ports and TDLib requests. The local message menu asks TDLib `getMessageProperties` before offering permission-gated actions; composer controls use TDLib chat send capabilities. `Select Message` enters local multi-select mode with a selected-count toolbar and copy-selected action. | **Implemented locally with a deliberately limited selection action set.** Multi-select and copy are covered by widget tests; multi-forward and multi-delete are not included. Permission changes and action results still need Windows E2E. Telegram remains final authority. |
 | Send receipts/read state | TDLib sends pending/success/failure and read updates | Adapter maps selected outgoing send states and `updateChatReadOutbox` to sent/read; maps incoming `updateChatReadInbox` to message read state and unread badge; maps `updateChatUnreadCount` by refreshing the summary from TDLib; runtime calls `viewMessages(force_read: true)` for loaded incoming messages when a conversation is opened | **Implemented locally for opening loaded history; E2E unverified.** It acknowledges all loaded incoming messages on chat open, not only the currently visible viewport. Typing/read marker parity and a comprehensive delivery state model are not established. |
-| Chat management | Pin/unpin, archive/unarchive, mute, mark read/unread, delete/clear, folders, chat settings | Archive list is read; no corresponding chat-management methods in the client port/adapter/UI found | **Not found in inspected client.** Existing context menu is not equivalent to Telegram's chat-management menu. |
+| Chat management | Pin/unpin, archive/unarchive, mute, mark read/unread, delete/clear, folders, chat settings | Chat-list context menu now exposes archive/unarchive, pin/unpin and mark read/unread, with TDLib action requests and summary refresh; Saved Messages excludes these actions | **Implemented in local source; analyzer passed, behavior unverified.** Mute, delete/clear, folder management and chat settings are absent from this menu. |
 | Chat membership and discovery | Telegram clients can search contacts, join/leave supported groups/channels, use invite links and inspect member information subject to permissions | The reviewed ports expose existing accessible chats only; no contact, invite/join/leave, or member-management flow was found | **Not found.** This is distinct from listing chats already joined by the account. |
-| Search | Search chats/contacts and message history, including server-side queries, subject to API semantics | Chat list filters already loaded titles and last local message preview | **Partial.** Search is local-only; no TDLib search request, contacts search, or message search UI found. |
+| Search | Search chats/contacts and message history, including server-side queries, subject to API semantics | Search field calls TDLib `searchChats` and displays results resolved with `getChat` | **Partial; local source implemented.** TDLib `searchChats` searches chats already known to the local client, not global/server search. Contact search and in-message search UI remain absent. |
 | Photo/video/file/audio receive | TDLib supports many media constructors, file download state and local paths | Maps photo, video, video note, document, audio, voice note, animation; downloads on request; photos render inline without an inner card; videos render an in-chat play surface with duration and a thumbnail when TDLib already has a local thumbnail path, then open through the platform handler; other files use a compact inline row | **Partial.** Playback remains external to the app; thumbnail availability is not guaranteed because there is no managed thumbnail-fetch pipeline. No in-app video/audio player, albums, streaming pipeline, or verified type-specific unsupported-content fallback. |
 | Photo/video/file/audio send | TDLib supports input media, captions, albums, effects and additional options | UI file picker sends photo, video, audio and document; microphone tap records temporary mono AAC/M4A and maps it to TDLib `inputMessageVoiceNote`; long-press remains a separate AI Voice Translation flow. Recorder currently enforces a three-minute maximum. | **Implemented in local source for common send types; runtime/E2E partially unverified.** Ordinary voice-note capture, permission/error/cleanup, and TDLib request mapping have regression tests. A Windows debug build passed on 8 December before the current checkpoint changes and was not rerun; Android debug build evidence is from 7 December. No real Telegram voice-note send/receive test has been run on the latest source. The three-minute limit is a Sanovabase implementation constraint whose product approval/desired value should be confirmed; it is not established here as a Telegram limit. Albums, native camera, video-note recording, spoiler/TTL options, and message effects remain unimplemented. |
 | File transfer control | TDLib reports file state and supports download/upload management | Adapter handles `updateFile`, triggers avatar downloads and offers manual message-media download | **Partial.** No general transfer queue, visible progress/cancel/retry UI, or in-app playback/streaming pipeline found. |
@@ -257,11 +261,13 @@ These are code facts from the inspected working tree:
    across private chats, groups, supergroups and channels; it explicitly defers
    complex forum topics, polls/quizzes, calls, stories, and other advanced
    features: [canonical specification](SANOVABASE_CANONICAL_SPEC.md), [roadmap](SANOVABASE_IMPLEMENTATION_ROADMAP.md).
-8. The current chat-list UI contains a resize handle and
-   `onSecondaryTapDown` context-menu handler. These are UI affordances; the
-   reviewed Telegram client ports still do not implement archive/unarchive,
-   pin, mute, or mark-as-read actions: [chat-list UI](../apps/client/lib/src/features/chat/presentation/chat_list_screen.dart),
-   [client port](../apps/client/lib/src/telegram/application/telegram_client_port.dart).
+8. The current local chat-list UI contains a resize handle, right-click menu,
+   TDLib chat search and action ports for archive/pin/read state:
+   [chat-list UI](../apps/client/lib/src/features/chat/presentation/chat_list_screen.dart),
+   [chat actions](../apps/client/lib/src/telegram/application/telegram_chat_actions_port.dart),
+   [chat search](../apps/client/lib/src/telegram/application/telegram_chat_search_port.dart),
+   [TDLib adapter](../apps/client/lib/src/telegram/infrastructure/td_json_telegram_client.dart).
+   These edits have analyzer evidence only; they are not E2E verified.
 9. The voice-note recorder defaults to a three-minute maximum via
    `TransientTelegramVoiceNoteRecorder._maximumDuration`; confirm this product
    constraint before treating it as final policy: [recorder](../apps/client/lib/src/features/chat/infrastructure/transient_telegram_voice_note_recorder.dart).
@@ -284,8 +290,13 @@ These are code facts from the inspected working tree:
   changes chat-list ordering; the adapter refreshes the corresponding summary
   from TDLib when this update arrives.
 - [searchChats](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1search_chats.html)
-  searches known chats; the current UI only filters its loaded list. Broader
-  server/message search uses other APIs and is not implied by this method.
+  searches chats known to the local TDLib client; the current UI delegates to
+  this method. It does not imply global/server/contact/message search.
+- [addChatToList](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1add_chat_to_list.html),
+  [toggleChatIsPinned](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1toggle_chat_is_pinned.html),
+  and [toggleChatIsMarkedAsUnread](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1toggle_chat_is_marked_as_unread.html)
+  back the newly wired chat-list actions. Telegram remains authoritative for
+  operation results and resulting chat state.
 - [addMessageReaction](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1add_message_reaction.html)
   is available in TDLib; no corresponding request or reaction projection was
   found in the client.
@@ -329,11 +340,10 @@ scope:
    proper voice-note handling, send progress/cancellation, and clear fallbacks
    for unsupported content.
 3. **Complete Telegram-like desktop/mobile UX around those capabilities:** the
-   resizable desktop chat-list pane and right-click menus exist in local source;
-   verify them interactively, then add chat-level context actions backed by real
-   TDLib operations, keyboard and
-   native window behavior, empty/loading/error states, notifications and
-   accessibility.
+   resizable desktop chat-list pane, right-click menu, TDLib-known chat search,
+   archive/pin/read-state actions exist in local source; verify them
+   interactively. Contact/message search, mute, delete/clear, keyboard and
+   native window behavior, notifications and accessibility remain open.
 4. **Integrate AI without weakening communication:** translation and voice
    translation should remain optional overlays/workflows; normal messaging must
    work with AI inactive, expired, offline, or unavailable.
@@ -347,6 +357,16 @@ TDLib-adapter, and authorized real-account E2E evidence before being called
 verified. Platform readiness is a separate axis from source feature coverage.
 
 ### Latest local verification
+
+**9 December 2026 local checkpoint:** `flutter test --no-pub` passed all 231
+tests, `flutter analyze --no-pub` reported no issues, formatting passed across
+136 Dart files, and staged diff checks passed after the chat-list search/action
+and localization changes. A local pattern scan of the 45 staged files found no
+secret/artifact matches; `.env` is ignored and was not staged. No platform
+build, GitHub CI, or real-account E2E was run for this change set. Search uses
+TDLib's local known-chat index. Archive/unarchive, pin and mark-read/unread are
+wired to TDLib requests; their behavior and permissions still need authorized-
+account verification.
 
 On 8 December 2026, from `apps/client`, the full Flutter test suite and static
 analysis were rerun after the local UI, profile, presence, language catalog,

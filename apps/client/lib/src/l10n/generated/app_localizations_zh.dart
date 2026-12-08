@@ -668,6 +668,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get runtimeCouldNotStart => '应用无法启动。请检查应用配置后重试。';
+
+  @override
+  String get archiveChat => '归档聊天';
+
+  @override
+  String get unarchiveChat => '取消归档';
+
+  @override
+  String get pinChat => '置顶聊天';
+
+  @override
+  String get unpinChat => '取消置顶';
+
+  @override
+  String get markChatUnread => '标记为未读';
+
+  @override
+  String get markChatRead => '标记为已读';
+
+  @override
+  String get chatActionFailed => '无法更新聊天，请重试。';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -1333,6 +1354,27 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get runtimeCouldNotStart => '应用无法启动。请检查应用配置后重试。';
+
+  @override
+  String get archiveChat => '归档聊天';
+
+  @override
+  String get unarchiveChat => '取消归档';
+
+  @override
+  String get pinChat => '置顶聊天';
+
+  @override
+  String get unpinChat => '取消置顶';
+
+  @override
+  String get markChatUnread => '标记为未读';
+
+  @override
+  String get markChatRead => '标记为已读';
+
+  @override
+  String get chatActionFailed => '无法更新聊天，请重试。';
 }
 
 /// The translations for Chinese, as used in Hong Kong (`zh_HK`).
@@ -1998,6 +2040,27 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get runtimeCouldNotStart => '應用程式無法啟動。請檢查應用程式設定後再試。';
+
+  @override
+  String get archiveChat => '封存對話';
+
+  @override
+  String get unarchiveChat => '取消封存';
+
+  @override
+  String get pinChat => '置頂對話';
+
+  @override
+  String get unpinChat => '取消置頂';
+
+  @override
+  String get markChatUnread => '標記為未讀';
+
+  @override
+  String get markChatRead => '標記為已讀';
+
+  @override
+  String get chatActionFailed => '無法更新對話，請再試一次。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -2663,4 +2726,25 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get runtimeCouldNotStart => '應用程式無法啟動。請檢查應用程式設定後再試一次。';
+
+  @override
+  String get archiveChat => '封存聊天';
+
+  @override
+  String get unarchiveChat => '取消封存';
+
+  @override
+  String get pinChat => '釘選聊天';
+
+  @override
+  String get unpinChat => '取消釘選';
+
+  @override
+  String get markChatUnread => '標示為未讀';
+
+  @override
+  String get markChatRead => '標示為已讀';
+
+  @override
+  String get chatActionFailed => '無法更新聊天，請再試一次。';
 }

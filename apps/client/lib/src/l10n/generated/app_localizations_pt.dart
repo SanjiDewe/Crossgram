@@ -703,4 +703,26 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get runtimeCouldNotStart =>
       'Não foi possível iniciar o aplicativo. Verifique a configuração e tente novamente.';
+
+  @override
+  String get archiveChat => 'Arquivar conversa';
+
+  @override
+  String get unarchiveChat => 'Desarquivar conversa';
+
+  @override
+  String get pinChat => 'Fixar conversa';
+
+  @override
+  String get unpinChat => 'Desafixar conversa';
+
+  @override
+  String get markChatUnread => 'Marcar como não lida';
+
+  @override
+  String get markChatRead => 'Marcar como lida';
+
+  @override
+  String get chatActionFailed =>
+      'Não foi possível atualizar a conversa. Tente novamente.';
 }

@@ -30,6 +30,9 @@ final class ChatListPresentationState {
     required this.connectionState,
     this.account,
     this.threads = const <ChatThreadPresentation>[],
+    this.searchResults = const <ChatThreadPresentation>[],
+    this.isSearchingChats = false,
+    this.chatSearchFailed = false,
     this.subscription,
     this.paymentHistory,
     this.hasMoreChats = false,
@@ -44,12 +47,24 @@ final class ChatListPresentationState {
   final TelegramConnectionState connectionState;
   final TelegramAccount? account;
   final List<ChatThreadPresentation> threads;
+  final List<ChatThreadPresentation> searchResults;
+  final bool isSearchingChats;
+  final bool chatSearchFailed;
   final SubscriptionOverview? subscription;
   final PaymentHistory? paymentHistory;
   final bool hasMoreChats;
   final bool loadingMoreChats;
   final bool initialChatsLoading;
   final bool initialChatsFailed;
+}
+
+enum TelegramChatListAction {
+  archive,
+  unarchive,
+  pin,
+  unpin,
+  markUnread,
+  markRead,
 }
 
 class ChatListScreen extends StatelessWidget {
@@ -63,6 +78,8 @@ class ChatListScreen extends StatelessWidget {
     this.onUnlinked,
     this.chatBuilder,
     this.onLoadMoreChats,
+    this.onSearchChats,
+    this.onChatListAction,
     this.onRetryLoad,
   });
 
@@ -75,6 +92,12 @@ class ChatListScreen extends StatelessWidget {
   final Widget Function(BuildContext context, ChatThreadPresentation thread)?
   chatBuilder;
   final VoidCallback? onLoadMoreChats;
+  final ValueChanged<String>? onSearchChats;
+  final Future<void> Function(
+    ChatThreadPresentation thread,
+    TelegramChatListAction action,
+  )?
+  onChatListAction;
   final VoidCallback? onRetryLoad;
 
   @override
@@ -132,6 +155,8 @@ class ChatListScreen extends StatelessWidget {
               state: state,
               chatBuilder: chatBuilder,
               onLoadMoreChats: onLoadMoreChats,
+              onSearchChats: onSearchChats,
+              onChatListAction: onChatListAction,
               onRetryLoad: onRetryLoad,
             ),
     );
@@ -215,6 +240,8 @@ class _ConnectedChatList extends StatefulWidget {
     required this.state,
     this.chatBuilder,
     this.onLoadMoreChats,
+    this.onSearchChats,
+    this.onChatListAction,
     this.onRetryLoad,
   });
 
@@ -222,6 +249,12 @@ class _ConnectedChatList extends StatefulWidget {
   final Widget Function(BuildContext context, ChatThreadPresentation thread)?
   chatBuilder;
   final VoidCallback? onLoadMoreChats;
+  final ValueChanged<String>? onSearchChats;
+  final Future<void> Function(
+    ChatThreadPresentation thread,
+    TelegramChatListAction action,
+  )?
+  onChatListAction;
   final VoidCallback? onRetryLoad;
 
   @override
@@ -251,10 +284,14 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     final savedMessagesThread = state.threads
         .where((thread) => thread.summary.isSavedMessages)
         .firstOrNull;
-    final displayedThreads = (_showArchived ? archivedThreads : activeThreads)
-        .where((thread) => !thread.summary.isSavedMessages)
-        .where(_matchesSearch)
-        .toList(growable: false);
+    final searching = _searchQuery.trim().isNotEmpty;
+    final displayedThreads =
+        (searching
+                ? state.searchResults
+                : (_showArchived ? archivedThreads : activeThreads))
+            .where((thread) => !thread.summary.isSavedMessages)
+            .where((thread) => searching || _matchesSearch(thread))
+            .toList(growable: false);
     final selectedThread = _selectedThread(activeThreads);
     final isOffline = state.connectionState == TelegramConnectionState.offline;
     return Column(
@@ -295,6 +332,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                     ? null
                     : savedMessagesThread,
                 isDesktop: isDesktop,
+                onSearchChats: widget.onSearchChats,
                 l10n: l10n,
               );
               if (!isDesktop) return listPane;
@@ -359,9 +397,11 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     required ChatThreadPresentation? selectedThread,
     required ChatThreadPresentation? savedMessagesThread,
     required bool isDesktop,
+    required ValueChanged<String>? onSearchChats,
     required AppLocalizations l10n,
   }) {
     final state = widget.state;
+    final searching = _searchQuery.trim().isNotEmpty;
     return Column(
       children: [
         if (_showArchived)
@@ -392,7 +432,10 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
           child: TextField(
             key: const ValueKey<String>('chat-search-field'),
-            onChanged: (value) => setState(() => _searchQuery = value),
+            onChanged: (value) {
+              setState(() => _searchQuery = value);
+              onSearchChats?.call(value);
+            },
             decoration: InputDecoration(
               hintText: l10n.searchChatsHint,
               prefixIcon: const Icon(Icons.search),
@@ -432,13 +475,20 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
             trailing: Text('$archivedCount'),
             onTap: () => setState(() => _showArchived = true),
           ),
+        if (state.isSearchingChats && _searchQuery.trim().isNotEmpty)
+          const LinearProgressIndicator(),
         Expanded(
-          child: displayedThreads.isEmpty && !state.hasMoreChats
+          child: state.chatSearchFailed && _searchQuery.trim().isNotEmpty
+              ? Center(child: Text(l10n.chatListLoadFailed))
+              : displayedThreads.isEmpty &&
+                    (searching ? !state.isSearchingChats : !state.hasMoreChats)
               ? Center(child: Text(l10n.noChats))
               : ListView.builder(
                   itemCount:
                       displayedThreads.length +
-                      (state.hasMoreChats && widget.onLoadMoreChats != null
+                      (!searching &&
+                              state.hasMoreChats &&
+                              widget.onLoadMoreChats != null
                           ? 1
                           : 0),
                   itemBuilder: (context, index) {
@@ -559,7 +609,21 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     bool isDesktop,
     Offset position,
   ) async {
-    final action = await showMenu<_ChatContextAction>(
+    final actions =
+        widget.onChatListAction == null || thread.summary.isSavedMessages
+        ? const <TelegramChatListAction>[]
+        : <TelegramChatListAction>[
+            thread.summary.isArchived
+                ? TelegramChatListAction.unarchive
+                : TelegramChatListAction.archive,
+            thread.summary.isPinned
+                ? TelegramChatListAction.unpin
+                : TelegramChatListAction.pin,
+            thread.summary.isMarkedUnread
+                ? TelegramChatListAction.markRead
+                : TelegramChatListAction.markUnread,
+          ];
+    final action = await showMenu<Object>(
       context: context,
       position: RelativeRect.fromLTRB(
         position.dx,
@@ -588,16 +652,61 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
             ],
           ),
         ),
+        for (final action in actions)
+          PopupMenuItem<Object>(
+            value: action,
+            child: Row(
+              children: [
+                Icon(_chatActionIcon(action), size: 20),
+                const SizedBox(width: 12),
+                Text(_chatActionLabel(action, appLocalizationsOf(context))),
+              ],
+            ),
+          ),
       ],
     );
     if (!context.mounted || action == null) return;
-    switch (action) {
-      case _ChatContextAction.open:
-        _openThread(context, thread, isDesktop);
-      case _ChatContextAction.copyName:
-        await Clipboard.setData(ClipboardData(text: thread.summary.title));
+    if (action == _ChatContextAction.open) {
+      _openThread(context, thread, isDesktop);
+    } else if (action == _ChatContextAction.copyName) {
+      await Clipboard.setData(ClipboardData(text: thread.summary.title));
+    } else if (action is TelegramChatListAction) {
+      try {
+        await widget.onChatListAction?.call(thread, action);
+      } on Object {
+        if (context.mounted) {
+          final messenger = ScaffoldMessenger.maybeOf(context);
+          messenger?.showSnackBar(
+            SnackBar(
+              content: Text(appLocalizationsOf(context).chatActionFailed),
+            ),
+          );
+        }
+      }
     }
   }
+
+  static String _chatActionLabel(
+    TelegramChatListAction action,
+    AppLocalizations l10n,
+  ) => switch (action) {
+    TelegramChatListAction.archive => l10n.archiveChat,
+    TelegramChatListAction.unarchive => l10n.unarchiveChat,
+    TelegramChatListAction.pin => l10n.pinChat,
+    TelegramChatListAction.unpin => l10n.unpinChat,
+    TelegramChatListAction.markUnread => l10n.markChatUnread,
+    TelegramChatListAction.markRead => l10n.markChatRead,
+  };
+
+  static IconData _chatActionIcon(TelegramChatListAction action) =>
+      switch (action) {
+        TelegramChatListAction.archive => Icons.archive_outlined,
+        TelegramChatListAction.unarchive => Icons.unarchive_outlined,
+        TelegramChatListAction.pin => Icons.push_pin_outlined,
+        TelegramChatListAction.unpin => Icons.push_pin,
+        TelegramChatListAction.markUnread => Icons.mark_email_unread_outlined,
+        TelegramChatListAction.markRead => Icons.drafts_outlined,
+      };
 
   static String _initials(String title) {
     final normalized = title.trim();

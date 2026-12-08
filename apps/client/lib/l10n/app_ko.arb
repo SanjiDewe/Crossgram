@@ -319,5 +319,12 @@
   "telegramSessionRecoveryConfirmation": "이 기기에 저장된 Telegram 사본을 삭제하고 새 세션을 준비합니다. Telegram에 다시 로그인해야 합니다. 계정과 클라우드 채팅은 삭제되지 않습니다.",
   "telegramSessionRecoveryFailed": "새 세션을 준비하지 못했습니다. 다른 Sanovabase 창을 닫고 다시 시도하세요.",
   "reconnectTelegram": "Telegram 다시 연결",
-  "runtimeCouldNotStart": "앱을 시작하지 못했습니다. 앱 설정을 확인하고 다시 시도하세요."
+  "runtimeCouldNotStart": "앱을 시작하지 못했습니다. 앱 설정을 확인하고 다시 시도하세요.",
+  "archiveChat": "채팅 보관",
+  "unarchiveChat": "채팅 보관 해제",
+  "pinChat": "채팅 고정",
+  "unpinChat": "채팅 고정 해제",
+  "markChatUnread": "읽지 않음으로 표시",
+  "markChatRead": "읽음으로 표시",
+  "chatActionFailed": "채팅을 업데이트하지 못했습니다. 다시 시도하세요."
 }

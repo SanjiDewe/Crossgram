@@ -1,5 +1,7 @@
 # Development Implementation Audit — 6 December 2026
 
+> Historical snapshot captured on 6 December 2026. Its repository SHA, CI runs, and “current” wording are not the present status. For the 9 December checkpoint, use [CI and Development Handoff](CODEX_HANDOFF.md), [Telegram capability and gap map](SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md), and [implementation roadmap](SANOVABASE_IMPLEMENTATION_ROADMAP.md).
+
 This is the current status snapshot. For commit-specific CI evidence, see the [CI handoff](CODEX_HANDOFF.md). Older dated reports remain historical and must not be used as current run status.
 
 ## Summary

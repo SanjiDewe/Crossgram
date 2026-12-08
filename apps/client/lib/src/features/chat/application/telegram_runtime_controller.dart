@@ -8,7 +8,9 @@ import 'dart:developer' as developer;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../telegram/application/telegram_chat_history_port.dart';
+import '../../../telegram/application/telegram_chat_actions_port.dart';
 import '../../../telegram/application/telegram_chat_list_pagination_port.dart';
+import '../../../telegram/application/telegram_chat_search_port.dart';
 import '../../../telegram/application/telegram_client_port.dart';
 import '../../../telegram/application/telegram_media_port.dart';
 import '../../../telegram/application/telegram_message_view_port.dart';
@@ -68,6 +70,10 @@ final class TelegramRuntimeController extends ChangeNotifier {
   bool _loadingMoreChats = false;
   bool _initialChatsLoading = false;
   bool _initialChatsFailed = false;
+  List<ChatThreadPresentation> _chatSearchResults = const [];
+  bool _chatSearchLoading = false;
+  bool _chatSearchFailed = false;
+  int _chatSearchGeneration = 0;
 
   ChatListPresentationState get presentationState {
     final ordered = _threads.values
@@ -89,6 +95,9 @@ final class TelegramRuntimeController extends ChangeNotifier {
       connectionState: _connectionState,
       account: _account,
       threads: List<ChatThreadPresentation>.unmodifiable(ordered),
+      searchResults: _chatSearchResults,
+      isSearchingChats: _chatSearchLoading,
+      chatSearchFailed: _chatSearchFailed,
       subscription: _subscription,
       paymentHistory: _paymentHistory,
       hasMoreChats:
@@ -125,6 +134,92 @@ final class TelegramRuntimeController extends ChangeNotifier {
       _loadingMoreChats = false;
       if (!_disposed) notifyListeners();
     }
+  }
+
+  Future<void> searchChats(String query) async {
+    _ensureUsable();
+    final generation = ++_chatSearchGeneration;
+    final normalized = query.trim();
+    if (normalized.isEmpty) {
+      _chatSearchResults = const [];
+      _chatSearchLoading = false;
+      _chatSearchFailed = false;
+      notifyListeners();
+      return;
+    }
+    final search = _telegramClient is TelegramChatSearchPort
+        ? _telegramClient as TelegramChatSearchPort
+        : null;
+    if (search == null) {
+      _chatSearchResults = const [];
+      _chatSearchLoading = false;
+      _chatSearchFailed = true;
+      notifyListeners();
+      return;
+    }
+    _chatSearchLoading = true;
+    _chatSearchFailed = false;
+    _chatSearchResults = const [];
+    notifyListeners();
+    try {
+      final results = await search.searchChats(normalized);
+      if (_disposed || generation != _chatSearchGeneration) return;
+      _chatSearchResults = List<ChatThreadPresentation>.unmodifiable(
+        results.map(
+          (summary) => ChatThreadPresentation(
+            summary: summary,
+            messages: _messages.messagesFor(summary.chatId),
+          ),
+        ),
+      );
+    } on Object catch (error) {
+      if (_disposed || generation != _chatSearchGeneration) return;
+      developer.log(
+        'Telegram chat search failed (${error.runtimeType})',
+        name: 'sanovabase.telegram',
+      );
+      _chatSearchResults = const [];
+      _chatSearchFailed = true;
+    } finally {
+      if (!_disposed && generation == _chatSearchGeneration) {
+        _chatSearchLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> setChatArchived({
+    required ChatId chatId,
+    required bool archived,
+  }) => _runChatAction(
+    chatId,
+    (actions) => actions.setArchived(chatId: chatId, archived: archived),
+  );
+
+  Future<void> setChatPinned({required ChatId chatId, required bool pinned}) =>
+      _runChatAction(
+        chatId,
+        (actions) => actions.setPinned(chatId: chatId, pinned: pinned),
+      );
+
+  Future<void> setChatMarkedUnread({
+    required ChatId chatId,
+    required bool unread,
+  }) => _runChatAction(
+    chatId,
+    (actions) => actions.setMarkedUnread(chatId: chatId, unread: unread),
+  );
+
+  Future<void> _runChatAction(
+    ChatId chatId,
+    Future<void> Function(TelegramChatActionsPort actions) action,
+  ) async {
+    _ensureUsable();
+    final client = _telegramClient;
+    if (client is! TelegramChatActionsPort) {
+      throw StateError('Telegram chat actions are unavailable');
+    }
+    await action(client as TelegramChatActionsPort);
   }
 
   void retryInitialChatLoad() {

@@ -214,6 +214,46 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
     onLoadMoreChats: widget.composition == null
         ? null
         : () => unawaited(widget.composition!.runtime.loadMoreChats()),
+    onSearchChats: widget.composition == null
+        ? null
+        : (query) => unawaited(widget.composition!.runtime.searchChats(query)),
+    onChatListAction: widget.composition == null
+        ? null
+        : (thread, action) async {
+            final runtime = widget.composition!.runtime;
+            switch (action) {
+              case TelegramChatListAction.archive:
+                await runtime.setChatArchived(
+                  chatId: thread.summary.chatId,
+                  archived: true,
+                );
+              case TelegramChatListAction.unarchive:
+                await runtime.setChatArchived(
+                  chatId: thread.summary.chatId,
+                  archived: false,
+                );
+              case TelegramChatListAction.pin:
+                await runtime.setChatPinned(
+                  chatId: thread.summary.chatId,
+                  pinned: true,
+                );
+              case TelegramChatListAction.unpin:
+                await runtime.setChatPinned(
+                  chatId: thread.summary.chatId,
+                  pinned: false,
+                );
+              case TelegramChatListAction.markUnread:
+                await runtime.setChatMarkedUnread(
+                  chatId: thread.summary.chatId,
+                  unread: true,
+                );
+              case TelegramChatListAction.markRead:
+                await runtime.setChatMarkedUnread(
+                  chatId: thread.summary.chatId,
+                  unread: false,
+                );
+            }
+          },
     onRetryLoad: widget.composition?.runtime.retryInitialChatLoad,
     chatBuilder: widget.composition == null
         ? null
