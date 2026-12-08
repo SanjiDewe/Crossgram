@@ -6,24 +6,16 @@ on:
       - "apps/client/windows/**"
       - "apps/client/pubspec.yaml"
       - "apps/client/pubspec.lock"
+      - "apps/client/lib/**"
       - "apps/client/integration_test/**"
-      - "apps/client/lib/src/telegram/infrastructure/**"
-      - "apps/client/lib/src/core/security/**"
-      - "apps/client/lib/src/features/auth/**"
-      - "apps/client/lib/src/app/**"
-      - "apps/client/lib/src/features/voice_translation/infrastructure/**"
       - ".github/workflows/flutter-windows.yml"
   pull_request:
     paths:
       - "apps/client/windows/**"
       - "apps/client/pubspec.yaml"
       - "apps/client/pubspec.lock"
+      - "apps/client/lib/**"
       - "apps/client/integration_test/**"
-      - "apps/client/lib/src/telegram/infrastructure/**"
-      - "apps/client/lib/src/core/security/**"
-      - "apps/client/lib/src/features/auth/**"
-      - "apps/client/lib/src/app/**"
-      - "apps/client/lib/src/features/voice_translation/infrastructure/**"
       - ".github/workflows/flutter-windows.yml"
   workflow_dispatch:
 

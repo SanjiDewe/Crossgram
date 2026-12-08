@@ -1,5 +1,29 @@
 # CI and Development Handoff
 
+Updated: 8 December 2026 (Asia/Jakarta)
+
+## Current CI check — 8 December 2026
+
+Remote `main` is at `771c75ffd1d251f8f7e439efa58fac112c0c753a` (`771c75f`). Latest visible workflow runs are successful, but they do not all validate the same commit:
+
+- Flutter quality: [run 47724121529](https://github.com/SanjiDewe/TG-Translator/actions/runs/47724121529), `771c75f` — **success**.
+- Flutter Windows build: [run 47724121434](https://github.com/SanjiDewe/TG-Translator/actions/runs/47724121434), `771c75f` — **success**.
+- Backend and PostgreSQL: [run 47724121404](https://github.com/SanjiDewe/TG-Translator/actions/runs/47724121404), `771c75f` — **success**.
+- Secret scan: [run 47724121386](https://github.com/SanjiDewe/TG-Translator/actions/runs/47724121386), `771c75f` — **success**.
+- Official TDLib and Flutter Apple integration: [run 47680364558](https://github.com/SanjiDewe/TG-Translator/actions/runs/47680364558), `18be7a1` — **success**.
+- Flutter Android build: [run 47680364550](https://github.com/SanjiDewe/TG-Translator/actions/runs/47680364550), `18be7a1` — **success**.
+- Official TDLib Android and Flutter integration: [run 47663541042](https://github.com/SanjiDewe/TG-Translator/actions/runs/47663541042), `ad1fd84` — **success**.
+
+The local checkpoint `a77fa9c` is not on GitHub, so it has no hosted CI result. The three platform workflows now include `apps/client/lib/**` in both `push` and `pull_request` path filters. This closes the previous gap where a Flutter-only chat or presentation edit could pass the quality workflow but skip Windows, Android, or Apple builds. The native TDLib Android workflow remains scoped to its native/FFI inputs because it builds official TDLib binaries and validates packaging, a separate slower integration gate.
+
+Local validation: `flutter test --no-pub` passed 230 tests, `flutter analyze --no-pub` reported no issues, formatting passed across 134 Dart files, and `git diff --check` passed. The workflow-filter edits themselves have not been pushed or run on GitHub. Branch protection has no required status checks configured, according to the repository branch metadata; green Actions runs therefore are not enforced merge requirements.
+
+The previous 6 December handoff snapshot is retained below as history; its run IDs and branch state are not current.
+
+---
+
+## Historical snapshot — 6 December 2026
+
 Updated: 6 December 2026 (Asia/Jakarta)
 
 This document records a live check of the GitHub Actions runs visible for the `main` branch on 6 December 2026 and local verification in this checkout. Each workflow result applies only to the commit shown in its run. A green run on an older commit does not certify the current commit.

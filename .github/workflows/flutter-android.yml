@@ -6,26 +6,14 @@ on:
       - "apps/client/android/**"
       - "apps/client/pubspec.yaml"
       - "apps/client/pubspec.lock"
-      - "apps/client/lib/src/telegram/infrastructure/**"
-      - "apps/client/lib/src/telegram/application/**"
-      - "apps/client/lib/src/telegram/domain/**"
-      - "apps/client/lib/src/core/security/**"
-      - "apps/client/lib/src/features/auth/**"
-      - "apps/client/lib/src/app/**"
-      - "apps/client/lib/src/features/voice_translation/infrastructure/**"
+      - "apps/client/lib/**"
       - ".github/workflows/flutter-android.yml"
   pull_request:
     paths:
       - "apps/client/android/**"
       - "apps/client/pubspec.yaml"
       - "apps/client/pubspec.lock"
-      - "apps/client/lib/src/telegram/infrastructure/**"
-      - "apps/client/lib/src/telegram/application/**"
-      - "apps/client/lib/src/telegram/domain/**"
-      - "apps/client/lib/src/core/security/**"
-      - "apps/client/lib/src/features/auth/**"
-      - "apps/client/lib/src/app/**"
-      - "apps/client/lib/src/features/voice_translation/infrastructure/**"
+      - "apps/client/lib/**"
       - ".github/workflows/flutter-android.yml"
   workflow_dispatch:
 
