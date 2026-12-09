@@ -329,6 +329,9 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
   int? _selectedFolderId;
   ChatId? _selectedChatId;
   String _searchQuery = '';
+  late final ScrollController _chatScrollController = ScrollController(
+    onAttach: (_) => _chatScrollController.addListener(_maybeLoadMoreChats),
+  );
 
   @override
   void initState() {
@@ -339,7 +342,26 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
   @override
   void dispose() {
     _widthSaveTimer?.cancel();
+    _chatScrollController
+      ..removeListener(_maybeLoadMoreChats)
+      ..dispose();
     super.dispose();
+  }
+
+  void _maybeLoadMoreChats() {
+    if (!_chatScrollController.hasClients ||
+        widget.onLoadMoreChats == null ||
+        widget.state.loadingMoreChats ||
+        !widget.state.hasMoreChats ||
+        _showArchived ||
+        _selectedFolderId != null ||
+        _searchQuery.trim().isNotEmpty) {
+      return;
+    }
+    final position = _chatScrollController.position;
+    if (position.maxScrollExtent - position.pixels <= 240) {
+      widget.onLoadMoreChats!();
+    }
   }
 
   Future<void> _restoreChatListWidth() async {
@@ -730,6 +752,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
               : searching
               ? ListView(children: searchRows)
               : ListView.builder(
+                  controller: _chatScrollController,
                   itemCount:
                       displayedThreads.length +
                       (!searching &&

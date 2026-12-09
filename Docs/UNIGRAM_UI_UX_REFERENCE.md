@@ -234,6 +234,10 @@ Saved Messages, chat folders, unread badges, and a right-click chat context
 menu. Search results now preserve their TDLib source category and are grouped
 as Chats, Contacts, and Messages with localized section labels. The search
 scope and result count remain bounded by the adapter's Telegram semantics.
+The root chat list now requests the next TDLib page automatically when the
+scroll position approaches the end, while retaining an explicit load-more
+fallback for keyboard and accessibility users. Search, archive, and folder
+views do not silently load unrelated pages.
 
 **Parity stage 2 implemented:** ordinary chat rows now have an explicit
 selected/hover surface with a short transition, compact Unigram-like density,
