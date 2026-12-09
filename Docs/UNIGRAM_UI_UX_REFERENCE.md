@@ -234,6 +234,12 @@ Saved Messages, chat folders, unread badges, and a right-click chat context
 menu. The present search searches known local chat-index data; it is not a
 general Telegram contact-and-message search.
 
+**Parity stage 2 implemented:** ordinary chat rows now have an explicit
+selected/hover surface with a short transition, compact Unigram-like density,
+and capability metadata for pinned, muted, and unread state. The pointer
+context menu remains attached to the same row and the ListTile ink feedback is
+preserved through a local Material surface.
+
 Source: [`chat_list_screen.dart`](../apps/client/lib/src/features/chat/presentation/chat_list_screen.dart)
 
 **Reference lesson:** keep list navigation predictable and visible. Chat row

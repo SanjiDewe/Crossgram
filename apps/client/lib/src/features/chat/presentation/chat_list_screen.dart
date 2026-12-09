@@ -682,7 +682,9 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                     final selected =
                         isDesktop &&
                         thread.summary.chatId == selectedThread?.summary.chatId;
-                    return GestureDetector(
+                    return _ChatListRow(
+                      key: ValueKey<ChatId>(thread.summary.chatId),
+                      selected: selected,
                       onSecondaryTapDown: (details) => _showChatContextMenu(
                         context,
                         thread,
@@ -691,8 +693,12 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                         folderId: selectedFolder?.id,
                       ),
                       child: ListTile(
-                        key: ValueKey<ChatId>(thread.summary.chatId),
-                        selected: selected,
+                        dense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 3,
+                        ),
+                        minVerticalPadding: 4,
                         leading: _ConnectedChatListState._chatAvatar(
                           thread.summary,
                         ),
@@ -706,15 +712,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        trailing: thread.summary.unreadCount > 0
-                            ? CircleAvatar(
-                                radius: 12,
-                                child: Text(
-                                  '${thread.summary.unreadCount}',
-                                  style: const TextStyle(fontSize: 11),
-                                ),
-                              )
-                            : null,
+                        trailing: _chatRowTrailing(thread.summary),
                         onTap: () => _openThread(context, thread, isDesktop),
                       ),
                     );
@@ -755,6 +753,47 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
             connectionState: widget.state.connectionState,
             messages: thread.messages,
           ),
+    );
+  }
+
+  static Widget? _chatRowTrailing(TelegramChatSummary summary) {
+    final hasBadge = summary.unreadCount > 0;
+    final hasStateIcon = summary.isPinned || summary.isMuted;
+    if (!hasBadge && !hasStateIcon) {
+      return null;
+    }
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (summary.isPinned)
+              Icon(Icons.push_pin, size: 14, color: Colors.grey.shade600),
+            if (summary.isMuted)
+              Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: Icon(
+                  Icons.notifications_off_outlined,
+                  size: 14,
+                  color: Colors.grey.shade600,
+                ),
+              ),
+            if (hasBadge)
+              Padding(
+                padding: const EdgeInsets.only(left: 5),
+                child: CircleAvatar(
+                  radius: 11,
+                  child: Text(
+                    summary.unreadCount > 99 ? '99+' : '${summary.unreadCount}',
+                    style: const TextStyle(fontSize: 10),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -1142,6 +1181,50 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
       TelegramMediaKind.animation => l10n.mediaAnimation,
       null => l10n.noMessages,
     };
+  }
+}
+
+final class _ChatListRow extends StatefulWidget {
+  const _ChatListRow({
+    super.key,
+    required this.child,
+    required this.selected,
+    required this.onSecondaryTapDown,
+  });
+
+  final Widget child;
+  final bool selected;
+  final GestureTapDownCallback onSecondaryTapDown;
+
+  @override
+  State<_ChatListRow> createState() => _ChatListRowState();
+}
+
+final class _ChatListRowState extends State<_ChatListRow> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final background = widget.selected
+        ? colors.secondaryContainer.withValues(alpha: 0.72)
+        : _hovered
+        ? colors.surfaceContainerHighest.withValues(alpha: 0.62)
+        : Colors.transparent;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onSecondaryTapDown: widget.onSecondaryTapDown,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+          color: background,
+          child: Material(color: Colors.transparent, child: widget.child),
+        ),
+      ),
+    );
   }
 }
 

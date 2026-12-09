@@ -14,6 +14,8 @@ resize changes with a debounce, clamps the restored width to the available
 conversation area, and keeps missing avatar paths in a safe initials/icon
 state. Analyzer and the full Flutter suite pass after this change. This is a
 shell foundation only; it does not claim full visual parity or platform E2E.
+The next chat-list increment adds selected/hover surfaces, compact row density,
+and visible pinned/muted/unread state while preserving row-level context menus.
 
 The local change set extends commit `e2ef5b7` with chat/contact/message search; mute/unmute, confirmed clear-history, and custom folders; media progress, download cancel, queued sending and retry; photo/video album send and receive grouping; in-app audio/video playback; thumbnail downloads; camera photo/video-note capture on supported platforms; and an Apple simulator timeout increase. The full Flutter suite passes 231 tests, format check passes, and analyzer now reports no issues after fixing the CI lint failure. See the [capability gap map](SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md) for exact limits. Hosted CI, platform builds, and real-account E2E for the latest fix commit remain pending.
 
