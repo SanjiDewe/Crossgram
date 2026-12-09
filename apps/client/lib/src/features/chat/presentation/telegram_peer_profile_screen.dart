@@ -90,7 +90,7 @@ final class _TelegramPeerProfileScreenState
               if (profile.kind != TelegramPeerProfileKind.user)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Text(_kindLabel(profile.kind)),
+                  child: Text(_kindLabel(profile.kind, l10n)),
                 ),
               if (profile.memberCount case final count?)
                 Padding(
@@ -145,11 +145,14 @@ final class _TelegramPeerProfileScreenState
         .join();
   }
 
-  static String _kindLabel(TelegramPeerProfileKind kind) => switch (kind) {
-    TelegramPeerProfileKind.user => 'User',
-    TelegramPeerProfileKind.basicGroup => 'Group',
-    TelegramPeerProfileKind.supergroup => 'Supergroup',
-    TelegramPeerProfileKind.channel => 'Channel',
+  static String _kindLabel(
+    TelegramPeerProfileKind kind,
+    AppLocalizations l10n,
+  ) => switch (kind) {
+    TelegramPeerProfileKind.user => l10n.privateChatType,
+    TelegramPeerProfileKind.basicGroup => l10n.basicGroupType,
+    TelegramPeerProfileKind.supergroup => l10n.supergroupType,
+    TelegramPeerProfileKind.channel => l10n.channelType,
   };
 
   static String _presenceLabel(
