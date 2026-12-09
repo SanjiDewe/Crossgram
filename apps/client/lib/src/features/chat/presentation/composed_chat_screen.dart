@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +17,7 @@ import '../../../telegram/application/telegram_peer_profile_port.dart';
 import '../../../telegram/application/telegram_send_reconciliation.dart';
 import '../../../telegram/domain/telegram_models.dart';
 import '../../translation/application/outgoing_translation_controller.dart';
+import '../../translation/domain/translation_language_catalog.dart';
 import '../../translation/presentation/preferences_screen.dart';
 import '../../payment/presentation/payment_purchase_screen.dart';
 import '../../voice_translation/application/voice_translation_controller.dart';
@@ -564,14 +566,154 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   }
 
   Future<void> _translateMessage(LocalMessageState message) async {
-    await _runOperation(
-      () => widget.runtime.translateMessage(
-        chatId: message.identity.chatId,
-        messageId: message.identity.messageId,
-      ),
-      cancel: () => widget.runtime.cancelMessageTranslation(
-        chatId: message.identity.chatId,
-        messageId: message.identity.messageId,
+    if (_operationInProgress || !mounted) return;
+    var query = '';
+    var targetLanguage = widget.composition.preferences
+        .settingsFor(message.identity.chatId)
+        .targetLanguage;
+    var showingLanguages = true;
+    var translating = false;
+    String? translatedText;
+    String? errorText;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final normalizedQuery = query.trim().toLowerCase();
+          final languages = translationLanguages
+              .where(
+                (language) =>
+                    normalizedQuery.isEmpty ||
+                    language.name.toLowerCase().contains(normalizedQuery) ||
+                    language.code.toLowerCase().contains(normalizedQuery),
+              )
+              .toList(growable: false);
+
+          Future<void> translateTo(String language) async {
+            setDialogState(() {
+              targetLanguage = language;
+              showingLanguages = false;
+              translating = true;
+              translatedText = null;
+              errorText = null;
+            });
+            try {
+              final result = await widget.runtime.translateMessagePreview(
+                chatId: message.identity.chatId,
+                messageId: message.identity.messageId,
+                targetLanguage: language,
+              );
+              if (!dialogContext.mounted) return;
+              setDialogState(() {
+                translating = false;
+                translatedText = result;
+                errorText = null;
+              });
+            } on Object catch (_) {
+              if (!dialogContext.mounted) return;
+              setDialogState(() {
+                translating = false;
+                errorText = appLocalizationsOf(dialogContext).translationFailed;
+              });
+            }
+          }
+
+          return AlertDialog(
+            title: Row(
+              children: [
+                Expanded(
+                  child: Text(appLocalizationsOf(context).translateMessage),
+                ),
+                IconButton(
+                  tooltip: appLocalizationsOf(context).cancel,
+                  onPressed: translating
+                      ? null
+                      : () => Navigator.of(dialogContext).pop(),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            content: SizedBox(
+              width: math.min(480, MediaQuery.sizeOf(context).width - 64),
+              height: math.min(520, MediaQuery.sizeOf(context).height * .68),
+              child: showingLanguages
+                  ? Column(
+                      children: [
+                        TextField(
+                          autofocus: true,
+                          onChanged: (value) =>
+                              setDialogState(() => query = value),
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(Icons.search),
+                            hintText: appLocalizationsOf(context)
+                                .searchChatsHint,
+                            border: const OutlineInputBorder(),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Expanded(
+                          child: ListView.builder(
+                            itemCount: languages.length,
+                            itemBuilder: (context, index) {
+                              final language = languages[index];
+                              return ListTile(
+                                dense: true,
+                                title: Text(language.name),
+                                trailing: Text(language.code),
+                                selected: language.name == targetLanguage,
+                                onTap: () => translateTo(language.name),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    )
+                  : translating
+                  ? const Center(child: CircularProgressIndicator())
+                  : errorText != null
+                  ? SelectableText(errorText!)
+                  : SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SelectableText(message.originalText),
+                          const Divider(height: 24),
+                          SelectableText(
+                            translatedText ??
+                                appLocalizationsOf(context).translationFailed,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+            ),
+            actions: [
+              if (!showingLanguages && !translating)
+                TextButton.icon(
+                  onPressed: () => setDialogState(() {
+                    showingLanguages = true;
+                    translatedText = null;
+                    errorText = null;
+                  }),
+                  icon: const Icon(Icons.translate),
+                  label: Text(appLocalizationsOf(context).targetLanguageLabel),
+                ),
+              if (!showingLanguages && errorText != null && !translating)
+                TextButton(
+                  onPressed: () => translateTo(targetLanguage),
+                  child: Text(appLocalizationsOf(context).retry),
+                ),
+              if (!translating)
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: Text(appLocalizationsOf(context).cancel),
+                ),
+            ],
+          );
+        },
       ),
     );
   }

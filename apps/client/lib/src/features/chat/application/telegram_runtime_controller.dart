@@ -448,14 +448,29 @@ final class TelegramRuntimeController extends ChangeNotifier {
   Future<void> translateMessage({
     required ChatId chatId,
     required int messageId,
+    String? targetLanguage,
   }) async {
     _ensureUsable();
     await _incomingTranslation.translateManually(
       chatId: chatId,
       messageId: messageId,
+      targetLanguage: targetLanguage,
     );
     _refreshThreadMessages(chatId);
     notifyListeners();
+  }
+
+  Future<String> translateMessagePreview({
+    required ChatId chatId,
+    required int messageId,
+    required String targetLanguage,
+  }) {
+    _ensureUsable();
+    return _incomingTranslation.translatePreview(
+      chatId: chatId,
+      messageId: messageId,
+      targetLanguage: targetLanguage,
+    );
   }
 
   Future<void> cancelMessageTranslation({
