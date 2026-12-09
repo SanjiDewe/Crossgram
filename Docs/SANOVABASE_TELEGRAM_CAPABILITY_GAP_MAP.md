@@ -4,7 +4,10 @@
 **Purpose:** Evidence-based inventory of Telegram/TDLib capabilities, native app
 integration opportunities, and the capabilities found or not found in the
 current Sanovabase Flutter client source.
-**Review baseline:** branch `main` at `e562427b3fa086117aca211d4e343d25fca51051` plus the 9 December local change set.
+**Review baseline:** the current local `codex/unigram-ui-ux-parity` worktree,
+including the 9 December parity-contract and shell-foundation changes. The
+branch is the authoritative implementation baseline for this audit; hosted CI
+and real-account E2E remain separate evidence gates.
 **Current source under review:** the local tree includes later client work
 for onboarding/session recovery, media, Saved Messages, peer profiles and
 presence, searchable translation targets, direct-send behavior, and localized
@@ -16,7 +19,9 @@ marks them retryable, camera photo capture, video-note capture, and in-app
 media previews/players. These source changes have no real-account E2E yet. The
 current full Flutter suite passes 231 tests, formatting passes, and analyzer
 reports no issues. Platform builds, hosted CI for the latest fix commit, and
-real-account E2E remain unverified.
+real-account E2E remain unverified. Phase 1 shell work now persists the desktop
+chat-list pane width and hardens avatar fallback rendering; this does not close
+the broader layout, media, profile, or interaction parity gaps.
 
 **Evidence boundary:** This is a capability-family comparison, not a claim to
 enumerate every generated TDLib class or every MTProto method. The current

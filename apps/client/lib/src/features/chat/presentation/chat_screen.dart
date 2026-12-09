@@ -152,11 +152,11 @@ class _ChatScreenState extends State<ChatScreen> {
             ? Text(l10n.selectedMessagesCount(selectedMessages.length))
             : Row(
                 children: [
-                  if (widget.avatarLocalPath case final path?) ...[
+                  if (widget.avatarLocalPath case final path?
+                      when path.isNotEmpty) ...[
                     CircleAvatar(
                       radius: 18,
                       backgroundImage: FileImage(File(path)),
-                      onBackgroundImageError: (_, _) {},
                     ),
                     const SizedBox(width: 10),
                   ],
@@ -1000,13 +1000,19 @@ class _MessageBubble extends StatelessWidget {
                       children: [
                         CircleAvatar(
                           radius: 10,
-                          backgroundImage: sender.avatarLocalPath == null
+                          backgroundImage:
+                              sender.avatarLocalPath == null ||
+                                  sender.avatarLocalPath!.isEmpty
                               ? null
                               : FileImage(File(sender.avatarLocalPath!)),
-                          onBackgroundImageError: sender.avatarLocalPath == null
+                          onBackgroundImageError:
+                              sender.avatarLocalPath == null ||
+                                  sender.avatarLocalPath!.isEmpty
                               ? null
                               : (_, _) {},
-                          child: sender.avatarLocalPath == null
+                          child:
+                              sender.avatarLocalPath == null ||
+                                  sender.avatarLocalPath!.isEmpty
                               ? const Icon(Icons.person, size: 13)
                               : null,
                         ),

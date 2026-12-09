@@ -199,6 +199,14 @@ pane is resizable, with a 260-pixel minimum list and 400-pixel minimum
 conversation pane. On compact widths the list is shown and conversation opening
 uses the app's navigation flow.
 
+**Parity stage 1 implemented:** the selected list-pane width is now restored
+from the platform application-support directory and saved with a debounced,
+best-effort write after resizing. The preference contains no Telegram or
+backend data. If persistence is unavailable, the shell safely falls back to
+the default width. Avatar rendering also treats missing/empty paths as an
+initials or type-icon state, preventing invalid image-error callbacks from
+crashing the Flutter tree.
+
 Source: [`chat_list_screen.dart`](../apps/client/lib/src/features/chat/presentation/chat_list_screen.dart)
 
 **Reference lesson:** keep one coherent shell and preserve the user's place

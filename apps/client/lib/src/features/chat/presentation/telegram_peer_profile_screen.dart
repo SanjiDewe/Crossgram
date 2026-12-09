@@ -68,11 +68,13 @@ final class _TelegramPeerProfileScreenState
             Center(
               child: CircleAvatar(
                 radius: 54,
-                backgroundImage: avatarPath == null
+                backgroundImage: avatarPath == null || avatarPath.isEmpty
                     ? null
                     : FileImage(File(avatarPath)),
-                onBackgroundImageError: avatarPath == null ? null : (_, _) {},
-                child: avatarPath == null
+                onBackgroundImageError: avatarPath == null || avatarPath.isEmpty
+                    ? null
+                    : (_, _) {},
+                child: avatarPath == null || avatarPath.isEmpty
                     ? Text(_initials(profile.title))
                     : null,
               ),

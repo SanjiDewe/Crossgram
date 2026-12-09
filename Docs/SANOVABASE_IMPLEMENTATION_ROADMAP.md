@@ -7,6 +7,14 @@ This is a forward-looking implementation plan, not a live CI dashboard. For curr
 
 ## Current checkpoint — 9 December 2026
 
+The `codex/unigram-ui-ux-parity` branch has started Phase 1 of the approved
+Unigram parity contract. The chat shell now restores the desktop chat-list
+pane width from a non-secret platform application-support preference, saves
+resize changes with a debounce, clamps the restored width to the available
+conversation area, and keeps missing avatar paths in a safe initials/icon
+state. Analyzer and the full Flutter suite pass after this change. This is a
+shell foundation only; it does not claim full visual parity or platform E2E.
+
 The local change set extends commit `e2ef5b7` with chat/contact/message search; mute/unmute, confirmed clear-history, and custom folders; media progress, download cancel, queued sending and retry; photo/video album send and receive grouping; in-app audio/video playback; thumbnail downloads; camera photo/video-note capture on supported platforms; and an Apple simulator timeout increase. The full Flutter suite passes 231 tests, format check passes, and analyzer now reports no issues after fixing the CI lint failure. See the [capability gap map](SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md) for exact limits. Hosted CI, platform builds, and real-account E2E for the latest fix commit remain pending.
 
 ## Current implementation baseline

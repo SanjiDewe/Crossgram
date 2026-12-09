@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +13,7 @@ import '../../payment/presentation/payment_history_screen.dart';
 import '../../subscription/infrastructure/backend_subscription_api.dart';
 import '../application/chat_message_reducer.dart';
 import '../domain/chat_id.dart';
+import '../infrastructure/chat_shell_preferences.dart';
 import 'chat_screen.dart';
 import '../../../l10n/app_localizations_context.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -97,6 +100,7 @@ class ChatListScreen extends StatelessWidget {
     this.onDeleteFolder,
     this.onAddChatToFolder,
     this.onRemoveChatFromFolder,
+    this.shellPreferences,
   });
 
   final ChatListPresentationState state;
@@ -122,6 +126,7 @@ class ChatListScreen extends StatelessWidget {
   onAddChatToFolder;
   final Future<void> Function(ChatThreadPresentation thread, int folderId)?
   onRemoveChatFromFolder;
+  final ChatShellPreferences? shellPreferences;
 
   @override
   Widget build(BuildContext context) {
@@ -186,6 +191,7 @@ class ChatListScreen extends StatelessWidget {
               onDeleteFolder: onDeleteFolder,
               onAddChatToFolder: onAddChatToFolder,
               onRemoveChatFromFolder: onRemoveChatFromFolder,
+              shellPreferences: shellPreferences,
             ),
     );
   }
@@ -276,6 +282,7 @@ class _ConnectedChatList extends StatefulWidget {
     this.onDeleteFolder,
     this.onAddChatToFolder,
     this.onRemoveChatFromFolder,
+    this.shellPreferences,
   });
 
   final ChatListPresentationState state;
@@ -296,6 +303,7 @@ class _ConnectedChatList extends StatefulWidget {
   onAddChatToFolder;
   final Future<void> Function(ChatThreadPresentation thread, int folderId)?
   onRemoveChatFromFolder;
+  final ChatShellPreferences? shellPreferences;
 
   @override
   State<_ConnectedChatList> createState() => _ConnectedChatListState();
@@ -307,10 +315,44 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
   static const double _minimumConversationWidth = 400;
 
   double _chatListWidth = 360;
+  Timer? _widthSaveTimer;
+  bool _hasUserResized = false;
+  late final ChatShellPreferences _shellPreferences =
+      widget.shellPreferences ?? FileChatShellPreferences();
   bool _showArchived = false;
   int? _selectedFolderId;
   ChatId? _selectedChatId;
   String _searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_restoreChatListWidth());
+  }
+
+  @override
+  void dispose() {
+    _widthSaveTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _restoreChatListWidth() async {
+    final stored = await _shellPreferences.readChatListWidth();
+    if (!mounted || _hasUserResized || stored == null || !stored.isFinite) {
+      return;
+    }
+    setState(
+      () =>
+          _chatListWidth = stored.clamp(_minimumChatListWidth, 720).toDouble(),
+    );
+  }
+
+  void _scheduleWidthSave() {
+    _widthSaveTimer?.cancel();
+    _widthSaveTimer = Timer(const Duration(milliseconds: 250), () {
+      unawaited(_shellPreferences.writeChatListWidth(_chatListWidth));
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -367,6 +409,13 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final isDesktop = constraints.maxWidth >= _desktopSplitBreakpoint;
+              final maximumChatListWidth = math.max(
+                _minimumChatListWidth,
+                constraints.maxWidth - _minimumConversationWidth,
+              );
+              final effectiveChatListWidth = _chatListWidth
+                  .clamp(_minimumChatListWidth, maximumChatListWidth)
+                  .toDouble();
               final chatPane = _buildChatPane(context, selectedThread, l10n);
               final listPane = _buildListPane(
                 context,
@@ -396,7 +445,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
               if (!isDesktop) return listPane;
               return Row(
                 children: [
-                  SizedBox(width: _chatListWidth, child: listPane),
+                  SizedBox(width: effectiveChatListWidth, child: listPane),
                   GestureDetector(
                     key: const ValueKey<String>('chat-list-resize-handle'),
                     behavior: HitTestBehavior.opaque,
@@ -404,10 +453,12 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                       final maximum =
                           constraints.maxWidth - _minimumConversationWidth;
                       setState(() {
+                        _hasUserResized = true;
                         _chatListWidth = (_chatListWidth + details.delta.dx)
                             .clamp(_minimumChatListWidth, maximum)
                             .toDouble();
                       });
+                      _scheduleWidthSave();
                     },
                     child: MouseRegion(
                       cursor: SystemMouseCursors.resizeColumn,
@@ -1035,10 +1086,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     }
     final path = summary.avatarLocalPath;
     if (path != null && path.isNotEmpty) {
-      return CircleAvatar(
-        backgroundImage: FileImage(File(path)),
-        onBackgroundImageError: (_, _) {},
-      );
+      return CircleAvatar(backgroundImage: FileImage(File(path)));
     }
     return CircleAvatar(
       child: summary.kind == TelegramChatKind.privateChat
