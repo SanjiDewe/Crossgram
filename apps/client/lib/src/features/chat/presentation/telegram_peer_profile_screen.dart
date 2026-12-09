@@ -64,69 +64,86 @@ final class _TelegramPeerProfileScreenState
           }
           final avatarPath = profile.avatarLocalPath;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(24, 36, 24, 24),
+            padding: EdgeInsets.zero,
             children: [
-              Center(
-                child: CircleAvatar(
-                  radius: 54,
-                  backgroundImage: avatarPath == null || avatarPath.isEmpty
-                      ? null
-                      : FileImage(File(avatarPath)),
-                  onBackgroundImageError:
-                      avatarPath == null || avatarPath.isEmpty
-                      ? null
-                      : (_, _) {},
-                  child: avatarPath == null || avatarPath.isEmpty
-                      ? Text(_initials(profile.title))
-                      : null,
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(24, 36, 24, 28),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                child: Column(
+                  children: [
+                    CircleAvatar(
+                      radius: 54,
+                      backgroundImage: avatarPath == null || avatarPath.isEmpty
+                          ? null
+                          : FileImage(File(avatarPath)),
+                      onBackgroundImageError:
+                          avatarPath == null || avatarPath.isEmpty
+                          ? null
+                          : (_, _) {},
+                      child: avatarPath == null || avatarPath.isEmpty
+                          ? Text(_initials(profile.title))
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      profile.title,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    if (profile.kind != TelegramPeerProfileKind.user)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(_kindLabel(profile.kind, l10n)),
+                      ),
+                    if (profile.memberCount case final count?)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(l10n.groupMemberCount(count)),
+                      ),
+                    if (profile.presence case final presence?)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          _presenceLabel(presence, l10n),
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 16),
-              Text(
-                profile.title,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              if (profile.kind != TelegramPeerProfileKind.user)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(_kindLabel(profile.kind, l10n)),
-                ),
-              if (profile.memberCount case final count?)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(l10n.groupMemberCount(count)),
-                ),
-              if (profile.presence case final presence?)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    _presenceLabel(presence, l10n),
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                ),
-              const SizedBox(height: 28),
-              if (profile.username case final username?)
-                ListTile(
-                  leading: const Icon(Icons.alternate_email),
-                  title: Text(username),
-                  subtitle: Text(l10n.usernameLabel),
-                ),
-              if (profile.phoneNumber case final phone?)
-                ListTile(
-                  leading: const Icon(Icons.phone_outlined),
-                  title: Text(phone),
-                  subtitle: Text(l10n.phoneNumber),
-                ),
-              if (profile.description case final description?)
-                ListTile(
-                  leading: const Icon(Icons.info_outline),
-                  title: Text(description),
-                  subtitle: Text(
-                    profile.kind == TelegramPeerProfileKind.user
-                        ? l10n.bioLabel
-                        : l10n.descriptionLabel,
+              if (profile.username != null ||
+                  profile.phoneNumber != null ||
+                  profile.description != null)
+                Card(
+                  margin: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      if (profile.username case final username?)
+                        ListTile(
+                          leading: const Icon(Icons.alternate_email),
+                          title: Text(username),
+                          subtitle: Text(l10n.usernameLabel),
+                        ),
+                      if (profile.phoneNumber case final phone?)
+                        ListTile(
+                          leading: const Icon(Icons.phone_outlined),
+                          title: Text(phone),
+                          subtitle: Text(l10n.phoneNumber),
+                        ),
+                      if (profile.description case final description?)
+                        ListTile(
+                          leading: const Icon(Icons.info_outline),
+                          title: Text(description),
+                          subtitle: Text(
+                            profile.kind == TelegramPeerProfileKind.user
+                                ? l10n.bioLabel
+                                : l10n.descriptionLabel,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
             ],
