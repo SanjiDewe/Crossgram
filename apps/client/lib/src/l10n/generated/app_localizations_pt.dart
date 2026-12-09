@@ -25,6 +25,22 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chatListTitle => 'Conversas';
 
   @override
+  String get profileTitle => 'Perfil';
+
+  @override
+  String get profileLoadFailed =>
+      'Não foi possível carregar este perfil do Telegram.';
+
+  @override
+  String get usernameLabel => 'Nome de usuário';
+
+  @override
+  String get bioLabel => 'Biografia';
+
+  @override
+  String get descriptionLabel => 'Descrição';
+
+  @override
   String get loadingChats => 'Carregando conversas do Telegram…';
 
   @override

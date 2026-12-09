@@ -25,6 +25,21 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chatListTitle => 'Чаты';
 
   @override
+  String get profileTitle => 'Профиль';
+
+  @override
+  String get profileLoadFailed => 'Не удалось загрузить этот профиль Telegram.';
+
+  @override
+  String get usernameLabel => 'Имя пользователя';
+
+  @override
+  String get bioLabel => 'О себе';
+
+  @override
+  String get descriptionLabel => 'Описание';
+
+  @override
   String get loadingChats => 'Загрузка чатов Telegram…';
 
   @override

@@ -25,6 +25,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatListTitle => 'チャット';
 
   @override
+  String get profileTitle => 'プロフィール';
+
+  @override
+  String get profileLoadFailed => 'この Telegram プロフィールを読み込めませんでした。';
+
+  @override
+  String get usernameLabel => 'ユーザー名';
+
+  @override
+  String get bioLabel => '自己紹介';
+
+  @override
+  String get descriptionLabel => '説明';
+
+  @override
   String get loadingChats => 'Telegram のチャットを読み込み中…';
 
   @override

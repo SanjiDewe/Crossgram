@@ -25,6 +25,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatListTitle => '聊天';
 
   @override
+  String get profileTitle => '个人资料';
+
+  @override
+  String get profileLoadFailed => '无法加载此 Telegram 个人资料。';
+
+  @override
+  String get usernameLabel => '用户名';
+
+  @override
+  String get bioLabel => '简介';
+
+  @override
+  String get descriptionLabel => '描述';
+
+  @override
   String get loadingChats => '正在加载 Telegram 聊天…';
 
   @override
@@ -789,6 +804,21 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get chatListTitle => '聊天';
+
+  @override
+  String get profileTitle => '个人资料';
+
+  @override
+  String get profileLoadFailed => '无法加载此 Telegram 个人资料。';
+
+  @override
+  String get usernameLabel => '用户名';
+
+  @override
+  String get bioLabel => '简介';
+
+  @override
+  String get descriptionLabel => '描述';
 
   @override
   String get loadingChats => '正在加载 Telegram 聊天…';
@@ -1557,6 +1587,21 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
   String get chatListTitle => '對話';
 
   @override
+  String get profileTitle => '個人資料';
+
+  @override
+  String get profileLoadFailed => '無法載入此 Telegram 個人資料。';
+
+  @override
+  String get usernameLabel => '使用者名稱';
+
+  @override
+  String get bioLabel => '簡介';
+
+  @override
+  String get descriptionLabel => '描述';
+
+  @override
   String get loadingChats => '正在載入 Telegram 對話…';
 
   @override
@@ -2321,6 +2366,21 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get chatListTitle => '聊天';
+
+  @override
+  String get profileTitle => '個人資料';
+
+  @override
+  String get profileLoadFailed => '無法載入此 Telegram 個人資料。';
+
+  @override
+  String get usernameLabel => '使用者名稱';
+
+  @override
+  String get bioLabel => '簡介';
+
+  @override
+  String get descriptionLabel => '描述';
 
   @override
   String get loadingChats => '正在載入 Telegram 聊天…';

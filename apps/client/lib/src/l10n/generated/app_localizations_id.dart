@@ -25,6 +25,21 @@ class AppLocalizationsId extends AppLocalizations {
   String get chatListTitle => 'Chat';
 
   @override
+  String get profileTitle => 'Profil';
+
+  @override
+  String get profileLoadFailed => 'Profil Telegram ini tidak dapat dimuat.';
+
+  @override
+  String get usernameLabel => 'Nama pengguna';
+
+  @override
+  String get bioLabel => 'Bio';
+
+  @override
+  String get descriptionLabel => 'Deskripsi';
+
+  @override
   String get loadingChats => 'Memuat chat Telegram…';
 
   @override

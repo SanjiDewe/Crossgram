@@ -25,6 +25,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatListTitle => 'المحادثات';
 
   @override
+  String get profileTitle => 'الملف الشخصي';
+
+  @override
+  String get profileLoadFailed => 'تعذر تحميل ملف Telegram الشخصي.';
+
+  @override
+  String get usernameLabel => 'اسم المستخدم';
+
+  @override
+  String get bioLabel => 'النبذة';
+
+  @override
+  String get descriptionLabel => 'الوصف';
+
+  @override
   String get loadingChats => 'جارٍ تحميل محادثات تيليجرام…';
 
   @override

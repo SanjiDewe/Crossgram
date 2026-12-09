@@ -25,6 +25,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatListTitle => '채팅';
 
   @override
+  String get profileTitle => '프로필';
+
+  @override
+  String get profileLoadFailed => '이 Telegram 프로필을 불러올 수 없습니다.';
+
+  @override
+  String get usernameLabel => '사용자 이름';
+
+  @override
+  String get bioLabel => '소개';
+
+  @override
+  String get descriptionLabel => '설명';
+
+  @override
   String get loadingChats => 'Telegram 채팅을 불러오는 중…';
 
   @override

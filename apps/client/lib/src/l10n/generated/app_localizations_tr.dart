@@ -25,6 +25,21 @@ class AppLocalizationsTr extends AppLocalizations {
   String get chatListTitle => 'Sohbetler';
 
   @override
+  String get profileTitle => 'Profil';
+
+  @override
+  String get profileLoadFailed => 'Bu Telegram profili yüklenemedi.';
+
+  @override
+  String get usernameLabel => 'Kullanıcı adı';
+
+  @override
+  String get bioLabel => 'Biyografi';
+
+  @override
+  String get descriptionLabel => 'Açıklama';
+
+  @override
   String get loadingChats => 'Telegram sohbetleri yükleniyor…';
 
   @override
