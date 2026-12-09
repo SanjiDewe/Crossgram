@@ -313,6 +313,7 @@ void main() {
     await _waitUntil(() => messages.length == 3);
 
     expect(messages[0].delivery, TelegramUpdateDelivery.synchronized);
+    expect(messages[0].dateUnixSeconds, 1700000000);
     expect(messages[1].delivery, TelegramUpdateDelivery.live);
     expect(messages[1].text, 'hello 11');
     expect(messages[2].delivery, TelegramUpdateDelivery.live);
