@@ -395,7 +395,8 @@ sections visible in Unigram. The available profile data is presented as a
 hero header plus a compact detail surface, while the visible profile title,
 load error, username, bio, description, and peer-type labels are
 resource-driven across the supported locale catalog. Profile content remains
-limited to fields returned by TDLib.
+limited to fields returned by TDLib, including a localized last-seen time/date
+when TDLib provides an offline timestamp.
 
 Source: [`telegram_peer_profile_screen.dart`](../apps/client/lib/src/features/chat/presentation/telegram_peer_profile_screen.dart)
 

@@ -105,7 +105,7 @@ final class _TelegramPeerProfileScreenState
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(
-                          _presenceLabel(presence, l10n),
+                          _presenceLabel(context, presence, l10n),
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
@@ -173,14 +173,42 @@ final class _TelegramPeerProfileScreenState
   };
 
   static String _presenceLabel(
+    BuildContext context,
     TelegramUserPresence presence,
     AppLocalizations l10n,
   ) => switch (presence.kind) {
     TelegramUserPresenceKind.online => l10n.presenceOnline,
-    TelegramUserPresenceKind.offline => l10n.presenceOffline,
+    TelegramUserPresenceKind.offline => _offlinePresenceLabel(
+      context,
+      presence.lastSeenUnixSeconds,
+      l10n,
+    ),
     TelegramUserPresenceKind.recently => l10n.presenceRecently,
     TelegramUserPresenceKind.lastWeek => l10n.presenceLastWeek,
     TelegramUserPresenceKind.lastMonth => l10n.presenceLastMonth,
     TelegramUserPresenceKind.empty => '',
   };
+
+  static String _offlinePresenceLabel(
+    BuildContext context,
+    int? unixSeconds,
+    AppLocalizations l10n,
+  ) {
+    if (unixSeconds == null || unixSeconds <= 0) return l10n.presenceOffline;
+    final lastSeen = DateTime.fromMillisecondsSinceEpoch(
+      unixSeconds * 1000,
+      isUtc: true,
+    ).toLocal();
+    final now = DateTime.now();
+    if (lastSeen.year == now.year &&
+        lastSeen.month == now.month &&
+        lastSeen.day == now.day) {
+      final time = MaterialLocalizations.of(context)
+          .formatTimeOfDay(TimeOfDay.fromDateTime(lastSeen));
+      return l10n.presenceLastSeenAt(time);
+    }
+    return l10n.presenceLastSeenAt(
+      MaterialLocalizations.of(context).formatMediumDate(lastSeen),
+    );
+  }
 }
