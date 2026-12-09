@@ -712,7 +712,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        trailing: _chatRowTrailing(thread.summary),
+                        trailing: _chatRowTrailing(context, thread.summary),
                         onTap: () => _openThread(context, thread, isDesktop),
                       ),
                     );
@@ -756,16 +756,26 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     );
   }
 
-  static Widget? _chatRowTrailing(TelegramChatSummary summary) {
+  Widget? _chatRowTrailing(BuildContext context, TelegramChatSummary summary) {
     final hasBadge = summary.unreadCount > 0;
     final hasStateIcon = summary.isPinned || summary.isMuted;
-    if (!hasBadge && !hasStateIcon) {
+    final timestamp = summary.lastActivityUnixMilliseconds > 0
+        ? DateTime.fromMillisecondsSinceEpoch(
+            summary.lastActivityUnixMilliseconds,
+          )
+        : null;
+    if (!hasBadge && !hasStateIcon && timestamp == null) {
       return null;
     }
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
+        if (timestamp != null)
+          Text(
+            _formatChatTime(context, timestamp),
+            style: Theme.of(context).textTheme.labelSmall,
+          ),
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -795,6 +805,22 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
         ),
       ],
     );
+  }
+
+  static String _formatChatTime(BuildContext context, DateTime timestamp) {
+    final now = DateTime.now();
+    if (timestamp.year == now.year &&
+        timestamp.month == now.month &&
+        timestamp.day == now.day) {
+      return MaterialLocalizations.of(context).formatTimeOfDay(
+        TimeOfDay.fromDateTime(timestamp),
+        alwaysUse24HourFormat: true,
+      );
+    }
+    if (timestamp.year == now.year) {
+      return '${timestamp.day.toString().padLeft(2, '0')}/${timestamp.month.toString().padLeft(2, '0')}';
+    }
+    return '${timestamp.year}';
   }
 
   void _openThread(
