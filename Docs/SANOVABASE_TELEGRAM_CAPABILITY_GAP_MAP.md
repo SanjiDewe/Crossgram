@@ -17,9 +17,10 @@ transfer progress, download cancellation, queued multi-file sends, TDLib
 photo/video album send and receive grouping, retry for failed sends when TDLib
 marks them retryable, camera photo capture, video-note capture, and in-app
 media previews/players. These source changes have no real-account E2E yet. The
-current full Flutter suite passes 231 tests, formatting passes, and analyzer
-reports no issues. Platform builds, hosted CI for the latest fix commit, and
-real-account E2E remain unverified. Phase 1 shell work now persists the desktop
+current full Flutter suite passes 234 tests, formatting passes, and analyzer
+reports no issues in the latest completed quality run. Platform builds, hosted
+native jobs for the latest media checkpoint, and real-account E2E remain
+separate evidence gates. Phase 1 shell work now persists the desktop
 chat-list pane width and hardens avatar fallback rendering; this does not close
 the broader layout, media, profile, or interaction parity gaps.
 
@@ -150,9 +151,11 @@ The adapter loads the main and archive chat lists, recognizes private chats,
 basic groups, supergroups, and channels, retrieves chat summaries and small
 avatars, maps selected message content, pages history, downloads files, and
 sends text/media. `loadChats` accepts a maximum of 100 items per list call. The
-runtime's current hydration requests 100 and does not expose another chat-list
-page action. Thus displaying several chat types is present in source, but full
-account-wide chat-list completeness is not established.
+runtime's initial hydration requests 100, and the root chat list requests the
+next page automatically near the scroll end while retaining an explicit
+fallback button. Search, archive, and folder views remain separately scoped.
+Thus displaying several chat types is present in source, but full account-wide
+chat-list completeness is not established.
 
 ## 4. Capability comparison
 
@@ -173,7 +176,7 @@ account-wide chat-list completeness is not established.
 | Chat management | Pin/unpin, archive/unarchive, mute, mark read/unread, delete/clear, folders, chat settings | Chat-list context menu exposes archive/unarchive, pin/unpin, mark read/unread, mute/unmute, confirmed clear-history, and add/remove chat in custom folders. Folders can be created, listed, paged and deleted. Clear-history removes the in-memory projection only after TDLib confirms; Saved Messages excludes destructive/action entries. | **Core requested actions implemented in source; account behavior unverified.** Advanced folder filters/share links and Telegram's broader per-chat settings are not implemented. |
 | Chat membership and discovery | Telegram clients can search contacts, join/leave supported groups/channels, use invite links and inspect member information subject to permissions | Search now combines TDLib `searchChats` and `searchContacts`; contact results resolve to private chats via `createPrivateChat` without sending a message | **Partial.** Contact discovery is implemented locally; invite/join/leave and member-management flows remain absent. |
 | Search | Search chats/contacts and message history, including server-side queries, subject to API semantics | Search field combines TDLib chat, contact, and message-text search. Results preserve their source category and the UI groups them as Chats, Contacts, and Messages. Matching messages are reduced as synchronized history, not as new live messages. | **Partial; local source implemented.** Message search is bounded to 30 results per list and this UI does not provide global public-chat search or pagination. Account/server result completeness and navigation to older matching message positions remain E2E gaps. |
-| Photo/video/file/audio receive | TDLib supports many media constructors, file download state and local paths | Maps photo, video, video note, document, audio, voice note, animation; file updates expose download/upload progress and cancel-download. Small photos and thumbnails are downloaded in the background. Messages with a shared TDLib album ID render as a grouped media layout; photos and audio/video can be previewed/played in-app where the plugin supports the platform. | **Implemented in source for mapped formats; E2E unverified.** Codec/plugin availability is platform-dependent; unsupported formats retain a generic fallback. Streaming and broad content coverage remain open. |
+| Photo/video/file/audio receive | TDLib supports many media constructors, file download state and local paths | Maps photo, video, video note, document, audio, voice note, animation; file updates expose download/upload progress and cancel-download. Small photos and thumbnails are downloaded in the background. Messages with a shared TDLib album ID render as a grouped media layout; photos and audio/video can be previewed/played in-app where the plugin supports the platform. Photo and fallback-video surfaces use bounded natural aspect ratios from TDLib width/height metadata. | **Implemented in source for mapped formats; E2E unverified.** Codec/plugin availability is platform-dependent; unsupported formats retain a generic fallback. Streaming and broad content coverage remain open. |
 | Photo/video/file/audio send | TDLib supports input media, captions, albums, effects and additional options | Multi-select file picker sends eligible 2–10 photo/video selections with TDLib `sendMessageAlbum`; other selections use a sequential queue. Camera dialog captures photos and records video notes using the platform camera plugin. Microphone tap records temporary mono AAC/M4A voice notes; long-press remains a separate AI Voice Translation flow. | **Implemented in source; E2E unverified.** Camera plugin dependencies are present for Android, iOS, and Windows; unsupported targets report camera unavailable and retain file-picker sending. The voice recorder's three-minute maximum is a Sanovabase constraint, not a Telegram limit. Spoiler/TTL options and message effects remain unimplemented. |
 | File transfer control | TDLib reports file state and supports download/upload management | `updateFile` drives per-file progress; downloads can be cancelled and retried by invoking download again. Multi-file sends run sequentially and the user can stop items that have not started. Failed outgoing messages show a retry action only when TDLib marks that message retryable. | **Implemented in source with bounded controls; E2E unverified.** Stopping the app queue does not cancel the currently uploading message. There is no persistent transfer history or generic active sent-message upload cancellation. |
 | Unsupported message content | TDLib defines many content constructors beyond the eight mapped here, including sticker, poll, contact, location, game, invoice, story and paid media | `_mapMessageContent` returns `null` for unknown constructors; the adapter/reducer/UI retains an `unsupportedContentType` marker and displays a generic fallback | **Partial; local regression verified, E2E unverified.** Adapter/reducer/widget tests pass; unsupported content is still not functionally rendered. |
@@ -375,13 +378,15 @@ verified. Platform readiness is a separate axis from source feature coverage.
 
 ### Latest local verification
 
-On 9 December 2026, `flutter test --no-pub` passed all 231 tests after fixing
+On 9 December 2026, the local Flutter suite passed all 234 tests after fixing
 an unhandled background thumbnail/avatar-download error during TDLib client
 shutdown. `dart format --output=none --set-exit-if-changed lib test` passed.
-`flutter analyze --no-pub` reported no issues after replacing three forced-null
-callbacks with null-aware callback references to satisfy CI. Platform builds,
-hosted CI for the latest fix commit, and
-authorized real-account E2E have not yet run. `.agents/` and
+`flutter analyze --no-pub` reported no issues in the latest completed quality
+run after replacing three forced-null callbacks with null-aware callback
+references to satisfy CI. The latest hosted secret scan and Flutter quality
+workflow passed; Windows and Apple native jobs remain in progress for the
+latest media checkpoint, and authorized real-account E2E is still separate.
+`.agents/` and
 `skills-lock.json` remain ignored local skill-installation files.
 
 The current search implementation uses TDLib `searchChats` for known chats,
