@@ -1264,6 +1264,29 @@ class _MediaMessageContent extends StatelessWidget {
   final VoidCallback? onCancelDownload;
   final bool isDownloading;
 
+  double get _mediaAspectRatio {
+    final width = attachment.width;
+    final height = attachment.height;
+    if (width == null || height == null || width <= 0 || height <= 0) {
+      return 16 / 10;
+    }
+    return (width / height).clamp(0.35, 2.5).toDouble();
+  }
+
+  ({double height, double width}) get _mediaDimensions {
+    final ratio = _mediaAspectRatio;
+    var width = 360.0;
+    var height = width / ratio;
+    if (height > 420) {
+      height = 420;
+      width = height * ratio;
+    } else if (height < 180) {
+      height = 180;
+      width = height * ratio;
+    }
+    return (width: width, height: height);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (attachment.kind == TelegramMediaKind.photo) {
@@ -1351,6 +1374,7 @@ class _MediaMessageContent extends StatelessWidget {
   }
 
   Widget _buildPhoto(BuildContext context) {
+    final dimensions = _mediaDimensions;
     final path = attachment.localPath;
     if (path == null) {
       final thumbnailPath = attachment.thumbnailLocalPath;
@@ -1362,8 +1386,8 @@ class _MediaMessageContent extends StatelessWidget {
             children: [
               Image.file(
                 File(thumbnailPath),
-                width: 360,
-                height: 360,
+                width: dimensions.width,
+                height: dimensions.height,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => _mediaPlaceholder(
                   context,
@@ -1409,8 +1433,8 @@ class _MediaMessageContent extends StatelessWidget {
         onTap: onOpen,
         child: Image.file(
           File(path),
-          width: 360,
-          height: 360,
+          width: dimensions.width,
+          height: dimensions.height,
           fit: BoxFit.contain,
           errorBuilder: (_, _, _) => _mediaPlaceholder(
             context,
@@ -1423,6 +1447,7 @@ class _MediaMessageContent extends StatelessWidget {
   }
 
   Widget _buildVideo(BuildContext context) {
+    final dimensions = _mediaDimensions;
     final path = attachment.localPath;
     final duration = attachment.durationSeconds;
     if (path != null &&
@@ -1439,8 +1464,8 @@ class _MediaMessageContent extends StatelessWidget {
         child: InkWell(
           onTap: path != null ? onOpen : (isDownloading ? null : onDownload),
           child: SizedBox(
-            width: 360,
-            height: 220,
+            width: dimensions.width,
+            height: dimensions.height,
             child: Stack(
               alignment: Alignment.center,
               children: [

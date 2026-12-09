@@ -365,7 +365,9 @@ Source areas:
 - [`ChatView.xaml`](https://github.com/TelegramMessenger/Unigram/blob/23ed655482addaee5de1f3a41618dd75ed09410b/Telegram/Views/ChatView.xaml)
 
 **Sanovabase today:** text and media message types are rendered in the same
-history list, and media downloads/open actions are present. Advanced playback,
+history list, and media downloads/open actions are present. Photo and fallback
+video surfaces now use TDLib's width/height metadata with bounded natural
+aspect ratios instead of forcing every item into a square card. Advanced playback,
 transfer queue, albums, and capture capabilities are documented as partial or
 still awaiting real-device validation in the capability map.
 
