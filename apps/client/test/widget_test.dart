@@ -299,6 +299,63 @@ void main() {
     },
   );
 
+  testWidgets('search results are grouped by Telegram source category', (
+    WidgetTester tester,
+  ) async {
+    const account = TelegramAccount(userId: 10, displayName: 'QA');
+    const results = [
+      ChatThreadPresentation(
+        summary: TelegramChatSummary(
+          chatId: ChatId(1),
+          title: 'Known chat',
+          lastActivityUnixMilliseconds: 1,
+        ),
+        searchResultKind: ChatSearchResultKind.chats,
+      ),
+      ChatThreadPresentation(
+        summary: TelegramChatSummary(
+          chatId: ChatId(2),
+          title: 'A contact',
+          lastActivityUnixMilliseconds: 1,
+        ),
+        searchResultKind: ChatSearchResultKind.contacts,
+      ),
+      ChatThreadPresentation(
+        summary: TelegramChatSummary(
+          chatId: ChatId(3),
+          title: 'Message match',
+          lastActivityUnixMilliseconds: 1,
+        ),
+        searchResultKind: ChatSearchResultKind.messages,
+        searchResultMessageId: 77,
+      ),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatListScreen(
+          state: const ChatListPresentationState(
+            connectionState: TelegramConnectionState.ready,
+            account: account,
+            searchResults: results,
+          ),
+          onSearchChats: (_) {},
+        ),
+      ),
+    );
+
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('chat-search-field')),
+      'qa',
+    );
+    await tester.pump();
+    expect(find.text('Chats'), findsNWidgets(2));
+    expect(find.text('Contacts'), findsOneWidget);
+    expect(find.text('Messages'), findsOneWidget);
+    expect(find.text('Known chat'), findsOneWidget);
+    expect(find.text('A contact'), findsOneWidget);
+    expect(find.text('Message match'), findsOneWidget);
+  });
+
   testWidgets('active translation exposes an explicit cancellation action', (
     WidgetTester tester,
   ) async {
