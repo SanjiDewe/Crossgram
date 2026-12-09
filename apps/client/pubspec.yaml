@@ -53,6 +53,11 @@ dependencies:
   camera_windows: ^0.3.1
 
 
+dependency_overrides:
+  # 2.12.2+ use an AVFoundation async overload that is unavailable in the
+  # Xcode 16.4 SDK used by the Apple CI runner.
+  video_player_avfoundation: 2.12.1
+
 dev_dependencies:
   integration_test:
     sdk: flutter
