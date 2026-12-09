@@ -362,5 +362,10 @@
   "mediaAlbumSent": "媒体相册已发送",
   "searchChatsSection": "聊天",
   "searchContactsSection": "联系人",
-  "searchMessagesSection": "消息"
+  "searchMessagesSection": "消息",
+  "profileTitle": "个人资料",
+  "profileLoadFailed": "无法加载此 Telegram 个人资料。",
+  "usernameLabel": "用户名",
+  "bioLabel": "简介",
+  "descriptionLabel": "描述"
 }

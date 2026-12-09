@@ -362,5 +362,10 @@
   "mediaAlbumSent": "Album média envoyé",
   "searchChatsSection": "Discussions",
   "searchContactsSection": "Contacts",
-  "searchMessagesSection": "Messages"
+  "searchMessagesSection": "Messages",
+  "profileTitle": "Profil",
+  "profileLoadFailed": "Impossible de charger ce profil Telegram.",
+  "usernameLabel": "Nom d’utilisateur",
+  "bioLabel": "Bio",
+  "descriptionLabel": "Description"
 }

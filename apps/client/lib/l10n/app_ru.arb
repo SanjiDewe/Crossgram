@@ -362,5 +362,10 @@
   "mediaAlbumSent": "Медиаальбом отправлен",
   "searchChatsSection": "Чаты",
   "searchContactsSection": "Контакты",
-  "searchMessagesSection": "Сообщения"
+  "searchMessagesSection": "Сообщения",
+  "profileTitle": "Профиль",
+  "profileLoadFailed": "Не удалось загрузить этот профиль Telegram.",
+  "usernameLabel": "Имя пользователя",
+  "bioLabel": "О себе",
+  "descriptionLabel": "Описание"
 }

@@ -362,5 +362,10 @@
   "mediaAlbumSent": "媒體相簿已傳送",
   "searchChatsSection": "聊天",
   "searchContactsSection": "聯絡人",
-  "searchMessagesSection": "訊息"
+  "searchMessagesSection": "訊息",
+  "profileTitle": "個人資料",
+  "profileLoadFailed": "無法載入此 Telegram 個人資料。",
+  "usernameLabel": "使用者名稱",
+  "bioLabel": "簡介",
+  "descriptionLabel": "描述"
 }

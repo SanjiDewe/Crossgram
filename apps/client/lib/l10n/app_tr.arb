@@ -362,5 +362,10 @@
   "mediaAlbumSent": "Medya albümü gönderildi",
   "searchChatsSection": "Sohbetler",
   "searchContactsSection": "Kişiler",
-  "searchMessagesSection": "Mesajlar"
+  "searchMessagesSection": "Mesajlar",
+  "profileTitle": "Profil",
+  "profileLoadFailed": "Bu Telegram profili yüklenemedi.",
+  "usernameLabel": "Kullanıcı adı",
+  "bioLabel": "Biyografi",
+  "descriptionLabel": "Açıklama"
 }

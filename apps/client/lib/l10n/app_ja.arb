@@ -362,5 +362,10 @@
   "mediaAlbumSent": "メディアアルバムを送信しました",
   "searchChatsSection": "チャット",
   "searchContactsSection": "連絡先",
-  "searchMessagesSection": "メッセージ"
+  "searchMessagesSection": "メッセージ",
+  "profileTitle": "プロフィール",
+  "profileLoadFailed": "この Telegram プロフィールを読み込めませんでした。",
+  "usernameLabel": "ユーザー名",
+  "bioLabel": "自己紹介",
+  "descriptionLabel": "説明"
 }

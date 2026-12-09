@@ -362,5 +362,10 @@
   "mediaAlbumSent": "Album media terkirim",
   "searchChatsSection": "Chat",
   "searchContactsSection": "Kontak",
-  "searchMessagesSection": "Pesan"
+  "searchMessagesSection": "Pesan",
+  "profileTitle": "Profil",
+  "profileLoadFailed": "Profil Telegram ini tidak dapat dimuat.",
+  "usernameLabel": "Nama pengguna",
+  "bioLabel": "Bio",
+  "descriptionLabel": "Deskripsi"
 }

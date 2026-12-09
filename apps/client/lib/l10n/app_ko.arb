@@ -362,5 +362,10 @@
   "mediaAlbumSent": "미디어 앨범을 보냈습니다",
   "searchChatsSection": "채팅",
   "searchContactsSection": "연락처",
-  "searchMessagesSection": "메시지"
+  "searchMessagesSection": "메시지",
+  "profileTitle": "프로필",
+  "profileLoadFailed": "이 Telegram 프로필을 불러올 수 없습니다.",
+  "usernameLabel": "사용자 이름",
+  "bioLabel": "소개",
+  "descriptionLabel": "설명"
 }

@@ -362,5 +362,10 @@
   "mediaAlbumSent": "تم إرسال الألبوم",
   "searchChatsSection": "المحادثات",
   "searchContactsSection": "جهات الاتصال",
-  "searchMessagesSection": "الرسائل"
+  "searchMessagesSection": "الرسائل",
+  "profileTitle": "الملف الشخصي",
+  "profileLoadFailed": "تعذر تحميل ملف Telegram الشخصي.",
+  "usernameLabel": "اسم المستخدم",
+  "bioLabel": "النبذة",
+  "descriptionLabel": "الوصف"
 }

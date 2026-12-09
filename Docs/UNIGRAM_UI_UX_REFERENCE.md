@@ -391,8 +391,9 @@ Relevant source areas:
 title, peer type, username, phone, description, member count, presence, and
 avatar when the TDLib profile port returns them. It is currently a simpler
 single-page profile; it does not yet provide the broad media/member/link
-sections visible in Unigram. Some profile labels are hardcoded in English and
-should be localized before claiming consistent localization.
+sections visible in Unigram. The visible profile title, load error, username,
+bio, and description labels are resource-driven across the supported locale
+catalog; profile content remains limited to fields returned by TDLib.
 
 Source: [`telegram_peer_profile_screen.dart`](../apps/client/lib/src/features/chat/presentation/telegram_peer_profile_screen.dart)
 
