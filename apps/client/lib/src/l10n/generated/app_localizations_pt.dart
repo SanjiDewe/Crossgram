@@ -800,4 +800,13 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => 'Álbum de mídia enviado';
+
+  @override
+  String get searchChatsSection => 'Conversas';
+
+  @override
+  String get searchContactsSection => 'Contactos';
+
+  @override
+  String get searchMessagesSection => 'Mensagens';
 }

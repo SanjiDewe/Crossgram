@@ -794,4 +794,13 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => 'Album media terkirim';
+
+  @override
+  String get searchChatsSection => 'Chat';
+
+  @override
+  String get searchContactsSection => 'Kontak';
+
+  @override
+  String get searchMessagesSection => 'Pesan';
 }

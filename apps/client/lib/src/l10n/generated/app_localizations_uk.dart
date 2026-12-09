@@ -797,4 +797,13 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => 'Медіаальбом надіслано';
+
+  @override
+  String get searchChatsSection => 'Чати';
+
+  @override
+  String get searchContactsSection => 'Контакти';
+
+  @override
+  String get searchMessagesSection => 'Повідомлення';
 }

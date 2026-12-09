@@ -359,5 +359,8 @@
       }
     }
   },
-  "mediaAlbumSent": "媒體相簿已傳送"
+  "mediaAlbumSent": "媒體相簿已傳送",
+  "searchChatsSection": "聊天",
+  "searchContactsSection": "聯絡人",
+  "searchMessagesSection": "訊息"
 }

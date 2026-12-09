@@ -806,4 +806,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => 'Medienalbum gesendet';
+
+  @override
+  String get searchChatsSection => 'Chats';
+
+  @override
+  String get searchContactsSection => 'Kontakte';
+
+  @override
+  String get searchMessagesSection => 'Nachrichten';
 }

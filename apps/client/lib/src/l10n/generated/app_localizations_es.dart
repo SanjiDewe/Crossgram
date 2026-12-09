@@ -801,4 +801,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => 'Álbum multimedia enviado';
+
+  @override
+  String get searchChatsSection => 'Chats';
+
+  @override
+  String get searchContactsSection => 'Contactos';
+
+  @override
+  String get searchMessagesSection => 'Mensajes';
 }

@@ -1543,6 +1543,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Media album sent'**
   String get mediaAlbumSent;
+
+  /// No description provided for @searchChatsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get searchChatsSection;
+
+  /// No description provided for @searchContactsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get searchContactsSection;
+
+  /// No description provided for @searchMessagesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get searchMessagesSection;
 }
 
 class _AppLocalizationsDelegate

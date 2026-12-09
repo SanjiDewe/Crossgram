@@ -767,4 +767,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => '미디어 앨범을 보냈습니다';
+
+  @override
+  String get searchChatsSection => '채팅';
+
+  @override
+  String get searchContactsSection => '연락처';
+
+  @override
+  String get searchMessagesSection => '메시지';
 }

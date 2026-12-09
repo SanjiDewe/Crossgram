@@ -799,4 +799,13 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => 'Медиаальбом отправлен';
+
+  @override
+  String get searchChatsSection => 'Чаты';
+
+  @override
+  String get searchContactsSection => 'Контакты';
+
+  @override
+  String get searchMessagesSection => 'Сообщения';
 }

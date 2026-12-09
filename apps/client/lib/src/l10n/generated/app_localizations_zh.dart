@@ -760,6 +760,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => '媒体相册已发送';
+
+  @override
+  String get searchChatsSection => '聊天';
+
+  @override
+  String get searchContactsSection => '联系人';
+
+  @override
+  String get searchMessagesSection => '消息';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -1517,6 +1526,15 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get mediaAlbumSent => '媒体相册已发送';
+
+  @override
+  String get searchChatsSection => '聊天';
+
+  @override
+  String get searchContactsSection => '联系人';
+
+  @override
+  String get searchMessagesSection => '消息';
 }
 
 /// The translations for Chinese, as used in Hong Kong (`zh_HK`).
@@ -2274,6 +2292,15 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get mediaAlbumSent => '媒體相簿已傳送';
+
+  @override
+  String get searchChatsSection => '聊天';
+
+  @override
+  String get searchContactsSection => '聯絡人';
+
+  @override
+  String get searchMessagesSection => '訊息';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -3031,4 +3058,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get mediaAlbumSent => '媒體相簿已傳送';
+
+  @override
+  String get searchChatsSection => '聊天';
+
+  @override
+  String get searchContactsSection => '聯絡人';
+
+  @override
+  String get searchMessagesSection => '訊息';
 }

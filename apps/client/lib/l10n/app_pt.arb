@@ -359,5 +359,8 @@
       }
     }
   },
-  "mediaAlbumSent": "Álbum de mídia enviado"
+  "mediaAlbumSent": "Álbum de mídia enviado",
+  "searchChatsSection": "Conversas",
+  "searchContactsSection": "Contactos",
+  "searchMessagesSection": "Mensagens"
 }

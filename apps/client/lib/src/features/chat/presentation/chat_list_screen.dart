@@ -22,11 +22,17 @@ final class ChatThreadPresentation {
   const ChatThreadPresentation({
     required this.summary,
     this.messages = const <LocalMessageState>[],
+    this.searchResultKind,
+    this.searchResultMessageId,
   });
 
   final TelegramChatSummary summary;
   final List<LocalMessageState> messages;
+  final ChatSearchResultKind? searchResultKind;
+  final int? searchResultMessageId;
 }
+
+enum ChatSearchResultKind { chats, contacts, messages }
 
 final class ChatListPresentationState {
   const ChatListPresentationState({
@@ -519,6 +525,71 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
   }) {
     final state = widget.state;
     final searching = _searchQuery.trim().isNotEmpty;
+    Widget buildThreadRow(ChatThreadPresentation thread) {
+      final selected =
+          isDesktop && thread.summary.chatId == selectedThread?.summary.chatId;
+      return _ChatListRow(
+        key: ValueKey<String>(
+          'chat-row-${thread.searchResultKind?.name ?? 'normal'}-${thread.summary.chatId.value}-${thread.searchResultMessageId ?? ''}',
+        ),
+        selected: selected,
+        onSecondaryTapDown: (details) => _showChatContextMenu(
+          context,
+          thread,
+          isDesktop,
+          details.globalPosition,
+          folderId: selectedFolder?.id,
+        ),
+        child: ListTile(
+          dense: true,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 3,
+          ),
+          minVerticalPadding: 4,
+          leading: _ConnectedChatListState._chatAvatar(thread.summary),
+          title: Text(
+            thread.summary.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: Text(
+            _threadPreview(thread, l10n),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: _chatRowTrailing(context, thread.summary),
+          onTap: () => _openThread(context, thread, isDesktop),
+        ),
+      );
+    }
+
+    final searchRows = <Widget>[];
+    if (searching) {
+      ChatSearchResultKind? previousKind;
+      for (final thread in displayedThreads) {
+        final kind = thread.searchResultKind;
+        if (kind != null && kind != previousKind) {
+          final label = switch (kind) {
+            ChatSearchResultKind.chats => l10n.searchChatsSection,
+            ChatSearchResultKind.contacts => l10n.searchContactsSection,
+            ChatSearchResultKind.messages => l10n.searchMessagesSection,
+          };
+          searchRows.add(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 12, 4),
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(color: Theme.of(context).colorScheme.primary),
+              ),
+            ),
+          );
+          previousKind = kind;
+        }
+        searchRows.add(buildThreadRow(thread));
+      }
+    }
     return Column(
       children: [
         if (_showArchived)
@@ -656,6 +727,8 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
               : displayedThreads.isEmpty &&
                     (searching ? !state.isSearchingChats : !state.hasMoreChats)
               ? Center(child: Text(l10n.noChats))
+              : searching
+              ? ListView(children: searchRows)
               : ListView.builder(
                   itemCount:
                       displayedThreads.length +
@@ -679,43 +752,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                       );
                     }
                     final thread = displayedThreads[index];
-                    final selected =
-                        isDesktop &&
-                        thread.summary.chatId == selectedThread?.summary.chatId;
-                    return _ChatListRow(
-                      key: ValueKey<ChatId>(thread.summary.chatId),
-                      selected: selected,
-                      onSecondaryTapDown: (details) => _showChatContextMenu(
-                        context,
-                        thread,
-                        isDesktop,
-                        details.globalPosition,
-                        folderId: selectedFolder?.id,
-                      ),
-                      child: ListTile(
-                        dense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 3,
-                        ),
-                        minVerticalPadding: 4,
-                        leading: _ConnectedChatListState._chatAvatar(
-                          thread.summary,
-                        ),
-                        title: Text(
-                          thread.summary.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(
-                          _threadPreview(thread, l10n),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: _chatRowTrailing(context, thread.summary),
-                        onTap: () => _openThread(context, thread, isDesktop),
-                      ),
-                    );
+                    return buildThreadRow(thread);
                   },
                 ),
         ),

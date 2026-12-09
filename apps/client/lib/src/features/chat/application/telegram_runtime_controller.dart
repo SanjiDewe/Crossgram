@@ -264,9 +264,14 @@ final class TelegramRuntimeController extends ChangeNotifier {
     try {
       final results = await search.searchChats(normalized);
       if (_disposed || generation != _chatSearchGeneration) return;
-      final summaries = <ChatId, TelegramChatSummary>{
-        for (final summary in results) summary.chatId: summary,
-      };
+      final searchResults = <ChatThreadPresentation>[
+        for (final summary in results)
+          ChatThreadPresentation(
+            summary: summary,
+            messages: _messages.messagesFor(summary.chatId),
+            searchResultKind: ChatSearchResultKind.chats,
+          ),
+      ];
       final expanded = _telegramClient is TelegramExpandedSearchPort
           ? _telegramClient as TelegramExpandedSearchPort
           : null;
@@ -274,22 +279,30 @@ final class TelegramRuntimeController extends ChangeNotifier {
         final contacts = await expanded.searchContacts(normalized);
         if (_disposed || generation != _chatSearchGeneration) return;
         for (final summary in contacts) {
-          summaries.putIfAbsent(summary.chatId, () => summary);
+          searchResults.add(
+            ChatThreadPresentation(
+              summary: summary,
+              messages: _messages.messagesFor(summary.chatId),
+              searchResultKind: ChatSearchResultKind.contacts,
+            ),
+          );
         }
         final messages = await expanded.searchMessages(normalized);
         if (_disposed || generation != _chatSearchGeneration) return;
         for (final result in messages) {
           _messages.applyHistory(result.message);
-          summaries.putIfAbsent(result.chat.chatId, () => result.chat);
+          searchResults.add(
+            ChatThreadPresentation(
+              summary: result.chat,
+              messages: _messages.messagesFor(result.chat.chatId),
+              searchResultKind: ChatSearchResultKind.messages,
+              searchResultMessageId: result.message.messageId,
+            ),
+          );
         }
       }
       _chatSearchResults = List<ChatThreadPresentation>.unmodifiable(
-        summaries.values.map(
-          (summary) => ChatThreadPresentation(
-            summary: summary,
-            messages: _messages.messagesFor(summary.chatId),
-          ),
-        ),
+        searchResults,
       );
     } on Object catch (error) {
       if (_disposed || generation != _chatSearchGeneration) return;

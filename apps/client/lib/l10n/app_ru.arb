@@ -359,5 +359,8 @@
       }
     }
   },
-  "mediaAlbumSent": "Медиаальбом отправлен"
+  "mediaAlbumSent": "Медиаальбом отправлен",
+  "searchChatsSection": "Чаты",
+  "searchContactsSection": "Контакты",
+  "searchMessagesSection": "Сообщения"
 }

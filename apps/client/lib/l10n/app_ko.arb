@@ -359,5 +359,8 @@
       }
     }
   },
-  "mediaAlbumSent": "미디어 앨범을 보냈습니다"
+  "mediaAlbumSent": "미디어 앨범을 보냈습니다",
+  "searchChatsSection": "채팅",
+  "searchContactsSection": "연락처",
+  "searchMessagesSection": "메시지"
 }

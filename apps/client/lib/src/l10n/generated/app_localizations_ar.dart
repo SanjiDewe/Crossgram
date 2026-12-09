@@ -791,4 +791,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => 'تم إرسال الألبوم';
+
+  @override
+  String get searchChatsSection => 'المحادثات';
+
+  @override
+  String get searchContactsSection => 'جهات الاتصال';
+
+  @override
+  String get searchMessagesSection => 'الرسائل';
 }

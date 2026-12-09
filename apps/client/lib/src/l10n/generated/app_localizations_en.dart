@@ -793,4 +793,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => 'Media album sent';
+
+  @override
+  String get searchChatsSection => 'Chats';
+
+  @override
+  String get searchContactsSection => 'Contacts';
+
+  @override
+  String get searchMessagesSection => 'Messages';
 }

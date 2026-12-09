@@ -231,8 +231,9 @@ Relevant source areas:
 
 **Sanovabase today:** the local list has chat search, archive navigation,
 Saved Messages, chat folders, unread badges, and a right-click chat context
-menu. The present search searches known local chat-index data; it is not a
-general Telegram contact-and-message search.
+menu. Search results now preserve their TDLib source category and are grouped
+as Chats, Contacts, and Messages with localized section labels. The search
+scope and result count remain bounded by the adapter's Telegram semantics.
 
 **Parity stage 2 implemented:** ordinary chat rows now have an explicit
 selected/hover surface with a short transition, compact Unigram-like density,

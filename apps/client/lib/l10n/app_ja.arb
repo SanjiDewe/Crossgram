@@ -359,5 +359,8 @@
       }
     }
   },
-  "mediaAlbumSent": "メディアアルバムを送信しました"
+  "mediaAlbumSent": "メディアアルバムを送信しました",
+  "searchChatsSection": "チャット",
+  "searchContactsSection": "連絡先",
+  "searchMessagesSection": "メッセージ"
 }

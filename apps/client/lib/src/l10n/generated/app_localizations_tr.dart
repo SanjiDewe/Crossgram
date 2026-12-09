@@ -794,4 +794,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => 'Medya albümü gönderildi';
+
+  @override
+  String get searchChatsSection => 'Sohbetler';
+
+  @override
+  String get searchContactsSection => 'Kişiler';
+
+  @override
+  String get searchMessagesSection => 'Mesajlar';
 }

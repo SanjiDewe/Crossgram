@@ -768,4 +768,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => 'メディアアルバムを送信しました';
+
+  @override
+  String get searchChatsSection => 'チャット';
+
+  @override
+  String get searchContactsSection => '連絡先';
+
+  @override
+  String get searchMessagesSection => 'メッセージ';
 }

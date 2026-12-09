@@ -359,5 +359,8 @@
       }
     }
   },
-  "mediaAlbumSent": "Album media terkirim"
+  "mediaAlbumSent": "Album media terkirim",
+  "searchChatsSection": "Chat",
+  "searchContactsSection": "Kontak",
+  "searchMessagesSection": "Pesan"
 }

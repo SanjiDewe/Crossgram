@@ -359,5 +359,8 @@
       }
     }
   },
-  "mediaAlbumSent": "Medya albümü gönderildi"
+  "mediaAlbumSent": "Medya albümü gönderildi",
+  "searchChatsSection": "Sohbetler",
+  "searchContactsSection": "Kişiler",
+  "searchMessagesSection": "Mesajlar"
 }
