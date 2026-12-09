@@ -299,6 +299,40 @@ void main() {
     },
   );
 
+  testWidgets('chat list requests the next page near the scroll end', (
+    WidgetTester tester,
+  ) async {
+    var pageLoads = 0;
+    final threads = List<ChatThreadPresentation>.generate(
+      30,
+      (index) => ChatThreadPresentation(
+        summary: TelegramChatSummary(
+          chatId: ChatId(index + 1),
+          title: 'Chat $index',
+          lastActivityUnixMilliseconds: index + 1,
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatListScreen(
+          state: ChatListPresentationState(
+            connectionState: TelegramConnectionState.ready,
+            account: const TelegramAccount(userId: 10, displayName: 'QA'),
+            hasMoreChats: true,
+            threads: threads,
+          ),
+          onLoadMoreChats: () => pageLoads++,
+        ),
+      ),
+    );
+
+    await tester.drag(find.byType(ListView).first, const Offset(0, -2200));
+    await tester.pump();
+
+    expect(pageLoads, 1);
+  });
+
   testWidgets('search results are grouped by Telegram source category', (
     WidgetTester tester,
   ) async {
