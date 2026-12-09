@@ -250,44 +250,54 @@ class _ChatScreenState extends State<ChatScreen> {
                           return const SizedBox.shrink();
                         }
                         if (album.length > 1) {
-                          return _MediaAlbumBubble(
-                            key: ValueKey(
-                              'album-${message.identity.chatId.value}-$albumId',
+                          return _withMessageDateDivider(
+                            message: message,
+                            index: index,
+                            child: _MediaAlbumBubble(
+                              key: ValueKey(
+                                'album-${message.identity.chatId.value}-$albumId',
+                              ),
+                              messages: album,
+                              selectionMode: selectionMode,
+                              onSelect: () => _selectMessageFromTap(message),
+                              onOpenActions: () => _openMessageActions(message),
+                              onDownloadMedia: widget.onDownloadMedia,
+                              onCancelMediaDownload:
+                                  widget.onCancelMediaDownload,
                             ),
-                            messages: album,
-                            selectionMode: selectionMode,
-                            onSelect: () => _selectMessageFromTap(message),
-                            onOpenActions: () => _openMessageActions(message),
-                            onDownloadMedia: widget.onDownloadMedia,
-                            onCancelMediaDownload: widget.onCancelMediaDownload,
                           );
                         }
                       }
-                      return _MessageBubble(
-                        key: ValueKey(message.identity),
+                      return _withMessageDateDivider(
                         message: message,
-                        isSelected: _selectedMessages.contains(
-                          message.identity,
+                        index: index,
+                        child: _MessageBubble(
+                          key: ValueKey(message.identity),
+                          message: message,
+                          isSelected: _selectedMessages.contains(
+                            message.identity,
+                          ),
+                          selectionMode: selectionMode,
+                          onSelect: () =>
+                              unawaited(_selectMessageFromTap(message)),
+                          showSender:
+                              !message.isOutgoing &&
+                              (widget.chatKind == TelegramChatKind.basicGroup ||
+                                  widget.chatKind ==
+                                      TelegramChatKind.supergroup),
+                          onTranslate:
+                              widget.onTranslateMessage == null ||
+                                  message.originalText.trim().isEmpty
+                              ? null
+                              : () => widget.onTranslateMessage!(message),
+                          onDownloadMedia: widget.onDownloadMedia,
+                          onCancelMediaDownload: widget.onCancelMediaDownload,
+                          onOpenMedia: widget.onOpenMedia,
+                          onOpenTelegramProfile: widget.onOpenTelegramProfile,
+                          onRetryMessage: widget.onRetryMessage,
+                          onOpenActions: (position) =>
+                              _openMessageActions(message, position: position),
                         ),
-                        selectionMode: selectionMode,
-                        onSelect: () =>
-                            unawaited(_selectMessageFromTap(message)),
-                        showSender:
-                            !message.isOutgoing &&
-                            (widget.chatKind == TelegramChatKind.basicGroup ||
-                                widget.chatKind == TelegramChatKind.supergroup),
-                        onTranslate:
-                            widget.onTranslateMessage == null ||
-                                message.originalText.trim().isEmpty
-                            ? null
-                            : () => widget.onTranslateMessage!(message),
-                        onDownloadMedia: widget.onDownloadMedia,
-                        onCancelMediaDownload: widget.onCancelMediaDownload,
-                        onOpenMedia: widget.onOpenMedia,
-                        onOpenTelegramProfile: widget.onOpenTelegramProfile,
-                        onRetryMessage: widget.onRetryMessage,
-                        onOpenActions: (position) =>
-                            _openMessageActions(message, position: position),
                       );
                     },
                   ),
@@ -415,6 +425,55 @@ class _ChatScreenState extends State<ChatScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(l10n.copySelectedMessages)));
   }
+
+  Widget _withMessageDateDivider({
+    required LocalMessageState message,
+    required int index,
+    required Widget child,
+  }) {
+    final currentDate = _messageLocalDate(message);
+    final olderDate = index == 0
+        ? null
+        : _messageLocalDate(widget.messages[index - 1]);
+    final startsDay =
+        currentDate != null &&
+        (olderDate == null || !_sameCalendarDay(currentDate, olderDate));
+    if (!startsDay) return child;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        child,
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              child: Text(
+                MaterialLocalizations.of(context).formatMediumDate(currentDate),
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  DateTime? _messageLocalDate(LocalMessageState message) {
+    final seconds = message.dateUnixSeconds;
+    return seconds == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(seconds * 1000).toLocal();
+  }
+
+  static bool _sameCalendarDay(DateTime left, DateTime right) =>
+      left.year == right.year &&
+      left.month == right.month &&
+      left.day == right.day;
 
   Widget _emptyHistoryState(AppLocalizations l10n) =>
       switch (widget.historyState.phase) {

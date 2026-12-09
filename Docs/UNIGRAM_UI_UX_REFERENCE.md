@@ -268,7 +268,9 @@ presence/member subtitle, reverse-scrolling history, message actions, and a
 composer. Incoming group messages can show sender names and avatars when TDLib
 provides the data. The client carries TDLib's server message date through the
 adapter and local projection, rendering a compact localized timestamp beside
-delivery state when available. A message uses a restrained bubble/container with a maximum
+delivery state when available. Conversation days now also receive a compact
+localized date divider at the boundary between TDLib message dates. A message
+uses a restrained bubble/container with a maximum
 width rather than stretching across the whole conversation pane.
 
 Source: [`chat_screen.dart`](../apps/client/lib/src/features/chat/presentation/chat_screen.dart)

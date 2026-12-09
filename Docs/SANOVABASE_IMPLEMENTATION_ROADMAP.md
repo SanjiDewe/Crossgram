@@ -10,7 +10,8 @@ This is a forward-looking implementation plan, not a live CI dashboard. For curr
 The current parity increment carries TDLib message timestamps through the
 adapter/reducer and renders them in the conversation bubble beside outgoing
 delivery state. Messages without a server date retain the existing delivery
-fallback.
+fallback. Day boundaries in loaded history also render localized date dividers
+using the same TDLib dates.
 
 The `codex/unigram-ui-ux-parity` branch has started Phase 1 of the approved
 Unigram parity contract. The chat shell now restores the desktop chat-list
