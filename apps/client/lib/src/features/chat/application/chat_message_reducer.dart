@@ -33,6 +33,7 @@ final class LocalMessageState {
     this.entities = const [],
     this.unsupportedContentType,
     this.sender,
+    this.dateUnixSeconds,
     this.status = TelegramMessageStatus.sent,
     this.mediaAlbumId,
     this.canRetry = false,
@@ -50,6 +51,7 @@ final class LocalMessageState {
   final List<TelegramTextEntity> entities;
   final String? unsupportedContentType;
   final TelegramMessageSender? sender;
+  final int? dateUnixSeconds;
   final TelegramMessageStatus status;
   final int? mediaAlbumId;
   final bool canRetry;
@@ -68,6 +70,7 @@ final class LocalMessageState {
     List<TelegramTextEntity>? entities,
     String? unsupportedContentType,
     TelegramMessageSender? sender,
+    int? dateUnixSeconds,
     bool clearUnsupportedContentType = false,
     bool clearMedia = false,
     TelegramMessageStatus? status,
@@ -95,6 +98,7 @@ final class LocalMessageState {
           ? null
           : unsupportedContentType ?? this.unsupportedContentType,
       sender: sender ?? this.sender,
+      dateUnixSeconds: dateUnixSeconds ?? this.dateUnixSeconds,
       status: status ?? this.status,
       mediaAlbumId: mediaAlbumId ?? this.mediaAlbumId,
       canRetry: canRetry ?? this.canRetry,
@@ -169,6 +173,7 @@ final class ChatMessageReducer {
         entities: update.entities,
         unsupportedContentType: update.unsupportedContentType,
         sender: update.sender,
+        dateUnixSeconds: update.dateUnixSeconds,
         status: update.status,
         mediaAlbumId: update.mediaAlbumId,
         canRetry: update.canRetry,
@@ -187,6 +192,8 @@ final class ChatMessageReducer {
       if ((update.sender == null || existing.sender == update.sender) &&
           (update.mediaAlbumId == null ||
               existing.mediaAlbumId == update.mediaAlbumId) &&
+          (update.dateUnixSeconds == null ||
+              existing.dateUnixSeconds == update.dateUnixSeconds) &&
           _sameEntities(existing.entities, update.entities)) {
         return MessageReduction(message: existing, inserted: false);
       }
@@ -194,6 +201,7 @@ final class ChatMessageReducer {
         sender: update.sender,
         entities: update.entities,
         mediaAlbumId: update.mediaAlbumId,
+        dateUnixSeconds: update.dateUnixSeconds,
       );
       _messages[identity] = withMetadata;
       return MessageReduction(message: withMetadata, inserted: false);
@@ -209,6 +217,7 @@ final class ChatMessageReducer {
       clearMedia: update.media == null,
       status: update.status,
       mediaAlbumId: update.mediaAlbumId,
+      dateUnixSeconds: update.dateUnixSeconds,
       canRetry: update.canRetry,
       translationPhase: LocalTranslationPhase.none,
       clearTranslatedText: true,
@@ -267,6 +276,7 @@ final class ChatMessageReducer {
       entities: incoming.entities,
       unsupportedContentType: incoming.unsupportedContentType,
       sender: incoming.sender,
+      dateUnixSeconds: incoming.dateUnixSeconds,
       status: incoming.status,
       translationPhase:
           existing != null && existing.originalText == incoming.text

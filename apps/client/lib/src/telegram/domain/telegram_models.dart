@@ -445,6 +445,7 @@ final class TelegramMessageUpdate extends TelegramUpdate {
     this.entities = const [],
     this.unsupportedContentType,
     this.sender,
+    this.dateUnixSeconds,
     this.status = TelegramMessageStatus.sent,
     this.mediaAlbumId,
     this.canRetry = false,
@@ -459,6 +460,9 @@ final class TelegramMessageUpdate extends TelegramUpdate {
   final List<TelegramTextEntity> entities;
   final String? unsupportedContentType;
   final TelegramMessageSender? sender;
+
+  /// Unix timestamp supplied by TDLib for the message's server date.
+  final int? dateUnixSeconds;
   final TelegramMessageStatus status;
   final int? mediaAlbumId;
   final bool canRetry;

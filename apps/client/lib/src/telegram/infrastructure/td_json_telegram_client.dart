@@ -1992,6 +1992,7 @@ final class TdJsonTelegramClient
           ? _asString(content['@type'])
           : null,
       sender: _mapSender(message['sender_id']),
+      dateUnixSeconds: _asInt(message['date']),
       isOutgoing: isOutgoing,
       delivery: delivery,
       status: _messageStatus(message),
@@ -2026,6 +2027,7 @@ final class TdJsonTelegramClient
               ? _asString(content['@type'])
               : null,
           sender: _mapSender(message['sender_id']),
+          dateUnixSeconds: _asInt(message['date']),
           isOutgoing: true,
           delivery: _liveUpdates
               ? TelegramUpdateDelivery.live

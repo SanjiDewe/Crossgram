@@ -1094,24 +1094,57 @@ class _MessageBubble extends StatelessWidget {
                   onPressed: onTranslate,
                   child: Text(l10n.translateMessage),
                 ),
-              if (message.isOutgoing)
+              if (message.dateUnixSeconds case final date?)
                 Align(
                   alignment: Alignment.centerRight,
-                  child:
-                      message.status == TelegramMessageStatus.failed &&
-                          message.canRetry &&
-                          onRetryMessage != null
-                      ? TextButton.icon(
-                          onPressed: () => onRetryMessage!(message),
-                          icon: const Icon(Icons.refresh, size: 16),
-                          label: Text(l10n.retry),
-                        )
-                      : Icon(
-                          _statusIcon(message.status),
-                          size: 16,
-                          semanticLabel: _statusLabel(message.status, l10n),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _formatMessageTime(context, date),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
+                      ),
+                      if (message.isOutgoing) ...[
+                        const SizedBox(width: 4),
+                        if (message.status == TelegramMessageStatus.failed &&
+                            message.canRetry &&
+                            onRetryMessage != null)
+                          TextButton.icon(
+                            onPressed: () => onRetryMessage!(message),
+                            icon: const Icon(Icons.refresh, size: 16),
+                            label: Text(l10n.retry),
+                          )
+                        else
+                          Icon(
+                            _statusIcon(message.status),
+                            size: 16,
+                            semanticLabel: _statusLabel(message.status, l10n),
+                          ),
+                      ],
+                    ],
+                  ),
                 ),
+              if (message.isOutgoing)
+                if (message.dateUnixSeconds == null)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child:
+                        message.status == TelegramMessageStatus.failed &&
+                            message.canRetry &&
+                            onRetryMessage != null
+                        ? TextButton.icon(
+                            onPressed: () => onRetryMessage!(message),
+                            icon: const Icon(Icons.refresh, size: 16),
+                            label: Text(l10n.retry),
+                          )
+                        : Icon(
+                            _statusIcon(message.status),
+                            size: 16,
+                            semanticLabel: _statusLabel(message.status, l10n),
+                          ),
+                  ),
             ],
           ),
         ),
@@ -1125,6 +1158,14 @@ class _MessageBubble extends StatelessWidget {
     TelegramMessageStatus.failed => Icons.error_outline,
     TelegramMessageStatus.read => Icons.done_all,
   };
+
+  static String _formatMessageTime(BuildContext context, int unixSeconds) {
+    final date = DateTime.fromMillisecondsSinceEpoch(unixSeconds * 1000);
+    return MaterialLocalizations.of(context).formatTimeOfDay(
+      TimeOfDay.fromDateTime(date.toLocal()),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+  }
 
   static String _statusLabel(
     TelegramMessageStatus status,
