@@ -33,7 +33,9 @@ cursor or hide its remaining page. This improves local parity but does not
 change the bounded-page or real-account E2E limitations below.
 The Media section also filters its local projection to visual media (photo,
 video, and animation); documents are shown only in Files rather than duplicated
-across both sections.
+across both sections. Profile detail metadata now uses a flat rounded list
+section rather than a generic Card, which is closer to Telegram's native
+profile surface without changing the available data.
 
 The current local checkpoint additionally implements TDLib-backed standard and
 custom reaction parsing, reaction interaction updates, add/remove requests, and

@@ -47,7 +47,7 @@ void main() {
     expect(find.text('42 anggota'), findsOneWidget);
     expect(find.text('Nama pengguna'), findsOneWidget);
     expect(find.text('Deskripsi'), findsOneWidget);
-    expect(find.byType(Card), findsOneWidget);
+    expect(find.byType(Card), findsNothing);
   });
 
   testWidgets(

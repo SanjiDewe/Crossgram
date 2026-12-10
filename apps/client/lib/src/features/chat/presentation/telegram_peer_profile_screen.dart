@@ -269,34 +269,49 @@ final class _TelegramPeerProfileScreenState
               if (profile.username != null ||
                   profile.phoneNumber != null ||
                   profile.description != null)
-                Card(
-                  margin: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    children: [
-                      if (profile.username case final username?)
-                        ListTile(
-                          leading: const Icon(Icons.alternate_email),
-                          title: Text(username),
-                          subtitle: Text(l10n.usernameLabel),
-                        ),
-                      if (profile.phoneNumber case final phone?)
-                        ListTile(
-                          leading: const Icon(Icons.phone_outlined),
-                          title: Text(phone),
-                          subtitle: Text(l10n.phoneNumber),
-                        ),
-                      if (profile.description case final description?)
-                        ListTile(
-                          leading: const Icon(Icons.info_outline),
-                          title: Text(description),
-                          subtitle: Text(
-                            profile.kind == TelegramPeerProfileKind.user
-                                ? l10n.bioLabel
-                                : l10n.descriptionLabel,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHighest
+                          .withValues(alpha: .42),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      children: [
+                        if (profile.username case final username?)
+                          ListTile(
+                            leading: const Icon(Icons.alternate_email),
+                            title: Text(username),
+                            subtitle: Text(l10n.usernameLabel),
                           ),
-                        ),
-                    ],
+                        if (profile.phoneNumber case final phone?) ...[
+                          if (profile.username != null)
+                            const Divider(height: 1, indent: 56),
+                          ListTile(
+                            leading: const Icon(Icons.phone_outlined),
+                            title: Text(phone),
+                            subtitle: Text(l10n.phoneNumber),
+                          ),
+                        ],
+                        if (profile.description case final description?) ...[
+                          if (profile.username != null ||
+                              profile.phoneNumber != null)
+                            const Divider(height: 1, indent: 56),
+                          ListTile(
+                            leading: const Icon(Icons.info_outline),
+                            title: Text(description),
+                            subtitle: Text(
+                              profile.kind == TelegramPeerProfileKind.user
+                                  ? l10n.bioLabel
+                                  : l10n.descriptionLabel,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
             ],
