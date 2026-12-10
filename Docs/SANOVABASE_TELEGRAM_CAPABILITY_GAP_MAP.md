@@ -27,6 +27,11 @@ conversation-shell increment applies Telegram-style asymmetric message-bubble
 corners and compact rounded chat-row hover/selection surfaces; this remains a
 visual parity increment rather than complete theme/background parity.
 
+The profile media loader keeps independent pagination cursors for the Media,
+Files, and Links sections, so switching tabs does not reuse another filter's
+cursor or hide its remaining page. This improves local parity but does not
+change the bounded-page or real-account E2E limitations below.
+
 The current local checkpoint additionally implements TDLib-backed standard and
 custom reaction parsing, reaction interaction updates, add/remove requests, and
 an emoji reaction picker/chips. The local targeted reducer and TDLib adapter

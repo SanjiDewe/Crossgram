@@ -39,15 +39,17 @@ final class _TelegramPeerProfileScreenState
     extends State<TelegramPeerProfileScreen> {
   late Future<TelegramPeerProfile> _profile = _load();
   late final List<LocalMessageState> _profileMessages;
-  int? _mediaNextFromMessageId;
   bool _mediaLoading = false;
   TelegramChatMediaFilter _mediaFilter = TelegramChatMediaFilter.all;
+  late final Map<TelegramChatMediaFilter, int?> _mediaCursors = {
+    for (final filter in TelegramChatMediaFilter.values)
+      filter: widget.mediaNextFromMessageId,
+  };
 
   @override
   void initState() {
     super.initState();
     _profileMessages = widget.mediaMessages.toList(growable: true);
-    _mediaNextFromMessageId = widget.mediaNextFromMessageId;
   }
 
   @override
@@ -58,7 +60,9 @@ final class _TelegramPeerProfileScreenState
       _profileMessages
         ..clear()
         ..addAll(widget.mediaMessages);
-      _mediaNextFromMessageId = widget.mediaNextFromMessageId;
+      for (final filter in TelegramChatMediaFilter.values) {
+        _mediaCursors[filter] = widget.mediaNextFromMessageId;
+      }
     }
   }
 
@@ -73,7 +77,7 @@ final class _TelegramPeerProfileScreenState
   Future<void> _loadMoreMedia() async {
     final port = widget.mediaPort;
     final chatId = widget.chatId;
-    final fromMessageId = _mediaNextFromMessageId;
+    final fromMessageId = _mediaCursors[_mediaFilter];
     if (_mediaLoading ||
         port == null ||
         chatId == null ||
@@ -107,7 +111,7 @@ final class _TelegramPeerProfileScreenState
               .map(_toLocalMessage)
               .toList(),
         );
-        _mediaNextFromMessageId = page.nextFromMessageId;
+        _mediaCursors[_mediaFilter] = page.nextFromMessageId;
         _mediaLoading = false;
       });
     } on Object {
@@ -368,7 +372,7 @@ final class _TelegramPeerProfileScreenState
           itemBuilder: (context, index) =>
               _mediaPreview(messages[index].media!),
         ),
-        if (_mediaNextFromMessageId != null)
+        if (_mediaCursors[_mediaFilter] != null)
           Padding(
             padding: const EdgeInsets.only(top: 16),
             child: OutlinedButton.icon(
