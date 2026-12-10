@@ -37,7 +37,8 @@ fall back to system WebRTC headers or a generic `flutter_webrtc` package.
 
 ## Integration boundary
 
-The native bridge still needs to expose, at minimum:
+The current readiness bridge is implemented in
+`telegram_calls_bridge.{h,cpp}`. It exposes:
 
 - call descriptor conversion from TDLib `callStateReady`
 - tgcalls protocol version negotiation
@@ -45,7 +46,14 @@ The native bridge still needs to expose, at minimum:
 - 256-byte encryption key ownership without logging
 - signaling bytes from tgcalls back to TDLib `sendCallSignalingData`
 - signaling bytes from TDLib `updateNewCallSignalingData` into tgcalls
-- state, mute, speaker, audio route, error, reconnect, and teardown events
+- state, audio level, mute, output ducking/gain, speaker/audio route, error,
+  reconnect, and teardown events
+
+The bridge translation unit has been compiled against the verified WebRTC
+headers and the pinned tgcalls headers with MSVC x64. It is not yet linked into
+the Flutter runner or loaded through Dart FFI. See
+[`docs/TELEGRAM_CALLS_WINDOWS_X64_READINESS.md`](../../../docs/TELEGRAM_CALLS_WINDOWS_X64_READINESS.md)
+for the exact archive hashes, build command, and remaining gates.
 
 Compilation of this submodule alone does not prove Calls support. The first
 completion gate remains a two-account Windows x64 voice call with microphone
