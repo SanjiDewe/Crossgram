@@ -77,6 +77,8 @@
   "editMessage": "수정",
   "forwardMessage": "전달",
   "deleteMessage": "삭제",
+  "pinMessage": "메시지 고정",
+  "unpinMessage": "메시지 고정 해제",
   "messageActions": "메시지 작업",
   "reactMessage": "반응",
   "sendMessage": "메시지 보내기",

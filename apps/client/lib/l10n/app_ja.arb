@@ -77,6 +77,8 @@
   "editMessage": "編集",
   "forwardMessage": "転送",
   "deleteMessage": "削除",
+  "pinMessage": "メッセージをピン留め",
+  "unpinMessage": "メッセージのピン留めを解除",
   "messageActions": "メッセージの操作",
   "reactMessage": "リアクション",
   "sendMessage": "メッセージを送信",

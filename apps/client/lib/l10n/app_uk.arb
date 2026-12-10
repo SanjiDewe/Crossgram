@@ -77,6 +77,8 @@
   "editMessage": "Редагувати",
   "forwardMessage": "Переслати",
   "deleteMessage": "Видалити",
+  "pinMessage": "Закріпити повідомлення",
+  "unpinMessage": "Відкріпити повідомлення",
   "messageActions": "Дії з повідомленням",
   "reactMessage": "Реакція",
   "sendMessage": "Надіслати повідомлення",

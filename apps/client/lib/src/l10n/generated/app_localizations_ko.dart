@@ -311,6 +311,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get deleteMessage => '삭제';
 
   @override
+  String get pinMessage => '메시지 고정';
+
+  @override
+  String get unpinMessage => '메시지 고정 해제';
+
+  @override
   String get messageActions => '메시지 작업';
 
   @override

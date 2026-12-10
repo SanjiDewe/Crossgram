@@ -1199,4 +1199,50 @@ void main() {
     await tester.tap(find.byTooltip('Cancel selection'));
     await tester.pumpAndSettle();
   });
+
+  testWidgets('message menu exposes pin only when TDLib permits it', (
+    WidgetTester tester,
+  ) async {
+    const message = LocalMessageState(
+      identity: MessageIdentity(chatId: ChatId(42), messageId: 9),
+      originalText: 'Pin me',
+      isOutgoing: false,
+      delivery: TelegramUpdateDelivery.live,
+    );
+    var capabilitiesLoaded = false;
+    bool? requestedPinned;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Chat',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [message],
+          onPinMessage: (_, pinned) async => requestedPinned = pinned,
+          loadMessageCapabilities: (_) async {
+            capabilitiesLoaded = true;
+            return const TelegramMessageCapabilities(
+              canReply: false,
+              canCopy: true,
+              canEdit: false,
+              canForward: false,
+              canDeleteForSelf: false,
+              canDeleteForEveryone: false,
+              canPin: true,
+            );
+          },
+        ),
+      ),
+    );
+    final bubbleGesture = find.descendant(
+      of: find.byKey(ValueKey<MessageIdentity>(message.identity)),
+      matching: find.byType(GestureDetector),
+    );
+    expect(bubbleGesture, findsOneWidget);
+    tester.widget<GestureDetector>(bubbleGesture.first).onLongPress!();
+    await tester.pumpAndSettle();
+    expect(capabilitiesLoaded, isTrue);
+    expect(find.text('Pin message'), findsOneWidget);
+    await tester.tap(find.text('Pin message'));
+    expect(requestedPinned, isTrue);
+  });
 }

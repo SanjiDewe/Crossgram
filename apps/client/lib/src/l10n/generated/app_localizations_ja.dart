@@ -311,6 +311,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get deleteMessage => '削除';
 
   @override
+  String get pinMessage => 'メッセージをピン留め';
+
+  @override
+  String get unpinMessage => 'メッセージのピン留めを解除';
+
+  @override
   String get messageActions => 'メッセージの操作';
 
   @override

@@ -77,6 +77,8 @@
   "editMessage": "Modifier",
   "forwardMessage": "Transférer",
   "deleteMessage": "Supprimer",
+  "pinMessage": "Épingler le message",
+  "unpinMessage": "Désépingler le message",
   "messageActions": "Actions du message",
   "reactMessage": "Réagir",
   "sendMessage": "Envoyer le message",

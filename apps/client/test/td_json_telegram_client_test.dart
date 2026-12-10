@@ -1060,6 +1060,8 @@ void main() {
       'can_be_forwarded': false,
       'can_be_deleted_only_for_self': true,
       'can_be_deleted_for_all_users': false,
+      'can_be_pinned': true,
+      'can_be_unpinned': false,
     });
     final capability = await result;
     expect(capability.canReply, isTrue);
@@ -1067,6 +1069,8 @@ void main() {
     expect(capability.canForward, isFalse);
     expect(capability.canDeleteForSelf, isTrue);
     expect(capability.canDeleteForEveryone, isFalse);
+    expect(capability.canPin, isTrue);
+    expect(capability.canUnpin, isFalse);
     await harness.close();
   });
 
@@ -1649,12 +1653,36 @@ void main() {
       harness.respond(delete, {'@type': 'ok'});
       await deleteFuture;
 
+      final pinFuture = harness.client.setMessagePinned(
+        chatId: const ChatId(55),
+        messageId: 701,
+        pinned: true,
+      );
+      final pin = await harness.requestAt(3, 'pinChatMessage');
+      expect(pin.body['chat_id'], 55);
+      expect(pin.body['message_id'], 701);
+      expect(pin.body['disable_notification'], isFalse);
+      expect(pin.body['only_for_self'], isFalse);
+      harness.respond(pin, {'@type': 'ok'});
+      await pinFuture;
+
+      final unpinFuture = harness.client.setMessagePinned(
+        chatId: const ChatId(55),
+        messageId: 701,
+        pinned: false,
+      );
+      final unpin = await harness.requestAt(4, 'unpinChatMessage');
+      expect(unpin.body['chat_id'], 55);
+      expect(unpin.body['message_id'], 701);
+      harness.respond(unpin, {'@type': 'ok'});
+      await unpinFuture;
+
       final forwardFuture = harness.client.forwardMessage(
         fromChatId: const ChatId(55),
         messageId: 702,
         toChatId: const ChatId(99),
       );
-      final forward = await harness.requestAt(3, 'forwardMessages');
+      final forward = await harness.requestAt(5, 'forwardMessages');
       expect(forward.body['chat_id'], 99);
       expect(forward.body['from_chat_id'], 55);
       expect(forward.body['message_ids'], [702]);

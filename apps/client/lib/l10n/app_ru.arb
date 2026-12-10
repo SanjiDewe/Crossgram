@@ -77,6 +77,8 @@
   "editMessage": "Изменить",
   "forwardMessage": "Переслать",
   "deleteMessage": "Удалить",
+  "pinMessage": "Закрепить сообщение",
+  "unpinMessage": "Открепить сообщение",
   "messageActions": "Действия с сообщением",
   "reactMessage": "Реакция",
   "sendMessage": "Отправить сообщение",

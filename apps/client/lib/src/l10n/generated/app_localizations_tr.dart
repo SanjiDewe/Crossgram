@@ -316,6 +316,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get deleteMessage => 'Sil';
 
   @override
+  String get pinMessage => 'Mesajı sabitle';
+
+  @override
+  String get unpinMessage => 'Mesajın sabitlemesini kaldır';
+
+  @override
   String get messageActions => 'Mesaj işlemleri';
 
   @override

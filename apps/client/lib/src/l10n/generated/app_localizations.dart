@@ -704,6 +704,18 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get deleteMessage;
 
+  /// No description provided for @pinMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin message'**
+  String get pinMessage;
+
+  /// No description provided for @unpinMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin message'**
+  String get unpinMessage;
+
   /// No description provided for @messageActions.
   ///
   /// In en, this message translates to:

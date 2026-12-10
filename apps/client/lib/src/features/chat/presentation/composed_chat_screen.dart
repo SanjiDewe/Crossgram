@@ -291,6 +291,9 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         onDeleteMessage: _messageActions == null || _operationInProgress
             ? null
             : (message) => unawaited(_deleteMessage(message)),
+        onPinMessage: _messageActions == null || _operationInProgress
+            ? null
+            : (message, pinned) => _setMessagePinned(message, pinned),
         onForwardMessage: _messageActions == null || _operationInProgress
             ? null
             : (message) => unawaited(_forwardMessage(message)),
@@ -944,6 +947,18 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         chatId: _chatId,
         messageId: message.identity.messageId,
         revoke: revoke,
+      ),
+    );
+  }
+
+  Future<void> _setMessagePinned(LocalMessageState message, bool pinned) async {
+    final actions = _messageActions;
+    if (actions == null) return;
+    await _runOperation(
+      () => actions.setMessagePinned(
+        chatId: _chatId,
+        messageId: message.identity.messageId,
+        pinned: pinned,
       ),
     );
   }

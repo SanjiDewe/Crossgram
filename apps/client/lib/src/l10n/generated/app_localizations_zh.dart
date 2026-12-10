@@ -310,6 +310,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deleteMessage => '删除';
 
   @override
+  String get pinMessage => '置顶消息';
+
+  @override
+  String get unpinMessage => '取消置顶消息';
+
+  @override
   String get messageActions => '消息操作';
 
   @override
@@ -1125,6 +1131,12 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get deleteMessage => '删除';
+
+  @override
+  String get pinMessage => '置顶消息';
+
+  @override
+  String get unpinMessage => '取消置顶消息';
 
   @override
   String get messageActions => '消息操作';
@@ -1944,6 +1956,12 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
   String get deleteMessage => '刪除';
 
   @override
+  String get pinMessage => '置頂訊息';
+
+  @override
+  String get unpinMessage => '取消置頂訊息';
+
+  @override
   String get messageActions => '訊息操作';
 
   @override
@@ -2759,6 +2777,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get deleteMessage => '刪除';
+
+  @override
+  String get pinMessage => '置頂訊息';
+
+  @override
+  String get unpinMessage => '取消置頂訊息';
 
   @override
   String get messageActions => '訊息操作';

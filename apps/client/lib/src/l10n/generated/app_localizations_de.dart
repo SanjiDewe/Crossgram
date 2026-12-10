@@ -320,6 +320,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get deleteMessage => 'Löschen';
 
   @override
+  String get pinMessage => 'Nachricht anheften';
+
+  @override
+  String get unpinMessage => 'Nachricht lösen';
+
+  @override
   String get messageActions => 'Nachrichtenaktionen';
 
   @override

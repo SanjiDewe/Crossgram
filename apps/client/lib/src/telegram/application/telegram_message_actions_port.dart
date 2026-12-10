@@ -25,6 +25,12 @@ abstract interface class TelegramMessageActionsPort {
     required bool revoke,
   });
 
+  Future<void> setMessagePinned({
+    required ChatId chatId,
+    required int messageId,
+    required bool pinned,
+  });
+
   Future<TelegramForwardReceipt> forwardMessage({
     required ChatId fromChatId,
     required int messageId,

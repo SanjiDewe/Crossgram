@@ -77,6 +77,8 @@
   "editMessage": "Edit",
   "forwardMessage": "Teruskan",
   "deleteMessage": "Hapus",
+  "pinMessage": "Sematkan pesan",
+  "unpinMessage": "Lepas sematan pesan",
   "messageActions": "Aksi pesan",
   "reactMessage": "Reaksi",
   "sendMessage": "Kirim pesan",

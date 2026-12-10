@@ -151,6 +151,8 @@ final class TdJsonTelegramClient
       canForward: properties['can_be_forwarded'] == true,
       canDeleteForSelf: properties['can_be_deleted_only_for_self'] == true,
       canDeleteForEveryone: properties['can_be_deleted_for_all_users'] == true,
+      canPin: properties['can_be_pinned'] == true,
+      canUnpin: properties['can_be_unpinned'] == true,
     );
   }
 
@@ -1711,6 +1713,22 @@ final class TdJsonTelegramClient
       'chat_id': chatId.value,
       'message_ids': [messageId],
       'revoke': revoke,
+    });
+  }
+
+  @override
+  Future<void> setMessagePinned({
+    required ChatId chatId,
+    required int messageId,
+    required bool pinned,
+  }) async {
+    _requireMessageId(messageId);
+    await _request({
+      '@type': pinned ? 'pinChatMessage' : 'unpinChatMessage',
+      'chat_id': chatId.value,
+      'message_id': messageId,
+      if (pinned) 'disable_notification': false,
+      if (pinned) 'only_for_self': false,
     });
   }
 

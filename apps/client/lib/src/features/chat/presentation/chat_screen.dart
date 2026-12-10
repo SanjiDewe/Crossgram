@@ -41,6 +41,7 @@ class ChatScreen extends StatefulWidget {
     this.onReplyText,
     this.onEditMessage,
     this.onDeleteMessage,
+    this.onPinMessage,
     this.onForwardMessage,
     this.onRetryMessage,
     this.onToggleReaction,
@@ -91,6 +92,8 @@ class ChatScreen extends StatefulWidget {
   final ReplyTextCallback? onReplyText;
   final ValueChanged<LocalMessageState>? onEditMessage;
   final ValueChanged<LocalMessageState>? onDeleteMessage;
+  final Future<void> Function(LocalMessageState message, bool pinned)?
+  onPinMessage;
   final ValueChanged<LocalMessageState>? onForwardMessage;
   final ValueChanged<LocalMessageState>? onRetryMessage;
   final Future<void> Function(
@@ -892,6 +895,16 @@ class _ChatScreenState extends State<ChatScreen> {
           label: l10n.copyMessage,
           action: _MessageAction.copy,
         ),
+      if (widget.onPinMessage != null &&
+          ((capabilities?.canPin ?? false) ||
+              (capabilities?.canUnpin ?? false)))
+        (
+          icon: Icons.push_pin_outlined,
+          label: (capabilities?.canUnpin ?? false)
+              ? l10n.unpinMessage
+              : l10n.pinMessage,
+          action: _MessageAction.pin,
+        ),
       if (message.isOutgoing &&
           message.media == null &&
           message.originalText.isNotEmpty &&
@@ -991,6 +1004,9 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
             );
         }
+      case _MessageAction.pin:
+        final pinned = capabilities?.canUnpin ?? false;
+        await widget.onPinMessage?.call(message, !pinned);
       case _MessageAction.edit:
         widget.onEditMessage?.call(message);
       case _MessageAction.forward:
@@ -1047,6 +1063,7 @@ enum _MessageAction {
   react,
   translate,
   copy,
+  pin,
   edit,
   forward,
   delete,

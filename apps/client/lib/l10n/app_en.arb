@@ -112,6 +112,8 @@
   "editMessage": "Edit",
   "forwardMessage": "Forward",
   "deleteMessage": "Delete",
+  "pinMessage": "Pin message",
+  "unpinMessage": "Unpin message",
   "messageActions": "Message actions",
   "reactMessage": "React",
   "sendMessage": "Send message",

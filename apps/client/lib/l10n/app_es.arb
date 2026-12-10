@@ -77,6 +77,8 @@
   "editMessage": "Editar",
   "forwardMessage": "Reenviar",
   "deleteMessage": "Eliminar",
+  "pinMessage": "Fijar mensaje",
+  "unpinMessage": "Desfijar mensaje",
   "messageActions": "Acciones del mensaje",
   "reactMessage": "Reaccionar",
   "sendMessage": "Enviar mensaje",

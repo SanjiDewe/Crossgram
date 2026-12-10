@@ -317,6 +317,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get deleteMessage => 'Видалити';
 
   @override
+  String get pinMessage => 'Закріпити повідомлення';
+
+  @override
+  String get unpinMessage => 'Відкріпити повідомлення';
+
+  @override
   String get messageActions => 'Дії з повідомленням';
 
   @override

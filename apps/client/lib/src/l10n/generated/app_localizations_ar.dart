@@ -316,6 +316,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteMessage => 'حذف';
 
   @override
+  String get pinMessage => 'تثبيت الرسالة';
+
+  @override
+  String get unpinMessage => 'إلغاء تثبيت الرسالة';
+
+  @override
   String get messageActions => 'إجراءات الرسالة';
 
   @override

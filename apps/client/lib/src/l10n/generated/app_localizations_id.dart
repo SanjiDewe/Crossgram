@@ -315,6 +315,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get deleteMessage => 'Hapus';
 
   @override
+  String get pinMessage => 'Sematkan pesan';
+
+  @override
+  String get unpinMessage => 'Lepas sematan pesan';
+
+  @override
   String get messageActions => 'Aksi pesan';
 
   @override

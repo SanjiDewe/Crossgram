@@ -77,6 +77,8 @@
   "editMessage": "编辑",
   "forwardMessage": "转发",
   "deleteMessage": "删除",
+  "pinMessage": "置顶消息",
+  "unpinMessage": "取消置顶消息",
   "messageActions": "消息操作",
   "reactMessage": "回应",
   "sendMessage": "发送消息",

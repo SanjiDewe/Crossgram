@@ -317,6 +317,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get deleteMessage => 'Удалить';
 
   @override
+  String get pinMessage => 'Закрепить сообщение';
+
+  @override
+  String get unpinMessage => 'Открепить сообщение';
+
+  @override
   String get messageActions => 'Действия с сообщением';
 
   @override

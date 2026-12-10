@@ -318,6 +318,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get deleteMessage => 'Excluir';
 
   @override
+  String get pinMessage => 'Fixar mensagem';
+
+  @override
+  String get unpinMessage => 'Desafixar mensagem';
+
+  @override
   String get messageActions => 'Ações da mensagem';
 
   @override

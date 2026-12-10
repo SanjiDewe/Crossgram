@@ -318,6 +318,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get deleteMessage => 'Supprimer';
 
   @override
+  String get pinMessage => 'Épingler le message';
+
+  @override
+  String get unpinMessage => 'Désépingler le message';
+
+  @override
   String get messageActions => 'Actions du message';
 
   @override

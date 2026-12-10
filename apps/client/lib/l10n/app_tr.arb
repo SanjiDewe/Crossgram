@@ -77,6 +77,8 @@
   "editMessage": "Düzenle",
   "forwardMessage": "İlet",
   "deleteMessage": "Sil",
+  "pinMessage": "Mesajı sabitle",
+  "unpinMessage": "Mesajın sabitlemesini kaldır",
   "messageActions": "Mesaj işlemleri",
   "reactMessage": "Tepki ver",
   "sendMessage": "Mesaj gönder",

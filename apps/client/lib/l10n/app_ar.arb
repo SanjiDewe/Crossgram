@@ -77,6 +77,8 @@
   "editMessage": "تعديل",
   "forwardMessage": "إعادة توجيه",
   "deleteMessage": "حذف",
+  "pinMessage": "تثبيت الرسالة",
+  "unpinMessage": "إلغاء تثبيت الرسالة",
   "messageActions": "إجراءات الرسالة",
   "reactMessage": "تفاعل",
   "sendMessage": "إرسال رسالة",
