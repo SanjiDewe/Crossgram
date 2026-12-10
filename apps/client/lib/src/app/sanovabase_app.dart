@@ -16,6 +16,8 @@ import 'package:sanovabase_client/src/features/chat/presentation/composed_chat_s
 import 'package:sanovabase_client/src/features/auth/application/telegram_login_presenter.dart';
 import 'package:sanovabase_client/src/features/auth/presentation/telegram_login_screen.dart';
 import 'package:sanovabase_client/src/features/auth/application/account_unlink_controller.dart';
+import 'package:sanovabase_client/src/telegram/application/telegram_peer_profile_port.dart';
+import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
 
 class SanovabaseApp extends StatefulWidget {
   const SanovabaseApp({
@@ -111,7 +113,36 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
       supportedLocales: ApplicationLanguageController.supportedLocales,
       localizationsDelegates: sanovabaseLocalizationsDelegates,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2AABEE)),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF2AABEE),
+          brightness: Brightness.light,
+          surface: const Color(0xFFF4F4F4),
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF4F4F4),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFFF4F4F4),
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          foregroundColor: Color(0xFF303030),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: Color(0xFFE7E7E7),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(22)),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(22)),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(22)),
+            borderSide: BorderSide(color: Color(0xFF2AABEE), width: 1.2),
+          ),
+          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        ),
         useMaterial3: true,
       ),
       darkTheme: ThemeData(
@@ -217,6 +248,37 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
     onSearchChats: widget.composition == null
         ? null
         : (query) => unawaited(widget.composition!.runtime.searchChats(query)),
+    onSearchFilterChanged: widget.composition?.runtime.setSearchFilter,
+    onSearchChatTypeChanged: widget.composition?.runtime.setSearchChatType,
+    onSearchDateRangeChanged: widget.composition?.runtime.setSearchDateRange,
+    onSearchSenderChanged: widget.composition == null
+        ? null
+        : (query) async {
+            if (query == null || query.trim().isEmpty) {
+              widget.composition!.runtime.setSearchSenderUserId(null);
+              return null;
+            }
+            final raw = query.trim();
+            final numeric = int.tryParse(raw.replaceFirst(RegExp(r'^@'), ''));
+            int? userId = numeric != null && numeric > 0 ? numeric : null;
+            final client = widget.composition!.telegramClient;
+            if (userId == null && client is TelegramPeerProfilePort) {
+              try {
+                final profile = await (client as TelegramPeerProfilePort)
+                    .getPeerProfile(username: raw);
+                userId = profile.kind == TelegramPeerProfileKind.user
+                    ? profile.peerId
+                    : null;
+              } on Object {
+                userId = null;
+              }
+            }
+            widget.composition!.runtime.setSearchSenderUserId(userId);
+            return userId;
+          },
+    onLoadMoreSearchResults: widget.composition == null
+        ? null
+        : () => unawaited(widget.composition!.runtime.loadMoreSearchResults()),
     onCreateFolder: widget.composition?.runtime.createChatFolder,
     onLoadFolder: widget.composition?.runtime.loadChatFolder,
     onDeleteFolder: widget.composition?.runtime.deleteChatFolder,

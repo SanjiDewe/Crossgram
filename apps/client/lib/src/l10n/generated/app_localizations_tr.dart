@@ -25,6 +25,21 @@ class AppLocalizationsTr extends AppLocalizations {
   String get chatListTitle => 'Sohbetler';
 
   @override
+  String get profileTitle => 'Profil';
+
+  @override
+  String get profileLoadFailed => 'Bu Telegram profili yüklenemedi.';
+
+  @override
+  String get usernameLabel => 'Kullanıcı adı';
+
+  @override
+  String get bioLabel => 'Biyografi';
+
+  @override
+  String get descriptionLabel => 'Açıklama';
+
+  @override
   String get loadingChats => 'Telegram sohbetleri yükleniyor…';
 
   @override
@@ -90,6 +105,30 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get searchChatsHint => 'Sohbetlerde ara';
+
+  @override
+  String get searchFilter => 'Arama filtresi';
+
+  @override
+  String get searchFilterAll => 'Tümü';
+
+  @override
+  String get searchFilterPhotos => 'Fotoğraflar';
+
+  @override
+  String get searchFilterVideos => 'Videolar';
+
+  @override
+  String get searchFilterFiles => 'Dosyalar';
+
+  @override
+  String get searchFilterLinks => 'Bağlantılar';
+
+  @override
+  String get searchChatType => 'Sohbet türü';
+
+  @override
+  String get searchChatTypeAll => 'Tüm sohbet türleri';
 
   @override
   String get openChat => 'Sohbeti aç';
@@ -196,6 +235,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get translationSection => 'Çeviri';
 
   @override
+  String get mediaSection => 'Media';
+
+  @override
   String get targetLanguageLabel => 'Varsayılan hedef dil';
 
   @override
@@ -214,6 +256,34 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get autoIncomingHint =>
       'Yalnızca bu sohbetteki yeni mesajlara uygulanır.';
+
+  @override
+  String get autoplayVideo => 'Autoplay videos';
+
+  @override
+  String get autoplayVideoHint =>
+      'Play videos automatically when they are visible in the chat.';
+
+  @override
+  String get autoDownloadWifi => 'Auto-download media on Wi-Fi';
+
+  @override
+  String get autoDownloadWifiHint =>
+      'Downloads media up to 10 MB per item. Manual download is always available.';
+
+  @override
+  String get autoDownloadCellular => 'Auto-download media on mobile data';
+
+  @override
+  String get autoDownloadCellularHint =>
+      'Keep disabled to avoid unexpected mobile data usage.';
+
+  @override
+  String get autoDownloadLimit => 'Wi-Fi auto-download limit';
+
+  @override
+  String get autoDownloadLimitHint =>
+      'The maximum size per item when Wi-Fi auto-download is enabled.';
 
   @override
   String get saveSettings => 'Ayarları kaydet';
@@ -246,7 +316,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get deleteMessage => 'Sil';
 
   @override
+  String get pinMessage => 'Mesajı sabitle';
+
+  @override
+  String get unpinMessage => 'Mesajın sabitlemesini kaldır';
+
+  @override
   String get messageActions => 'Mesaj işlemleri';
+
+  @override
+  String get reactMessage => 'Tepki ver';
 
   @override
   String get sendMessage => 'Mesaj gönder';
@@ -622,6 +701,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get presenceOnline => 'Çevrimiçi';
 
   @override
+  String get activityTyping => 'yazıyor…';
+
+  @override
+  String get activityRecordingVoiceNote => 'sesli mesaj kaydediyor…';
+
+  @override
   String get presenceOffline => 'Çevrimdışı';
 
   @override
@@ -794,4 +879,16 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => 'Medya albümü gönderildi';
+
+  @override
+  String get searchChatsSection => 'Sohbetler';
+
+  @override
+  String get searchContactsSection => 'Kişiler';
+
+  @override
+  String get searchMessagesSection => 'Mesajlar';
+
+  @override
+  String get profileMedia => 'Medya';
 }

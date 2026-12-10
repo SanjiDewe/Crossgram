@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,8 +8,11 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../l10n/app_localizations_context.dart';
 import '../../../app/sanovabase_composition_root.dart';
 import '../../../telegram/application/telegram_message_actions_port.dart';
+import '../../../telegram/application/telegram_chat_activity_port.dart';
+import '../../../telegram/application/telegram_chat_media_search_port.dart';
 import '../../../telegram/application/telegram_message_retry_port.dart';
 import '../../../telegram/application/telegram_message_capabilities_port.dart';
+import '../../../telegram/application/telegram_message_reactions_port.dart';
 import '../../../telegram/application/telegram_chat_send_capabilities_port.dart';
 import '../../../telegram/application/telegram_media_port.dart';
 import '../../../telegram/application/telegram_user_presence_port.dart';
@@ -16,6 +20,7 @@ import '../../../telegram/application/telegram_peer_profile_port.dart';
 import '../../../telegram/application/telegram_send_reconciliation.dart';
 import '../../../telegram/domain/telegram_models.dart';
 import '../../translation/application/outgoing_translation_controller.dart';
+import '../../translation/domain/translation_language_catalog.dart';
 import '../../translation/presentation/preferences_screen.dart';
 import '../../payment/presentation/payment_purchase_screen.dart';
 import '../../voice_translation/application/voice_translation_controller.dart';
@@ -59,6 +64,8 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   TelegramUserPresence? _presence;
   int? _presenceUserId;
   StreamSubscription<TelegramUpdate>? _permissionsSubscription;
+  Timer? _typingActivityTimer;
+  bool _typingActivityActive = false;
 
   @override
   void initState() {
@@ -96,8 +103,56 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
 
   @override
   void dispose() {
+    _typingActivityTimer?.cancel();
+    if (_typingActivityActive) {
+      final activity = _chatActivity;
+      if (activity != null) {
+        unawaited(activity.sendChatActivity(chatId: _chatId, activity: null));
+      }
+    }
     unawaited(_permissionsSubscription?.cancel());
     super.dispose();
+  }
+
+  TelegramChatActivityPort? get _chatActivity =>
+      widget.composition.telegramClient is TelegramChatActivityPort
+      ? widget.composition.telegramClient as TelegramChatActivityPort
+      : null;
+
+  Future<void> _setChatActivity(TelegramChatActivityKind? activity) async {
+    final port = _chatActivity;
+    if (port == null) return;
+    try {
+      await port.sendChatActivity(chatId: _chatId, activity: activity);
+    } on Object {
+      // Activity indicators are best-effort and must never block sending.
+    }
+  }
+
+  void _onDraftChanged(String text) {
+    final activity = _chatActivity;
+    if (activity == null) return;
+    _typingActivityTimer?.cancel();
+    if (text.trim().isEmpty) {
+      if (_typingActivityActive) {
+        _typingActivityActive = false;
+        unawaited(activity.sendChatActivity(chatId: _chatId, activity: null));
+      }
+      return;
+    }
+    if (!_typingActivityActive) {
+      _typingActivityActive = true;
+      unawaited(
+        activity.sendChatActivity(
+          chatId: _chatId,
+          activity: TelegramChatActivityKind.typing,
+        ),
+      );
+    }
+    _typingActivityTimer = Timer(const Duration(seconds: 5), () {
+      _typingActivityActive = false;
+      unawaited(activity.sendChatActivity(chatId: _chatId, activity: null));
+    });
   }
 
   Future<void> _loadSendCapabilities() async {
@@ -160,20 +215,32 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
             ? _presence
             : null,
         memberCount: thread.summary.memberCount,
+        activity: widget.runtime.chatActivityFor(_chatId),
         sendTranslationsDirectly: widget.composition.preferences.sendDirectly,
+        autoplayVideo: widget.composition.preferences.autoplayVideo,
         onTranslateAndSend: _operationInProgress
             ? null
             : _translateAndSendDraft,
         connectionState: state.connectionState,
         messages: thread.messages,
+        initialMessageId: thread.searchResultMessageId,
         historyState: widget.runtime.historyStateFor(_chatId),
         onRetryHistory: () =>
             unawaited(widget.runtime.loadChatHistory(_chatId)),
         onLoadOlderHistory: () =>
             unawaited(widget.runtime.loadOlderChatHistory(_chatId)),
+        onOpenChatProfile: thread.summary.isSavedMessages
+            ? null
+            : () => unawaited(
+                _openTelegramProfile(
+                  chatId: _chatId.value,
+                  mediaMessages: thread.messages,
+                ),
+              ),
         onSendText: _operationInProgress
             ? null
             : (text) => unawaited(_sendPlainText(text)),
+        onDraftChanged: _operationInProgress ? null : _onDraftChanged,
         onSendMedia: _operationInProgress
             ? null
             : () => unawaited(_pickAndSendMedia()),
@@ -201,6 +268,10 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
                   );
                 }
               },
+        onVisibleMediaChanged: _operationInProgress
+            ? null
+            : (media) => widget.composition.mediaAutoDownload
+                  ?.updateVisibleMedia(media),
         onCancelMediaDownload: (fileId) =>
             unawaited(_cancelMediaDownload(fileId)),
         onOpenMedia: (path) => unawaited(launchUrl(Uri.file(path))),
@@ -220,12 +291,20 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         onDeleteMessage: _messageActions == null || _operationInProgress
             ? null
             : (message) => unawaited(_deleteMessage(message)),
+        onPinMessage: _messageActions == null || _operationInProgress
+            ? null
+            : (message, pinned) => _setMessagePinned(message, pinned),
         onForwardMessage: _messageActions == null || _operationInProgress
             ? null
             : (message) => unawaited(_forwardMessage(message)),
         onRetryMessage: _messageRetry == null || _operationInProgress
             ? null
             : (message) => unawaited(_retryFailedMessage(message)),
+        loadAvailableReactions: _messageReactions?.loadAvailableReactions,
+        onToggleReaction: _messageReactions == null || _operationInProgress
+            ? null
+            : (message, reaction, selected) =>
+                  _setMessageReaction(message, reaction, selected),
         loadMessageCapabilities: _messageCapabilities == null
             ? null
             : (message) => _messageCapabilities!.getMessageCapabilities(
@@ -286,16 +365,65 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _openTelegramProfile({int? userId, String? username}) async {
+  Future<void> _openTelegramProfile({
+    int? chatId,
+    int? userId,
+    String? username,
+    List<LocalMessageState> mediaMessages = const [],
+  }) async {
     final client = widget.composition.telegramClient;
     if (client is! TelegramPeerProfilePort) return;
     final profilePort = client as TelegramPeerProfilePort;
+    int? mediaNextFromMessageId;
+    // The local projection may not contain older media yet. Ask TDLib for a
+    // bounded shared-media page when the profile is opened, but keep the
+    // profile usable if that optional capability is unavailable or fails.
+    final mediaPort = client is TelegramChatMediaSearchPort
+        ? client as TelegramChatMediaSearchPort
+        : null;
+    if (mediaMessages.isEmpty && chatId != null && mediaPort != null) {
+      try {
+        final page = await mediaPort.searchChatMediaPage(chatId, limit: 50);
+        mediaNextFromMessageId = page.nextFromMessageId;
+        mediaMessages = page.messages
+            .where((update) => update.media != null)
+            .map(
+              (update) => LocalMessageState(
+                identity: MessageIdentity(
+                  chatId: update.chatId,
+                  messageId: update.messageId,
+                ),
+                originalText: update.text,
+                isOutgoing: update.isOutgoing,
+                delivery: update.delivery,
+                media: update.media,
+                entities: update.entities,
+                unsupportedContentType: update.unsupportedContentType,
+                sender: update.sender,
+                dateUnixSeconds: update.dateUnixSeconds,
+                status: update.status,
+                mediaAlbumId: update.mediaAlbumId,
+                canRetry: update.canRetry,
+                reactions: update.reactions,
+              ),
+            )
+            .toList(growable: false);
+      } on Object {
+        // Shared media is supplementary profile data; do not block profile
+        // navigation when Telegram cannot provide it right now.
+      }
+    }
+    if (!mounted) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => TelegramPeerProfileScreen(
           port: profilePort,
+          mediaPort: mediaPort,
+          mediaNextFromMessageId: mediaNextFromMessageId,
+          chatId: chatId,
           userId: userId,
           username: username,
+          mediaMessages: mediaMessages,
         ),
       ),
     );
@@ -313,6 +441,24 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       widget.composition.telegramClient is TelegramMessageCapabilitiesPort
       ? widget.composition.telegramClient as TelegramMessageCapabilitiesPort
       : null;
+
+  TelegramMessageReactionsPort? get _messageReactions =>
+      widget.composition.telegramClient is TelegramMessageReactionsPort
+      ? widget.composition.telegramClient as TelegramMessageReactionsPort
+      : null;
+
+  Future<void> _setMessageReaction(
+    LocalMessageState message,
+    TelegramAvailableReaction reaction,
+    bool selected,
+  ) async {
+    await _messageReactions!.setMessageReaction(
+      chatId: _chatId,
+      messageId: message.identity.messageId,
+      reaction: reaction,
+      selected: selected,
+    );
+  }
 
   TelegramChatSendCapabilitiesPort? get _chatSendCapabilities =>
       widget.composition.telegramClient is TelegramChatSendCapabilitiesPort
@@ -491,18 +637,29 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       }
       return null;
     }
-    return widget.composition.sendMedia(
-      chatId: _chatId,
-      media: TelegramOutgoingMedia(
-        path: path,
-        fileName: fileName,
-        mimeType: mimeType,
-        kind: kind,
-        durationSeconds: durationSeconds,
-        isVideoNote: isVideoNote,
-        videoLength: videoLength,
-      ),
-    );
+    final activity = switch (kind) {
+      TelegramMediaKind.photo => TelegramChatActivityKind.uploadingPhoto,
+      TelegramMediaKind.video => TelegramChatActivityKind.uploadingVideo,
+      TelegramMediaKind.document => TelegramChatActivityKind.uploadingDocument,
+      _ => null,
+    };
+    await _setChatActivity(activity);
+    try {
+      return await widget.composition.sendMedia(
+        chatId: _chatId,
+        media: TelegramOutgoingMedia(
+          path: path,
+          fileName: fileName,
+          mimeType: mimeType,
+          kind: kind,
+          durationSeconds: durationSeconds,
+          isVideoNote: isVideoNote,
+          videoLength: videoLength,
+        ),
+      );
+    } finally {
+      await _setChatActivity(null);
+    }
   }
 
   Future<void> _cancelMediaDownload(int fileId) async {
@@ -564,14 +721,154 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   }
 
   Future<void> _translateMessage(LocalMessageState message) async {
-    await _runOperation(
-      () => widget.runtime.translateMessage(
-        chatId: message.identity.chatId,
-        messageId: message.identity.messageId,
-      ),
-      cancel: () => widget.runtime.cancelMessageTranslation(
-        chatId: message.identity.chatId,
-        messageId: message.identity.messageId,
+    if (_operationInProgress || !mounted) return;
+    var query = '';
+    var targetLanguage = widget.composition.preferences
+        .settingsFor(message.identity.chatId)
+        .targetLanguage;
+    var showingLanguages = true;
+    var translating = false;
+    String? translatedText;
+    String? errorText;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final normalizedQuery = query.trim().toLowerCase();
+          final languages = translationLanguages
+              .where(
+                (language) =>
+                    normalizedQuery.isEmpty ||
+                    language.name.toLowerCase().contains(normalizedQuery) ||
+                    language.code.toLowerCase().contains(normalizedQuery),
+              )
+              .toList(growable: false);
+
+          Future<void> translateTo(String language) async {
+            setDialogState(() {
+              targetLanguage = language;
+              showingLanguages = false;
+              translating = true;
+              translatedText = null;
+              errorText = null;
+            });
+            try {
+              final result = await widget.runtime.translateMessagePreview(
+                chatId: message.identity.chatId,
+                messageId: message.identity.messageId,
+                targetLanguage: language,
+              );
+              if (!dialogContext.mounted) return;
+              setDialogState(() {
+                translating = false;
+                translatedText = result;
+                errorText = null;
+              });
+            } on Object catch (_) {
+              if (!dialogContext.mounted) return;
+              setDialogState(() {
+                translating = false;
+                errorText = appLocalizationsOf(dialogContext).translationFailed;
+              });
+            }
+          }
+
+          return AlertDialog(
+            title: Row(
+              children: [
+                Expanded(
+                  child: Text(appLocalizationsOf(context).translateMessage),
+                ),
+                IconButton(
+                  tooltip: appLocalizationsOf(context).cancel,
+                  onPressed: translating
+                      ? null
+                      : () => Navigator.of(dialogContext).pop(),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            content: SizedBox(
+              width: math.min(480, MediaQuery.sizeOf(context).width - 64),
+              height: math.min(520, MediaQuery.sizeOf(context).height * .68),
+              child: showingLanguages
+                  ? Column(
+                      children: [
+                        TextField(
+                          autofocus: true,
+                          onChanged: (value) =>
+                              setDialogState(() => query = value),
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(Icons.search),
+                            hintText: appLocalizationsOf(context)
+                                .searchChatsHint,
+                            border: const OutlineInputBorder(),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Expanded(
+                          child: ListView.builder(
+                            itemCount: languages.length,
+                            itemBuilder: (context, index) {
+                              final language = languages[index];
+                              return ListTile(
+                                dense: true,
+                                title: Text(language.name),
+                                trailing: Text(language.code),
+                                selected: language.name == targetLanguage,
+                                onTap: () => translateTo(language.name),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    )
+                  : translating
+                  ? const Center(child: CircularProgressIndicator())
+                  : errorText != null
+                  ? SelectableText(errorText!)
+                  : SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SelectableText(message.originalText),
+                          const Divider(height: 24),
+                          SelectableText(
+                            translatedText ??
+                                appLocalizationsOf(context).translationFailed,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+            ),
+            actions: [
+              if (!showingLanguages && !translating)
+                TextButton.icon(
+                  onPressed: () => setDialogState(() {
+                    showingLanguages = true;
+                    translatedText = null;
+                    errorText = null;
+                  }),
+                  icon: const Icon(Icons.translate),
+                  label: Text(appLocalizationsOf(context).targetLanguageLabel),
+                ),
+              if (!showingLanguages && errorText != null && !translating)
+                TextButton(
+                  onPressed: () => translateTo(targetLanguage),
+                  child: Text(appLocalizationsOf(context).retry),
+                ),
+              if (!translating)
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: Text(appLocalizationsOf(context).cancel),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -650,6 +947,18 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         chatId: _chatId,
         messageId: message.identity.messageId,
         revoke: revoke,
+      ),
+    );
+  }
+
+  Future<void> _setMessagePinned(LocalMessageState message, bool pinned) async {
+    final actions = _messageActions;
+    if (actions == null) return;
+    await _runOperation(
+      () => actions.setMessagePinned(
+        chatId: _chatId,
+        messageId: message.identity.messageId,
+        pinned: pinned,
       ),
     );
   }
@@ -735,8 +1044,10 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         }
         return;
       }
+      await _setChatActivity(TelegramChatActivityKind.recordingVoiceNote);
       if (!mounted) {
         await recorder.cancel();
+        await _setChatActivity(null);
         return;
       }
       final shouldSend = await showDialog<bool>(
@@ -760,6 +1071,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       );
       if (shouldSend != true) {
         await recorder.cancel();
+        await _setChatActivity(null);
         return;
       }
       final recording = await recorder.stop();
@@ -778,6 +1090,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         _showSendResult(result.status);
       } finally {
         await recorder.discard(recording.path);
+        await _setChatActivity(null);
       }
     }, cancel: recorder.cancel);
   }

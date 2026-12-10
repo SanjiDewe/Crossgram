@@ -24,21 +24,28 @@ class ChatScreen extends StatefulWidget {
     required this.title,
     required this.connectionState,
     required this.messages,
+    this.initialMessageId,
     this.chatKind = TelegramChatKind.privateChat,
     this.historyState = const ChatHistoryState(phase: ChatHistoryPhase.loaded),
     this.avatarLocalPath,
     this.presence,
+    this.activity,
     this.memberCount,
     this.onTranslateAndSend,
     this.sendTranslationsDirectly = false,
+    this.autoplayVideo = true,
     this.onSendText,
+    this.onDraftChanged,
     this.onTranslateDraft,
     this.onTranslateMessage,
     this.onReplyText,
     this.onEditMessage,
     this.onDeleteMessage,
+    this.onPinMessage,
     this.onForwardMessage,
     this.onRetryMessage,
+    this.onToggleReaction,
+    this.loadAvailableReactions,
     this.onStartVoiceTranslation,
     this.onFinishVoiceTranslation,
     this.onCancelVoiceTranslation,
@@ -48,8 +55,10 @@ class ChatScreen extends StatefulWidget {
     this.operationInProgress = false,
     this.onCancelOperation,
     this.onDownloadMedia,
+    this.onVisibleMediaChanged,
     this.onCancelMediaDownload,
     this.onOpenMedia,
+    this.onOpenChatProfile,
     this.onOpenTelegramProfile,
     this.onSendMedia,
     this.onCaptureMedia,
@@ -64,21 +73,37 @@ class ChatScreen extends StatefulWidget {
   final String title;
   final String? avatarLocalPath;
   final TelegramUserPresence? presence;
+  final TelegramChatActivityKind? activity;
   final int? memberCount;
   final Future<bool> Function(String)? onTranslateAndSend;
   final bool sendTranslationsDirectly;
+  final bool autoplayVideo;
   final TelegramConnectionState connectionState;
   final List<LocalMessageState> messages;
+
+  /// A message selected from search that should be brought into view.
+  final int? initialMessageId;
   final TelegramChatKind chatKind;
   final ChatHistoryState historyState;
   final ValueChanged<String>? onSendText;
+  final ValueChanged<String>? onDraftChanged;
   final ValueChanged<String>? onTranslateDraft;
   final ValueChanged<LocalMessageState>? onTranslateMessage;
   final ReplyTextCallback? onReplyText;
   final ValueChanged<LocalMessageState>? onEditMessage;
   final ValueChanged<LocalMessageState>? onDeleteMessage;
+  final Future<void> Function(LocalMessageState message, bool pinned)?
+  onPinMessage;
   final ValueChanged<LocalMessageState>? onForwardMessage;
   final ValueChanged<LocalMessageState>? onRetryMessage;
+  final Future<void> Function(
+    LocalMessageState message,
+    TelegramAvailableReaction reaction,
+    bool selected,
+  )?
+  onToggleReaction;
+  final Future<List<TelegramAvailableReaction>> Function()?
+  loadAvailableReactions;
   final VoidCallback? onStartVoiceTranslation;
   final VoidCallback? onFinishVoiceTranslation;
   final VoidCallback? onCancelVoiceTranslation;
@@ -88,8 +113,10 @@ class ChatScreen extends StatefulWidget {
   final bool operationInProgress;
   final VoidCallback? onCancelOperation;
   final ValueChanged<TelegramMediaAttachment>? onDownloadMedia;
+  final ValueChanged<List<TelegramMediaAttachment>>? onVisibleMediaChanged;
   final ValueChanged<int>? onCancelMediaDownload;
   final ValueChanged<String>? onOpenMedia;
+  final VoidCallback? onOpenChatProfile;
   final Future<void> Function({int? userId, String? username})?
   onOpenTelegramProfile;
   final VoidCallback? onSendMedia;
@@ -113,6 +140,95 @@ class _ChatScreenState extends State<ChatScreen> {
   LocalMessageState? _replyingTo;
   final Set<MessageIdentity> _selectedMessages = {};
   final Set<MessageIdentity> _nonCopyableSelectedMessages = {};
+  final Map<MessageIdentity, GlobalKey> _messageKeys = {};
+  final Set<int> _visibleMediaFileIds = <int>{};
+  int _targetRevealAttempts = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleTargetReveal();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _probeVisibleMedia());
+  }
+
+  @override
+  void didUpdateWidget(covariant ChatScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialMessageId != widget.initialMessageId ||
+        oldWidget.messages.length != widget.messages.length) {
+      _targetRevealAttempts = 0;
+      _scheduleTargetReveal();
+    }
+    final available = widget.messages
+        .map((message) => message.identity)
+        .toSet();
+    _selectedMessages.retainAll(available);
+    _nonCopyableSelectedMessages.retainAll(_selectedMessages);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _probeVisibleMedia());
+  }
+
+  bool _onScrollNotification(ScrollNotification notification) {
+    if (notification is ScrollUpdateNotification ||
+        notification is ScrollEndNotification) {
+      _probeVisibleMedia();
+    }
+    return false;
+  }
+
+  void _probeVisibleMedia() {
+    if (!mounted || widget.onVisibleMediaChanged == null) return;
+    final viewport = MediaQuery.sizeOf(context);
+    final seen = <int>{};
+    final visibleFileIds = <int>{};
+    final visible = <TelegramMediaAttachment>[];
+    for (final message in widget.messages) {
+      final media = message.media;
+      final fileId = media?.fileId;
+      if (media == null || fileId == null || !seen.add(fileId)) continue;
+      final layoutMessage = message.mediaAlbumId == null
+          ? message
+          : widget.messages.lastWhere(
+              (item) => item.mediaAlbumId == message.mediaAlbumId,
+              orElse: () => message,
+            );
+      final box = _messageKeys[layoutMessage.identity]?.currentContext
+          ?.findRenderObject();
+      if (box is! RenderBox || !box.hasSize) continue;
+      final rect = box.localToGlobal(Offset.zero) & box.size;
+      if (rect.bottom > 0 &&
+          rect.top < viewport.height &&
+          rect.right > 0 &&
+          rect.left < viewport.width) {
+        visibleFileIds.add(fileId);
+        if (message.mediaAlbumId == null) {
+          visible.add(media);
+        } else {
+          for (final albumMessage in widget.messages.where(
+            (item) => item.mediaAlbumId == message.mediaAlbumId,
+          )) {
+            final albumMedia = albumMessage.media;
+            final albumFileId = albumMedia?.fileId;
+            if (albumMedia != null &&
+                albumFileId != null &&
+                seen.add(albumFileId)) {
+              visible.add(albumMedia);
+            }
+          }
+        }
+      }
+    }
+    final sameVisibleMedia =
+        _visibleMediaFileIds.length == visibleFileIds.length &&
+        _visibleMediaFileIds.containsAll(visibleFileIds);
+    if (!sameVisibleMedia) {
+      setState(() {
+        _visibleMediaFileIds
+          ..clear()
+          ..addAll(visibleFileIds);
+      });
+    }
+    widget.onVisibleMediaChanged!(visible);
+  }
 
   @override
   void dispose() {
@@ -123,14 +239,48 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
-  @override
-  void didUpdateWidget(covariant ChatScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final available = widget.messages
-        .map((message) => message.identity)
-        .toSet();
-    _selectedMessages.retainAll(available);
-    _nonCopyableSelectedMessages.retainAll(_selectedMessages);
+  void _scheduleTargetReveal() {
+    final targetId = widget.initialMessageId;
+    if (targetId == null || _targetRevealAttempts >= 6) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || widget.initialMessageId != targetId) return;
+      final target = widget.messages
+          .where((message) => message.identity.messageId == targetId)
+          .firstOrNull;
+      if (target == null) {
+        if (widget.historyState.hasOlderMessages &&
+            widget.onLoadOlderHistory != null) {
+          _targetRevealAttempts += 1;
+          widget.onLoadOlderHistory!();
+          _scheduleTargetReveal();
+        }
+        return;
+      }
+      final targetContext = _messageKeys[target.identity]?.currentContext;
+      if (targetContext == null) {
+        _targetRevealAttempts += 1;
+        _scheduleTargetReveal();
+        return;
+      }
+      _targetRevealAttempts = 0;
+      Scrollable.ensureVisible(
+        targetContext,
+        alignment: .5,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  String? _replyPreviewText(LocalMessageState message) {
+    final replyId = message.replyToMessageId;
+    if (replyId == null) return null;
+    final replied = widget.messages
+        .where((item) => item.identity.messageId == replyId)
+        .firstOrNull;
+    if (replied == null) return '#$replyId';
+    final text = replied.originalText.trim();
+    return text.isEmpty ? '#$replyId' : text;
   }
 
   @override
@@ -142,213 +292,337 @@ class _ChatScreenState extends State<ChatScreen> {
     final canSendMedia =
         widget.connectionState == TelegramConnectionState.ready &&
         widget.canSendMedia;
+    final avatarPath = widget.avatarLocalPath;
     final selectedMessages = widget.messages
         .where((message) => _selectedMessages.contains(message.identity))
         .toList(growable: false);
+    final pinnedMessage = widget.messages
+        .where((message) => message.isPinned)
+        .lastOrNull;
     final selectionMode = selectedMessages.isNotEmpty;
     return Scaffold(
-      appBar: AppBar(
-        title: selectionMode
-            ? Text(l10n.selectedMessagesCount(selectedMessages.length))
-            : Row(
-                children: [
-                  if (widget.avatarLocalPath case final path?) ...[
-                    CircleAvatar(
-                      radius: 18,
-                      backgroundImage: FileImage(File(path)),
-                      onBackgroundImageError: (_, _) {},
-                    ),
-                    const SizedBox(width: 10),
-                  ],
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (_headerStatus(context, l10n) case final status?)
-                          Text(
-                            status,
-                            style: Theme.of(context).textTheme.labelSmall,
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(64),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
+          child: AppBar(
+            toolbarHeight: 54,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(28),
+            ),
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            elevation: 1,
+            shadowColor: Colors.black12,
+            title: selectionMode
+                ? Text(l10n.selectedMessagesCount(selectedMessages.length))
+                : InkWell(
+                    onTap: widget.onOpenChatProfile,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 18,
+                            backgroundImage:
+                                avatarPath == null || avatarPath.isEmpty
+                                ? null
+                                : FileImage(File(avatarPath)),
+                            child: avatarPath == null || avatarPath.isEmpty
+                                ? Text(_initials(widget.title))
+                                : null,
                           ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  widget.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                if (_headerStatus(context, l10n)
+                                    case final status?)
+                                  Text(
+                                    status,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall,
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+            actions: [
+              if (selectionMode) ...[
+                if (selectedMessages.every(
+                  (message) =>
+                      !_nonCopyableSelectedMessages.contains(message.identity),
+                ))
+                  IconButton(
+                    onPressed: () =>
+                        _copySelectedMessages(selectedMessages, l10n),
+                    tooltip: l10n.copySelectedMessages,
+                    icon: const Icon(Icons.copy_outlined),
+                  ),
+                IconButton(
+                  onPressed: () => setState(() {
+                    _selectedMessages.clear();
+                    _nonCopyableSelectedMessages.clear();
+                  }),
+                  tooltip: l10n.cancelSelection,
+                  icon: const Icon(Icons.close),
+                ),
+              ] else if (widget.onOpenSettings != null)
+                IconButton(
+                  onPressed: widget.onOpenSettings,
+                  tooltip: l10n.settings,
+                  icon: const Icon(Icons.settings_outlined),
+                ),
+            ],
+          ),
+        ),
+      ),
+      body: CustomPaint(
+        painter: _TelegramWallpaperPainter(),
+        child: Column(
+          children: [
+            if (pinnedMessage case final pinned?)
+              Material(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                child: InkWell(
+                  onTap: () {
+                    final target =
+                        _messageKeys[pinned.identity]?.currentContext;
+                    if (target != null) {
+                      Scrollable.ensureVisible(
+                        target,
+                        alignment: .45,
+                        duration: const Duration(milliseconds: 280),
+                        curve: Curves.easeOutCubic,
+                      );
+                    }
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.push_pin,
+                          size: 18,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            pinned.originalText.isEmpty
+                                ? l10n.pinMessage
+                                : pinned.originalText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                ],
-              ),
-        actions: [
-          if (selectionMode) ...[
-            if (selectedMessages.every(
-              (message) =>
-                  !_nonCopyableSelectedMessages.contains(message.identity),
-            ))
-              IconButton(
-                onPressed: () => _copySelectedMessages(selectedMessages, l10n),
-                tooltip: l10n.copySelectedMessages,
-                icon: const Icon(Icons.copy_outlined),
-              ),
-            IconButton(
-              onPressed: () => setState(() {
-                _selectedMessages.clear();
-                _nonCopyableSelectedMessages.clear();
-              }),
-              tooltip: l10n.cancelSelection,
-              icon: const Icon(Icons.close),
-            ),
-          ] else if (widget.onOpenSettings != null)
-            IconButton(
-              onPressed: widget.onOpenSettings,
-              tooltip: l10n.settings,
-              icon: const Icon(Icons.settings_outlined),
-            ),
-        ],
-      ),
-      body: Column(
-        children: [
-          if (widget.historyState.phase == ChatHistoryPhase.failed &&
-              widget.messages.isNotEmpty)
-            ListTile(
-              dense: true,
-              leading: const Icon(Icons.error_outline),
-              title: Text(l10n.chatHistoryLoadFailed),
-              trailing: TextButton(
-                onPressed: widget.onRetryHistory,
-                child: Text(l10n.retry),
-              ),
-            ),
-          if (widget.historyState.phase == ChatHistoryPhase.loading &&
-              widget.messages.isNotEmpty)
-            const LinearProgressIndicator(),
-          Expanded(
-            child: widget.messages.isEmpty
-                ? _emptyHistoryState(l10n)
-                : ListView.builder(
-                    controller: _messagesController,
-                    reverse: true,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    itemCount:
-                        widget.messages.length +
-                        (widget.historyState.hasOlderMessages ? 1 : 0),
-                    itemBuilder: (context, reverseIndex) {
-                      if (reverseIndex >= widget.messages.length) {
-                        return _olderHistoryControl(l10n);
-                      }
-                      final index = widget.messages.length - reverseIndex - 1;
-                      final message = widget.messages[index];
-                      final albumId = message.mediaAlbumId;
-                      if (albumId != null) {
-                        final album = widget.messages
-                            .where((item) => item.mediaAlbumId == albumId)
-                            .toList(growable: false);
-                        if (album.isNotEmpty && album.last != message) {
-                          return const SizedBox.shrink();
-                        }
-                        if (album.length > 1) {
-                          return _MediaAlbumBubble(
-                            key: ValueKey(
-                              'album-${message.identity.chatId.value}-$albumId',
-                            ),
-                            messages: album,
-                            selectionMode: selectionMode,
-                            onSelect: () => _selectMessageFromTap(message),
-                            onOpenActions: () => _openMessageActions(message),
-                            onDownloadMedia: widget.onDownloadMedia,
-                            onCancelMediaDownload: widget.onCancelMediaDownload,
-                          );
-                        }
-                      }
-                      return _MessageBubble(
-                        key: ValueKey(message.identity),
-                        message: message,
-                        isSelected: _selectedMessages.contains(
-                          message.identity,
-                        ),
-                        selectionMode: selectionMode,
-                        onSelect: () =>
-                            unawaited(_selectMessageFromTap(message)),
-                        showSender:
-                            !message.isOutgoing &&
-                            (widget.chatKind == TelegramChatKind.basicGroup ||
-                                widget.chatKind == TelegramChatKind.supergroup),
-                        onTranslate:
-                            widget.onTranslateMessage == null ||
-                                message.originalText.trim().isEmpty
-                            ? null
-                            : () => widget.onTranslateMessage!(message),
-                        onDownloadMedia: widget.onDownloadMedia,
-                        onCancelMediaDownload: widget.onCancelMediaDownload,
-                        onOpenMedia: widget.onOpenMedia,
-                        onOpenTelegramProfile: widget.onOpenTelegramProfile,
-                        onRetryMessage: widget.onRetryMessage,
-                        onOpenActions: (position) =>
-                            _openMessageActions(message, position: position),
-                      );
-                    },
-                  ),
-          ),
-          if (widget.operationInProgress) ...[
-            const LinearProgressIndicator(),
-            if (widget.onCancelOperation != null)
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: widget.onCancelOperation,
-                  icon: const Icon(Icons.close),
-                  label: Text(l10n.cancel),
                 ),
+              ),
+            if (widget.historyState.phase == ChatHistoryPhase.failed &&
+                widget.messages.isNotEmpty)
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.error_outline),
+                title: Text(l10n.chatHistoryLoadFailed),
+                trailing: TextButton(
+                  onPressed: widget.onRetryHistory,
+                  child: Text(l10n.retry),
+                ),
+              ),
+            if (widget.historyState.phase == ChatHistoryPhase.loading &&
+                widget.messages.isNotEmpty)
+              const LinearProgressIndicator(),
+            Expanded(
+              child: widget.messages.isEmpty
+                  ? _emptyHistoryState(l10n)
+                  : NotificationListener<ScrollNotification>(
+                      onNotification: _onScrollNotification,
+                      child: ListView.builder(
+                        controller: _messagesController,
+                        reverse: true,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
+                        itemCount:
+                            widget.messages.length +
+                            (widget.historyState.hasOlderMessages ? 1 : 0),
+                        itemBuilder: (context, reverseIndex) {
+                          if (reverseIndex >= widget.messages.length) {
+                            return _olderHistoryControl(l10n);
+                          }
+                          final index =
+                              widget.messages.length - reverseIndex - 1;
+                          final message = widget.messages[index];
+                          final messageKey = _messageKeys.putIfAbsent(
+                            message.identity,
+                            GlobalKey.new,
+                          );
+                          final albumId = message.mediaAlbumId;
+                          if (albumId != null) {
+                            final album = widget.messages
+                                .where((item) => item.mediaAlbumId == albumId)
+                                .toList(growable: false);
+                            if (album.isNotEmpty && album.last != message) {
+                              return const SizedBox.shrink();
+                            }
+                            if (album.length > 1) {
+                              return KeyedSubtree(
+                                key: messageKey,
+                                child: _withMessageDateDivider(
+                                  message: message,
+                                  index: index,
+                                  child: _MediaAlbumBubble(
+                                    key: ValueKey(
+                                      'album-${message.identity.chatId.value}-$albumId',
+                                    ),
+                                    messages: album,
+                                    selectionMode: selectionMode,
+                                    onSelect: () =>
+                                        _selectMessageFromTap(message),
+                                    onOpenActions: () =>
+                                        _openMessageActions(message),
+                                    onDownloadMedia: widget.onDownloadMedia,
+                                    onCancelMediaDownload:
+                                        widget.onCancelMediaDownload,
+                                    autoplayVideo:
+                                        widget.autoplayVideo &&
+                                        album.any(
+                                          (item) => _visibleMediaFileIds
+                                              .contains(item.media?.fileId),
+                                        ),
+                                  ),
+                                ),
+                              );
+                            }
+                          }
+                          return KeyedSubtree(
+                            key: messageKey,
+                            child: _withMessageDateDivider(
+                              message: message,
+                              index: index,
+                              child: _MessageBubble(
+                                key: ValueKey(message.identity),
+                                message: message,
+                                replyToText: _replyPreviewText(message),
+                                isSelected: _selectedMessages.contains(
+                                  message.identity,
+                                ),
+                                selectionMode: selectionMode,
+                                onSelect: () =>
+                                    unawaited(_selectMessageFromTap(message)),
+                                showSender:
+                                    !message.isOutgoing &&
+                                    (widget.chatKind ==
+                                            TelegramChatKind.basicGroup ||
+                                        widget.chatKind ==
+                                            TelegramChatKind.supergroup),
+                                onTranslate:
+                                    widget.onTranslateMessage == null ||
+                                        message.originalText.trim().isEmpty
+                                    ? null
+                                    : () => widget.onTranslateMessage!(message),
+                                onDownloadMedia: widget.onDownloadMedia,
+                                onCancelMediaDownload:
+                                    widget.onCancelMediaDownload,
+                                autoplayVideo:
+                                    widget.autoplayVideo &&
+                                    _visibleMediaFileIds.contains(
+                                      message.media?.fileId,
+                                    ),
+                                onOpenMedia: widget.onOpenMedia,
+                                onOpenTelegramProfile:
+                                    widget.onOpenTelegramProfile,
+                                onRetryMessage: widget.onRetryMessage,
+                                onToggleReaction: widget.onToggleReaction,
+                                onOpenActions: (position) =>
+                                    _openMessageActions(
+                                      message,
+                                      position: position,
+                                    ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+            ),
+            if (widget.operationInProgress) ...[
+              const LinearProgressIndicator(),
+              if (widget.onCancelOperation != null)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: widget.onCancelOperation,
+                    icon: const Icon(Icons.close),
+                    label: Text(l10n.cancel),
+                  ),
+                ),
+            ],
+            if (_replyingTo case final message?)
+              Material(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                child: ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.reply),
+                  title: Text(l10n.replyMessage),
+                  subtitle: Text(
+                    message.originalText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: IconButton(
+                    onPressed: () => setState(() => _replyingTo = null),
+                    tooltip: l10n.cancel,
+                    icon: const Icon(Icons.close),
+                  ),
+                ),
+              ),
+            if (!selectionMode)
+              _Composer(
+                controller: _draftController,
+                canSend: canSend,
+                canSendMedia: canSendMedia,
+                canSendVoiceTranslation: canSend,
+                canSendVoiceNote:
+                    widget.connectionState == TelegramConnectionState.ready &&
+                    widget.canSendVoiceNote,
+                isVoiceTranslationRecording: widget.voiceTranslationRecording,
+                onSendText: _submitText,
+                onDraftChanged: widget.onDraftChanged,
+                onTranslateDraft: widget.onTranslateDraft,
+                onStartVoiceTranslation: widget.onStartVoiceTranslation,
+                onFinishVoiceTranslation: widget.onFinishVoiceTranslation,
+                onCancelVoiceTranslation: widget.onCancelVoiceTranslation,
+                onSendVoiceNote: widget.onSendVoiceNote,
+                onSendMedia: widget.onSendMedia,
+                onCaptureMedia: widget.onCaptureMedia,
+                onTranslateAndSend:
+                    widget.onTranslateAndSend == null || _replyingTo != null
+                    ? null
+                    : _translateAndSend,
+                sendTranslationsDirectly:
+                    widget.sendTranslationsDirectly && _replyingTo == null,
               ),
           ],
-          if (_replyingTo case final message?)
-            Material(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              child: ListTile(
-                dense: true,
-                leading: const Icon(Icons.reply),
-                title: Text(l10n.replyMessage),
-                subtitle: Text(
-                  message.originalText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: IconButton(
-                  onPressed: () => setState(() => _replyingTo = null),
-                  tooltip: l10n.cancel,
-                  icon: const Icon(Icons.close),
-                ),
-              ),
-            ),
-          if (!selectionMode)
-            _Composer(
-              controller: _draftController,
-              canSend: canSend,
-              canSendMedia: canSendMedia,
-              canSendVoiceTranslation: canSend,
-              canSendVoiceNote:
-                  widget.connectionState == TelegramConnectionState.ready &&
-                  widget.canSendVoiceNote,
-              isVoiceTranslationRecording: widget.voiceTranslationRecording,
-              onSendText: _submitText,
-              onTranslateDraft: widget.onTranslateDraft,
-              onStartVoiceTranslation: widget.onStartVoiceTranslation,
-              onFinishVoiceTranslation: widget.onFinishVoiceTranslation,
-              onCancelVoiceTranslation: widget.onCancelVoiceTranslation,
-              onSendVoiceNote: widget.onSendVoiceNote,
-              onSendMedia: widget.onSendMedia,
-              onCaptureMedia: widget.onCaptureMedia,
-              onTranslateAndSend:
-                  widget.onTranslateAndSend == null || _replyingTo != null
-                  ? null
-                  : _translateAndSend,
-              sendTranslationsDirectly:
-                  widget.sendTranslationsDirectly && _replyingTo == null,
-            ),
-        ],
+        ),
       ),
     );
   }
@@ -415,6 +689,55 @@ class _ChatScreenState extends State<ChatScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(l10n.copySelectedMessages)));
   }
+
+  Widget _withMessageDateDivider({
+    required LocalMessageState message,
+    required int index,
+    required Widget child,
+  }) {
+    final currentDate = _messageLocalDate(message);
+    final olderDate = index == 0
+        ? null
+        : _messageLocalDate(widget.messages[index - 1]);
+    final startsDay =
+        currentDate != null &&
+        (olderDate == null || !_sameCalendarDay(currentDate, olderDate));
+    if (!startsDay) return child;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        child,
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              child: Text(
+                MaterialLocalizations.of(context).formatMediumDate(currentDate),
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  DateTime? _messageLocalDate(LocalMessageState message) {
+    final seconds = message.dateUnixSeconds;
+    return seconds == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(seconds * 1000).toLocal();
+  }
+
+  static bool _sameCalendarDay(DateTime left, DateTime right) =>
+      left.year == right.year &&
+      left.month == right.month &&
+      left.day == right.day;
 
   Widget _emptyHistoryState(AppLocalizations l10n) =>
       switch (widget.historyState.phase) {
@@ -503,6 +826,12 @@ class _ChatScreenState extends State<ChatScreen> {
     if (widget.connectionState != TelegramConnectionState.ready) {
       return _connectionLabel(widget.connectionState, l10n);
     }
+    if (widget.activity == TelegramChatActivityKind.typing) {
+      return l10n.activityTyping;
+    }
+    if (widget.activity == TelegramChatActivityKind.recordingVoiceNote) {
+      return l10n.activityRecordingVoiceNote;
+    }
     if (widget.chatKind != TelegramChatKind.privateChat) {
       final count = widget.memberCount;
       return count == null || count < 0 ? null : l10n.groupMemberCount(count);
@@ -522,6 +851,14 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
     };
   }
+
+  static String _initials(String value) => value
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((part) => part.isNotEmpty)
+      .take(2)
+      .map((part) => part.substring(0, 1).toUpperCase())
+      .join();
 
   String? _offlinePresenceLabel(
     BuildContext context,
@@ -616,6 +953,13 @@ class _ChatScreenState extends State<ChatScreen> {
           label: l10n.replyMessage,
           action: _MessageAction.reply,
         ),
+      if (widget.loadAvailableReactions != null &&
+          widget.onToggleReaction != null)
+        (
+          icon: Icons.add_reaction_outlined,
+          label: l10n.reactMessage,
+          action: _MessageAction.react,
+        ),
       if (!message.isOutgoing &&
           message.originalText.trim().isNotEmpty &&
           widget.onTranslateMessage != null &&
@@ -630,6 +974,16 @@ class _ChatScreenState extends State<ChatScreen> {
           icon: Icons.copy_outlined,
           label: l10n.copyMessage,
           action: _MessageAction.copy,
+        ),
+      if (widget.onPinMessage != null &&
+          ((capabilities?.canPin ?? false) ||
+              (capabilities?.canUnpin ?? false)))
+        (
+          icon: Icons.push_pin_outlined,
+          label: (capabilities?.canUnpin ?? false)
+              ? l10n.unpinMessage
+              : l10n.pinMessage,
+          action: _MessageAction.pin,
         ),
       if (message.isOutgoing &&
           message.media == null &&
@@ -704,6 +1058,8 @@ class _ChatScreenState extends State<ChatScreen> {
         );
       case _MessageAction.reply:
         setState(() => _replyingTo = message);
+      case _MessageAction.react:
+        await _openReactionPicker(message);
       case _MessageAction.translate:
         widget.onTranslateMessage?.call(message);
       case _MessageAction.copy:
@@ -728,6 +1084,9 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
             );
         }
+      case _MessageAction.pin:
+        final pinned = capabilities?.canUnpin ?? false;
+        await widget.onPinMessage?.call(message, !pinned);
       case _MessageAction.edit:
         widget.onEditMessage?.call(message);
       case _MessageAction.forward:
@@ -736,9 +1095,67 @@ class _ChatScreenState extends State<ChatScreen> {
         widget.onDeleteMessage?.call(message);
     }
   }
+
+  Future<void> _openReactionPicker(LocalMessageState message) async {
+    final load = widget.loadAvailableReactions;
+    final toggle = widget.onToggleReaction;
+    if (load == null || toggle == null) return;
+    final available = await load();
+    if (!mounted || available.isEmpty) return;
+    if (available.isEmpty) return;
+    final selected = await showModalBottomSheet<TelegramAvailableReaction>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final reaction in available)
+                ActionChip(
+                  avatar:
+                      reaction.kind == TelegramMessageReactionKind.customEmoji
+                      ? const Icon(Icons.auto_awesome, size: 18)
+                      : null,
+                  label: Text(
+                    reaction.kind == TelegramMessageReactionKind.customEmoji
+                        ? 'Custom ${reaction.value}'
+                        : reaction.value,
+                    style: TextStyle(
+                      fontSize:
+                          reaction.kind == TelegramMessageReactionKind.emoji
+                          ? 22
+                          : 14,
+                    ),
+                  ),
+                  onPressed: () => Navigator.of(sheetContext).pop(reaction),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || selected == null) return;
+    final current = message.reactions.where(
+      (reaction) =>
+          reaction.kind == selected.kind && reaction.value == selected.value,
+    );
+    await toggle(message, selected, current.isEmpty || !current.first.isChosen);
+  }
 }
 
-enum _MessageAction { select, reply, translate, copy, edit, forward, delete }
+enum _MessageAction {
+  select,
+  reply,
+  react,
+  translate,
+  copy,
+  pin,
+  edit,
+  forward,
+  delete,
+}
 
 class _MediaAlbumBubble extends StatelessWidget {
   const _MediaAlbumBubble({
@@ -749,6 +1166,7 @@ class _MediaAlbumBubble extends StatelessWidget {
     required this.onOpenActions,
     this.onDownloadMedia,
     this.onCancelMediaDownload,
+    required this.autoplayVideo,
   });
 
   final List<LocalMessageState> messages;
@@ -757,6 +1175,7 @@ class _MediaAlbumBubble extends StatelessWidget {
   final VoidCallback onOpenActions;
   final ValueChanged<TelegramMediaAttachment>? onDownloadMedia;
   final ValueChanged<int>? onCancelMediaDownload;
+  final bool autoplayVideo;
 
   @override
   Widget build(BuildContext context) {
@@ -783,7 +1202,12 @@ class _MediaAlbumBubble extends StatelessWidget {
             color: outgoing
                 ? Theme.of(context).colorScheme.primaryContainer
                 : Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(16),
+              topRight: const Radius.circular(16),
+              bottomLeft: Radius.circular(outgoing ? 16 : 4),
+              bottomRight: Radius.circular(outgoing ? 4 : 16),
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -890,7 +1314,7 @@ class _MediaAlbumBubble extends StatelessWidget {
         context: context,
         builder: (_) => Dialog(
           child: attachment.kind == TelegramMediaKind.video
-              ? InlineVideoPlayer(path: path)
+              ? InlineVideoPlayer(path: path, autoplay: autoplayVideo)
               : InteractiveViewer(
                   child: Image.file(
                     File(path),
@@ -918,12 +1342,15 @@ class _MessageBubble extends StatelessWidget {
     required this.onSelect,
     this.showSender = false,
     required this.onOpenActions,
+    this.replyToText,
     this.onTranslate,
     this.onDownloadMedia,
     this.onCancelMediaDownload,
     this.onOpenMedia,
+    this.autoplayVideo = true,
     this.onOpenTelegramProfile,
     this.onRetryMessage,
+    this.onToggleReaction,
   });
 
   final LocalMessageState message;
@@ -931,14 +1358,22 @@ class _MessageBubble extends StatelessWidget {
   final bool selectionMode;
   final VoidCallback onSelect;
   final bool showSender;
+  final String? replyToText;
   final VoidCallback? onTranslate;
   final ValueChanged<Offset?> onOpenActions;
   final ValueChanged<TelegramMediaAttachment>? onDownloadMedia;
   final ValueChanged<int>? onCancelMediaDownload;
   final ValueChanged<String>? onOpenMedia;
+  final bool autoplayVideo;
   final Future<void> Function({int? userId, String? username})?
   onOpenTelegramProfile;
   final ValueChanged<LocalMessageState>? onRetryMessage;
+  final Future<void> Function(
+    LocalMessageState message,
+    TelegramAvailableReaction reaction,
+    bool selected,
+  )?
+  onToggleReaction;
 
   @override
   Widget build(BuildContext context) {
@@ -971,19 +1406,48 @@ class _MessageBubble extends StatelessWidget {
                 : isSelected
                 ? Theme.of(context).colorScheme.secondaryContainer
                 : message.isOutgoing
-                ? Theme.of(context).colorScheme.primaryContainer
-                : Theme.of(context).colorScheme.surfaceContainerHighest,
+                ? const Color(0xFFD9FDD3)
+                : Colors.white,
+            boxShadow: isBareMedia
+                ? null
+                : const [
+                    BoxShadow(
+                      color: Color(0x12000000),
+                      blurRadius: 2,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
             border: isSelected
                 ? Border.all(
                     color: Theme.of(context).colorScheme.primary,
                     width: 2,
                   )
                 : null,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: _bubbleBorderRadius(message.isOutgoing),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (replyToText case final preview?)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 6),
+                  padding: const EdgeInsets.only(left: 8),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      left: BorderSide(
+                        color: Theme.of(context).colorScheme.primary,
+                        width: 3,
+                      ),
+                    ),
+                  ),
+                  child: Text(
+                    preview,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
               if (showSender && sender != null)
                 InkWell(
                   onTap:
@@ -1000,13 +1464,19 @@ class _MessageBubble extends StatelessWidget {
                       children: [
                         CircleAvatar(
                           radius: 10,
-                          backgroundImage: sender.avatarLocalPath == null
+                          backgroundImage:
+                              sender.avatarLocalPath == null ||
+                                  sender.avatarLocalPath!.isEmpty
                               ? null
                               : FileImage(File(sender.avatarLocalPath!)),
-                          onBackgroundImageError: sender.avatarLocalPath == null
+                          onBackgroundImageError:
+                              sender.avatarLocalPath == null ||
+                                  sender.avatarLocalPath!.isEmpty
                               ? null
                               : (_, _) {},
-                          child: sender.avatarLocalPath == null
+                          child:
+                              sender.avatarLocalPath == null ||
+                                  sender.avatarLocalPath!.isEmpty
                               ? const Icon(Icons.person, size: 13)
                               : null,
                         ),
@@ -1044,6 +1514,7 @@ class _MessageBubble extends StatelessWidget {
                       ? null
                       : () => onOpenMedia?.call(media.localPath!),
                   isDownloading: media.isDownloading,
+                  autoplayVideo: autoplayVideo,
                 ),
               if (message.unsupportedContentType != null)
                 Text(l10n.unsupportedTelegramContent),
@@ -1079,6 +1550,42 @@ class _MessageBubble extends StatelessWidget {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
                 ),
+              if (message.reactions.isNotEmpty && onToggleReaction != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final reaction in message.reactions)
+                        ActionChip(
+                          avatar:
+                              reaction.kind ==
+                                  TelegramMessageReactionKind.customEmoji
+                              ? const Icon(Icons.auto_awesome, size: 16)
+                              : null,
+                          label: Text(
+                            reaction.kind ==
+                                    TelegramMessageReactionKind.customEmoji
+                                ? 'Custom ${reaction.totalCount}'
+                                : '${reaction.value} ${reaction.totalCount}',
+                          ),
+                          visualDensity: VisualDensity.compact,
+                          backgroundColor: reaction.isChosen
+                              ? Theme.of(context).colorScheme.secondaryContainer
+                              : null,
+                          onPressed: () => onToggleReaction!(
+                            message,
+                            TelegramAvailableReaction(
+                              kind: reaction.kind,
+                              value: reaction.value,
+                            ),
+                            !reaction.isChosen,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               if (!message.isOutgoing &&
                   translated == null &&
                   message.translationPhase !=
@@ -1088,24 +1595,65 @@ class _MessageBubble extends StatelessWidget {
                   onPressed: onTranslate,
                   child: Text(l10n.translateMessage),
                 ),
-              if (message.isOutgoing)
+              if (message.dateUnixSeconds case final date?)
                 Align(
                   alignment: Alignment.centerRight,
-                  child:
-                      message.status == TelegramMessageStatus.failed &&
-                          message.canRetry &&
-                          onRetryMessage != null
-                      ? TextButton.icon(
-                          onPressed: () => onRetryMessage!(message),
-                          icon: const Icon(Icons.refresh, size: 16),
-                          label: Text(l10n.retry),
-                        )
-                      : Icon(
-                          _statusIcon(message.status),
-                          size: 16,
-                          semanticLabel: _statusLabel(message.status, l10n),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _formatMessageTime(context, date),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
+                      ),
+                      if (message.isPinned) ...[
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.push_pin,
+                          size: 14,
+                          semanticLabel: l10n.pinMessage,
+                        ),
+                      ],
+                      if (message.isOutgoing) ...[
+                        const SizedBox(width: 4),
+                        if (message.status == TelegramMessageStatus.failed &&
+                            message.canRetry &&
+                            onRetryMessage != null)
+                          TextButton.icon(
+                            onPressed: () => onRetryMessage!(message),
+                            icon: const Icon(Icons.refresh, size: 16),
+                            label: Text(l10n.retry),
+                          )
+                        else
+                          Icon(
+                            _statusIcon(message.status),
+                            size: 16,
+                            semanticLabel: _statusLabel(message.status, l10n),
+                          ),
+                      ],
+                    ],
+                  ),
                 ),
+              if (message.isOutgoing)
+                if (message.dateUnixSeconds == null)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child:
+                        message.status == TelegramMessageStatus.failed &&
+                            message.canRetry &&
+                            onRetryMessage != null
+                        ? TextButton.icon(
+                            onPressed: () => onRetryMessage!(message),
+                            icon: const Icon(Icons.refresh, size: 16),
+                            label: Text(l10n.retry),
+                          )
+                        : Icon(
+                            _statusIcon(message.status),
+                            size: 16,
+                            semanticLabel: _statusLabel(message.status, l10n),
+                          ),
+                  ),
             ],
           ),
         ),
@@ -1113,12 +1661,27 @@ class _MessageBubble extends StatelessWidget {
     );
   }
 
+  static BorderRadius _bubbleBorderRadius(bool outgoing) => BorderRadius.only(
+    topLeft: const Radius.circular(16),
+    topRight: const Radius.circular(16),
+    bottomLeft: Radius.circular(outgoing ? 16 : 4),
+    bottomRight: Radius.circular(outgoing ? 4 : 16),
+  );
+
   static IconData _statusIcon(TelegramMessageStatus status) => switch (status) {
     TelegramMessageStatus.sending => Icons.schedule,
     TelegramMessageStatus.sent => Icons.check,
     TelegramMessageStatus.failed => Icons.error_outline,
     TelegramMessageStatus.read => Icons.done_all,
   };
+
+  static String _formatMessageTime(BuildContext context, int unixSeconds) {
+    final date = DateTime.fromMillisecondsSinceEpoch(unixSeconds * 1000);
+    return MaterialLocalizations.of(context).formatTimeOfDay(
+      TimeOfDay.fromDateTime(date.toLocal()),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+  }
 
   static String _statusLabel(
     TelegramMessageStatus status,
@@ -1149,6 +1712,7 @@ class _MediaMessageContent extends StatelessWidget {
     this.onOpen,
     this.onCancelDownload,
     this.isDownloading = false,
+    required this.autoplayVideo,
   });
 
   final TelegramMediaAttachment attachment;
@@ -1157,6 +1721,30 @@ class _MediaMessageContent extends StatelessWidget {
   final VoidCallback? onOpen;
   final VoidCallback? onCancelDownload;
   final bool isDownloading;
+  final bool autoplayVideo;
+
+  double get _mediaAspectRatio {
+    final width = attachment.width;
+    final height = attachment.height;
+    if (width == null || height == null || width <= 0 || height <= 0) {
+      return 16 / 10;
+    }
+    return (width / height).clamp(0.35, 2.5).toDouble();
+  }
+
+  ({double height, double width}) get _mediaDimensions {
+    final ratio = _mediaAspectRatio;
+    var width = 360.0;
+    var height = width / ratio;
+    if (height > 420) {
+      height = 420;
+      width = height * ratio;
+    } else if (height < 180) {
+      height = 180;
+      width = height * ratio;
+    }
+    return (width: width, height: height);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1245,6 +1833,7 @@ class _MediaMessageContent extends StatelessWidget {
   }
 
   Widget _buildPhoto(BuildContext context) {
+    final dimensions = _mediaDimensions;
     final path = attachment.localPath;
     if (path == null) {
       final thumbnailPath = attachment.thumbnailLocalPath;
@@ -1256,8 +1845,8 @@ class _MediaMessageContent extends StatelessWidget {
             children: [
               Image.file(
                 File(thumbnailPath),
-                width: 360,
-                height: 360,
+                width: dimensions.width,
+                height: dimensions.height,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => _mediaPlaceholder(
                   context,
@@ -1303,8 +1892,8 @@ class _MediaMessageContent extends StatelessWidget {
         onTap: onOpen,
         child: Image.file(
           File(path),
-          width: 360,
-          height: 360,
+          width: dimensions.width,
+          height: dimensions.height,
           fit: BoxFit.contain,
           errorBuilder: (_, _, _) => _mediaPlaceholder(
             context,
@@ -1317,6 +1906,7 @@ class _MediaMessageContent extends StatelessWidget {
   }
 
   Widget _buildVideo(BuildContext context) {
+    final dimensions = _mediaDimensions;
     final path = attachment.localPath;
     final duration = attachment.durationSeconds;
     if (path != null &&
@@ -1324,7 +1914,7 @@ class _MediaMessageContent extends StatelessWidget {
             Platform.isAndroid ||
             Platform.isIOS ||
             Platform.isMacOS)) {
-      return InlineVideoPlayer(path: path);
+      return InlineVideoPlayer(path: path, autoplay: autoplayVideo);
     }
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
@@ -1333,8 +1923,8 @@ class _MediaMessageContent extends StatelessWidget {
         child: InkWell(
           onTap: path != null ? onOpen : (isDownloading ? null : onDownload),
           child: SizedBox(
-            width: 360,
-            height: 220,
+            width: dimensions.width,
+            height: dimensions.height,
             child: Stack(
               alignment: Alignment.center,
               children: [
@@ -1471,6 +2061,7 @@ class _Composer extends StatelessWidget {
     required this.canSendVoiceNote,
     required this.isVoiceTranslationRecording,
     required this.onSendText,
+    required this.onDraftChanged,
     required this.onTranslateDraft,
     required this.onStartVoiceTranslation,
     required this.onFinishVoiceTranslation,
@@ -1489,6 +2080,7 @@ class _Composer extends StatelessWidget {
   final bool canSendVoiceNote;
   final bool isVoiceTranslationRecording;
   final ValueChanged<String>? onSendText;
+  final ValueChanged<String>? onDraftChanged;
   final ValueChanged<String>? onTranslateDraft;
   final VoidCallback? onStartVoiceTranslation;
   final VoidCallback? onFinishVoiceTranslation;
@@ -1504,106 +2096,116 @@ class _Composer extends StatelessWidget {
     final l10n = appLocalizationsOf(context);
     return SafeArea(
       top: false,
-      child: Material(
-        elevation: 6,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
-          child: Row(
-            children: [
-              Tooltip(
-                message: '${l10n.mediaVoiceMessage} · ${l10n.voiceTranslation}',
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: canSendVoiceNote ? onSendVoiceNote : null,
-                  onLongPressStart: canSendVoiceTranslation
-                      ? (_) => onStartVoiceTranslation?.call()
-                      : null,
-                  onLongPressEnd: canSendVoiceTranslation
-                      ? (_) => onFinishVoiceTranslation?.call()
-                      : null,
-                  onLongPressCancel: onCancelVoiceTranslation,
-                  child: SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: Semantics(
-                      button: true,
-                      label: l10n.mediaVoiceMessage,
-                      hint: l10n.voiceTranslation,
-                      child: Icon(
-                        isVoiceTranslationRecording
-                            ? Icons.mic
-                            : Icons.mic_none,
-                        color: isVoiceTranslationRecording
-                            ? Theme.of(context).colorScheme.error
-                            : null,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+        child: Material(
+          color: Colors.white,
+          elevation: 2,
+          shadowColor: Colors.black26,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(26),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+            child: Row(
+              children: [
+                Tooltip(
+                  message:
+                      '${l10n.mediaVoiceMessage} · ${l10n.voiceTranslation}',
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: canSendVoiceNote ? onSendVoiceNote : null,
+                    onLongPressStart: canSendVoiceTranslation
+                        ? (_) => onStartVoiceTranslation?.call()
+                        : null,
+                    onLongPressEnd: canSendVoiceTranslation
+                        ? (_) => onFinishVoiceTranslation?.call()
+                        : null,
+                    onLongPressCancel: onCancelVoiceTranslation,
+                    child: SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: Semantics(
+                        button: true,
+                        label: l10n.mediaVoiceMessage,
+                        hint: l10n.voiceTranslation,
+                        child: Icon(
+                          isVoiceTranslationRecording
+                              ? Icons.mic
+                              : Icons.mic_none,
+                          color: isVoiceTranslationRecording
+                              ? Theme.of(context).colorScheme.error
+                              : null,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              IconButton(
-                onPressed: canSendMedia ? onSendMedia : null,
-                tooltip: l10n.attachMedia,
-                icon: const Icon(Icons.attach_file),
-              ),
-              IconButton(
-                onPressed: canSendMedia ? onCaptureMedia : null,
-                tooltip: l10n.camera,
-                icon: const Icon(Icons.photo_camera_outlined),
-              ),
-              Expanded(
-                child: Shortcuts(
-                  shortcuts: const <ShortcutActivator, Intent>{
-                    SingleActivator(LogicalKeyboardKey.enter):
-                        _SubmitDraftIntent(),
-                  },
-                  child: Actions(
-                    actions: <Type, Action<Intent>>{
-                      _SubmitDraftIntent: CallbackAction<_SubmitDraftIntent>(
-                        onInvoke: (_) {
-                          _submitConfigured();
-                          return null;
-                        },
-                      ),
+                IconButton(
+                  onPressed: canSendMedia ? onSendMedia : null,
+                  tooltip: l10n.attachMedia,
+                  icon: const Icon(Icons.attach_file),
+                ),
+                IconButton(
+                  onPressed: canSendMedia ? onCaptureMedia : null,
+                  tooltip: l10n.camera,
+                  icon: const Icon(Icons.photo_camera_outlined),
+                ),
+                Expanded(
+                  child: Shortcuts(
+                    shortcuts: const <ShortcutActivator, Intent>{
+                      SingleActivator(LogicalKeyboardKey.enter):
+                          _SubmitDraftIntent(),
                     },
-                    child: TextField(
-                      controller: controller,
-                      enabled: canSend,
-                      minLines: 1,
-                      maxLines: 5,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _submitConfigured(),
-                      decoration: InputDecoration(
-                        hintText: l10n.sendMessage,
-                        border: InputBorder.none,
+                    child: Actions(
+                      actions: <Type, Action<Intent>>{
+                        _SubmitDraftIntent: CallbackAction<_SubmitDraftIntent>(
+                          onInvoke: (_) {
+                            _submitConfigured();
+                            return null;
+                          },
+                        ),
+                      },
+                      child: TextField(
+                        controller: controller,
+                        enabled: canSend,
+                        minLines: 1,
+                        maxLines: 5,
+                        textInputAction: TextInputAction.send,
+                        onChanged: onDraftChanged,
+                        onSubmitted: (_) => _submitConfigured(),
+                        decoration: InputDecoration(
+                          hintText: l10n.sendMessage,
+                          border: InputBorder.none,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              IconButton(
-                onPressed:
-                    canSend &&
-                        (sendTranslationsDirectly
-                            ? onTranslateAndSend != null
-                            : onTranslateDraft != null)
-                    ? () => _submitConfigured(translate: true)
-                    : null,
-                tooltip: l10n.translateMessage,
-                icon: const Icon(Icons.translate),
-              ),
-              IconButton.filled(
-                onPressed:
-                    canSend &&
-                        (sendTranslationsDirectly
-                            ? onTranslateAndSend != null
-                            : onSendText != null)
-                    ? _submitConfigured
-                    : null,
-                tooltip: l10n.sendMessage,
-                icon: const Icon(Icons.send),
-              ),
-            ],
+                IconButton(
+                  onPressed:
+                      canSend &&
+                          (sendTranslationsDirectly
+                              ? onTranslateAndSend != null
+                              : onTranslateDraft != null)
+                      ? () => _submitConfigured(translate: true)
+                      : null,
+                  tooltip: l10n.translateMessage,
+                  icon: const Icon(Icons.translate),
+                ),
+                IconButton.filled(
+                  onPressed:
+                      canSend &&
+                          (sendTranslationsDirectly
+                              ? onTranslateAndSend != null
+                              : onSendText != null)
+                      ? _submitConfigured
+                      : null,
+                  tooltip: l10n.sendMessage,
+                  icon: const Icon(Icons.send),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1632,4 +2234,84 @@ class _Composer extends StatelessWidget {
 
 final class _SubmitDraftIntent extends Intent {
   const _SubmitDraftIntent();
+}
+
+/// A lightweight, Sanovabase-owned Telegram-style chat wallpaper.
+/// It intentionally uses simple line doodles instead of copying Telegram assets.
+final class _TelegramWallpaperPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final background = Paint()..color = const Color(0xFFE7F0D7);
+    canvas.drawRect(Offset.zero & size, background);
+
+    final line = Paint()
+      ..color = const Color(0x265E9F73)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round;
+    const step = 92.0;
+    for (var y = -step; y < size.height + step; y += step) {
+      for (var x = -step; x < size.width + step; x += step) {
+        final offset = Offset(x + ((y / step).round().isEven ? 0 : 42), y);
+        final kind = ((x / step).round() + (y / step).round()) % 4;
+        switch (kind) {
+          case 0:
+            canvas.drawCircle(offset + const Offset(24, 28), 11, line);
+            canvas.drawArc(
+              Rect.fromCircle(
+                center: offset + const Offset(24, 28),
+                radius: 17,
+              ),
+              .4,
+              4.6,
+              false,
+              line,
+            );
+          case 1:
+            final path = Path()
+              ..moveTo(offset.dx + 12, offset.dy + 24)
+              ..quadraticBezierTo(
+                offset.dx + 28,
+                offset.dy + 8,
+                offset.dx + 48,
+                offset.dy + 24,
+              )
+              ..quadraticBezierTo(
+                offset.dx + 28,
+                offset.dy + 40,
+                offset.dx + 12,
+                offset.dy + 24,
+              );
+            canvas.drawPath(path, line);
+          case 2:
+            canvas.drawRRect(
+              RRect.fromRectAndRadius(
+                Rect.fromLTWH(offset.dx + 11, offset.dy + 14, 30, 24),
+                const Radius.circular(5),
+              ),
+              line,
+            );
+            canvas.drawLine(
+              offset + const Offset(20, 26),
+              offset + const Offset(32, 26),
+              line,
+            );
+          default:
+            canvas.drawLine(
+              offset + const Offset(14, 14),
+              offset + const Offset(42, 42),
+              line,
+            );
+            canvas.drawLine(
+              offset + const Offset(42, 14),
+              offset + const Offset(14, 42),
+              line,
+            );
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

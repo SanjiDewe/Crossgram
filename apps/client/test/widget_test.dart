@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sanovabase_client/src/app/sanovabase_app.dart';
@@ -87,6 +88,35 @@ void main() {
     );
     expect(find.text('QA Sender'), findsOneWidget);
     expect(find.text('hello'), findsOneWidget);
+  });
+
+  testWidgets('search result message ID is revealed in the conversation', (
+    WidgetTester tester,
+  ) async {
+    const target = LocalMessageState(
+      identity: MessageIdentity(chatId: ChatId(42), messageId: 501),
+      originalText: 'Search target',
+      isOutgoing: false,
+      delivery: TelegramUpdateDelivery.live,
+    );
+    const other = LocalMessageState(
+      identity: MessageIdentity(chatId: ChatId(42), messageId: 502),
+      originalText: 'Other message',
+      isOutgoing: false,
+      delivery: TelegramUpdateDelivery.live,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Search',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [target, other],
+          initialMessageId: 501,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Search target'), findsOneWidget);
   });
 
   testWidgets('unsupported Telegram content has fallback without AI action', (
@@ -182,6 +212,26 @@ void main() {
 
     expect(find.text('Connected to Telegram'), findsNothing);
     expect(find.text('online'), findsNothing);
+  });
+
+  testWidgets('chat header opens the internal Telegram profile', (
+    WidgetTester tester,
+  ) async {
+    var opened = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Alice Example',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [],
+          onOpenChatProfile: () => opened++,
+        ),
+      ),
+    );
+
+    expect(find.text('AE'), findsOneWidget);
+    await tester.tap(find.text('Alice Example'));
+    expect(opened, 1);
   });
 
   testWidgets('shows an honest disconnected Telegram state', (
@@ -298,6 +348,160 @@ void main() {
       expect(pageLoads, 1);
     },
   );
+
+  testWidgets('chat list requests the next page near the scroll end', (
+    WidgetTester tester,
+  ) async {
+    var pageLoads = 0;
+    final threads = List<ChatThreadPresentation>.generate(
+      30,
+      (index) => ChatThreadPresentation(
+        summary: TelegramChatSummary(
+          chatId: ChatId(index + 1),
+          title: 'Chat $index',
+          lastActivityUnixMilliseconds: index + 1,
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatListScreen(
+          state: ChatListPresentationState(
+            connectionState: TelegramConnectionState.ready,
+            account: const TelegramAccount(userId: 10, displayName: 'QA'),
+            hasMoreChats: true,
+            threads: threads,
+          ),
+          onLoadMoreChats: () => pageLoads++,
+        ),
+      ),
+    );
+
+    await tester.drag(find.byType(ListView).first, const Offset(0, -2200));
+    await tester.pump();
+
+    expect(pageLoads, 1);
+  });
+
+  testWidgets('search results are grouped by Telegram source category', (
+    WidgetTester tester,
+  ) async {
+    const account = TelegramAccount(userId: 10, displayName: 'QA');
+    const results = [
+      ChatThreadPresentation(
+        summary: TelegramChatSummary(
+          chatId: ChatId(1),
+          title: 'Known chat',
+          lastActivityUnixMilliseconds: 1,
+        ),
+        searchResultKind: ChatSearchResultKind.chats,
+      ),
+      ChatThreadPresentation(
+        summary: TelegramChatSummary(
+          chatId: ChatId(2),
+          title: 'A contact',
+          lastActivityUnixMilliseconds: 1,
+        ),
+        searchResultKind: ChatSearchResultKind.contacts,
+      ),
+      ChatThreadPresentation(
+        summary: TelegramChatSummary(
+          chatId: ChatId(3),
+          title: 'Message match',
+          lastActivityUnixMilliseconds: 1,
+        ),
+        searchResultKind: ChatSearchResultKind.messages,
+        searchResultMessageId: 77,
+      ),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatListScreen(
+          state: const ChatListPresentationState(
+            connectionState: TelegramConnectionState.ready,
+            account: account,
+            searchResults: results,
+          ),
+          onSearchChats: (_) {},
+        ),
+      ),
+    );
+
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('chat-search-field')),
+      'qa',
+    );
+    await tester.pump();
+    expect(find.text('Chats'), findsNWidgets(2));
+    expect(find.text('Contacts'), findsOneWidget);
+    expect(find.text('Messages'), findsOneWidget);
+    expect(find.text('Known chat'), findsOneWidget);
+    expect(find.text('A contact'), findsOneWidget);
+    expect(find.text('Message match'), findsOneWidget);
+  });
+
+  testWidgets('search sender filter resolves a username before searching', (
+    WidgetTester tester,
+  ) async {
+    String? selected;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatListScreen(
+          state: const ChatListPresentationState(
+            connectionState: TelegramConnectionState.ready,
+            account: TelegramAccount(userId: 10, displayName: 'QA'),
+          ),
+          onSearchChats: (_) {},
+          onSearchSenderChanged: (query) async {
+            selected = query;
+            return query == null ? null : 9001;
+          },
+        ),
+      ),
+    );
+
+    await tester.tap(find.byIcon(Icons.person_search_outlined));
+    await tester.pumpAndSettle();
+    final dialogField = find.byType(TextField).last;
+    await tester.enterText(dialogField, '@sender');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    expect(selected, '@sender');
+  });
+
+  testWidgets('chat search supports native focus and clear shortcuts', (
+    WidgetTester tester,
+  ) async {
+    final searches = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatListScreen(
+          state: const ChatListPresentationState(
+            connectionState: TelegramConnectionState.ready,
+            account: TelegramAccount(userId: 10, displayName: 'QA'),
+          ),
+          onSearchChats: searches.add,
+        ),
+      ),
+    );
+
+    final searchField = find.byKey(const ValueKey<String>('chat-search-field'));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+
+    final textField = tester.widget<TextField>(searchField);
+    expect(textField.focusNode?.hasFocus, isTrue);
+
+    await tester.enterText(searchField, 'old query');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+
+    expect(tester.widget<TextField>(searchField).controller?.text, isEmpty);
+    expect(searches.last, isEmpty);
+  });
 
   testWidgets('active translation exposes an explicit cancellation action', (
     WidgetTester tester,
@@ -994,5 +1198,104 @@ void main() {
     expect(find.byTooltip('Copy selected messages'), findsNothing);
     await tester.tap(find.byTooltip('Cancel selection'));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('message menu exposes pin only when TDLib permits it', (
+    WidgetTester tester,
+  ) async {
+    const message = LocalMessageState(
+      identity: MessageIdentity(chatId: ChatId(42), messageId: 9),
+      originalText: 'Pin me',
+      isOutgoing: false,
+      delivery: TelegramUpdateDelivery.live,
+    );
+    var capabilitiesLoaded = false;
+    bool? requestedPinned;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Chat',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [message],
+          onPinMessage: (_, pinned) async => requestedPinned = pinned,
+          loadMessageCapabilities: (_) async {
+            capabilitiesLoaded = true;
+            return const TelegramMessageCapabilities(
+              canReply: false,
+              canCopy: true,
+              canEdit: false,
+              canForward: false,
+              canDeleteForSelf: false,
+              canDeleteForEveryone: false,
+              canPin: true,
+            );
+          },
+        ),
+      ),
+    );
+    final bubbleGesture = find.descendant(
+      of: find.byKey(ValueKey<MessageIdentity>(message.identity)),
+      matching: find.byType(GestureDetector),
+    );
+    expect(bubbleGesture, findsOneWidget);
+    tester.widget<GestureDetector>(bubbleGesture.first).onLongPress!();
+    await tester.pumpAndSettle();
+    expect(capabilitiesLoaded, isTrue);
+    expect(find.text('Pin message'), findsOneWidget);
+    await tester.tap(find.text('Pin message'));
+    expect(requestedPinned, isTrue);
+  });
+
+  testWidgets('pinned message is surfaced in a tappable conversation banner', (
+    WidgetTester tester,
+  ) async {
+    const message = LocalMessageState(
+      identity: MessageIdentity(chatId: ChatId(42), messageId: 10),
+      originalText: 'Important announcement',
+      isOutgoing: false,
+      delivery: TelegramUpdateDelivery.live,
+      isPinned: true,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Chat',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [message],
+        ),
+      ),
+    );
+    expect(find.text('Important announcement'), findsNWidgets(2));
+    await tester.tap(find.text('Important announcement').first);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('reply metadata renders a compact preview in the bubble', (
+    WidgetTester tester,
+  ) async {
+    const target = LocalMessageState(
+      identity: MessageIdentity(chatId: ChatId(42), messageId: 10),
+      originalText: 'Original message',
+      isOutgoing: false,
+      delivery: TelegramUpdateDelivery.live,
+    );
+    const reply = LocalMessageState(
+      identity: MessageIdentity(chatId: ChatId(42), messageId: 11),
+      originalText: 'My reply',
+      isOutgoing: true,
+      delivery: TelegramUpdateDelivery.live,
+      replyToMessageId: 10,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Chat',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [target, reply],
+        ),
+      ),
+    );
+    expect(find.text('Original message'), findsNWidgets(2));
+    expect(find.text('My reply'), findsOneWidget);
   });
 }

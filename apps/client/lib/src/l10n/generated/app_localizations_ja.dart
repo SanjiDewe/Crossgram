@@ -25,6 +25,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatListTitle => 'チャット';
 
   @override
+  String get profileTitle => 'プロフィール';
+
+  @override
+  String get profileLoadFailed => 'この Telegram プロフィールを読み込めませんでした。';
+
+  @override
+  String get usernameLabel => 'ユーザー名';
+
+  @override
+  String get bioLabel => '自己紹介';
+
+  @override
+  String get descriptionLabel => '説明';
+
+  @override
   String get loadingChats => 'Telegram のチャットを読み込み中…';
 
   @override
@@ -88,6 +103,30 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get searchChatsHint => 'チャットを検索';
+
+  @override
+  String get searchFilter => '検索フィルター';
+
+  @override
+  String get searchFilterAll => 'すべて';
+
+  @override
+  String get searchFilterPhotos => '写真';
+
+  @override
+  String get searchFilterVideos => '動画';
+
+  @override
+  String get searchFilterFiles => 'ファイル';
+
+  @override
+  String get searchFilterLinks => 'リンク';
+
+  @override
+  String get searchChatType => 'チャットの種類';
+
+  @override
+  String get searchChatTypeAll => 'すべてのチャット';
 
   @override
   String get openChat => 'チャットを開く';
@@ -193,6 +232,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get translationSection => '翻訳';
 
   @override
+  String get mediaSection => 'Media';
+
+  @override
   String get targetLanguageLabel => '既定の翻訳先言語';
 
   @override
@@ -209,6 +251,34 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get autoIncomingHint => 'このチャットの新しいメッセージのみ対象です。';
+
+  @override
+  String get autoplayVideo => 'Autoplay videos';
+
+  @override
+  String get autoplayVideoHint =>
+      'Play videos automatically when they are visible in the chat.';
+
+  @override
+  String get autoDownloadWifi => 'Auto-download media on Wi-Fi';
+
+  @override
+  String get autoDownloadWifiHint =>
+      'Downloads media up to 10 MB per item. Manual download is always available.';
+
+  @override
+  String get autoDownloadCellular => 'Auto-download media on mobile data';
+
+  @override
+  String get autoDownloadCellularHint =>
+      'Keep disabled to avoid unexpected mobile data usage.';
+
+  @override
+  String get autoDownloadLimit => 'Wi-Fi auto-download limit';
+
+  @override
+  String get autoDownloadLimitHint =>
+      'The maximum size per item when Wi-Fi auto-download is enabled.';
 
   @override
   String get saveSettings => '設定を保存';
@@ -241,7 +311,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get deleteMessage => '削除';
 
   @override
+  String get pinMessage => 'メッセージをピン留め';
+
+  @override
+  String get unpinMessage => 'メッセージのピン留めを解除';
+
+  @override
   String get messageActions => 'メッセージの操作';
+
+  @override
+  String get reactMessage => 'リアクション';
 
   @override
   String get sendMessage => 'メッセージを送信';
@@ -601,6 +680,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get presenceOnline => 'オンライン';
 
   @override
+  String get activityTyping => '入力中…';
+
+  @override
+  String get activityRecordingVoiceNote => '音声メッセージを録音中…';
+
+  @override
   String get presenceOffline => 'オフライン';
 
   @override
@@ -768,4 +853,16 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => 'メディアアルバムを送信しました';
+
+  @override
+  String get searchChatsSection => 'チャット';
+
+  @override
+  String get searchContactsSection => '連絡先';
+
+  @override
+  String get searchMessagesSection => 'メッセージ';
+
+  @override
+  String get profileMedia => 'メディア';
 }

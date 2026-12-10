@@ -153,6 +153,36 @@ abstract class AppLocalizations {
   /// **'Chats'**
   String get chatListTitle;
 
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileTitle;
+
+  /// No description provided for @profileLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this Telegram profile.'**
+  String get profileLoadFailed;
+
+  /// No description provided for @usernameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get usernameLabel;
+
+  /// No description provided for @bioLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bio'**
+  String get bioLabel;
+
+  /// No description provided for @descriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get descriptionLabel;
+
   /// No description provided for @loadingChats.
   ///
   /// In en, this message translates to:
@@ -278,6 +308,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search chats'**
   String get searchChatsHint;
+
+  /// No description provided for @searchFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Search filter'**
+  String get searchFilter;
+
+  /// No description provided for @searchFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get searchFilterAll;
+
+  /// No description provided for @searchFilterPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get searchFilterPhotos;
+
+  /// No description provided for @searchFilterVideos.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos'**
+  String get searchFilterVideos;
+
+  /// No description provided for @searchFilterFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get searchFilterFiles;
+
+  /// No description provided for @searchFilterLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get searchFilterLinks;
+
+  /// No description provided for @searchChatType.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat type'**
+  String get searchChatType;
+
+  /// No description provided for @searchChatTypeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All chat types'**
+  String get searchChatTypeAll;
 
   /// No description provided for @openChat.
   ///
@@ -476,6 +554,12 @@ abstract class AppLocalizations {
   /// **'Translation'**
   String get translationSection;
 
+  /// No description provided for @mediaSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Media'**
+  String get mediaSection;
+
   /// No description provided for @targetLanguageLabel.
   ///
   /// In en, this message translates to:
@@ -511,6 +595,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Applies only to new messages in this chat.'**
   String get autoIncomingHint;
+
+  /// No description provided for @autoplayVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Autoplay videos'**
+  String get autoplayVideo;
+
+  /// No description provided for @autoplayVideoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Play videos automatically when they are visible in the chat.'**
+  String get autoplayVideoHint;
+
+  /// No description provided for @autoDownloadWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-download media on Wi-Fi'**
+  String get autoDownloadWifi;
+
+  /// No description provided for @autoDownloadWifiHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads media up to 10 MB per item. Manual download is always available.'**
+  String get autoDownloadWifiHint;
+
+  /// No description provided for @autoDownloadCellular.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-download media on mobile data'**
+  String get autoDownloadCellular;
+
+  /// No description provided for @autoDownloadCellularHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep disabled to avoid unexpected mobile data usage.'**
+  String get autoDownloadCellularHint;
+
+  /// No description provided for @autoDownloadLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi auto-download limit'**
+  String get autoDownloadLimit;
+
+  /// No description provided for @autoDownloadLimitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The maximum size per item when Wi-Fi auto-download is enabled.'**
+  String get autoDownloadLimitHint;
 
   /// No description provided for @saveSettings.
   ///
@@ -572,11 +704,29 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get deleteMessage;
 
+  /// No description provided for @pinMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin message'**
+  String get pinMessage;
+
+  /// No description provided for @unpinMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin message'**
+  String get unpinMessage;
+
   /// No description provided for @messageActions.
   ///
   /// In en, this message translates to:
   /// **'Message actions'**
   String get messageActions;
+
+  /// No description provided for @reactMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'React'**
+  String get reactMessage;
 
   /// No description provided for @sendMessage.
   ///
@@ -1232,6 +1382,18 @@ abstract class AppLocalizations {
   /// **'Online'**
   String get presenceOnline;
 
+  /// No description provided for @activityTyping.
+  ///
+  /// In en, this message translates to:
+  /// **'typing…'**
+  String get activityTyping;
+
+  /// No description provided for @activityRecordingVoiceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'recording a voice message…'**
+  String get activityRecordingVoiceNote;
+
   /// No description provided for @presenceOffline.
   ///
   /// In en, this message translates to:
@@ -1543,6 +1705,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Media album sent'**
   String get mediaAlbumSent;
+
+  /// No description provided for @searchChatsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get searchChatsSection;
+
+  /// No description provided for @searchContactsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get searchContactsSection;
+
+  /// No description provided for @searchMessagesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get searchMessagesSection;
+
+  /// No description provided for @profileMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Media'**
+  String get profileMedia;
 }
 
 class _AppLocalizationsDelegate

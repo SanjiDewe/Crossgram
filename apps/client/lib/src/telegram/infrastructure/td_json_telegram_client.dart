@@ -7,18 +7,22 @@ import '../../core/security/secure_secret_store.dart';
 import '../../features/chat/domain/chat_id.dart';
 import '../application/telegram_authorization_port.dart';
 import '../application/telegram_chat_actions_port.dart';
+import '../application/telegram_chat_activity_port.dart';
 import '../application/telegram_chat_history_port.dart';
 import '../application/telegram_chat_list_pagination_port.dart';
 import '../application/telegram_chat_folder_port.dart';
 import '../application/telegram_chat_send_capabilities_port.dart';
 import '../application/telegram_chat_search_port.dart';
+import '../application/telegram_chat_media_search_port.dart';
 import '../application/telegram_client_port.dart';
 import '../application/telegram_message_actions_port.dart';
+import '../application/telegram_message_reactions_port.dart';
 import '../application/telegram_message_retry_port.dart';
 import '../application/telegram_message_capabilities_port.dart';
 import '../application/telegram_message_view_port.dart';
 import '../application/telegram_user_presence_port.dart';
 import '../application/telegram_peer_profile_port.dart';
+import '../application/telegram_public_chat_search_port.dart';
 import '../application/telegram_media_port.dart';
 import '../domain/telegram_models.dart';
 import 'local_telegram_session_destroyer.dart';
@@ -42,20 +46,25 @@ final class TdJsonTelegramClient
     implements
         TelegramClientPort,
         TelegramChatActionsPort,
+        TelegramChatActivityPort,
         TelegramChatHistoryPort,
         TelegramChatListPaginationPort,
         TelegramChatFolderPort,
         TelegramChatSearchPort,
         TelegramExpandedSearchPort,
+        TelegramMessageSearchPaginationPort,
         TelegramChatSendCapabilitiesPort,
         TelegramAuthorizationPort,
         TelegramMessageActionsPort,
+        TelegramMessageReactionsPort,
         TelegramMessageRetryPort,
         TelegramMessageCapabilitiesPort,
         TelegramMessageViewPort,
         TelegramMediaPort,
         TelegramUserPresencePort,
-        TelegramPeerProfilePort {
+        TelegramPeerProfilePort,
+        TelegramPublicChatSearchPort,
+        TelegramChatMediaSearchPort {
   TdJsonTelegramClient({
     required TdJsonRequestRouter router,
     required LocalTelegramSessionDestroyer sessionDestroyer,
@@ -142,7 +151,47 @@ final class TdJsonTelegramClient
       canForward: properties['can_be_forwarded'] == true,
       canDeleteForSelf: properties['can_be_deleted_only_for_self'] == true,
       canDeleteForEveryone: properties['can_be_deleted_for_all_users'] == true,
+      canPin: properties['can_be_pinned'] == true,
+      canUnpin: properties['can_be_unpinned'] == true,
     );
+  }
+
+  @override
+  Future<List<TelegramAvailableReaction>> loadAvailableReactions() async {
+    final result = await _request({
+      '@type': 'getAvailableReactions',
+      'is_tags': false,
+      'limit': 100,
+      'offset': '',
+    });
+    final values = result['reactions'];
+    if (values is! List<Object?>) return const [];
+    final mapped = <TelegramAvailableReaction>[];
+    for (final value in values) {
+      if (value is! Map<String, dynamic>) continue;
+      final type = value['type'];
+      if (type is! Map<String, dynamic>) continue;
+      final reaction = _mapReactionType(type);
+      if (reaction != null && !mapped.contains(reaction)) mapped.add(reaction);
+    }
+    return List.unmodifiable(mapped);
+  }
+
+  @override
+  Future<void> setMessageReaction({
+    required ChatId chatId,
+    required int messageId,
+    required TelegramAvailableReaction reaction,
+    required bool selected,
+  }) async {
+    await _request({
+      '@type': selected ? 'addMessageReaction' : 'removeMessageReaction',
+      'chat_id': chatId.value,
+      'message_id': messageId,
+      'reaction_type': _reactionTypeJson(reaction.kind, reaction.value),
+      if (selected) 'is_big': false,
+      if (selected) 'update_recent_reactions': true,
+    });
   }
 
   @override
@@ -222,9 +271,11 @@ final class TdJsonTelegramClient
 
   @override
   Future<TelegramPeerProfile> getPeerProfile({
+    int? chatId,
     int? userId,
     String? username,
   }) async {
+    if (chatId != null) return _getChatPeerProfile(chatId);
     if (userId != null) return _getUserPeerProfile(userId);
     final normalized = username?.replaceFirst(RegExp(r'^@'), '').trim();
     if (normalized == null ||
@@ -235,9 +286,9 @@ final class TdJsonTelegramClient
       '@type': 'searchPublicChat',
       'username': normalized,
     });
-    final chatId = _asInt(chat['id']);
+    final resolvedChatId = _asInt(chat['id']);
     final type = chat['type'];
-    if (chatId == null || type is! Map<String, dynamic>) {
+    if (resolvedChatId == null || type is! Map<String, dynamic>) {
       throw const TelegramPeerProfileUnavailable();
     }
     switch (type['@type']) {
@@ -250,9 +301,43 @@ final class TdJsonTelegramClient
       case 'chatTypeBasicGroup':
         return _getGroupPeerProfile(
           chat: chat,
-          chatId: chatId,
+          chatId: resolvedChatId,
           kind: TelegramPeerProfileKind.basicGroup,
           requestedUsername: normalized,
+          basicGroupId: _asInt(type['basic_group_id']),
+        );
+      case 'chatTypeSupergroup':
+        return _getGroupPeerProfile(
+          chat: chat,
+          chatId: resolvedChatId,
+          kind: type['is_channel'] == true
+              ? TelegramPeerProfileKind.channel
+              : TelegramPeerProfileKind.supergroup,
+          requestedUsername: normalized,
+          supergroupId: _asInt(type['supergroup_id']),
+        );
+      default:
+        throw const TelegramPeerProfileUnavailable();
+    }
+  }
+
+  Future<TelegramPeerProfile> _getChatPeerProfile(int chatId) async {
+    if (chatId == 0) throw ArgumentError.value(chatId, 'chatId');
+    final chat = await _request({'@type': 'getChat', 'chat_id': chatId});
+    final type = chat['type'];
+    if (type is! Map<String, dynamic>) {
+      throw const TelegramPeerProfileUnavailable();
+    }
+    switch (type['@type']) {
+      case 'chatTypePrivate':
+        final userId = _asInt(type['user_id']);
+        if (userId == null) throw const TelegramPeerProfileUnavailable();
+        return _getUserPeerProfile(userId);
+      case 'chatTypeBasicGroup':
+        return _getGroupPeerProfile(
+          chat: chat,
+          chatId: chatId,
+          kind: TelegramPeerProfileKind.basicGroup,
           basicGroupId: _asInt(type['basic_group_id']),
         );
       case 'chatTypeSupergroup':
@@ -262,7 +347,6 @@ final class TdJsonTelegramClient
           kind: type['is_channel'] == true
               ? TelegramPeerProfileKind.channel
               : TelegramPeerProfileKind.supergroup,
-          requestedUsername: normalized,
           supergroupId: _asInt(type['supergroup_id']),
         );
       default:
@@ -318,7 +402,7 @@ final class TdJsonTelegramClient
     required Map<String, dynamic> chat,
     required int chatId,
     required TelegramPeerProfileKind kind,
-    required String requestedUsername,
+    String? requestedUsername,
     int? basicGroupId,
     int? supergroupId,
   }) async {
@@ -750,6 +834,104 @@ final class TdJsonTelegramClient
   }
 
   @override
+  Future<List<TelegramChatSummary>> searchPublicChats(String query) async {
+    final normalized = query.trim();
+    if (normalized.isEmpty) return const <TelegramChatSummary>[];
+    final response = await _request({
+      '@type': 'searchPublicChats',
+      'query': normalized,
+      'limit': 100,
+    });
+    final rawChats = response['chat_ids'];
+    if (rawChats is! List<Object?>) {
+      throw const TdJsonProtocolException('public_chat_ids_not_list');
+    }
+    final results = <TelegramChatSummary>[];
+    final seen = <int>{};
+    for (final rawId in rawChats) {
+      final chatId = _asInt(rawId);
+      if (chatId == null || !seen.add(chatId)) continue;
+      final chat = await _request({'@type': 'getChat', 'chat_id': chatId});
+      final summary = _mapChatSummary(chat);
+      if (summary == null) continue;
+      _chatSummaries[chatId] = summary;
+      results.add(summary);
+      _updates.add(TelegramChatSummaryUpdate(summary));
+      _scheduleMemberCountLookup(chatId, chat['type']);
+      if (summary.avatarFileId != null && summary.avatarLocalPath == null) {
+        _downloadFileInBackground(summary.avatarFileId!);
+      }
+    }
+    return List<TelegramChatSummary>.unmodifiable(results);
+  }
+
+  @override
+  Future<TelegramChatMediaPage> searchChatMediaPage(
+    int chatId, {
+    int limit = 50,
+    int fromMessageId = 0,
+    TelegramChatMediaFilter filter = TelegramChatMediaFilter.all,
+  }) async {
+    if (chatId == 0) throw ArgumentError.value(chatId, 'chatId');
+    if (fromMessageId < 0) {
+      throw ArgumentError.value(fromMessageId, 'fromMessageId');
+    }
+    if (limit <= 0 || limit > 100) {
+      throw ArgumentError.value(limit, 'limit');
+    }
+    final response = await _request({
+      '@type': 'searchChatMessages',
+      'chat_id': chatId,
+      'query': '',
+      'sender_id': null,
+      'from_message_id': fromMessageId,
+      'offset': 0,
+      'limit': limit,
+      'filter': switch (filter) {
+        TelegramChatMediaFilter.all => null,
+        TelegramChatMediaFilter.photoAndVideo => {
+          '@type': 'searchMessagesFilterPhotoAndVideo',
+        },
+        TelegramChatMediaFilter.files => {
+          '@type': 'searchMessagesFilterDocument',
+        },
+        TelegramChatMediaFilter.links => {'@type': 'searchMessagesFilterUrl'},
+      },
+    });
+    final rawMessages = response['messages'];
+    if (rawMessages is! List<Object?>) {
+      throw const TdJsonProtocolException('chat_media_messages_not_list');
+    }
+    final results = <TelegramMessageUpdate>[];
+    for (final rawMessage in rawMessages) {
+      if (rawMessage is! Map<String, dynamic>) continue;
+      final message = _mapMessage(
+        rawMessage,
+        delivery: TelegramUpdateDelivery.synchronized,
+      );
+      if (message?.media != null) results.add(message!);
+    }
+    final oldestMessageId = rawMessages
+        .whereType<Map<String, dynamic>>()
+        .map((message) => _asInt(message['id']))
+        .whereType<int>()
+        .fold<int?>(null, (oldest, id) {
+          if (oldest == null || id < oldest) return id;
+          return oldest;
+        });
+    final nextFromMessageId =
+        rawMessages.length >= limit &&
+            oldestMessageId != null &&
+            oldestMessageId > 0
+        ? oldestMessageId
+        : null;
+    return TelegramChatMediaPage(
+      messages: List<TelegramMessageUpdate>.unmodifiable(results),
+      nextFromMessageId: nextFromMessageId,
+    );
+  }
+
+  @override
   Future<List<TelegramChatSummary>> searchContacts(String query) async {
     final normalized = query.trim();
     if (normalized.isEmpty) return const [];
@@ -784,30 +966,77 @@ final class TdJsonTelegramClient
   }
 
   @override
-  Future<List<TelegramSearchedMessage>> searchMessages(String query) async {
+  Future<List<TelegramSearchedMessage>> searchMessages(
+    String query, {
+    TelegramMessageSearchFilter filter = TelegramMessageSearchFilter.all,
+    TelegramMessageSearchChatType chatType = TelegramMessageSearchChatType.all,
+    DateTime? fromDate,
+    DateTime? toDate,
+    int? senderUserId,
+  }) async {
+    final page = await searchMessagesPage(
+      query,
+      filter: filter,
+      chatType: chatType,
+      fromDate: fromDate,
+      toDate: toDate,
+      senderUserId: senderUserId,
+    );
+    return page.results;
+  }
+
+  @override
+  Future<TelegramSearchedMessagePage> searchMessagesPage(
+    String query, {
+    String mainOffset = '',
+    String archiveOffset = '',
+    TelegramMessageSearchFilter filter = TelegramMessageSearchFilter.all,
+    TelegramMessageSearchChatType chatType = TelegramMessageSearchChatType.all,
+    DateTime? fromDate,
+    DateTime? toDate,
+    int? senderUserId,
+  }) async {
     final normalized = query.trim();
-    if (normalized.isEmpty) return const [];
+    if (normalized.isEmpty) {
+      return const TelegramSearchedMessagePage(
+        results: [],
+        mainOffset: '',
+        archiveOffset: '',
+      );
+    }
     final results = <TelegramSearchedMessage>[];
     final seen = <(int, int)>{};
-    for (final chatList in const [
+    final offsets = [mainOffset, archiveOffset];
+    final initialPage = mainOffset.isEmpty && archiveOffset.isEmpty;
+    final chatLists = const [
       {'@type': 'chatListMain'},
       {'@type': 'chatListArchive'},
-    ]) {
+    ];
+    for (var index = 0; index < chatLists.length; index++) {
+      final chatList = chatLists[index];
+      if (!initialPage && offsets[index].isEmpty) {
+        continue;
+      }
       final response = await _request({
         '@type': 'searchMessages',
         'chat_list': chatList,
         'query': normalized,
-        'offset': '',
+        'offset': offsets[index],
         'limit': 30,
-        'filter': null,
-        'chat_type_filter': null,
-        'min_date': 0,
-        'max_date': 0,
+        'filter': _searchMessageFilter(filter),
+        'chat_type_filter': _searchChatTypeFilter(chatType),
+        'min_date': _searchDateSeconds(fromDate),
+        'max_date': _searchDateSeconds(toDate, endOfDay: true),
+        'sender_id': senderUserId == null
+            ? null
+            : {'@type': 'messageSenderUser', 'user_id': senderUserId},
       });
       final messages = response['messages'];
       if (messages is! List<Object?>) {
         throw const TdJsonProtocolException('messages_not_list');
       }
+      final nextOffset = _asString(response['next_offset']);
+      offsets[index] = nextOffset;
       for (final rawMessage in messages) {
         if (rawMessage is! Map<String, dynamic>) continue;
         final message = _mapMessage(
@@ -829,8 +1058,62 @@ final class TdJsonTelegramClient
         results.add(TelegramSearchedMessage(chat: summary, message: message));
       }
     }
-    return List<TelegramSearchedMessage>.unmodifiable(results);
+    return TelegramSearchedMessagePage(
+      results: List.unmodifiable(results),
+      mainOffset: offsets[0],
+      archiveOffset: offsets[1],
+    );
   }
+
+  Map<String, dynamic>? _searchMessageFilter(
+    TelegramMessageSearchFilter filter,
+  ) => switch (filter) {
+    TelegramMessageSearchFilter.all => null,
+    TelegramMessageSearchFilter.photo => const {
+      '@type': 'searchMessagesFilterPhoto',
+    },
+    TelegramMessageSearchFilter.video => const {
+      '@type': 'searchMessagesFilterVideo',
+    },
+    TelegramMessageSearchFilter.document => const {
+      '@type': 'searchMessagesFilterDocument',
+    },
+    TelegramMessageSearchFilter.url => const {
+      '@type': 'searchMessagesFilterUrl',
+    },
+  };
+
+  int _searchDateSeconds(DateTime? date, {bool endOfDay = false}) {
+    if (date == null) return 0;
+    final value = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      endOfDay ? 23 : 0,
+      endOfDay ? 59 : 0,
+      endOfDay ? 59 : 0,
+      endOfDay ? 999 : 0,
+    ).toUtc();
+    return value.millisecondsSinceEpoch ~/ 1000;
+  }
+
+  Map<String, dynamic>? _searchChatTypeFilter(
+    TelegramMessageSearchChatType chatType,
+  ) => switch (chatType) {
+    TelegramMessageSearchChatType.all => null,
+    TelegramMessageSearchChatType.privateChat => const {
+      '@type': 'searchMessagesChatTypeFilterPrivate',
+    },
+    TelegramMessageSearchChatType.basicGroup => const {
+      '@type': 'searchMessagesChatTypeFilterGroup',
+    },
+    TelegramMessageSearchChatType.supergroup => const {
+      '@type': 'searchMessagesChatTypeFilterGroup',
+    },
+    TelegramMessageSearchChatType.channel => const {
+      '@type': 'searchMessagesChatTypeFilterChannel',
+    },
+  };
 
   Future<TelegramChatSummary?> _ensureSavedMessagesChat() async {
     for (final summary in _chatSummaries.values) {
@@ -1147,6 +1430,33 @@ final class TdJsonTelegramClient
   );
 
   @override
+  Future<void> sendChatActivity({
+    required ChatId chatId,
+    required TelegramChatActivityKind? activity,
+  }) async {
+    await _request({
+      '@type': 'sendChatAction',
+      'chat_id': chatId.value,
+      'message_thread_id': 0,
+      'action': activity == null
+          ? const {'@type': 'chatActionCancel'}
+          : {'@type': _chatActionType(activity)},
+    });
+  }
+
+  String _chatActionType(TelegramChatActivityKind activity) =>
+      switch (activity) {
+        TelegramChatActivityKind.typing => 'chatActionTyping',
+        TelegramChatActivityKind.recordingVoiceNote =>
+          'chatActionRecordingVoiceNote',
+        TelegramChatActivityKind.uploadingPhoto => 'chatActionUploadingPhoto',
+        TelegramChatActivityKind.uploadingVideo => 'chatActionUploadingVideo',
+        TelegramChatActivityKind.uploadingDocument =>
+          'chatActionUploadingDocument',
+        TelegramChatActivityKind.choosingSticker => 'chatActionChoosingSticker',
+      };
+
+  @override
   Future<void> downloadFile(int fileId) async {
     if (fileId <= 0) throw ArgumentError.value(fileId, 'fileId');
     final file = await _request({
@@ -1403,6 +1713,22 @@ final class TdJsonTelegramClient
       'chat_id': chatId.value,
       'message_ids': [messageId],
       'revoke': revoke,
+    });
+  }
+
+  @override
+  Future<void> setMessagePinned({
+    required ChatId chatId,
+    required int messageId,
+    required bool pinned,
+  }) async {
+    _requireMessageId(messageId);
+    await _request({
+      '@type': pinned ? 'pinChatMessage' : 'unpinChatMessage',
+      'chat_id': chatId.value,
+      'message_id': messageId,
+      if (pinned) 'disable_notification': false,
+      if (pinned) 'only_for_self': false,
     });
   }
 
@@ -1679,6 +2005,17 @@ final class TdJsonTelegramClient
         if (chatId != null) {
           _updates.add(TelegramChatPermissionsChangedUpdate(ChatId(chatId)));
         }
+      case 'updateChatAction':
+        final chatId = _asInt(update['chat_id']);
+        final action = update['action'];
+        if (chatId != null) {
+          _updates.add(
+            TelegramChatActivityUpdate(
+              chatId: ChatId(chatId),
+              activity: _mapChatActivity(action),
+            ),
+          );
+        }
       case 'updateNewMessage':
         final message = update['message'];
         if (message is Map<String, dynamic>) {
@@ -1692,6 +2029,30 @@ final class TdJsonTelegramClient
             messageId != null &&
             content is Map<String, dynamic>) {
           unawaited(_handleMessageContentUpdate(chatId, messageId, content));
+        }
+      case 'updateMessageInteractionInfo':
+        final chatId = _asInt(update['chat_id']);
+        final messageId = _asInt(update['message_id']);
+        if (chatId != null && messageId != null) {
+          _updates.add(
+            TelegramMessageReactionsUpdate(
+              chatId: ChatId(chatId),
+              messageId: messageId,
+              reactions: _mapMessageReactions(update['interaction_info']),
+            ),
+          );
+        }
+      case 'updateMessageIsPinned':
+        final chatId = _asInt(update['chat_id']);
+        final messageId = _asInt(update['message_id']);
+        if (chatId != null && messageId != null) {
+          _updates.add(
+            TelegramMessagePinnedUpdate(
+              chatId: ChatId(chatId),
+              messageId: messageId,
+              isPinned: update['is_pinned'] == true,
+            ),
+          );
         }
       case 'updateDeleteMessages':
         _handleDeletedMessages(update);
@@ -1755,6 +2116,22 @@ final class TdJsonTelegramClient
           );
         }
     }
+  }
+
+  TelegramChatActivityKind? _mapChatActivity(Object? action) {
+    if (action is! Map<String, dynamic>) return null;
+    return switch (action['@type']) {
+      'chatActionTyping' => TelegramChatActivityKind.typing,
+      'chatActionRecordingVoiceNote' =>
+        TelegramChatActivityKind.recordingVoiceNote,
+      'chatActionUploadingPhoto' => TelegramChatActivityKind.uploadingPhoto,
+      'chatActionUploadingVideo' => TelegramChatActivityKind.uploadingVideo,
+      'chatActionUploadingDocument' =>
+        TelegramChatActivityKind.uploadingDocument,
+      'chatActionChoosingSticker' => TelegramChatActivityKind.choosingSticker,
+      'chatActionCancel' => null,
+      _ => null,
+    };
   }
 
   void _handleAuthorizationState(Map<String, dynamic> state) {
@@ -1992,13 +2369,85 @@ final class TdJsonTelegramClient
           ? _asString(content['@type'])
           : null,
       sender: _mapSender(message['sender_id']),
+      dateUnixSeconds: _asInt(message['date']),
       isOutgoing: isOutgoing,
       delivery: delivery,
       status: _messageStatus(message),
       mediaAlbumId: _positiveInt(message['media_album_id']),
       canRetry: _messageCanRetry(message),
+      reactions: _mapMessageReactions(message['interaction_info']),
+      isPinned: message['is_pinned'] == true,
+      replyToMessageId: _replyToMessageId(message['reply_to']),
     );
   }
+
+  List<TelegramMessageReaction> _mapMessageReactions(Object? interactionInfo) {
+    if (interactionInfo is! Map<String, dynamic>) return const [];
+    final reactionsInfo = interactionInfo['reactions'];
+    if (reactionsInfo is! Map<String, dynamic>) return const [];
+    final values = reactionsInfo['reactions'];
+    if (values is! List<Object?>) return const [];
+    final mapped = <TelegramMessageReaction>[];
+    for (final value in values) {
+      if (value is! Map<String, dynamic>) continue;
+      final type = value['type'];
+      if (type is! Map<String, dynamic>) continue;
+      final mappedType = _mapReactionType(type);
+      if (mappedType == null) continue;
+      mapped.add(
+        TelegramMessageReaction(
+          kind: mappedType.kind,
+          value: mappedType.value,
+          totalCount: _asInt(value['total_count']) ?? 0,
+          isChosen: value['is_chosen'] == true,
+        ),
+      );
+    }
+    return List.unmodifiable(mapped);
+  }
+
+  int? _replyToMessageId(Object? value) {
+    if (value is! Map<String, dynamic>) return null;
+    if (value['@type'] != 'messageReplyToMessage') return null;
+    return _asInt(value['message_id']);
+  }
+
+  TelegramAvailableReaction? _mapReactionType(Map<String, dynamic> type) {
+    switch (type['@type']) {
+      case 'reactionTypeEmoji':
+        final emoji = _asString(type['emoji']);
+        return emoji.isEmpty
+            ? null
+            : TelegramAvailableReaction(
+                kind: TelegramMessageReactionKind.emoji,
+                value: emoji,
+              );
+      case 'reactionTypeCustomEmoji':
+        final id = _asString(type['custom_emoji_id']);
+        return id.isEmpty
+            ? null
+            : TelegramAvailableReaction(
+                kind: TelegramMessageReactionKind.customEmoji,
+                value: id,
+              );
+      default:
+        return null;
+    }
+  }
+
+  Map<String, dynamic> _reactionTypeJson(
+    TelegramMessageReactionKind kind,
+    String value,
+  ) => switch (kind) {
+    TelegramMessageReactionKind.emoji => {
+      '@type': 'reactionTypeEmoji',
+      'emoji': value,
+    },
+    TelegramMessageReactionKind.customEmoji => {
+      '@type': 'reactionTypeCustomEmoji',
+      'custom_emoji_id': value,
+    },
+  };
 
   void _handleSendSucceeded(int oldMessageId, Map<String, dynamic> message) {
     final chatId = _asInt(message['chat_id']);
@@ -2026,6 +2475,7 @@ final class TdJsonTelegramClient
               ? _asString(content['@type'])
               : null,
           sender: _mapSender(message['sender_id']),
+          dateUnixSeconds: _asInt(message['date']),
           isOutgoing: true,
           delivery: _liveUpdates
               ? TelegramUpdateDelivery.live
@@ -2033,6 +2483,9 @@ final class TdJsonTelegramClient
           status: TelegramMessageStatus.sent,
           mediaAlbumId: _positiveInt(message['media_album_id']),
           canRetry: false,
+          reactions: _mapMessageReactions(message['interaction_info']),
+          isPinned: message['is_pinned'] == true,
+          replyToMessageId: _replyToMessageId(message['reply_to']),
         ),
       ),
     );

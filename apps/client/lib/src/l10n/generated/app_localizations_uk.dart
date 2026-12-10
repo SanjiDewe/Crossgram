@@ -25,6 +25,22 @@ class AppLocalizationsUk extends AppLocalizations {
   String get chatListTitle => 'Чати';
 
   @override
+  String get profileTitle => 'Профіль';
+
+  @override
+  String get profileLoadFailed =>
+      'Не вдалося завантажити цей профіль Telegram.';
+
+  @override
+  String get usernameLabel => 'Ім’я користувача';
+
+  @override
+  String get bioLabel => 'Біографія';
+
+  @override
+  String get descriptionLabel => 'Опис';
+
+  @override
   String get loadingChats => 'Завантаження чатів Telegram…';
 
   @override
@@ -90,6 +106,30 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get searchChatsHint => 'Пошук чатів';
+
+  @override
+  String get searchFilter => 'Фільтр пошуку';
+
+  @override
+  String get searchFilterAll => 'Усі';
+
+  @override
+  String get searchFilterPhotos => 'Фото';
+
+  @override
+  String get searchFilterVideos => 'Відео';
+
+  @override
+  String get searchFilterFiles => 'Файли';
+
+  @override
+  String get searchFilterLinks => 'Посилання';
+
+  @override
+  String get searchChatType => 'Тип чату';
+
+  @override
+  String get searchChatTypeAll => 'Усі типи чатів';
 
   @override
   String get openChat => 'Відкрити чат';
@@ -197,6 +237,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get translationSection => 'Переклад';
 
   @override
+  String get mediaSection => 'Media';
+
+  @override
   String get targetLanguageLabel => 'Мова перекладу за замовчуванням';
 
   @override
@@ -214,6 +257,34 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get autoIncomingHint => 'Діє лише для нових повідомлень у цьому чаті.';
+
+  @override
+  String get autoplayVideo => 'Autoplay videos';
+
+  @override
+  String get autoplayVideoHint =>
+      'Play videos automatically when they are visible in the chat.';
+
+  @override
+  String get autoDownloadWifi => 'Auto-download media on Wi-Fi';
+
+  @override
+  String get autoDownloadWifiHint =>
+      'Downloads media up to 10 MB per item. Manual download is always available.';
+
+  @override
+  String get autoDownloadCellular => 'Auto-download media on mobile data';
+
+  @override
+  String get autoDownloadCellularHint =>
+      'Keep disabled to avoid unexpected mobile data usage.';
+
+  @override
+  String get autoDownloadLimit => 'Wi-Fi auto-download limit';
+
+  @override
+  String get autoDownloadLimitHint =>
+      'The maximum size per item when Wi-Fi auto-download is enabled.';
 
   @override
   String get saveSettings => 'Зберегти налаштування';
@@ -246,7 +317,16 @@ class AppLocalizationsUk extends AppLocalizations {
   String get deleteMessage => 'Видалити';
 
   @override
+  String get pinMessage => 'Закріпити повідомлення';
+
+  @override
+  String get unpinMessage => 'Відкріпити повідомлення';
+
+  @override
   String get messageActions => 'Дії з повідомленням';
+
+  @override
+  String get reactMessage => 'Реакція';
 
   @override
   String get sendMessage => 'Надіслати повідомлення';
@@ -625,6 +705,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get presenceOnline => 'У мережі';
 
   @override
+  String get activityTyping => 'друкує…';
+
+  @override
+  String get activityRecordingVoiceNote => 'записує голосове повідомлення…';
+
+  @override
   String get presenceOffline => 'Не в мережі';
 
   @override
@@ -797,4 +883,16 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => 'Медіаальбом надіслано';
+
+  @override
+  String get searchChatsSection => 'Чати';
+
+  @override
+  String get searchContactsSection => 'Контакти';
+
+  @override
+  String get searchMessagesSection => 'Повідомлення';
+
+  @override
+  String get profileMedia => 'Медіа';
 }

@@ -25,6 +25,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatListTitle => 'المحادثات';
 
   @override
+  String get profileTitle => 'الملف الشخصي';
+
+  @override
+  String get profileLoadFailed => 'تعذر تحميل ملف Telegram الشخصي.';
+
+  @override
+  String get usernameLabel => 'اسم المستخدم';
+
+  @override
+  String get bioLabel => 'النبذة';
+
+  @override
+  String get descriptionLabel => 'الوصف';
+
+  @override
   String get loadingChats => 'جارٍ تحميل محادثات تيليجرام…';
 
   @override
@@ -90,6 +105,30 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get searchChatsHint => 'ابحث في المحادثات';
+
+  @override
+  String get searchFilter => 'فلتر البحث';
+
+  @override
+  String get searchFilterAll => 'الكل';
+
+  @override
+  String get searchFilterPhotos => 'الصور';
+
+  @override
+  String get searchFilterVideos => 'الفيديوهات';
+
+  @override
+  String get searchFilterFiles => 'الملفات';
+
+  @override
+  String get searchFilterLinks => 'الروابط';
+
+  @override
+  String get searchChatType => 'نوع المحادثة';
+
+  @override
+  String get searchChatTypeAll => 'كل أنواع المحادثات';
 
   @override
   String get openChat => 'فتح المحادثة';
@@ -196,6 +235,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get translationSection => 'الترجمة';
 
   @override
+  String get mediaSection => 'Media';
+
+  @override
   String get targetLanguageLabel => 'اللغة المستهدفة الافتراضية';
 
   @override
@@ -214,6 +256,34 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get autoIncomingHint =>
       'ينطبق على الرسائل الجديدة في هذه المحادثة فقط.';
+
+  @override
+  String get autoplayVideo => 'Autoplay videos';
+
+  @override
+  String get autoplayVideoHint =>
+      'Play videos automatically when they are visible in the chat.';
+
+  @override
+  String get autoDownloadWifi => 'Auto-download media on Wi-Fi';
+
+  @override
+  String get autoDownloadWifiHint =>
+      'Downloads media up to 10 MB per item. Manual download is always available.';
+
+  @override
+  String get autoDownloadCellular => 'Auto-download media on mobile data';
+
+  @override
+  String get autoDownloadCellularHint =>
+      'Keep disabled to avoid unexpected mobile data usage.';
+
+  @override
+  String get autoDownloadLimit => 'Wi-Fi auto-download limit';
+
+  @override
+  String get autoDownloadLimitHint =>
+      'The maximum size per item when Wi-Fi auto-download is enabled.';
 
   @override
   String get saveSettings => 'حفظ الإعدادات';
@@ -246,7 +316,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteMessage => 'حذف';
 
   @override
+  String get pinMessage => 'تثبيت الرسالة';
+
+  @override
+  String get unpinMessage => 'إلغاء تثبيت الرسالة';
+
+  @override
   String get messageActions => 'إجراءات الرسالة';
+
+  @override
+  String get reactMessage => 'تفاعل';
 
   @override
   String get sendMessage => 'إرسال رسالة';
@@ -621,6 +700,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get presenceOnline => 'متصل الآن';
 
   @override
+  String get activityTyping => 'يكتب…';
+
+  @override
+  String get activityRecordingVoiceNote => 'يسجل رسالة صوتية…';
+
+  @override
   String get presenceOffline => 'غير متصل';
 
   @override
@@ -791,4 +876,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => 'تم إرسال الألبوم';
+
+  @override
+  String get searchChatsSection => 'المحادثات';
+
+  @override
+  String get searchContactsSection => 'جهات الاتصال';
+
+  @override
+  String get searchMessagesSection => 'الرسائل';
+
+  @override
+  String get profileMedia => 'الوسائط';
 }

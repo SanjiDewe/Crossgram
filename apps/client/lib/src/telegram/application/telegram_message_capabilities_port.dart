@@ -10,6 +10,8 @@ final class TelegramMessageCapabilities {
     required this.canForward,
     required this.canDeleteForSelf,
     required this.canDeleteForEveryone,
+    this.canPin = false,
+    this.canUnpin = false,
   });
 
   final bool canReply;
@@ -18,6 +20,8 @@ final class TelegramMessageCapabilities {
   final bool canForward;
   final bool canDeleteForSelf;
   final bool canDeleteForEveryone;
+  final bool canPin;
+  final bool canUnpin;
 }
 
 abstract interface class TelegramMessageCapabilitiesPort {

@@ -2,6 +2,7 @@ name: Flutter quality
 
 on:
   push:
+    branches: [main]
     paths:
       - "apps/client/lib/**"
       - "apps/client/test/**"

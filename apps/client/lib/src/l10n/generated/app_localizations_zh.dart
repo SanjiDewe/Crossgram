@@ -25,6 +25,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatListTitle => '聊天';
 
   @override
+  String get profileTitle => '个人资料';
+
+  @override
+  String get profileLoadFailed => '无法加载此 Telegram 个人资料。';
+
+  @override
+  String get usernameLabel => '用户名';
+
+  @override
+  String get bioLabel => '简介';
+
+  @override
+  String get descriptionLabel => '描述';
+
+  @override
   String get loadingChats => '正在加载 Telegram 聊天…';
 
   @override
@@ -87,6 +102,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get searchChatsHint => '搜索聊天';
+
+  @override
+  String get searchFilter => '搜索筛选';
+
+  @override
+  String get searchFilterAll => '全部';
+
+  @override
+  String get searchFilterPhotos => '照片';
+
+  @override
+  String get searchFilterVideos => '视频';
+
+  @override
+  String get searchFilterFiles => '文件';
+
+  @override
+  String get searchFilterLinks => '链接';
+
+  @override
+  String get searchChatType => '聊天类型';
+
+  @override
+  String get searchChatTypeAll => '所有聊天类型';
 
   @override
   String get openChat => '打开聊天';
@@ -192,6 +231,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get translationSection => '翻译';
 
   @override
+  String get mediaSection => 'Media';
+
+  @override
   String get targetLanguageLabel => '默认目标语言';
 
   @override
@@ -208,6 +250,34 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get autoIncomingHint => '仅适用于此聊天的新消息。';
+
+  @override
+  String get autoplayVideo => 'Autoplay videos';
+
+  @override
+  String get autoplayVideoHint =>
+      'Play videos automatically when they are visible in the chat.';
+
+  @override
+  String get autoDownloadWifi => 'Auto-download media on Wi-Fi';
+
+  @override
+  String get autoDownloadWifiHint =>
+      'Downloads media up to 10 MB per item. Manual download is always available.';
+
+  @override
+  String get autoDownloadCellular => 'Auto-download media on mobile data';
+
+  @override
+  String get autoDownloadCellularHint =>
+      'Keep disabled to avoid unexpected mobile data usage.';
+
+  @override
+  String get autoDownloadLimit => 'Wi-Fi auto-download limit';
+
+  @override
+  String get autoDownloadLimitHint =>
+      'The maximum size per item when Wi-Fi auto-download is enabled.';
 
   @override
   String get saveSettings => '保存设置';
@@ -240,7 +310,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deleteMessage => '删除';
 
   @override
+  String get pinMessage => '置顶消息';
+
+  @override
+  String get unpinMessage => '取消置顶消息';
+
+  @override
   String get messageActions => '消息操作';
+
+  @override
+  String get reactMessage => '回应';
 
   @override
   String get sendMessage => '发送消息';
@@ -594,6 +673,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get presenceOnline => '在线';
+
+  @override
+  String get activityTyping => '正在输入…';
+
+  @override
+  String get activityRecordingVoiceNote => '正在录制语音消息…';
 
   @override
   String get presenceOffline => '离线';
@@ -760,6 +845,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => '媒体相册已发送';
+
+  @override
+  String get searchChatsSection => '聊天';
+
+  @override
+  String get searchContactsSection => '联系人';
+
+  @override
+  String get searchMessagesSection => '消息';
+
+  @override
+  String get profileMedia => '媒体';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -780,6 +877,21 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get chatListTitle => '聊天';
+
+  @override
+  String get profileTitle => '个人资料';
+
+  @override
+  String get profileLoadFailed => '无法加载此 Telegram 个人资料。';
+
+  @override
+  String get usernameLabel => '用户名';
+
+  @override
+  String get bioLabel => '简介';
+
+  @override
+  String get descriptionLabel => '描述';
 
   @override
   String get loadingChats => '正在加载 Telegram 聊天…';
@@ -844,6 +956,30 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get searchChatsHint => '搜索聊天';
+
+  @override
+  String get searchFilter => '搜索筛选';
+
+  @override
+  String get searchFilterAll => '全部';
+
+  @override
+  String get searchFilterPhotos => '照片';
+
+  @override
+  String get searchFilterVideos => '视频';
+
+  @override
+  String get searchFilterFiles => '文件';
+
+  @override
+  String get searchFilterLinks => '链接';
+
+  @override
+  String get searchChatType => '聊天类型';
+
+  @override
+  String get searchChatTypeAll => '所有聊天类型';
 
   @override
   String get openChat => '打开聊天';
@@ -997,7 +1133,16 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get deleteMessage => '删除';
 
   @override
+  String get pinMessage => '置顶消息';
+
+  @override
+  String get unpinMessage => '取消置顶消息';
+
+  @override
   String get messageActions => '消息操作';
+
+  @override
+  String get reactMessage => '回应';
 
   @override
   String get sendMessage => '发送消息';
@@ -1353,6 +1498,12 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get presenceOnline => '在线';
 
   @override
+  String get activityTyping => '正在输入…';
+
+  @override
+  String get activityRecordingVoiceNote => '正在录制语音消息…';
+
+  @override
   String get presenceOffline => '离线';
 
   @override
@@ -1517,6 +1668,18 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get mediaAlbumSent => '媒体相册已发送';
+
+  @override
+  String get searchChatsSection => '聊天';
+
+  @override
+  String get searchContactsSection => '联系人';
+
+  @override
+  String get searchMessagesSection => '消息';
+
+  @override
+  String get profileMedia => '媒体';
 }
 
 /// The translations for Chinese, as used in Hong Kong (`zh_HK`).
@@ -1537,6 +1700,21 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get chatListTitle => '對話';
+
+  @override
+  String get profileTitle => '個人資料';
+
+  @override
+  String get profileLoadFailed => '無法載入此 Telegram 個人資料。';
+
+  @override
+  String get usernameLabel => '使用者名稱';
+
+  @override
+  String get bioLabel => '簡介';
+
+  @override
+  String get descriptionLabel => '描述';
 
   @override
   String get loadingChats => '正在載入 Telegram 對話…';
@@ -1601,6 +1779,30 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get searchChatsHint => '搜尋對話';
+
+  @override
+  String get searchFilter => '搜尋篩選';
+
+  @override
+  String get searchFilterAll => '全部';
+
+  @override
+  String get searchFilterPhotos => '相片';
+
+  @override
+  String get searchFilterVideos => '影片';
+
+  @override
+  String get searchFilterFiles => '檔案';
+
+  @override
+  String get searchFilterLinks => '連結';
+
+  @override
+  String get searchChatType => '對話類型';
+
+  @override
+  String get searchChatTypeAll => '所有對話類型';
 
   @override
   String get openChat => '開啟對話';
@@ -1754,7 +1956,16 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
   String get deleteMessage => '刪除';
 
   @override
+  String get pinMessage => '置頂訊息';
+
+  @override
+  String get unpinMessage => '取消置頂訊息';
+
+  @override
   String get messageActions => '訊息操作';
+
+  @override
+  String get reactMessage => '回應';
 
   @override
   String get sendMessage => '傳送訊息';
@@ -2110,6 +2321,12 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
   String get presenceOnline => '在線';
 
   @override
+  String get activityTyping => '正在輸入…';
+
+  @override
+  String get activityRecordingVoiceNote => '正在錄製語音訊息…';
+
+  @override
   String get presenceOffline => '離線';
 
   @override
@@ -2274,6 +2491,18 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get mediaAlbumSent => '媒體相簿已傳送';
+
+  @override
+  String get searchChatsSection => '聊天';
+
+  @override
+  String get searchContactsSection => '聯絡人';
+
+  @override
+  String get searchMessagesSection => '訊息';
+
+  @override
+  String get profileMedia => '媒體';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -2294,6 +2523,21 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get chatListTitle => '聊天';
+
+  @override
+  String get profileTitle => '個人資料';
+
+  @override
+  String get profileLoadFailed => '無法載入此 Telegram 個人資料。';
+
+  @override
+  String get usernameLabel => '使用者名稱';
+
+  @override
+  String get bioLabel => '簡介';
+
+  @override
+  String get descriptionLabel => '描述';
 
   @override
   String get loadingChats => '正在載入 Telegram 聊天…';
@@ -2358,6 +2602,30 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get searchChatsHint => '搜尋聊天';
+
+  @override
+  String get searchFilter => '搜尋篩選';
+
+  @override
+  String get searchFilterAll => '全部';
+
+  @override
+  String get searchFilterPhotos => '照片';
+
+  @override
+  String get searchFilterVideos => '影片';
+
+  @override
+  String get searchFilterFiles => '檔案';
+
+  @override
+  String get searchFilterLinks => '連結';
+
+  @override
+  String get searchChatType => '聊天類型';
+
+  @override
+  String get searchChatTypeAll => '所有聊天類型';
 
   @override
   String get openChat => '開啟聊天';
@@ -2511,7 +2779,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get deleteMessage => '刪除';
 
   @override
+  String get pinMessage => '置頂訊息';
+
+  @override
+  String get unpinMessage => '取消置頂訊息';
+
+  @override
   String get messageActions => '訊息操作';
+
+  @override
+  String get reactMessage => '回應';
 
   @override
   String get sendMessage => '傳送訊息';
@@ -2867,6 +3144,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get presenceOnline => '線上';
 
   @override
+  String get activityTyping => '正在輸入…';
+
+  @override
+  String get activityRecordingVoiceNote => '正在錄製語音訊息…';
+
+  @override
   String get presenceOffline => '離線';
 
   @override
@@ -3031,4 +3314,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get mediaAlbumSent => '媒體相簿已傳送';
+
+  @override
+  String get searchChatsSection => '聊天';
+
+  @override
+  String get searchContactsSection => '聯絡人';
+
+  @override
+  String get searchMessagesSection => '訊息';
+
+  @override
+  String get profileMedia => '媒體';
 }

@@ -202,6 +202,14 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
                       theme: ThemeData(
                         colorScheme: ColorScheme.fromSeed(
                           seedColor: const Color(0xFF2AABEE),
+                          surface: const Color(0xFFF4F4F4),
+                        ),
+                        scaffoldBackgroundColor: const Color(0xFFF4F4F4),
+                        appBarTheme: const AppBarTheme(
+                          backgroundColor: Color(0xFFF4F4F4),
+                          surfaceTintColor: Colors.transparent,
+                          elevation: 0,
+                          scrolledUnderElevation: 0,
                         ),
                         useMaterial3: true,
                       ),

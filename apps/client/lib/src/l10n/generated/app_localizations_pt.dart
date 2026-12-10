@@ -25,6 +25,22 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chatListTitle => 'Conversas';
 
   @override
+  String get profileTitle => 'Perfil';
+
+  @override
+  String get profileLoadFailed =>
+      'Não foi possível carregar este perfil do Telegram.';
+
+  @override
+  String get usernameLabel => 'Nome de usuário';
+
+  @override
+  String get bioLabel => 'Biografia';
+
+  @override
+  String get descriptionLabel => 'Descrição';
+
+  @override
   String get loadingChats => 'Carregando conversas do Telegram…';
 
   @override
@@ -91,6 +107,30 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get searchChatsHint => 'Pesquisar conversas';
+
+  @override
+  String get searchFilter => 'Filtro de pesquisa';
+
+  @override
+  String get searchFilterAll => 'Todos';
+
+  @override
+  String get searchFilterPhotos => 'Fotos';
+
+  @override
+  String get searchFilterVideos => 'Vídeos';
+
+  @override
+  String get searchFilterFiles => 'Arquivos';
+
+  @override
+  String get searchFilterLinks => 'Links';
+
+  @override
+  String get searchChatType => 'Tipo de conversa';
+
+  @override
+  String get searchChatTypeAll => 'Todos os tipos';
 
   @override
   String get openChat => 'Abrir conversa';
@@ -197,6 +237,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get translationSection => 'Tradução';
 
   @override
+  String get mediaSection => 'Media';
+
+  @override
   String get targetLanguageLabel => 'Idioma de destino padrão';
 
   @override
@@ -215,6 +258,34 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get autoIncomingHint =>
       'Aplica-se somente às novas mensagens desta conversa.';
+
+  @override
+  String get autoplayVideo => 'Autoplay videos';
+
+  @override
+  String get autoplayVideoHint =>
+      'Play videos automatically when they are visible in the chat.';
+
+  @override
+  String get autoDownloadWifi => 'Auto-download media on Wi-Fi';
+
+  @override
+  String get autoDownloadWifiHint =>
+      'Downloads media up to 10 MB per item. Manual download is always available.';
+
+  @override
+  String get autoDownloadCellular => 'Auto-download media on mobile data';
+
+  @override
+  String get autoDownloadCellularHint =>
+      'Keep disabled to avoid unexpected mobile data usage.';
+
+  @override
+  String get autoDownloadLimit => 'Wi-Fi auto-download limit';
+
+  @override
+  String get autoDownloadLimitHint =>
+      'The maximum size per item when Wi-Fi auto-download is enabled.';
 
   @override
   String get saveSettings => 'Salvar configurações';
@@ -247,7 +318,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get deleteMessage => 'Excluir';
 
   @override
+  String get pinMessage => 'Fixar mensagem';
+
+  @override
+  String get unpinMessage => 'Desafixar mensagem';
+
+  @override
   String get messageActions => 'Ações da mensagem';
+
+  @override
+  String get reactMessage => 'Reagir';
 
   @override
   String get sendMessage => 'Enviar mensagem';
@@ -626,6 +706,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get presenceOnline => 'Online';
 
   @override
+  String get activityTyping => 'digitando…';
+
+  @override
+  String get activityRecordingVoiceNote => 'gravando uma mensagem de voz…';
+
+  @override
   String get presenceOffline => 'Offline';
 
   @override
@@ -800,4 +886,16 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => 'Álbum de mídia enviado';
+
+  @override
+  String get searchChatsSection => 'Conversas';
+
+  @override
+  String get searchContactsSection => 'Contactos';
+
+  @override
+  String get searchMessagesSection => 'Mensagens';
+
+  @override
+  String get profileMedia => 'Mídia';
 }

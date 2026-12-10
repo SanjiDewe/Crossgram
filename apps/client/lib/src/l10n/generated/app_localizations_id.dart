@@ -25,6 +25,21 @@ class AppLocalizationsId extends AppLocalizations {
   String get chatListTitle => 'Chat';
 
   @override
+  String get profileTitle => 'Profil';
+
+  @override
+  String get profileLoadFailed => 'Profil Telegram ini tidak dapat dimuat.';
+
+  @override
+  String get usernameLabel => 'Nama pengguna';
+
+  @override
+  String get bioLabel => 'Bio';
+
+  @override
+  String get descriptionLabel => 'Deskripsi';
+
+  @override
   String get loadingChats => 'Memuat chat Telegram…';
 
   @override
@@ -90,6 +105,30 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get searchChatsHint => 'Cari chat';
+
+  @override
+  String get searchFilter => 'Filter pencarian';
+
+  @override
+  String get searchFilterAll => 'Semua';
+
+  @override
+  String get searchFilterPhotos => 'Foto';
+
+  @override
+  String get searchFilterVideos => 'Video';
+
+  @override
+  String get searchFilterFiles => 'File';
+
+  @override
+  String get searchFilterLinks => 'Tautan';
+
+  @override
+  String get searchChatType => 'Jenis chat';
+
+  @override
+  String get searchChatTypeAll => 'Semua jenis chat';
 
   @override
   String get openChat => 'Buka chat';
@@ -196,6 +235,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get translationSection => 'Terjemahan';
 
   @override
+  String get mediaSection => 'Media';
+
+  @override
   String get targetLanguageLabel => 'Bahasa target default';
 
   @override
@@ -213,6 +255,34 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get autoIncomingHint => 'Hanya berlaku untuk pesan baru di chat ini.';
+
+  @override
+  String get autoplayVideo => 'Autoplay videos';
+
+  @override
+  String get autoplayVideoHint =>
+      'Play videos automatically when they are visible in the chat.';
+
+  @override
+  String get autoDownloadWifi => 'Auto-download media on Wi-Fi';
+
+  @override
+  String get autoDownloadWifiHint =>
+      'Downloads media up to 10 MB per item. Manual download is always available.';
+
+  @override
+  String get autoDownloadCellular => 'Auto-download media on mobile data';
+
+  @override
+  String get autoDownloadCellularHint =>
+      'Keep disabled to avoid unexpected mobile data usage.';
+
+  @override
+  String get autoDownloadLimit => 'Wi-Fi auto-download limit';
+
+  @override
+  String get autoDownloadLimitHint =>
+      'The maximum size per item when Wi-Fi auto-download is enabled.';
 
   @override
   String get saveSettings => 'Simpan pengaturan';
@@ -245,7 +315,16 @@ class AppLocalizationsId extends AppLocalizations {
   String get deleteMessage => 'Hapus';
 
   @override
+  String get pinMessage => 'Sematkan pesan';
+
+  @override
+  String get unpinMessage => 'Lepas sematan pesan';
+
+  @override
   String get messageActions => 'Aksi pesan';
+
+  @override
+  String get reactMessage => 'Reaksi';
 
   @override
   String get sendMessage => 'Kirim pesan';
@@ -622,6 +701,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get presenceOnline => 'Online';
 
   @override
+  String get activityTyping => 'sedang mengetik…';
+
+  @override
+  String get activityRecordingVoiceNote => 'sedang merekam pesan suara…';
+
+  @override
   String get presenceOffline => 'Offline';
 
   @override
@@ -794,4 +879,16 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => 'Album media terkirim';
+
+  @override
+  String get searchChatsSection => 'Chat';
+
+  @override
+  String get searchContactsSection => 'Kontak';
+
+  @override
+  String get searchMessagesSection => 'Pesan';
+
+  @override
+  String get profileMedia => 'Media';
 }
