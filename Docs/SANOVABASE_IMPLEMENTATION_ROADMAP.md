@@ -23,7 +23,7 @@ shell foundation only; it does not claim full visual parity or platform E2E.
 The next chat-list increment adds selected/hover surfaces, compact row density,
 and visible pinned/muted/unread state while preserving row-level context menus.
 
-The local change set extends commit `e2ef5b7` with chat/contact/message search; mute/unmute, confirmed clear-history, and custom folders; media progress, download cancel, queued sending and retry; photo/video album send and receive grouping; in-app audio/video playback; thumbnail downloads; camera photo/video-note capture on supported platforms; and an Apple simulator timeout increase. The 246-test count in the original historical note is superseded by the current 254-test checkpoint below. The current checkpoint adds TDLib-backed standard/custom reaction state and standard-emoji add/remove UI, cursor-aware message search with a Load more action, localized content/chat-type/date/date-range and sender filters, localized incoming typing/voice-recording activity headers, debounced outgoing typing/cancel plus media upload/voice-recording chat actions, conversation-header navigation to TDLib-backed user/group/channel profiles by chat ID (without requiring a public username), and cursor-based profile shared-media loading; targeted reducer, TDLib, runtime, profile, and widget tests cover the new paths, while account/device E2E remains pending. The root chat list also auto-pages as the user approaches its end, retaining a manual load-more fallback. See the [capability gap map](SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md) for exact limits. Hosted CI, platform builds, and real-account E2E for the latest fix commit remain pending.
+The local change set extends the earlier foundation with chat/contact/message search; mute/unmute, confirmed clear-history, and custom folders; media progress, download cancel, queued sending and retry; photo/video album send and receive grouping; in-app audio/video playback; thumbnail downloads; camera photo/video-note capture on supported platforms; and an Apple simulator timeout increase. The current checkpoint adds TDLib-backed standard/custom reaction state and add/remove UI, cursor-aware message search with a Load more action, localized content/chat-type/date/date-range and sender filters, localized incoming typing/voice-recording activity headers, debounced outgoing typing/cancel plus media upload/voice-recording chat actions, conversation-header navigation to TDLib-backed user/group/channel profiles by chat ID (without requiring a public username), and cursor-based profile shared-media loading. The root chat list also auto-pages as the user approaches its end, retaining a manual load-more fallback. The local full suite is now 260 tests; account/device E2E, hosted CI for the newest checkpoint, and platform builds remain separate gates. See the [capability gap map](SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md) for exact limits.
 
 ## Current implementation baseline
 
@@ -33,6 +33,11 @@ The historical checkpoint counts in the opening summary are superseded by the
 
 Any earlier 254-test references in historical scope paragraphs are superseded
 by this 260-test checkpoint.
+
+The long product-scope paragraph below retains its original dated wording for
+traceability; its embedded historical test count and CI wording do not describe
+the current branch. Use the 260-test checkpoint and the capability gap map's
+latest verification section as the authoritative current evidence.
 
 - **Search parity checkpoint (10 December):** message search now exposes sender username/ID, date, content, and chat-type filters through a localized picker. Known chats, contacts, and public chats use TDLib search endpoints; public results are deduplicated against known-chat results. The adapter and widget suites cover sender payloads, public-chat resolution, and dialog lifecycle.
 - **Search navigation checkpoint (10 December):** selecting a message result carries its TDLib message ID into the conversation and attempts to reveal it after the current history page renders; if older history is available, the client requests a bounded number of additional pages before giving up honestly.
@@ -158,10 +163,9 @@ Keep core and product code independent of Telegram and concrete AI/payment provi
   dedicated behavior for semantic entities and custom emoji; review the
   product's three-minute voice-note cap before treating it as final policy.
 - Verify the latest local source with an authorized Windows account before
-  expanding the real-device matrix. Current source has no CI result; the
-  230-test suite is local evidence for this checkpoint. The Windows debug build
-  was not rerun for this checkpoint; Android build evidence is from the prior
-  source snapshot.
+  expanding the real-device matrix. The current local evidence is the
+  260-test suite and clean analyzer; Windows debug build and authorized-account
+  E2E remain separate gates.
 - Validate normal voice-note capture/send/receive, media open/playback,
   permission updates for groups/channels, notifications, reconnect, and
   history restart behavior on Windows.
