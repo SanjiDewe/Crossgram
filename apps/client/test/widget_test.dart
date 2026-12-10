@@ -1245,4 +1245,28 @@ void main() {
     await tester.tap(find.text('Pin message'));
     expect(requestedPinned, isTrue);
   });
+
+  testWidgets('pinned message is surfaced in a tappable conversation banner', (
+    WidgetTester tester,
+  ) async {
+    const message = LocalMessageState(
+      identity: MessageIdentity(chatId: ChatId(42), messageId: 10),
+      originalText: 'Important announcement',
+      isOutgoing: false,
+      delivery: TelegramUpdateDelivery.live,
+      isPinned: true,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Chat',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [message],
+        ),
+      ),
+    );
+    expect(find.text('Important announcement'), findsNWidgets(2));
+    await tester.tap(find.text('Important announcement').first);
+    await tester.pumpAndSettle();
+  });
 }

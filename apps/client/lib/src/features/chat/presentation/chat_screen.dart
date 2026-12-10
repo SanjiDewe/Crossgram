@@ -285,6 +285,9 @@ class _ChatScreenState extends State<ChatScreen> {
     final selectedMessages = widget.messages
         .where((message) => _selectedMessages.contains(message.identity))
         .toList(growable: false);
+    final pinnedMessage = widget.messages
+        .where((message) => message.isPinned)
+        .lastOrNull;
     final selectionMode = selectedMessages.isNotEmpty;
     return Scaffold(
       appBar: AppBar(
@@ -358,6 +361,48 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
       body: Column(
         children: [
+          if (pinnedMessage case final pinned?)
+            Material(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              child: InkWell(
+                onTap: () {
+                  final target = _messageKeys[pinned.identity]?.currentContext;
+                  if (target != null) {
+                    Scrollable.ensureVisible(
+                      target,
+                      alignment: .45,
+                      duration: const Duration(milliseconds: 280),
+                      curve: Curves.easeOutCubic,
+                    );
+                  }
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.push_pin,
+                        size: 18,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          pinned.originalText.isEmpty
+                              ? l10n.pinMessage
+                              : pinned.originalText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           if (widget.historyState.phase == ChatHistoryPhase.failed &&
               widget.messages.isNotEmpty)
             ListTile(
