@@ -29,13 +29,43 @@ final class MediaAutoDownloadCoordinator {
   final MediaNetworkConnectivity _network;
   final MediaAutoDownloadPolicy _policy;
   final Set<int> _inFlight = <int>{};
+  final Map<int, TelegramMediaAttachment> _visible =
+      <int, TelegramMediaAttachment>{};
+  StreamSubscription<MediaAutoDownloadNetwork>? _networkSubscription;
 
-  Future<void> downloadIfEligible(TelegramMediaAttachment attachment) async {
+  void updateVisibleMedia(Iterable<TelegramMediaAttachment> attachments) {
+    _visible
+      ..clear()
+      ..addEntries(
+        attachments
+            .where((attachment) => attachment.fileId != null)
+            .map((attachment) => MapEntry(attachment.fileId!, attachment)),
+      );
+    _networkSubscription ??= _network.changes.listen((_) {
+      unawaited(_downloadVisible());
+    });
+    unawaited(_downloadVisible());
+  }
+
+  Future<void> _downloadVisible() async {
+    if (_visible.isEmpty) return;
+    final network = await _network.current();
+    for (final attachment in List<TelegramMediaAttachment>.of(
+      _visible.values,
+    )) {
+      await _downloadIfEligible(attachment, network);
+    }
+  }
+
+  Future<void> _downloadIfEligible(
+    TelegramMediaAttachment attachment,
+    MediaAutoDownloadNetwork network,
+  ) async {
     final fileId = attachment.fileId;
     if (fileId == null || _inFlight.contains(fileId)) return;
     final decision = _policy.decide(
       preferences: _preferences.snapshot(),
-      network: await _network.current(),
+      network: network,
       attachment: attachment,
     );
     if (decision != MediaAutoDownloadDecision.allowed) return;
@@ -56,5 +86,11 @@ final class MediaAutoDownloadCoordinator {
     } finally {
       _inFlight.remove(fileId);
     }
+  }
+
+  Future<void> close() async {
+    await _networkSubscription?.cancel();
+    _networkSubscription = null;
+    _visible.clear();
   }
 }

@@ -54,7 +54,7 @@ class ChatScreen extends StatefulWidget {
     this.operationInProgress = false,
     this.onCancelOperation,
     this.onDownloadMedia,
-    this.onAutoDownloadMedia,
+    this.onVisibleMediaChanged,
     this.onCancelMediaDownload,
     this.onOpenMedia,
     this.onOpenChatProfile,
@@ -110,7 +110,7 @@ class ChatScreen extends StatefulWidget {
   final bool operationInProgress;
   final VoidCallback? onCancelOperation;
   final ValueChanged<TelegramMediaAttachment>? onDownloadMedia;
-  final ValueChanged<TelegramMediaAttachment>? onAutoDownloadMedia;
+  final ValueChanged<List<TelegramMediaAttachment>>? onVisibleMediaChanged;
   final ValueChanged<int>? onCancelMediaDownload;
   final ValueChanged<String>? onOpenMedia;
   final VoidCallback? onOpenChatProfile;
@@ -172,9 +172,10 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _probeVisibleMedia() {
-    if (!mounted || widget.onAutoDownloadMedia == null) return;
+    if (!mounted || widget.onVisibleMediaChanged == null) return;
     final viewport = MediaQuery.sizeOf(context);
     final seen = <int>{};
+    final visible = <TelegramMediaAttachment>[];
     for (final message in widget.messages) {
       final media = message.media;
       final fileId = media?.fileId;
@@ -187,9 +188,10 @@ class _ChatScreenState extends State<ChatScreen> {
           rect.top < viewport.height &&
           rect.right > 0 &&
           rect.left < viewport.width) {
-        widget.onAutoDownloadMedia!(media);
+        visible.add(media);
       }
     }
+    widget.onVisibleMediaChanged!(visible);
   }
 
   @override

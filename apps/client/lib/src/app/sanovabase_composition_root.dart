@@ -194,6 +194,7 @@ final class SanovabaseCompositionRoot {
 
   Future<void> close() async {
     await notifications.close();
+    await mediaAutoDownload?.close();
     await mediaNetwork.close();
   }
 
