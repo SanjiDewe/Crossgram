@@ -138,6 +138,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final Set<MessageIdentity> _selectedMessages = {};
   final Set<MessageIdentity> _nonCopyableSelectedMessages = {};
   final Map<MessageIdentity, GlobalKey> _messageKeys = {};
+  final Set<int> _visibleMediaFileIds = <int>{};
   int _targetRevealAttempts = 0;
 
   @override
@@ -175,6 +176,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if (!mounted || widget.onVisibleMediaChanged == null) return;
     final viewport = MediaQuery.sizeOf(context);
     final seen = <int>{};
+    final visibleFileIds = <int>{};
     final visible = <TelegramMediaAttachment>[];
     for (final message in widget.messages) {
       final media = message.media;
@@ -194,6 +196,7 @@ class _ChatScreenState extends State<ChatScreen> {
           rect.top < viewport.height &&
           rect.right > 0 &&
           rect.left < viewport.width) {
+        visibleFileIds.add(fileId);
         if (message.mediaAlbumId == null) {
           visible.add(media);
         } else {
@@ -210,6 +213,16 @@ class _ChatScreenState extends State<ChatScreen> {
           }
         }
       }
+    }
+    final sameVisibleMedia =
+        _visibleMediaFileIds.length == visibleFileIds.length &&
+        _visibleMediaFileIds.containsAll(visibleFileIds);
+    if (!sameVisibleMedia) {
+      setState(() {
+        _visibleMediaFileIds
+          ..clear()
+          ..addAll(visibleFileIds);
+      });
     }
     widget.onVisibleMediaChanged!(visible);
   }
@@ -408,7 +421,13 @@ class _ChatScreenState extends State<ChatScreen> {
                                   onDownloadMedia: widget.onDownloadMedia,
                                   onCancelMediaDownload:
                                       widget.onCancelMediaDownload,
-                                  autoplayVideo: widget.autoplayVideo,
+                                  autoplayVideo:
+                                      widget.autoplayVideo &&
+                                      album.any(
+                                        (item) => _visibleMediaFileIds.contains(
+                                          item.media?.fileId,
+                                        ),
+                                      ),
                                 ),
                               ),
                             );
@@ -442,7 +461,11 @@ class _ChatScreenState extends State<ChatScreen> {
                               onDownloadMedia: widget.onDownloadMedia,
                               onCancelMediaDownload:
                                   widget.onCancelMediaDownload,
-                              autoplayVideo: widget.autoplayVideo,
+                              autoplayVideo:
+                                  widget.autoplayVideo &&
+                                  _visibleMediaFileIds.contains(
+                                    message.media?.fileId,
+                                  ),
                               onOpenMedia: widget.onOpenMedia,
                               onOpenTelegramProfile:
                                   widget.onOpenTelegramProfile,

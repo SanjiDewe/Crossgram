@@ -499,7 +499,9 @@ No production account, endpoint, or data was used.
   auto-download disabled; Wi-Fi limit 10 MB). Auto-download switches and limit
   are persisted policy state. `MediaAutoDownloadPolicy` and the runtime
   coordinator now classify connectivity, gate downloads to visible media, and
-  schedule TDLib downloads only when the policy allows them. Reachability,
+  schedule TDLib downloads only when the policy allows them. Video autoplay is
+  gated by the same visible set; audio and voice notes remain explicit-click
+  only. Reachability,
   storage/codec failures, and real-device behavior remain validation gates; no
   hidden retry loop is used.
 

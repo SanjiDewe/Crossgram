@@ -199,7 +199,8 @@ auto-download paths off); manual downloads remain available. The auto-download
 switches are enforced through `MediaAutoDownloadPolicy` and a coordinator that
 uses `connectivity_plus` on visible media only; unknown/offline transports,
 missing sizes, existing local files, and over-limit Wi-Fi items fail closed.
-Manual downloads remain available. The remaining validation is real-device
+Video autoplay is also gated by the same visible-media set, while audio and
+voice notes remain explicit-click only. Manual downloads remain available. The remaining validation is real-device
 behavior for platform connectivity and codec/storage failures; the coordinator
 does not run a hidden retry loop. `flutter analyze --no-pub` is clean and the
 full Flutter suite passes 253 tests.
