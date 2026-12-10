@@ -155,6 +155,54 @@ final class TelegramSendReceipt {
 
 enum TelegramMediaKind { photo, video, document, audio, voiceNote, animation }
 
+final class TelegramPollOption {
+  const TelegramPollOption({
+    required this.id,
+    required this.text,
+    required this.voterCount,
+    required this.votePercentage,
+    required this.isChosen,
+    required this.isBeingChosen,
+  });
+
+  final String id;
+  final String text;
+  final int voterCount;
+  final int votePercentage;
+  final bool isChosen;
+  final bool isBeingChosen;
+}
+
+final class TelegramPoll {
+  const TelegramPoll({
+    required this.id,
+    required this.question,
+    required this.options,
+    required this.totalVoterCount,
+    required this.isAnonymous,
+    required this.allowsMultipleAnswers,
+    required this.allowsRevoting,
+    required this.canSeeResults,
+    required this.isClosed,
+    this.isQuiz = false,
+    this.correctOptionIds = const [],
+    this.explanation,
+  });
+
+  final int id;
+  final String question;
+  final List<TelegramPollOption> options;
+  final int totalVoterCount;
+  final bool isAnonymous;
+  final bool allowsMultipleAnswers;
+  final bool allowsRevoting;
+  final bool canSeeResults;
+  final bool isClosed;
+  final bool isQuiz;
+  final List<int> correctOptionIds;
+  final String? explanation;
+}
+
 /// Metadata TDLib provides for a media attachment. File bytes stay in the
 /// account's local TDLib storage and are never sent through Sanovabase.
 final class TelegramMediaAttachment {
@@ -528,6 +576,7 @@ final class TelegramMessageUpdate extends TelegramUpdate {
     this.reactions = const [],
     this.isPinned,
     this.replyToMessageId,
+    this.poll,
   });
 
   final ChatId chatId;
@@ -548,6 +597,13 @@ final class TelegramMessageUpdate extends TelegramUpdate {
   final List<TelegramMessageReaction> reactions;
   final bool? isPinned;
   final int? replyToMessageId;
+  final TelegramPoll? poll;
+}
+
+final class TelegramPollUpdate extends TelegramUpdate {
+  const TelegramPollUpdate(this.poll);
+
+  final TelegramPoll poll;
 }
 
 final class TelegramMessagePinnedUpdate extends TelegramUpdate {

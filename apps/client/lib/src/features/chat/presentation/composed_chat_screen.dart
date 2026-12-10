@@ -13,6 +13,7 @@ import '../../../telegram/application/telegram_chat_media_search_port.dart';
 import '../../../telegram/application/telegram_message_retry_port.dart';
 import '../../../telegram/application/telegram_message_capabilities_port.dart';
 import '../../../telegram/application/telegram_message_reactions_port.dart';
+import '../../../telegram/application/telegram_poll_port.dart';
 import '../../../telegram/application/telegram_chat_send_capabilities_port.dart';
 import '../../../telegram/application/telegram_media_port.dart';
 import '../../../telegram/application/telegram_user_presence_port.dart';
@@ -305,6 +306,9 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
             ? null
             : (message, reaction, selected) =>
                   _setMessageReaction(message, reaction, selected),
+        onVotePoll: _pollPort == null || _operationInProgress
+            ? null
+            : (message, optionIds) => _setPollAnswer(message, optionIds),
         loadMessageCapabilities: _messageCapabilities == null
             ? null
             : (message) => _messageCapabilities!.getMessageCapabilities(
@@ -457,6 +461,22 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       messageId: message.identity.messageId,
       reaction: reaction,
       selected: selected,
+    );
+  }
+
+  TelegramPollPort? get _pollPort =>
+      widget.composition.telegramClient is TelegramPollPort
+      ? widget.composition.telegramClient as TelegramPollPort
+      : null;
+
+  Future<void> _setPollAnswer(
+    LocalMessageState message,
+    List<int> optionIds,
+  ) async {
+    await _pollPort!.setPollAnswer(
+      chatId: _chatId,
+      messageId: message.identity.messageId,
+      optionIds: optionIds,
     );
   }
 

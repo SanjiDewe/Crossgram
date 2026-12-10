@@ -17,6 +17,7 @@ import '../application/telegram_chat_media_search_port.dart';
 import '../application/telegram_client_port.dart';
 import '../application/telegram_message_actions_port.dart';
 import '../application/telegram_message_reactions_port.dart';
+import '../application/telegram_poll_port.dart';
 import '../application/telegram_message_retry_port.dart';
 import '../application/telegram_message_capabilities_port.dart';
 import '../application/telegram_message_view_port.dart';
@@ -57,6 +58,7 @@ final class TdJsonTelegramClient
         TelegramAuthorizationPort,
         TelegramMessageActionsPort,
         TelegramMessageReactionsPort,
+        TelegramPollPort,
         TelegramMessageRetryPort,
         TelegramMessageCapabilitiesPort,
         TelegramMessageViewPort,
@@ -191,6 +193,23 @@ final class TdJsonTelegramClient
       'reaction_type': _reactionTypeJson(reaction.kind, reaction.value),
       if (selected) 'is_big': false,
       if (selected) 'update_recent_reactions': true,
+    });
+  }
+
+  @override
+  Future<void> setPollAnswer({
+    required ChatId chatId,
+    required int messageId,
+    required List<int> optionIds,
+  }) async {
+    if (messageId <= 0 || optionIds.any((id) => id < 0)) {
+      throw ArgumentError('poll answer contains an invalid identifier');
+    }
+    await _request({
+      '@type': 'setPollAnswer',
+      'chat_id': chatId.value,
+      'message_id': messageId,
+      'option_ids': optionIds,
     });
   }
 
@@ -2042,6 +2061,12 @@ final class TdJsonTelegramClient
             ),
           );
         }
+      case 'updatePoll':
+        final poll = update['poll'];
+        if (poll is Map<String, dynamic>) {
+          final mapped = _mapPoll(poll);
+          if (mapped != null) _updates.add(TelegramPollUpdate(mapped));
+        }
       case 'updateMessageIsPinned':
         final chatId = _asInt(update['chat_id']);
         final messageId = _asInt(update['message_id']);
@@ -2354,6 +2379,7 @@ final class TdJsonTelegramClient
     final isOutgoing = message['is_outgoing'] == true;
     _messageDirections[(chatId, messageId)] = isOutgoing;
     final media = mappedContent?.media;
+    final poll = mappedContent?.poll;
     if (media?.thumbnailFileId case final thumbnailFileId?) {
       if (media?.thumbnailLocalPath == null) {
         _downloadFileInBackground(thumbnailFileId);
@@ -2378,6 +2404,7 @@ final class TdJsonTelegramClient
       reactions: _mapMessageReactions(message['interaction_info']),
       isPinned: message['is_pinned'] == true,
       replyToMessageId: _replyToMessageId(message['reply_to']),
+      poll: poll,
     );
   }
 
@@ -2853,10 +2880,61 @@ final class TdJsonTelegramClient
     }
   }
 
+  static TelegramPoll? _mapPoll(Map<String, dynamic> value) {
+    final id = _asInt(value['id']);
+    final question = _mapFormattedText(value['question']);
+    final options = value['options'];
+    if (id == null || options is! List<Object?>) return null;
+    final mappedOptions = <TelegramPollOption>[];
+    for (final option in options) {
+      if (option is! Map<String, dynamic>) continue;
+      final optionId = _nonEmptyString(option['id']);
+      if (optionId == null) continue;
+      mappedOptions.add(
+        TelegramPollOption(
+          id: optionId,
+          text: _mapFormattedText(option['text']).text,
+          voterCount: _asInt(option['voter_count']) ?? 0,
+          votePercentage: _asInt(option['vote_percentage']) ?? 0,
+          isChosen: option['is_chosen'] == true,
+          isBeingChosen: option['is_being_chosen'] == true,
+        ),
+      );
+    }
+    final type = value['type'];
+    final isQuiz =
+        type is Map<String, dynamic> && type['@type'] == 'pollTypeQuiz';
+    final quizType = isQuiz ? type : null;
+    final correctOptionIds =
+        (quizType?['correct_option_ids'] as List<Object?>?)
+            ?.map(_asInt)
+            .whereType<int>()
+            .toList(growable: false) ??
+        const <int>[];
+    final explanation = quizType == null
+        ? null
+        : _mapFormattedText(quizType['explanation']).text;
+    return TelegramPoll(
+      id: id,
+      question: question.text,
+      options: List.unmodifiable(mappedOptions),
+      totalVoterCount: _asInt(value['total_voter_count']) ?? 0,
+      isAnonymous: value['is_anonymous'] == true,
+      allowsMultipleAnswers: value['allows_multiple_answers'] == true,
+      allowsRevoting: value['allows_revoting'] == true,
+      canSeeResults: value['can_see_results'] == true,
+      isClosed: value['is_closed'] == true,
+      isQuiz: isQuiz,
+      correctOptionIds: correctOptionIds,
+      explanation: explanation?.isEmpty == true ? null : explanation,
+    );
+  }
+
   static ({
     String text,
     List<TelegramTextEntity> entities,
     TelegramMediaAttachment? media,
+    TelegramPoll? poll,
   })?
   _mapMessageContent(Map<String, dynamic> content) {
     switch (content['@type']) {
@@ -2866,6 +2944,17 @@ final class TdJsonTelegramClient
           text: formatted.text,
           entities: formatted.entities,
           media: null,
+          poll: null,
+        );
+      case 'messagePoll':
+        final rawPoll = content['poll'];
+        final poll = rawPoll is Map<String, dynamic> ? _mapPoll(rawPoll) : null;
+        final description = _mapFormattedText(content['description']);
+        return (
+          text: description.text,
+          entities: description.entities,
+          media: null,
+          poll: poll,
         );
       case 'messagePhoto':
         final photo = content['photo'];
@@ -2874,6 +2963,7 @@ final class TdJsonTelegramClient
           text: caption.text,
           entities: caption.entities,
           media: _mapPhoto(photo),
+          poll: null,
         );
       case 'messageVideo':
         return _mapNamedMedia(
@@ -2926,6 +3016,7 @@ final class TdJsonTelegramClient
     String text,
     List<TelegramTextEntity> entities,
     TelegramMediaAttachment? media,
+    TelegramPoll? poll,
   })
   _mapNamedMedia(
     Map<String, dynamic> content, {
@@ -2942,6 +3033,7 @@ final class TdJsonTelegramClient
       text: caption.text,
       entities: caption.entities,
       media: _mapFileMedia(kind, file, details),
+      poll: null,
     );
   }
 

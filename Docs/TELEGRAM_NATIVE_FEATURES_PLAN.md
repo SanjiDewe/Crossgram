@@ -28,6 +28,19 @@ chats. Branch ini harus dibuat dan dibandingkan terhadap branch parity di atas;
 
 ## Urutan pengerjaan
 
+## Status implementasi pada branch ini
+
+- Poll history dan live update sudah memiliki model domain, TDLib mapping,
+  runtime projection, Unigram-style bubble, voting single/multiple choice, dan
+  quiz rendering. Contract test mencakup `messagePoll`, `updatePoll`, dan
+  `setPollAnswer`; seluruh suite Flutter lulus.
+- Poll creation melalui `inputMessagePoll`, callback/poll error state, dan
+  real-account E2E masih terbuka sebelum polls dapat dinyatakan selesai.
+- Lima keluarga lain belum diklaim selesai. Calls, Web Apps/payment provider,
+  Telegram-native payments, dan secret chats memerlukan keputusan atau
+  prasyarat keamanan yang belum tersedia; tidak ada implementasi palsu yang
+  ditambahkan untuk menutup gap tersebut.
+
 ### 1. Polls dan quizzes
 
 Scope awal:

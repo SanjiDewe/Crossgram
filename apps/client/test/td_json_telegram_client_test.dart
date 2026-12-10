@@ -2080,6 +2080,90 @@ void main() {
     await timeoutHarness.close();
   });
 
+  test('sets poll answers using TDLib option positions', () async {
+    final harness = _Harness();
+    await harness.start();
+
+    final answer = harness.client.setPollAnswer(
+      chatId: const ChatId(55),
+      messageId: 7001,
+      optionIds: const [0, 2],
+    );
+    final request = await harness.nextRequest('setPollAnswer');
+    expect(request.body['chat_id'], 55);
+    expect(request.body['message_id'], 7001);
+    expect(request.body['option_ids'], [0, 2]);
+    harness.respond(request, {'@type': 'ok'});
+    await answer;
+    await harness.close();
+  });
+
+  test('maps poll history content and live poll updates', () async {
+    final harness = _Harness();
+    await harness.start();
+    final updates = <TelegramUpdate>[];
+    final subscription = harness.client.updates.listen(updates.add);
+
+    harness.update({
+      '@type': 'updateNewMessage',
+      'message': _pollMessage(id: 7001),
+    });
+    await _waitUntil(
+      () => updates.whereType<TelegramMessageUpdate>().isNotEmpty,
+    );
+    final message = updates.whereType<TelegramMessageUpdate>().single;
+    expect(message.poll?.question, 'Which platform?');
+    expect(message.poll?.options.map((option) => option.text), [
+      'Windows',
+      'Android',
+    ]);
+    expect(message.poll?.isQuiz, isTrue);
+    expect(message.poll?.correctOptionIds, [0]);
+    expect(message.poll?.explanation, 'TDLib says Windows.');
+
+    harness.update({
+      '@type': 'updatePoll',
+      'poll': {
+        '@type': 'poll',
+        'id': 42,
+        'question': {
+          '@type': 'formattedText',
+          'text': 'Which platform?',
+          'entities': [],
+        },
+        'options': [
+          {
+            '@type': 'pollOption',
+            'id': '0',
+            'text': {
+              '@type': 'formattedText',
+              'text': 'Windows',
+              'entities': [],
+            },
+            'voter_count': 2,
+            'vote_percentage': 100,
+            'is_chosen': true,
+            'is_being_chosen': false,
+          },
+        ],
+        'total_voter_count': 2,
+        'is_anonymous': true,
+        'type': {'@type': 'pollTypeRegular', 'allow_multiple_answers': false},
+        'allows_multiple_answers': false,
+        'allows_revoting': true,
+        'can_be_closed': false,
+        'is_closed': false,
+      },
+    });
+    await _waitUntil(() => updates.whereType<TelegramPollUpdate>().isNotEmpty);
+    final pollUpdate = updates.whereType<TelegramPollUpdate>().single;
+    expect(pollUpdate.poll.id, 42);
+    expect(pollUpdate.poll.options.single.isChosen, isTrue);
+
+    await subscription.cancel();
+    await harness.close();
+  });
+
   test(
     'getMe maps actual TDLib identity and destroy uses injected owner',
     () async {
@@ -2156,6 +2240,65 @@ Map<String, dynamic> _photoMessage({
       'text': 'photo caption',
       'entities': <Object?>[],
     },
+  },
+};
+
+Map<String, dynamic> _pollMessage({required int id}) => {
+  'id': id,
+  'chat_id': 55,
+  'date': 1700000000,
+  'is_outgoing': false,
+  'is_from_offline': false,
+  'sending_state': null,
+  'content': {
+    '@type': 'messagePoll',
+    'poll': {
+      '@type': 'poll',
+      'id': 42,
+      'question': {
+        '@type': 'formattedText',
+        'text': 'Which platform?',
+        'entities': [],
+      },
+      'options': [
+        {
+          '@type': 'pollOption',
+          'id': '0',
+          'text': {'@type': 'formattedText', 'text': 'Windows', 'entities': []},
+          'voter_count': 1,
+          'vote_percentage': 50,
+          'is_chosen': false,
+          'is_being_chosen': false,
+        },
+        {
+          '@type': 'pollOption',
+          'id': '1',
+          'text': {'@type': 'formattedText', 'text': 'Android', 'entities': []},
+          'voter_count': 1,
+          'vote_percentage': 50,
+          'is_chosen': false,
+          'is_being_chosen': false,
+        },
+      ],
+      'total_voter_count': 2,
+      'is_anonymous': true,
+      'type': {
+        '@type': 'pollTypeQuiz',
+        'correct_option_ids': [0],
+        'explanation': {
+          '@type': 'formattedText',
+          'text': 'TDLib says Windows.',
+          'entities': [],
+        },
+      },
+      'allows_multiple_answers': false,
+      'allows_revoting': true,
+      'can_be_closed': false,
+      'is_closed': false,
+    },
+    'is_anonymous': true,
+    'allow_multiple_answers': false,
+    'is_closed': false,
   },
 };
 
