@@ -34,6 +34,7 @@ import 'chat_list_screen.dart';
 import 'chat_screen.dart';
 import 'camera_media_capture_dialog.dart';
 import 'telegram_peer_profile_screen.dart';
+import 'telegram_web_app_screen.dart';
 
 class ComposedChatScreen extends StatefulWidget {
   const ComposedChatScreen({
@@ -510,7 +511,13 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
           botUserId: botUserId,
           url: url,
         );
-        if (!await launchUrl(uri)) _showBotFeedback('Web App could not open.');
+        if (mounted) {
+          await Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => TelegramWebAppScreen(uri: uri),
+            ),
+          );
+        }
       } on Object {
         if (mounted) _showBotFeedback('Web App could not open.');
       }
