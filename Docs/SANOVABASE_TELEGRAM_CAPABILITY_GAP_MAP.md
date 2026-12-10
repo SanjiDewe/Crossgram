@@ -387,16 +387,13 @@ verified. Platform readiness is a separate axis from source feature coverage.
 
 ### Latest local verification
 
-On 9 December 2026, the local Flutter suite passed all 234 tests before the
-reaction checkpoint. The current targeted reducer/TDLib suite passes all 39
-tests after fixing
-an unhandled background thumbnail/avatar-download error during TDLib client
-shutdown. `dart format --output=none --set-exit-if-changed lib test` passed.
-`flutter analyze --no-pub` reported no issues in the latest completed quality
-run after replacing three forced-null callbacks with null-aware callback
-references to satisfy CI. The latest hosted secret scan and Flutter quality
-workflow passed; Windows and Apple native jobs remain in progress for the
-latest media checkpoint, and authorized real-account E2E is still separate.
+On 10 December 2026, the full Flutter suite passed all 250 tests after the
+visible-media auto-download and network-change wiring. The focused widget,
+composition-root, and media-policy tests also passed. `dart
+format --output=none --set-exit-if-changed lib test` and
+`flutter analyze --no-pub` reported no issues. The latest hosted secret scan
+and Flutter quality workflow remain separate evidence gates; Windows and Apple
+native builds and authorized real-account E2E still require their own runs.
 `.agents/` and
 `skills-lock.json` remain ignored local skill-installation files.
 
