@@ -1313,6 +1313,7 @@ void main() {
         'messages': [
           {
             ..._textMessage(id: 21, isFromOffline: true),
+            'reply_to': {'@type': 'messageReplyToMessage', 'message_id': 9},
             'content': {
               '@type': 'messageText',
               'text': {
@@ -1365,6 +1366,7 @@ void main() {
       expect(message.entities[1].argument, 'https://example.com');
       expect(message.entities[2].kind, TelegramTextEntityKind.customEmoji);
       expect(message.entities[2].argument, '987');
+      expect(message.replyToMessageId, 9);
       await harness.close();
     },
   );

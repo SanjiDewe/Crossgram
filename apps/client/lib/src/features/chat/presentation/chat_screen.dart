@@ -272,6 +272,17 @@ class _ChatScreenState extends State<ChatScreen> {
     });
   }
 
+  String? _replyPreviewText(LocalMessageState message) {
+    final replyId = message.replyToMessageId;
+    if (replyId == null) return null;
+    final replied = widget.messages
+        .where((item) => item.identity.messageId == replyId)
+        .firstOrNull;
+    if (replied == null) return '#$replyId';
+    final text = replied.originalText.trim();
+    return text.isEmpty ? '#$replyId' : text;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = appLocalizationsOf(context);
@@ -489,6 +500,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             child: _MessageBubble(
                               key: ValueKey(message.identity),
                               message: message,
+                              replyToText: _replyPreviewText(message),
                               isSelected: _selectedMessages.contains(
                                 message.identity,
                               ),
@@ -1299,6 +1311,7 @@ class _MessageBubble extends StatelessWidget {
     required this.onSelect,
     this.showSender = false,
     required this.onOpenActions,
+    this.replyToText,
     this.onTranslate,
     this.onDownloadMedia,
     this.onCancelMediaDownload,
@@ -1314,6 +1327,7 @@ class _MessageBubble extends StatelessWidget {
   final bool selectionMode;
   final VoidCallback onSelect;
   final bool showSender;
+  final String? replyToText;
   final VoidCallback? onTranslate;
   final ValueChanged<Offset?> onOpenActions;
   final ValueChanged<TelegramMediaAttachment>? onDownloadMedia;
@@ -1374,6 +1388,26 @@ class _MessageBubble extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (replyToText case final preview?)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 6),
+                  padding: const EdgeInsets.only(left: 8),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      left: BorderSide(
+                        color: Theme.of(context).colorScheme.primary,
+                        width: 3,
+                      ),
+                    ),
+                  ),
+                  child: Text(
+                    preview,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
               if (showSender && sender != null)
                 InkWell(
                   onTap:

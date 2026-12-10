@@ -1269,4 +1269,33 @@ void main() {
     await tester.tap(find.text('Important announcement').first);
     await tester.pumpAndSettle();
   });
+
+  testWidgets('reply metadata renders a compact preview in the bubble', (
+    WidgetTester tester,
+  ) async {
+    const target = LocalMessageState(
+      identity: MessageIdentity(chatId: ChatId(42), messageId: 10),
+      originalText: 'Original message',
+      isOutgoing: false,
+      delivery: TelegramUpdateDelivery.live,
+    );
+    const reply = LocalMessageState(
+      identity: MessageIdentity(chatId: ChatId(42), messageId: 11),
+      originalText: 'My reply',
+      isOutgoing: true,
+      delivery: TelegramUpdateDelivery.live,
+      replyToMessageId: 10,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Chat',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [target, reply],
+        ),
+      ),
+    );
+    expect(find.text('Original message'), findsNWidgets(2));
+    expect(find.text('My reply'), findsOneWidget);
+  });
 }

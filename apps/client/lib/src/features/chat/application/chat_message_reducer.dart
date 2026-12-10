@@ -39,6 +39,7 @@ final class LocalMessageState {
     this.canRetry = false,
     this.reactions = const [],
     this.isPinned = false,
+    this.replyToMessageId,
   });
 
   final MessageIdentity identity;
@@ -59,6 +60,7 @@ final class LocalMessageState {
   final bool canRetry;
   final List<TelegramMessageReaction> reactions;
   final bool isPinned;
+  final int? replyToMessageId;
 
   LocalMessageState copyWith({
     String? originalText,
@@ -82,6 +84,7 @@ final class LocalMessageState {
     bool? canRetry,
     List<TelegramMessageReaction>? reactions,
     bool? isPinned,
+    int? replyToMessageId,
   }) {
     return LocalMessageState(
       identity: identity,
@@ -110,6 +113,7 @@ final class LocalMessageState {
       canRetry: canRetry ?? this.canRetry,
       reactions: reactions ?? this.reactions,
       isPinned: isPinned ?? this.isPinned,
+      replyToMessageId: replyToMessageId ?? this.replyToMessageId,
     );
   }
 }
@@ -187,6 +191,7 @@ final class ChatMessageReducer {
         canRetry: update.canRetry,
         reactions: update.reactions,
         isPinned: update.isPinned ?? false,
+        replyToMessageId: update.replyToMessageId,
       );
       _messages[identity] = inserted;
       return MessageReduction(message: inserted, inserted: true);
@@ -218,6 +223,7 @@ final class ChatMessageReducer {
             ? existing.reactions
             : update.reactions,
         isPinned: update.isPinned ?? existing.isPinned,
+        replyToMessageId: update.replyToMessageId ?? existing.replyToMessageId,
       );
       _messages[identity] = withMetadata;
       return MessageReduction(message: withMetadata, inserted: false);
@@ -239,6 +245,7 @@ final class ChatMessageReducer {
           ? existing.reactions
           : update.reactions,
       isPinned: update.isPinned ?? existing.isPinned,
+      replyToMessageId: update.replyToMessageId ?? existing.replyToMessageId,
       translationPhase: LocalTranslationPhase.none,
       clearTranslatedText: true,
       clearRequestKey: true,
@@ -334,6 +341,7 @@ final class ChatMessageReducer {
           ? existing?.translationError
           : null,
       isPinned: incoming.isPinned ?? false,
+      replyToMessageId: incoming.replyToMessageId,
     );
   }
 

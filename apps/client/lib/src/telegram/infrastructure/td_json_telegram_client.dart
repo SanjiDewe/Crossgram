@@ -2377,6 +2377,7 @@ final class TdJsonTelegramClient
       canRetry: _messageCanRetry(message),
       reactions: _mapMessageReactions(message['interaction_info']),
       isPinned: message['is_pinned'] == true,
+      replyToMessageId: _replyToMessageId(message['reply_to']),
     );
   }
 
@@ -2403,6 +2404,12 @@ final class TdJsonTelegramClient
       );
     }
     return List.unmodifiable(mapped);
+  }
+
+  int? _replyToMessageId(Object? value) {
+    if (value is! Map<String, dynamic>) return null;
+    if (value['@type'] != 'messageReplyToMessage') return null;
+    return _asInt(value['message_id']);
   }
 
   TelegramAvailableReaction? _mapReactionType(Map<String, dynamic> type) {
@@ -2478,6 +2485,7 @@ final class TdJsonTelegramClient
           canRetry: false,
           reactions: _mapMessageReactions(message['interaction_info']),
           isPinned: message['is_pinned'] == true,
+          replyToMessageId: _replyToMessageId(message['reply_to']),
         ),
       ),
     );
