@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/security/secure_secret_store.dart';
 import '../../features/chat/domain/chat_id.dart';
+import '../application/telegram_call_port.dart';
 import '../application/telegram_authorization_port.dart';
+import '../application/telegram_bot_port.dart';
 import '../application/telegram_chat_actions_port.dart';
 import '../application/telegram_chat_activity_port.dart';
 import '../application/telegram_chat_history_port.dart';
@@ -17,6 +19,7 @@ import '../application/telegram_chat_media_search_port.dart';
 import '../application/telegram_client_port.dart';
 import '../application/telegram_message_actions_port.dart';
 import '../application/telegram_message_reactions_port.dart';
+import '../application/telegram_poll_port.dart';
 import '../application/telegram_message_retry_port.dart';
 import '../application/telegram_message_capabilities_port.dart';
 import '../application/telegram_message_view_port.dart';
@@ -55,8 +58,11 @@ final class TdJsonTelegramClient
         TelegramMessageSearchPaginationPort,
         TelegramChatSendCapabilitiesPort,
         TelegramAuthorizationPort,
+        TelegramBotPort,
         TelegramMessageActionsPort,
         TelegramMessageReactionsPort,
+        TelegramPollPort,
+        TelegramCallPort,
         TelegramMessageRetryPort,
         TelegramMessageCapabilitiesPort,
         TelegramMessageViewPort,
@@ -192,6 +198,151 @@ final class TdJsonTelegramClient
       if (selected) 'is_big': false,
       if (selected) 'update_recent_reactions': true,
     });
+  }
+
+  @override
+  Future<void> setPollAnswer({
+    required ChatId chatId,
+    required int messageId,
+    required List<int> optionIds,
+  }) async {
+    if (messageId <= 0 || optionIds.any((id) => id < 0)) {
+      throw ArgumentError('poll answer contains an invalid identifier');
+    }
+    await _request({
+      '@type': 'setPollAnswer',
+      'chat_id': chatId.value,
+      'message_id': messageId,
+      'option_ids': optionIds,
+    });
+  }
+
+  @override
+  Future<int> createCall({
+    required int userId,
+    required TelegramCallProtocol protocol,
+    bool isVideo = false,
+  }) async {
+    if (userId <= 0) throw ArgumentError.value(userId, 'userId');
+    final response = await _request({
+      '@type': 'createCall',
+      'user_id': userId,
+      'protocol': _callProtocolJson(protocol),
+      'is_video': isVideo,
+    });
+    return _asInt(response['id']) ??
+        (throw StateError('TDLib createCall returned no call id'));
+  }
+
+  @override
+  Future<void> acceptCall({
+    required int callId,
+    required TelegramCallProtocol protocol,
+  }) async {
+    await _request({
+      '@type': 'acceptCall',
+      'call_id': callId,
+      'protocol': _callProtocolJson(protocol),
+    });
+  }
+
+  @override
+  Future<void> sendCallSignalingData({
+    required int callId,
+    required List<int> data,
+  }) async {
+    if (callId <= 0 || data.any((value) => value < 0 || value > 255)) {
+      throw ArgumentError('call signaling data contains an invalid value');
+    }
+    await _request({
+      '@type': 'sendCallSignalingData',
+      'call_id': callId,
+      'data': base64Encode(data),
+    });
+  }
+
+  @override
+  Future<void> discardCall({
+    required int callId,
+    bool isDisconnected = false,
+    String inviteLink = '',
+    int durationSeconds = 0,
+    bool isVideo = false,
+    int connectionId = 0,
+  }) async {
+    await _request({
+      '@type': 'discardCall',
+      'call_id': callId,
+      'is_disconnected': isDisconnected,
+      'invite_link': inviteLink,
+      'duration': durationSeconds,
+      'is_video': isVideo,
+      'connection_id': connectionId,
+    });
+  }
+
+  @override
+  Future<TelegramCallbackQueryAnswer> getCallbackQueryAnswer({
+    required ChatId chatId,
+    required int messageId,
+    required List<int> data,
+  }) async {
+    if (messageId <= 0 || data.any((value) => value < 0 || value > 255)) {
+      throw ArgumentError('callback query contains invalid data');
+    }
+    final response = await _request({
+      '@type': 'getCallbackQueryAnswer',
+      'chat_id': chatId.value,
+      'message_id': messageId,
+      'payload': {
+        '@type': 'callbackQueryPayloadData',
+        'data': base64Encode(data),
+      },
+    });
+    final text = _asString(response['text']);
+    final url = _nonEmptyString(response['url']);
+    return TelegramCallbackQueryAnswer(
+      text: text,
+      showAlert: response['show_alert'] == true,
+      url: url,
+    );
+  }
+
+  @override
+  Future<Uri> openWebApp({
+    required ChatId chatId,
+    required int botUserId,
+    required String url,
+  }) async {
+    final requested = Uri.tryParse(url);
+    if (requested == null ||
+        requested.scheme != 'https' ||
+        requested.host.isEmpty) {
+      throw ArgumentError('Web Apps require an HTTPS URL');
+    }
+    final response = await _request({
+      '@type': 'openWebApp',
+      'chat_id': chatId.value,
+      'bot_user_id': botUserId,
+      'url': url,
+      'parameters': {
+        '@type': 'webAppOpenParameters',
+        'theme': null,
+        'application_name': 'Sanovabase',
+        'mode': {'@type': 'webAppOpenModeFullSize'},
+      },
+    });
+    final webAppUrl = response['url'];
+    final value = webAppUrl is Map<String, dynamic>
+        ? _nonEmptyString(webAppUrl['url'])
+        : null;
+    final resolved = Uri.tryParse(value ?? '');
+    if (resolved == null ||
+        resolved.scheme != 'https' ||
+        resolved.host != requested.host) {
+      throw const TdJsonProtocolException('web_app_url_policy_rejected');
+    }
+    return resolved;
   }
 
   @override
@@ -2042,6 +2193,44 @@ final class TdJsonTelegramClient
             ),
           );
         }
+      case 'updatePoll':
+        final poll = update['poll'];
+        if (poll is Map<String, dynamic>) {
+          final mapped = _mapPoll(poll);
+          if (mapped != null) _updates.add(TelegramPollUpdate(mapped));
+        }
+      case 'updateCall':
+        final call = update['call'];
+        if (call is Map<String, dynamic>) {
+          final mapped = _mapCall(call);
+          if (mapped != null) _updates.add(TelegramCallUpdate(mapped));
+        }
+      case 'updateNewCallbackQuery':
+        final chatId = _asInt(update['chat_id']);
+        final messageId = _asInt(update['message_id']);
+        final id = _asInt(update['id']);
+        final payload = update['payload'];
+        if (chatId != null &&
+            messageId != null &&
+            id != null &&
+            payload is Map<String, dynamic> &&
+            payload['@type'] == 'callbackQueryPayloadData') {
+          final encoded = _nonEmptyString(payload['data']);
+          if (encoded != null) {
+            try {
+              _updates.add(
+                TelegramCallbackQueryUpdate(
+                  id: id,
+                  chatId: ChatId(chatId),
+                  messageId: messageId,
+                  data: base64Decode(encoded),
+                ),
+              );
+            } on FormatException {
+              // Ignore malformed callback bytes from an unsupported update.
+            }
+          }
+        }
       case 'updateMessageIsPinned':
         final chatId = _asInt(update['chat_id']);
         final messageId = _asInt(update['message_id']);
@@ -2354,6 +2543,8 @@ final class TdJsonTelegramClient
     final isOutgoing = message['is_outgoing'] == true;
     _messageDirections[(chatId, messageId)] = isOutgoing;
     final media = mappedContent?.media;
+    final poll = mappedContent?.poll;
+    final replyMarkup = _mapReplyMarkup(message['reply_markup']);
     if (media?.thumbnailFileId case final thumbnailFileId?) {
       if (media?.thumbnailLocalPath == null) {
         _downloadFileInBackground(thumbnailFileId);
@@ -2378,7 +2569,71 @@ final class TdJsonTelegramClient
       reactions: _mapMessageReactions(message['interaction_info']),
       isPinned: message['is_pinned'] == true,
       replyToMessageId: _replyToMessageId(message['reply_to']),
+      poll: poll,
+      replyMarkup: replyMarkup,
     );
+  }
+
+  static TelegramReplyMarkup? _mapReplyMarkup(Object? value) {
+    if (value is! Map<String, dynamic> ||
+        value['@type'] != 'replyMarkupInlineKeyboard') {
+      return null;
+    }
+    final rawRows = value['rows'];
+    if (rawRows is! List<Object?>) return null;
+    final rows = <List<TelegramInlineButton>>[];
+    for (final rawRow in rawRows) {
+      if (rawRow is! List<Object?>) continue;
+      final row = <TelegramInlineButton>[];
+      for (final rawButton in rawRow) {
+        if (rawButton is! Map<String, dynamic>) continue;
+        final text = _nonEmptyString(rawButton['text']);
+        final type = rawButton['type'];
+        if (text == null || type is! Map<String, dynamic>) continue;
+        switch (type['@type']) {
+          case 'inlineKeyboardButtonTypeCallback':
+            final encoded = _nonEmptyString(type['data']);
+            if (encoded == null) continue;
+            try {
+              row.add(
+                TelegramInlineButton(
+                  text: text,
+                  kind: TelegramInlineButtonKind.callback,
+                  data: base64Decode(encoded),
+                ),
+              );
+            } on FormatException {
+              // Unsupported callback payloads stay hidden.
+            }
+          case 'inlineKeyboardButtonTypeUrl':
+            final url = _nonEmptyString(type['url']);
+            if (url != null) {
+              row.add(
+                TelegramInlineButton(
+                  text: text,
+                  kind: TelegramInlineButtonKind.url,
+                  url: url,
+                ),
+              );
+            }
+          case 'inlineKeyboardButtonTypeWebApp':
+            final url = _nonEmptyString(type['url']);
+            if (url != null) {
+              row.add(
+                TelegramInlineButton(
+                  text: text,
+                  kind: TelegramInlineButtonKind.webApp,
+                  url: url,
+                ),
+              );
+            }
+        }
+      }
+      if (row.isNotEmpty) rows.add(List.unmodifiable(row));
+    }
+    return rows.isEmpty
+        ? null
+        : TelegramReplyMarkup(rows: List.unmodifiable(rows));
   }
 
   List<TelegramMessageReaction> _mapMessageReactions(Object? interactionInfo) {
@@ -2853,10 +3108,61 @@ final class TdJsonTelegramClient
     }
   }
 
+  static TelegramPoll? _mapPoll(Map<String, dynamic> value) {
+    final id = _asInt(value['id']);
+    final question = _mapFormattedText(value['question']);
+    final options = value['options'];
+    if (id == null || options is! List<Object?>) return null;
+    final mappedOptions = <TelegramPollOption>[];
+    for (final option in options) {
+      if (option is! Map<String, dynamic>) continue;
+      final optionId = _nonEmptyString(option['id']);
+      if (optionId == null) continue;
+      mappedOptions.add(
+        TelegramPollOption(
+          id: optionId,
+          text: _mapFormattedText(option['text']).text,
+          voterCount: _asInt(option['voter_count']) ?? 0,
+          votePercentage: _asInt(option['vote_percentage']) ?? 0,
+          isChosen: option['is_chosen'] == true,
+          isBeingChosen: option['is_being_chosen'] == true,
+        ),
+      );
+    }
+    final type = value['type'];
+    final isQuiz =
+        type is Map<String, dynamic> && type['@type'] == 'pollTypeQuiz';
+    final quizType = isQuiz ? type : null;
+    final correctOptionIds =
+        (quizType?['correct_option_ids'] as List<Object?>?)
+            ?.map(_asInt)
+            .whereType<int>()
+            .toList(growable: false) ??
+        const <int>[];
+    final explanation = quizType == null
+        ? null
+        : _mapFormattedText(quizType['explanation']).text;
+    return TelegramPoll(
+      id: id,
+      question: question.text,
+      options: List.unmodifiable(mappedOptions),
+      totalVoterCount: _asInt(value['total_voter_count']) ?? 0,
+      isAnonymous: value['is_anonymous'] == true,
+      allowsMultipleAnswers: value['allows_multiple_answers'] == true,
+      allowsRevoting: value['allows_revoting'] == true,
+      canSeeResults: value['can_see_results'] == true,
+      isClosed: value['is_closed'] == true,
+      isQuiz: isQuiz,
+      correctOptionIds: correctOptionIds,
+      explanation: explanation?.isEmpty == true ? null : explanation,
+    );
+  }
+
   static ({
     String text,
     List<TelegramTextEntity> entities,
     TelegramMediaAttachment? media,
+    TelegramPoll? poll,
   })?
   _mapMessageContent(Map<String, dynamic> content) {
     switch (content['@type']) {
@@ -2866,6 +3172,17 @@ final class TdJsonTelegramClient
           text: formatted.text,
           entities: formatted.entities,
           media: null,
+          poll: null,
+        );
+      case 'messagePoll':
+        final rawPoll = content['poll'];
+        final poll = rawPoll is Map<String, dynamic> ? _mapPoll(rawPoll) : null;
+        final description = _mapFormattedText(content['description']);
+        return (
+          text: description.text,
+          entities: description.entities,
+          media: null,
+          poll: poll,
         );
       case 'messagePhoto':
         final photo = content['photo'];
@@ -2874,6 +3191,7 @@ final class TdJsonTelegramClient
           text: caption.text,
           entities: caption.entities,
           media: _mapPhoto(photo),
+          poll: null,
         );
       case 'messageVideo':
         return _mapNamedMedia(
@@ -2926,6 +3244,7 @@ final class TdJsonTelegramClient
     String text,
     List<TelegramTextEntity> entities,
     TelegramMediaAttachment? media,
+    TelegramPoll? poll,
   })
   _mapNamedMedia(
     Map<String, dynamic> content, {
@@ -2942,6 +3261,7 @@ final class TdJsonTelegramClient
       text: caption.text,
       entities: caption.entities,
       media: _mapFileMedia(kind, file, details),
+      poll: null,
     );
   }
 
@@ -3054,6 +3374,148 @@ final class TdJsonTelegramClient
 
   static int? _progressPercent(int total, int current) =>
       total <= 0 ? null : (current * 100 / total).round().clamp(0, 100);
+
+  static Map<String, dynamic> _callProtocolJson(
+    TelegramCallProtocol protocol,
+  ) => {
+    '@type': 'callProtocol',
+    'udp_p2p': protocol.udpP2p,
+    'udp_reflector': protocol.udpReflector,
+    'min_layer': protocol.minLayer,
+    'max_layer': protocol.maxLayer,
+    'library_versions': protocol.libraryVersions,
+  };
+
+  static TelegramCall? _mapCall(Map<String, dynamic> raw) {
+    final id = _asInt(raw['id']);
+    final uniqueId = _asInt(raw['unique_id']);
+    final userId = _asInt(raw['user_id']);
+    final state = raw['state'];
+    if (id == null ||
+        uniqueId == null ||
+        userId == null ||
+        state is! Map<String, dynamic>) {
+      return null;
+    }
+
+    final stateName = _asString(state['@type']);
+    final protocol = stateName == 'callStateReady'
+        ? _mapCallProtocol(state['protocol'])
+        : null;
+    final servers = stateName == 'callStateReady'
+        ? _mapCallServers(state['servers'])
+        : const <TelegramCallServer>[];
+    return TelegramCall(
+      id: id,
+      uniqueId: uniqueId,
+      userId: userId,
+      isOutgoing: raw['is_outgoing'] == true,
+      isVideo: raw['is_video'] == true,
+      state: _mapCallState(stateName),
+      protocol: protocol,
+      servers: servers,
+      encryptionKey: stateName == 'callStateReady'
+          ? _decodeBytes(state['encryption_key'])
+          : const [],
+      emojis: stateName == 'callStateReady'
+          ? _stringList(state['emojis'])
+          : const [],
+      allowP2p: stateName == 'callStateReady' && state['allow_p2p'] == true,
+      isGroupCallSupported:
+          stateName == 'callStateReady' &&
+          state['is_group_call_supported'] == true,
+      customParameters: stateName == 'callStateReady'
+          ? _nonEmptyString(state['custom_parameters'])
+          : null,
+    );
+  }
+
+  static TelegramCallState _mapCallState(String value) => switch (value) {
+    'callStateEmpty' => TelegramCallState.empty,
+    'callStatePending' => TelegramCallState.pending,
+    'callStateExchangingKeys' => TelegramCallState.exchangingKey,
+    'callStateReady' => TelegramCallState.ready,
+    'callStateHangingUp' => TelegramCallState.hangingUp,
+    'callStateDiscarded' => TelegramCallState.discarded,
+    'callStateError' => TelegramCallState.error,
+    _ => TelegramCallState.unknown,
+  };
+
+  static TelegramCallProtocol? _mapCallProtocol(Object? value) {
+    if (value is! Map<String, dynamic> || value['@type'] != 'callProtocol') {
+      return null;
+    }
+    return TelegramCallProtocol(
+      udpP2p: value['udp_p2p'] == true,
+      udpReflector: value['udp_reflector'] == true,
+      minLayer: _asInt(value['min_layer']) ?? 0,
+      maxLayer: _asInt(value['max_layer']) ?? 0,
+      libraryVersions: _stringList(value['library_versions']),
+    );
+  }
+
+  static List<TelegramCallServer> _mapCallServers(Object? value) {
+    if (value is! List<Object?>) return const [];
+    return List.unmodifiable(
+      value.whereType<Map<String, dynamic>>().map((raw) {
+        final type = raw['type'];
+        final typeName = type is Map<String, dynamic>
+            ? _asString(type['@type'])
+            : '';
+        return TelegramCallServer(
+          id: _asInt(raw['id']) ?? 0,
+          ipAddress: _asString(raw['ip_address']),
+          ipv6Address: _asString(raw['ipv6_address']),
+          port: _asInt(raw['port']) ?? 0,
+          kind: switch (typeName) {
+            'callServerTypeTelegramReflector' =>
+              TelegramCallServerKind.telegramReflector,
+            'callServerTypeWebrtc' => TelegramCallServerKind.webrtc,
+            _ => TelegramCallServerKind.unknown,
+          },
+          peerTag:
+              typeName == 'callServerTypeTelegramReflector' &&
+                  type is Map<String, dynamic>
+              ? _decodeBytes(type['peer_tag'])
+              : null,
+          isTcp:
+              typeName == 'callServerTypeTelegramReflector' &&
+              type is Map<String, dynamic> &&
+              type['is_tcp'] == true,
+          username:
+              typeName == 'callServerTypeWebrtc' && type is Map<String, dynamic>
+              ? _nonEmptyString(type['username'])
+              : null,
+          password:
+              typeName == 'callServerTypeWebrtc' && type is Map<String, dynamic>
+              ? _nonEmptyString(type['password'])
+              : null,
+          supportsTurn:
+              typeName == 'callServerTypeWebrtc' &&
+              type is Map<String, dynamic> &&
+              type['supports_turn'] == true,
+          supportsStun:
+              typeName == 'callServerTypeWebrtc' &&
+              type is Map<String, dynamic> &&
+              type['supports_stun'] == true,
+        );
+      }),
+    );
+  }
+
+  static List<String> _stringList(Object? value) => value is List<Object?>
+      ? List.unmodifiable(value.whereType<String>())
+      : const [];
+
+  static List<int> _decodeBytes(Object? value) {
+    final encoded = _nonEmptyString(value);
+    if (encoded == null) return const [];
+    try {
+      return List.unmodifiable(base64Decode(encoded));
+    } on FormatException {
+      return const [];
+    }
+  }
 
   static ({String text, List<TelegramTextEntity> entities}) _mapFormattedText(
     Object? value,

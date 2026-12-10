@@ -45,6 +45,8 @@ class ChatScreen extends StatefulWidget {
     this.onForwardMessage,
     this.onRetryMessage,
     this.onToggleReaction,
+    this.onVotePoll,
+    this.onInlineButton,
     this.loadAvailableReactions,
     this.onStartVoiceTranslation,
     this.onFinishVoiceTranslation,
@@ -102,6 +104,13 @@ class ChatScreen extends StatefulWidget {
     bool selected,
   )?
   onToggleReaction;
+  final Future<void> Function(LocalMessageState message, List<int> optionIds)?
+  onVotePoll;
+  final Future<void> Function(
+    LocalMessageState message,
+    TelegramInlineButton button,
+  )?
+  onInlineButton;
   final Future<List<TelegramAvailableReaction>> Function()?
   loadAvailableReactions;
   final VoidCallback? onStartVoiceTranslation;
@@ -552,6 +561,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                     widget.onOpenTelegramProfile,
                                 onRetryMessage: widget.onRetryMessage,
                                 onToggleReaction: widget.onToggleReaction,
+                                onVotePoll: widget.onVotePoll,
+                                onInlineButton: widget.onInlineButton,
                                 onOpenActions: (position) =>
                                     _openMessageActions(
                                       message,
@@ -1351,6 +1362,8 @@ class _MessageBubble extends StatelessWidget {
     this.onOpenTelegramProfile,
     this.onRetryMessage,
     this.onToggleReaction,
+    this.onVotePoll,
+    this.onInlineButton,
   });
 
   final LocalMessageState message;
@@ -1374,6 +1387,13 @@ class _MessageBubble extends StatelessWidget {
     bool selected,
   )?
   onToggleReaction;
+  final Future<void> Function(LocalMessageState message, List<int> optionIds)?
+  onVotePoll;
+  final Future<void> Function(
+    LocalMessageState message,
+    TelegramInlineButton button,
+  )?
+  onInlineButton;
 
   @override
   Widget build(BuildContext context) {
@@ -1515,6 +1535,20 @@ class _MessageBubble extends StatelessWidget {
                       : () => onOpenMedia?.call(media.localPath!),
                   isDownloading: media.isDownloading,
                   autoplayVideo: autoplayVideo,
+                ),
+              if (message.poll != null)
+                _PollMessageContent(
+                  poll: message.poll!,
+                  onVote: onVotePoll == null
+                      ? null
+                      : (optionIds) => onVotePoll!(message, optionIds),
+                ),
+              if (message.replyMarkup case final markup?)
+                _InlineKeyboard(
+                  markup: markup,
+                  onPressed: onInlineButton == null
+                      ? null
+                      : (button) => onInlineButton!(message, button),
                 ),
               if (message.unsupportedContentType != null)
                 Text(l10n.unsupportedTelegramContent),
@@ -1702,6 +1736,153 @@ class _MessageBubble extends StatelessWidget {
         TelegramMediaKind.voiceNote => l10n.mediaVoiceMessage,
         TelegramMediaKind.animation => l10n.mediaAnimation,
       };
+}
+
+final class _PollMessageContent extends StatelessWidget {
+  const _PollMessageContent({required this.poll, required this.onVote});
+
+  final TelegramPoll poll;
+  final ValueChanged<List<int>>? onVote;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            poll.question,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
+          for (var index = 0; index < poll.options.length; index++)
+            _PollOptionRow(
+              option: poll.options[index],
+              showResults: poll.canSeeResults || poll.isClosed,
+              accent: colors.primary,
+              onTap: onVote == null || poll.isClosed
+                  ? null
+                  : () {
+                      if (poll.allowsMultipleAnswers) {
+                        final selected = poll.options
+                            .asMap()
+                            .entries
+                            .where((entry) => entry.value.isChosen)
+                            .map((entry) => entry.key)
+                            .toSet();
+                        if (!selected.add(index)) selected.remove(index);
+                        onVote!(selected.toList()..sort());
+                      } else {
+                        onVote!([index]);
+                      }
+                    },
+            ),
+          const SizedBox(height: 4),
+          Text(
+            poll.isClosed
+                ? 'Poll closed · ${poll.totalVoterCount} votes'
+                : '${poll.totalVoterCount} votes',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          if (poll.explanation case final explanation?) ...[
+            const SizedBox(height: 4),
+            Text(explanation, style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+final class _PollOptionRow extends StatelessWidget {
+  const _PollOptionRow({
+    required this.option,
+    required this.showResults,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final TelegramPollOption option;
+  final bool showResults;
+  final Color accent;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = (option.votePercentage / 100).clamp(0.0, 1.0);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Icon(
+                  option.isChosen
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  size: 19,
+                  color: option.isChosen ? accent : null,
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: Text(option.text)),
+                if (showResults) Text('${option.votePercentage}%'),
+              ],
+            ),
+            if (showResults)
+              Padding(
+                padding: const EdgeInsets.only(left: 27, top: 3),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 4,
+                  borderRadius: BorderRadius.circular(4),
+                  color: accent,
+                  backgroundColor: accent.withValues(alpha: .14),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+final class _InlineKeyboard extends StatelessWidget {
+  const _InlineKeyboard({required this.markup, required this.onPressed});
+
+  final TelegramReplyMarkup markup;
+  final ValueChanged<TelegramInlineButton>? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final row in markup.rows)
+          Row(
+            children: [
+              for (final button in row)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 4, bottom: 4),
+                    child: OutlinedButton(
+                      onPressed: onPressed == null
+                          ? null
+                          : () => onPressed!(button),
+                      child: Text(button.text, overflow: TextOverflow.ellipsis),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+      ],
+    ),
+  );
 }
 
 class _MediaMessageContent extends StatelessWidget {

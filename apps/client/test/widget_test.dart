@@ -1298,4 +1298,59 @@ void main() {
     expect(find.text('Original message'), findsNWidgets(2));
     expect(find.text('My reply'), findsOneWidget);
   });
+
+  testWidgets('renders a Telegram poll and sends selected option positions', (
+    WidgetTester tester,
+  ) async {
+    const poll = TelegramPoll(
+      id: 99,
+      question: 'Which client should ship first?',
+      options: [
+        TelegramPollOption(
+          id: 'option-a',
+          text: 'Windows',
+          voterCount: 3,
+          votePercentage: 75,
+          isChosen: false,
+          isBeingChosen: false,
+        ),
+        TelegramPollOption(
+          id: 'option-b',
+          text: 'Android',
+          voterCount: 1,
+          votePercentage: 25,
+          isChosen: false,
+          isBeingChosen: false,
+        ),
+      ],
+      totalVoterCount: 4,
+      isAnonymous: true,
+      allowsMultipleAnswers: false,
+      allowsRevoting: true,
+      canSeeResults: true,
+      isClosed: false,
+    );
+    const message = LocalMessageState(
+      identity: MessageIdentity(chatId: ChatId(42), messageId: 99),
+      originalText: '',
+      isOutgoing: false,
+      delivery: TelegramUpdateDelivery.live,
+      poll: poll,
+    );
+    List<int>? selected;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Polls',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [message],
+          onVotePoll: (_, optionIds) async => selected = optionIds,
+        ),
+      ),
+    );
+    expect(find.text('Which client should ship first?'), findsOneWidget);
+    expect(find.text('Windows'), findsOneWidget);
+    await tester.tap(find.text('Android'));
+    expect(selected, [1]);
+  });
 }

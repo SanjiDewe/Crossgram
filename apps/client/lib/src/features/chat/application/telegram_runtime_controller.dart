@@ -16,6 +16,7 @@ import '../../../telegram/application/telegram_client_port.dart';
 import '../../../telegram/application/telegram_media_port.dart';
 import '../../../telegram/application/telegram_message_view_port.dart';
 import '../../../telegram/application/telegram_public_chat_search_port.dart';
+import '../../../telegram/application/telegram_poll_port.dart';
 import '../../../telegram/domain/telegram_models.dart';
 import '../../payment/infrastructure/backend_payment_api.dart';
 import '../../subscription/infrastructure/backend_subscription_api.dart';
@@ -964,6 +965,19 @@ final class TelegramRuntimeController extends ChangeNotifier {
       }
       return;
     }
+    if (update is TelegramPollUpdate) {
+      if (_messages.applyPoll(update)) {
+        for (final thread in _threads.values.toList(growable: false)) {
+          if (_messages
+              .messagesFor(thread.summary.chatId)
+              .any((message) => message.poll?.id == update.poll.id)) {
+            _refreshThreadMessages(thread.summary.chatId);
+          }
+        }
+        notifyListeners();
+      }
+      return;
+    }
     if (update is TelegramMessagePinnedUpdate) {
       if (_messages.applyPinned(update)) {
         _refreshThreadMessages(update.chatId);
@@ -1002,6 +1016,23 @@ final class TelegramRuntimeController extends ChangeNotifier {
       _refreshThreadMessages(update.chatId);
       notifyListeners();
     }
+  }
+
+  Future<void> setPollAnswer({
+    required ChatId chatId,
+    required int messageId,
+    required List<int> optionIds,
+  }) async {
+    _ensureUsable();
+    final port = _telegramClient is TelegramPollPort
+        ? _telegramClient as TelegramPollPort
+        : null;
+    if (port == null) throw StateError('Telegram polls are unavailable');
+    await port.setPollAnswer(
+      chatId: chatId,
+      messageId: messageId,
+      optionIds: optionIds,
+    );
   }
 
   Future<void> _loadMissingThread(ChatId chatId) async {

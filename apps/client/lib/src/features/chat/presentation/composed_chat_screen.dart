@@ -8,11 +8,13 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../l10n/app_localizations_context.dart';
 import '../../../app/sanovabase_composition_root.dart';
 import '../../../telegram/application/telegram_message_actions_port.dart';
+import '../../../telegram/application/telegram_bot_port.dart';
 import '../../../telegram/application/telegram_chat_activity_port.dart';
 import '../../../telegram/application/telegram_chat_media_search_port.dart';
 import '../../../telegram/application/telegram_message_retry_port.dart';
 import '../../../telegram/application/telegram_message_capabilities_port.dart';
 import '../../../telegram/application/telegram_message_reactions_port.dart';
+import '../../../telegram/application/telegram_poll_port.dart';
 import '../../../telegram/application/telegram_chat_send_capabilities_port.dart';
 import '../../../telegram/application/telegram_media_port.dart';
 import '../../../telegram/application/telegram_user_presence_port.dart';
@@ -32,6 +34,7 @@ import 'chat_list_screen.dart';
 import 'chat_screen.dart';
 import 'camera_media_capture_dialog.dart';
 import 'telegram_peer_profile_screen.dart';
+import 'telegram_web_app_screen.dart';
 
 class ComposedChatScreen extends StatefulWidget {
   const ComposedChatScreen({
@@ -305,6 +308,12 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
             ? null
             : (message, reaction, selected) =>
                   _setMessageReaction(message, reaction, selected),
+        onVotePoll: _pollPort == null || _operationInProgress
+            ? null
+            : (message, optionIds) => _setPollAnswer(message, optionIds),
+        onInlineButton: _botPort == null || _operationInProgress
+            ? null
+            : (message, button) => _pressInlineButton(message, button),
         loadMessageCapabilities: _messageCapabilities == null
             ? null
             : (message) => _messageCapabilities!.getMessageCapabilities(
@@ -458,6 +467,84 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       reaction: reaction,
       selected: selected,
     );
+  }
+
+  TelegramPollPort? get _pollPort =>
+      widget.composition.telegramClient is TelegramPollPort
+      ? widget.composition.telegramClient as TelegramPollPort
+      : null;
+
+  Future<void> _setPollAnswer(
+    LocalMessageState message,
+    List<int> optionIds,
+  ) async {
+    await _pollPort!.setPollAnswer(
+      chatId: _chatId,
+      messageId: message.identity.messageId,
+      optionIds: optionIds,
+    );
+  }
+
+  TelegramBotPort? get _botPort =>
+      widget.composition.telegramClient is TelegramBotPort
+      ? widget.composition.telegramClient as TelegramBotPort
+      : null;
+
+  Future<void> _pressInlineButton(
+    LocalMessageState message,
+    TelegramInlineButton button,
+  ) async {
+    final url = button.url;
+    if (button.kind == TelegramInlineButtonKind.url) {
+      final uri = Uri.tryParse(url ?? '');
+      if (uri == null || uri.scheme != 'https' || !await launchUrl(uri)) {
+        if (mounted) _showBotFeedback('This link is not available.');
+      }
+      return;
+    }
+    if (button.kind == TelegramInlineButtonKind.webApp) {
+      final botUserId = message.sender?.id;
+      if (botUserId == null || url == null) return;
+      try {
+        final uri = await _botPort!.openWebApp(
+          chatId: _chatId,
+          botUserId: botUserId,
+          url: url,
+        );
+        if (mounted) {
+          await Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => TelegramWebAppScreen(uri: uri),
+            ),
+          );
+        }
+      } on Object {
+        if (mounted) _showBotFeedback('Web App could not open.');
+      }
+      return;
+    }
+    final data = button.data;
+    if (data == null) return;
+    try {
+      final answer = await _botPort!.getCallbackQueryAnswer(
+        chatId: _chatId,
+        messageId: message.identity.messageId,
+        data: data,
+      );
+      if (answer.url case final answerUrl?) {
+        final uri = Uri.tryParse(answerUrl);
+        if (uri != null && uri.scheme == 'https') await launchUrl(uri);
+      }
+      if (answer.text.isNotEmpty && mounted) _showBotFeedback(answer.text);
+    } on Object {
+      if (mounted) _showBotFeedback('Bot action failed.');
+    }
+  }
+
+  void _showBotFeedback(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   TelegramChatSendCapabilitiesPort? get _chatSendCapabilities =>
