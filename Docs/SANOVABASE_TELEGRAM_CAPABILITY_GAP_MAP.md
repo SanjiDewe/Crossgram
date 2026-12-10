@@ -500,10 +500,11 @@ No production account, endpoint, or data was used.
 - Existing preference JSON remains backward compatible: missing media keys use
   the approved defaults (video autoplay enabled; Wi-Fi and cellular
   auto-download disabled; Wi-Fi limit 10 MB). Auto-download switches and limit
-  are persisted policy state. `MediaAutoDownloadPolicy` now provides tested,
-  fail-closed network and size decisions, but platform network classification,
-  viewport gating, and automatic TDLib scheduling are still open implementation
-  work.
+  are persisted policy state. `MediaAutoDownloadPolicy` and the runtime
+  coordinator now classify connectivity, gate downloads to visible media, and
+  schedule TDLib downloads only when the policy allows them. Reachability,
+  storage/codec failures, and real-device behavior remain validation gates; no
+  hidden retry loop is used.
 
 ## 8. Official source index
 

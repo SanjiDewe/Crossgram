@@ -268,6 +268,14 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
                   );
                 }
               },
+        onAutoDownloadMedia: _operationInProgress
+            ? null
+            : (media) => unawaited(
+                widget.composition.mediaAutoDownload?.downloadIfEligible(
+                      media,
+                    ) ??
+                    Future<void>.value(),
+              ),
         onCancelMediaDownload: (fileId) =>
             unawaited(_cancelMediaDownload(fileId)),
         onOpenMedia: (path) => unawaited(launchUrl(Uri.file(path))),

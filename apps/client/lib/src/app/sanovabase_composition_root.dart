@@ -13,6 +13,9 @@ import '../core/security/telegram_login_coordinator.dart';
 import '../features/auth/application/account_unlink_controller.dart';
 import '../features/auth/application/telegram_login_presenter.dart';
 import '../features/chat/application/telegram_runtime_controller.dart';
+import '../features/chat/application/media_auto_download_coordinator.dart';
+import '../features/chat/application/media_network_connectivity_port.dart';
+import '../features/chat/infrastructure/media_network_connectivity.dart';
 import '../features/chat/application/chat_message_reducer.dart';
 import '../features/chat/domain/chat_id.dart';
 import '../features/payment/infrastructure/backend_payment_api.dart';
@@ -56,6 +59,7 @@ final class SanovabaseCompositionRoot {
     TranslationPreferences? preferences,
     TranslationPreferencesRepository? preferencesRepository,
     MessageNotificationPort? notificationPort,
+    MediaNetworkConnectivity? mediaNetworkConnectivity,
   }) : secrets = SecureSecretStore(secureStorage ?? FlutterSecureStoragePort()),
        telegramClient = telegramClient,
        preferences =
@@ -64,6 +68,8 @@ final class SanovabaseCompositionRoot {
        _authorizationLauncher = authorizationLauncher,
        _preferencesRepository = preferencesRepository,
        telegramVoiceNoteRecorder = telegramVoiceNoteRecorder,
+       mediaNetwork =
+           mediaNetworkConnectivity ?? ConnectivityPlusMediaNetwork(),
        notifications = TelegramIncomingMessageNotifier(
          updates: telegramClient.updates,
          notifications: notificationPort ?? FlutterMessageNotificationPort(),
@@ -134,6 +140,13 @@ final class SanovabaseCompositionRoot {
       subscriptionLoader: subscriptions.fetchOverview,
       paymentHistoryLoader: payments.fetchHistory,
     );
+    mediaAutoDownload = telegramClient is TelegramMediaPort
+        ? MediaAutoDownloadCoordinator(
+            media: telegramClient as TelegramMediaPort,
+            preferences: this.preferences,
+            network: mediaNetwork,
+          )
+        : null;
     loginPresenter = TelegramLoginPresenter(
       TelegramLoginCoordinator(
         auth: auth,
@@ -164,6 +177,8 @@ final class SanovabaseCompositionRoot {
   late final VoiceTranslationApiPort voiceTranslationApi;
   late final VoiceRecorderPort? recorder;
   final TelegramVoiceNoteRecorderPort? telegramVoiceNoteRecorder;
+  final MediaNetworkConnectivity mediaNetwork;
+  late final MediaAutoDownloadCoordinator? mediaAutoDownload;
   late final TelegramLoginPresenter loginPresenter;
   late final AccountUnlinkPort accountUnlink;
   late final TelegramRuntimeController runtime;
@@ -177,7 +192,10 @@ final class SanovabaseCompositionRoot {
         _notificationStart = null;
       });
 
-  Future<void> close() => notifications.close();
+  Future<void> close() async {
+    await notifications.close();
+    await mediaNetwork.close();
+  }
 
   Future<void> clearNotifications() => notifications.clearAll();
 

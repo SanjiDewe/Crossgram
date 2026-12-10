@@ -54,6 +54,7 @@ class ChatScreen extends StatefulWidget {
     this.operationInProgress = false,
     this.onCancelOperation,
     this.onDownloadMedia,
+    this.onAutoDownloadMedia,
     this.onCancelMediaDownload,
     this.onOpenMedia,
     this.onOpenChatProfile,
@@ -109,6 +110,7 @@ class ChatScreen extends StatefulWidget {
   final bool operationInProgress;
   final VoidCallback? onCancelOperation;
   final ValueChanged<TelegramMediaAttachment>? onDownloadMedia;
+  final ValueChanged<TelegramMediaAttachment>? onAutoDownloadMedia;
   final ValueChanged<int>? onCancelMediaDownload;
   final ValueChanged<String>? onOpenMedia;
   final VoidCallback? onOpenChatProfile;
@@ -142,6 +144,52 @@ class _ChatScreenState extends State<ChatScreen> {
   void initState() {
     super.initState();
     _scheduleTargetReveal();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _probeVisibleMedia());
+  }
+
+  @override
+  void didUpdateWidget(covariant ChatScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialMessageId != widget.initialMessageId ||
+        oldWidget.messages.length != widget.messages.length) {
+      _targetRevealAttempts = 0;
+      _scheduleTargetReveal();
+    }
+    final available = widget.messages
+        .map((message) => message.identity)
+        .toSet();
+    _selectedMessages.retainAll(available);
+    _nonCopyableSelectedMessages.retainAll(_selectedMessages);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _probeVisibleMedia());
+  }
+
+  bool _onScrollNotification(ScrollNotification notification) {
+    if (notification is ScrollUpdateNotification ||
+        notification is ScrollEndNotification) {
+      _probeVisibleMedia();
+    }
+    return false;
+  }
+
+  void _probeVisibleMedia() {
+    if (!mounted || widget.onAutoDownloadMedia == null) return;
+    final viewport = MediaQuery.sizeOf(context);
+    final seen = <int>{};
+    for (final message in widget.messages) {
+      final media = message.media;
+      final fileId = media?.fileId;
+      if (media == null || fileId == null || !seen.add(fileId)) continue;
+      final box = _messageKeys[message.identity]?.currentContext
+          ?.findRenderObject();
+      if (box is! RenderBox || !box.hasSize) continue;
+      final rect = box.localToGlobal(Offset.zero) & box.size;
+      if (rect.bottom > 0 &&
+          rect.top < viewport.height &&
+          rect.right > 0 &&
+          rect.left < viewport.width) {
+        widget.onAutoDownloadMedia!(media);
+      }
+    }
   }
 
   @override
@@ -151,21 +199,6 @@ class _ChatScreenState extends State<ChatScreen> {
       ..removeListener(_checkOlderHistory)
       ..dispose();
     super.dispose();
-  }
-
-  @override
-  void didUpdateWidget(covariant ChatScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final available = widget.messages
-        .map((message) => message.identity)
-        .toSet();
-    _selectedMessages.retainAll(available);
-    _nonCopyableSelectedMessages.retainAll(_selectedMessages);
-    if (oldWidget.initialMessageId != widget.initialMessageId ||
-        oldWidget.messages.length != widget.messages.length) {
-      _targetRevealAttempts = 0;
-      _scheduleTargetReveal();
-    }
   }
 
   void _scheduleTargetReveal() {
@@ -304,98 +337,104 @@ class _ChatScreenState extends State<ChatScreen> {
           Expanded(
             child: widget.messages.isEmpty
                 ? _emptyHistoryState(l10n)
-                : ListView.builder(
-                    controller: _messagesController,
-                    reverse: true,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    itemCount:
-                        widget.messages.length +
-                        (widget.historyState.hasOlderMessages ? 1 : 0),
-                    itemBuilder: (context, reverseIndex) {
-                      if (reverseIndex >= widget.messages.length) {
-                        return _olderHistoryControl(l10n);
-                      }
-                      final index = widget.messages.length - reverseIndex - 1;
-                      final message = widget.messages[index];
-                      final messageKey = _messageKeys.putIfAbsent(
-                        message.identity,
-                        GlobalKey.new,
-                      );
-                      final albumId = message.mediaAlbumId;
-                      if (albumId != null) {
-                        final album = widget.messages
-                            .where((item) => item.mediaAlbumId == albumId)
-                            .toList(growable: false);
-                        if (album.isNotEmpty && album.last != message) {
-                          return const SizedBox.shrink();
+                : NotificationListener<ScrollNotification>(
+                    onNotification: _onScrollNotification,
+                    child: ListView.builder(
+                      controller: _messagesController,
+                      reverse: true,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      itemCount:
+                          widget.messages.length +
+                          (widget.historyState.hasOlderMessages ? 1 : 0),
+                      itemBuilder: (context, reverseIndex) {
+                        if (reverseIndex >= widget.messages.length) {
+                          return _olderHistoryControl(l10n);
                         }
-                        if (album.length > 1) {
-                          return KeyedSubtree(
-                            key: messageKey,
-                            child: _withMessageDateDivider(
-                              message: message,
-                              index: index,
-                              child: _MediaAlbumBubble(
-                                key: ValueKey(
-                                  'album-${message.identity.chatId.value}-$albumId',
+                        final index = widget.messages.length - reverseIndex - 1;
+                        final message = widget.messages[index];
+                        final messageKey = _messageKeys.putIfAbsent(
+                          message.identity,
+                          GlobalKey.new,
+                        );
+                        final albumId = message.mediaAlbumId;
+                        if (albumId != null) {
+                          final album = widget.messages
+                              .where((item) => item.mediaAlbumId == albumId)
+                              .toList(growable: false);
+                          if (album.isNotEmpty && album.last != message) {
+                            return const SizedBox.shrink();
+                          }
+                          if (album.length > 1) {
+                            return KeyedSubtree(
+                              key: messageKey,
+                              child: _withMessageDateDivider(
+                                message: message,
+                                index: index,
+                                child: _MediaAlbumBubble(
+                                  key: ValueKey(
+                                    'album-${message.identity.chatId.value}-$albumId',
+                                  ),
+                                  messages: album,
+                                  selectionMode: selectionMode,
+                                  onSelect: () =>
+                                      _selectMessageFromTap(message),
+                                  onOpenActions: () =>
+                                      _openMessageActions(message),
+                                  onDownloadMedia: widget.onDownloadMedia,
+                                  onCancelMediaDownload:
+                                      widget.onCancelMediaDownload,
+                                  autoplayVideo: widget.autoplayVideo,
                                 ),
-                                messages: album,
-                                selectionMode: selectionMode,
-                                onSelect: () => _selectMessageFromTap(message),
-                                onOpenActions: () =>
-                                    _openMessageActions(message),
-                                onDownloadMedia: widget.onDownloadMedia,
-                                onCancelMediaDownload:
-                                    widget.onCancelMediaDownload,
-                                autoplayVideo: widget.autoplayVideo,
+                              ),
+                            );
+                          }
+                        }
+                        return KeyedSubtree(
+                          key: messageKey,
+                          child: _withMessageDateDivider(
+                            message: message,
+                            index: index,
+                            child: _MessageBubble(
+                              key: ValueKey(message.identity),
+                              message: message,
+                              isSelected: _selectedMessages.contains(
+                                message.identity,
+                              ),
+                              selectionMode: selectionMode,
+                              onSelect: () =>
+                                  unawaited(_selectMessageFromTap(message)),
+                              showSender:
+                                  !message.isOutgoing &&
+                                  (widget.chatKind ==
+                                          TelegramChatKind.basicGroup ||
+                                      widget.chatKind ==
+                                          TelegramChatKind.supergroup),
+                              onTranslate:
+                                  widget.onTranslateMessage == null ||
+                                      message.originalText.trim().isEmpty
+                                  ? null
+                                  : () => widget.onTranslateMessage!(message),
+                              onDownloadMedia: widget.onDownloadMedia,
+                              onCancelMediaDownload:
+                                  widget.onCancelMediaDownload,
+                              autoplayVideo: widget.autoplayVideo,
+                              onOpenMedia: widget.onOpenMedia,
+                              onOpenTelegramProfile:
+                                  widget.onOpenTelegramProfile,
+                              onRetryMessage: widget.onRetryMessage,
+                              onToggleReaction: widget.onToggleReaction,
+                              onOpenActions: (position) => _openMessageActions(
+                                message,
+                                position: position,
                               ),
                             ),
-                          );
-                        }
-                      }
-                      return KeyedSubtree(
-                        key: messageKey,
-                        child: _withMessageDateDivider(
-                          message: message,
-                          index: index,
-                          child: _MessageBubble(
-                            key: ValueKey(message.identity),
-                            message: message,
-                            isSelected: _selectedMessages.contains(
-                              message.identity,
-                            ),
-                            selectionMode: selectionMode,
-                            onSelect: () =>
-                                unawaited(_selectMessageFromTap(message)),
-                            showSender:
-                                !message.isOutgoing &&
-                                (widget.chatKind ==
-                                        TelegramChatKind.basicGroup ||
-                                    widget.chatKind ==
-                                        TelegramChatKind.supergroup),
-                            onTranslate:
-                                widget.onTranslateMessage == null ||
-                                    message.originalText.trim().isEmpty
-                                ? null
-                                : () => widget.onTranslateMessage!(message),
-                            onDownloadMedia: widget.onDownloadMedia,
-                            onCancelMediaDownload: widget.onCancelMediaDownload,
-                            autoplayVideo: widget.autoplayVideo,
-                            onOpenMedia: widget.onOpenMedia,
-                            onOpenTelegramProfile: widget.onOpenTelegramProfile,
-                            onRetryMessage: widget.onRetryMessage,
-                            onToggleReaction: widget.onToggleReaction,
-                            onOpenActions: (position) => _openMessageActions(
-                              message,
-                              position: position,
-                            ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
           ),
           if (widget.operationInProgress) ...[

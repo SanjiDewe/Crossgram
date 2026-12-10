@@ -196,10 +196,10 @@ auto-download preferences, including a selectable Wi-Fi per-item limit with a
 audio and voice notes remain explicit-click only. Existing preference records
 continue to load with the contract defaults (video autoplay on, both
 auto-download paths off); manual downloads remain available. The auto-download
-switches are currently policy state only: network classification, viewport
-visibility, size limits, and automatic `downloadFile` scheduling still require
-runtime wiring and real-device validation before this item can be called
-complete. The pure `MediaAutoDownloadPolicy` now validates network/size
-decisions fail-closed and is covered by unit tests; it is not a scheduler and
-does not start downloads by itself. `flutter analyze --no-pub` is clean and
-the full Flutter suite passes 250 tests.
+switches are enforced through `MediaAutoDownloadPolicy` and a coordinator that
+uses `connectivity_plus` on visible media only; unknown/offline transports,
+missing sizes, existing local files, and over-limit Wi-Fi items fail closed.
+Manual downloads remain available. The remaining validation is real-device
+behavior for platform connectivity and codec/storage failures; the coordinator
+does not run a hidden retry loop. `flutter analyze --no-pub` is clean and the
+full Flutter suite passes 250 tests.
