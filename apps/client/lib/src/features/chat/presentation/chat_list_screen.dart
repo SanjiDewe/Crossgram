@@ -92,6 +92,14 @@ enum TelegramChatListAction {
   clearHistory,
 }
 
+final class _FocusChatSearchIntent extends Intent {
+  const _FocusChatSearchIntent();
+}
+
+final class _ClearChatSearchIntent extends Intent {
+  const _ClearChatSearchIntent();
+}
+
 class ChatListScreen extends StatelessWidget {
   const ChatListScreen({
     super.key,
@@ -368,6 +376,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     onAttach: (_) => _chatScrollController.addListener(_maybeLoadMoreChats),
   );
   late final TextEditingController _searchController = TextEditingController();
+  late final FocusNode _searchFocusNode = FocusNode(debugLabel: 'chat-search');
 
   @override
   void initState() {
@@ -382,6 +391,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
       ..removeListener(_maybeLoadMoreChats)
       ..dispose();
     _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
@@ -449,99 +459,132 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
             .toList(growable: false);
     final selectedThread = _selectedThread(activeThreads);
     final isOffline = state.connectionState == TelegramConnectionState.offline;
-    return Column(
-      children: [
-        if (state.connectionState == TelegramConnectionState.connecting)
-          const LinearProgressIndicator(),
-        if (isOffline)
-          MaterialBanner(
-            content: Text(l10n.offline),
-            actions: const [SizedBox.shrink()],
-          ),
-        if (state.initialChatsLoading) const LinearProgressIndicator(),
-        if (state.initialChatsFailed)
-          MaterialBanner(
-            content: Text(l10n.chatListLoadFailed),
-            actions: [
-              TextButton.icon(
-                onPressed: widget.onRetryLoad,
-                icon: const Icon(Icons.refresh),
-                label: Text(l10n.retry),
-              ),
-            ],
-          ),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final isDesktop = constraints.maxWidth >= _desktopSplitBreakpoint;
-              final maximumChatListWidth = math.max(
-                _minimumChatListWidth,
-                constraints.maxWidth - _minimumConversationWidth,
-              );
-              final effectiveChatListWidth = _chatListWidth
-                  .clamp(_minimumChatListWidth, maximumChatListWidth)
-                  .toDouble();
-              final chatPane = _buildChatPane(context, selectedThread, l10n);
-              final listPane = _buildListPane(
-                context,
-                displayedThreads: displayedThreads,
-                archivedCount: archivedThreads.length,
-                selectedThread: selectedThread,
-                savedMessagesThread:
-                    _showArchived ||
-                        savedMessagesThread == null ||
-                        !_matchesSearch(savedMessagesThread)
-                    ? null
-                    : savedMessagesThread,
-                isDesktop: isDesktop,
-                onSearchChats: widget.onSearchChats,
-                onSearchFilterChanged: widget.onSearchFilterChanged,
-                onSearchChatTypeChanged: widget.onSearchChatTypeChanged,
-                onLoadMoreSearchResults: widget.onLoadMoreSearchResults,
-                l10n: l10n,
-                selectedFolder: selectedFolder == null
-                    ? null
-                    : state.chatFolders
-                          .where((folder) => folder.id == selectedFolder)
-                          .firstOrNull,
-                onCreateFolder: widget.onCreateFolder,
-                onLoadFolder: widget.onLoadFolder,
-                onDeleteFolder: widget.onDeleteFolder,
-                onAddChatToFolder: widget.onAddChatToFolder,
-                onRemoveChatFromFolder: widget.onRemoveChatFromFolder,
-              );
-              if (!isDesktop) return listPane;
-              return Row(
-                children: [
-                  SizedBox(width: effectiveChatListWidth, child: listPane),
-                  GestureDetector(
-                    key: const ValueKey<String>('chat-list-resize-handle'),
-                    behavior: HitTestBehavior.opaque,
-                    onHorizontalDragUpdate: (details) {
-                      final maximum =
-                          constraints.maxWidth - _minimumConversationWidth;
-                      setState(() {
-                        _hasUserResized = true;
-                        _chatListWidth = (_chatListWidth + details.delta.dx)
-                            .clamp(_minimumChatListWidth, maximum)
-                            .toDouble();
-                      });
-                      _scheduleWidthSave();
-                    },
-                    child: MouseRegion(
-                      cursor: SystemMouseCursors.resizeColumn,
-                      child: SizedBox(width: 12, height: double.infinity),
+    return _buildKeyboardShell(
+      Column(
+        children: [
+          if (state.connectionState == TelegramConnectionState.connecting)
+            const LinearProgressIndicator(),
+          if (isOffline)
+            MaterialBanner(
+              content: Text(l10n.offline),
+              actions: const [SizedBox.shrink()],
+            ),
+          if (state.initialChatsLoading) const LinearProgressIndicator(),
+          if (state.initialChatsFailed)
+            MaterialBanner(
+              content: Text(l10n.chatListLoadFailed),
+              actions: [
+                TextButton.icon(
+                  onPressed: widget.onRetryLoad,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(l10n.retry),
+                ),
+              ],
+            ),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isDesktop =
+                    constraints.maxWidth >= _desktopSplitBreakpoint;
+                final maximumChatListWidth = math.max(
+                  _minimumChatListWidth,
+                  constraints.maxWidth - _minimumConversationWidth,
+                );
+                final effectiveChatListWidth = _chatListWidth
+                    .clamp(_minimumChatListWidth, maximumChatListWidth)
+                    .toDouble();
+                final chatPane = _buildChatPane(context, selectedThread, l10n);
+                final listPane = _buildListPane(
+                  context,
+                  displayedThreads: displayedThreads,
+                  archivedCount: archivedThreads.length,
+                  selectedThread: selectedThread,
+                  savedMessagesThread:
+                      _showArchived ||
+                          savedMessagesThread == null ||
+                          !_matchesSearch(savedMessagesThread)
+                      ? null
+                      : savedMessagesThread,
+                  isDesktop: isDesktop,
+                  onSearchChats: widget.onSearchChats,
+                  onSearchFilterChanged: widget.onSearchFilterChanged,
+                  onSearchChatTypeChanged: widget.onSearchChatTypeChanged,
+                  onLoadMoreSearchResults: widget.onLoadMoreSearchResults,
+                  l10n: l10n,
+                  selectedFolder: selectedFolder == null
+                      ? null
+                      : state.chatFolders
+                            .where((folder) => folder.id == selectedFolder)
+                            .firstOrNull,
+                  onCreateFolder: widget.onCreateFolder,
+                  onLoadFolder: widget.onLoadFolder,
+                  onDeleteFolder: widget.onDeleteFolder,
+                  onAddChatToFolder: widget.onAddChatToFolder,
+                  onRemoveChatFromFolder: widget.onRemoveChatFromFolder,
+                );
+                if (!isDesktop) return listPane;
+                return Row(
+                  children: [
+                    SizedBox(width: effectiveChatListWidth, child: listPane),
+                    GestureDetector(
+                      key: const ValueKey<String>('chat-list-resize-handle'),
+                      behavior: HitTestBehavior.opaque,
+                      onHorizontalDragUpdate: (details) {
+                        final maximum =
+                            constraints.maxWidth - _minimumConversationWidth;
+                        setState(() {
+                          _hasUserResized = true;
+                          _chatListWidth = (_chatListWidth + details.delta.dx)
+                              .clamp(_minimumChatListWidth, maximum)
+                              .toDouble();
+                        });
+                        _scheduleWidthSave();
+                      },
+                      child: MouseRegion(
+                        cursor: SystemMouseCursors.resizeColumn,
+                        child: SizedBox(width: 12, height: double.infinity),
+                      ),
                     ),
-                  ),
-                  Expanded(child: chatPane),
-                ],
-              );
-            },
+                    Expanded(child: chatPane),
+                  ],
+                );
+              },
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
+
+  Widget _buildKeyboardShell(Widget child) => Shortcuts(
+    shortcuts: const <ShortcutActivator, Intent>{
+      SingleActivator(LogicalKeyboardKey.keyF, control: true):
+          _FocusChatSearchIntent(),
+      SingleActivator(LogicalKeyboardKey.keyF, meta: true):
+          _FocusChatSearchIntent(),
+      SingleActivator(LogicalKeyboardKey.escape): _ClearChatSearchIntent(),
+    },
+    child: Actions(
+      actions: <Type, Action<Intent>>{
+        _FocusChatSearchIntent: CallbackAction<_FocusChatSearchIntent>(
+          onInvoke: (_) {
+            _searchFocusNode.requestFocus();
+            return null;
+          },
+        ),
+        _ClearChatSearchIntent: CallbackAction<_ClearChatSearchIntent>(
+          onInvoke: (_) {
+            if (_searchQuery.isEmpty) return null;
+            _searchController.clear();
+            setState(() => _searchQuery = '');
+            widget.onSearchChats?.call('');
+            return null;
+          },
+        ),
+      },
+      child: FocusTraversalGroup(child: child),
+    ),
+  );
 
   bool _matchesSearch(ChatThreadPresentation thread) {
     final query = _searchQuery.trim().toLowerCase();
@@ -753,6 +796,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
           child: TextField(
             key: const ValueKey<String>('chat-search-field'),
             controller: _searchController,
+            focusNode: _searchFocusNode,
             onChanged: (value) {
               setState(() => _searchQuery = value);
               onSearchChats?.call(value);
