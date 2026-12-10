@@ -9,6 +9,11 @@ two-account real-device voice call.
 
 ## Current result
 
+The subsequent link-stage audit is recorded in
+[`TELEGRAM_CALLS_WINDOWS_X64_LINKING.md`](TELEGRAM_CALLS_WINDOWS_X64_LINKING.md).
+The bridge and tgcalls source now compile together, but the supplied WebRTC
+archive cannot yet be linked with the installed MSVC STL runtime.
+
 | Area | Result | Evidence |
 |---|---|---|
 | TDLib signaling | Available | `TdJsonTelegramClient`, `updateCall`, `updateNewCallSignalingData`, `sendCallSignalingData` |
@@ -18,7 +23,7 @@ two-account real-device voice call.
 | C ABI bridge source | Implemented | `apps/client/windows/native/telegram_calls_bridge.{h,cpp}` |
 | Bridge compilation | Passed | MSVC 14.44 x64, C++20; object size 455,765 bytes |
 | Flutter FFI loading | Not integrated | no `DynamicLibrary.open`/Windows plugin binding yet |
-| Native link/package | Not passed yet | requires complete tgcalls source graph and WebRTC/system link inputs |
+| Native link/package | Blocked | WebRTC archive references 12 unavailable MSVC STL `__std_*` symbols; see linking audit |
 | Two-account voice call | Not run | no completion claim |
 
 ## WebRTC provenance and verification
