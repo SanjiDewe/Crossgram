@@ -6,6 +6,7 @@ import 'package:sanovabase_client/src/features/chat/domain/chat_id.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_authorization_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_client_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_media_port.dart';
+import 'package:sanovabase_client/src/telegram/application/telegram_chat_media_search_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_chat_search_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_send_reconciliation.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
@@ -855,6 +856,24 @@ void main() {
     final page = await mediaFuture;
     expect(page.messages, isEmpty);
     expect(page.hasMore, isFalse);
+    await harness.close();
+  });
+
+  test('maps profile media filters to TDLib search filters', () async {
+    final harness = _Harness();
+    await harness.start();
+    final mediaFuture = harness.client.searchChatMediaPage(
+      -701,
+      filter: TelegramChatMediaFilter.files,
+    );
+    final request = await harness.nextRequest('searchChatMessages');
+    expect(request.body['filter'], {'@type': 'searchMessagesFilterDocument'});
+    harness.respond(request, {
+      '@type': 'messages',
+      'messages': const [],
+      'next_offset': 0,
+    });
+    expect((await mediaFuture).messages, isEmpty);
     await harness.close();
   });
 

@@ -868,6 +868,7 @@ final class TdJsonTelegramClient
     int chatId, {
     int limit = 50,
     int fromMessageId = 0,
+    TelegramChatMediaFilter filter = TelegramChatMediaFilter.all,
   }) async {
     if (chatId == 0) throw ArgumentError.value(chatId, 'chatId');
     if (fromMessageId < 0) {
@@ -884,7 +885,16 @@ final class TdJsonTelegramClient
       'from_message_id': fromMessageId,
       'offset': 0,
       'limit': limit,
-      'filter': null,
+      'filter': switch (filter) {
+        TelegramChatMediaFilter.all => null,
+        TelegramChatMediaFilter.photoAndVideo => {
+          '@type': 'searchMessagesFilterPhotoAndVideo',
+        },
+        TelegramChatMediaFilter.files => {
+          '@type': 'searchMessagesFilterDocument',
+        },
+        TelegramChatMediaFilter.links => {'@type': 'searchMessagesFilterUrl'},
+      },
     });
     final rawMessages = response['messages'];
     if (rawMessages is! List<Object?>) {

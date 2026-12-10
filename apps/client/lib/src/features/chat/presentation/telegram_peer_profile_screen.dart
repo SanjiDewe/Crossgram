@@ -41,6 +41,7 @@ final class _TelegramPeerProfileScreenState
   late final List<LocalMessageState> _profileMessages;
   int? _mediaNextFromMessageId;
   bool _mediaLoading = false;
+  TelegramChatMediaFilter _mediaFilter = TelegramChatMediaFilter.all;
 
   @override
   void initState() {
@@ -85,6 +86,7 @@ final class _TelegramPeerProfileScreenState
         chatId,
         limit: 50,
         fromMessageId: fromMessageId,
+        filter: _mediaFilter,
       );
       if (!mounted) return;
       final existing = _profileMessages
@@ -285,24 +287,36 @@ final class _TelegramPeerProfileScreenState
           );
           final tabs = <Tab>[Tab(text: l10n.profileTitle)];
           final pages = <Widget>[details];
+          final tabFilters = <TelegramChatMediaFilter?>[null];
           if (mediaMessages.isNotEmpty) {
             tabs.add(Tab(text: l10n.profileMedia));
             pages.add(_mediaGallery(mediaMessages, l10n));
+            tabFilters.add(TelegramChatMediaFilter.photoAndVideo);
           }
           if (fileMessages.isNotEmpty) {
             tabs.add(Tab(text: l10n.searchFilterFiles));
             pages.add(_mediaGallery(fileMessages, l10n));
+            tabFilters.add(TelegramChatMediaFilter.files);
           }
           if (linkMessages.isNotEmpty) {
             tabs.add(Tab(text: l10n.searchFilterLinks));
             pages.add(_linksList(linkMessages));
+            tabFilters.add(TelegramChatMediaFilter.links);
           }
           if (tabs.length == 1) return details;
           return DefaultTabController(
             length: tabs.length,
             child: Column(
               children: [
-                TabBar(tabs: tabs),
+                TabBar(
+                  tabs: tabs,
+                  onTap: (index) {
+                    final filter = tabFilters[index];
+                    if (filter != null && filter != _mediaFilter) {
+                      setState(() => _mediaFilter = filter);
+                    }
+                  },
+                ),
                 Expanded(child: TabBarView(children: pages)),
               ],
             ),

@@ -387,6 +387,10 @@ verified. Platform readiness is a separate axis from source feature coverage.
 
 ### Latest local verification
 
+The profile media loader now selects TDLib photo/video, document, or URL
+filters from the active profile tab for subsequent pages; the bounded page and
+real-account E2E limitations described above remain unchanged.
+
 On 10 December 2026, the full Flutter suite passed all 253 tests after the
 visible-media auto-download and network-change wiring. The focused widget,
 composition-root, and media-policy tests also passed. `dart
