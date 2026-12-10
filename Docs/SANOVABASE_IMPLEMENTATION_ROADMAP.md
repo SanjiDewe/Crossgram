@@ -29,7 +29,7 @@ The local change set extends commit `e2ef5b7` with chat/contact/message search; 
 
 The historical checkpoint counts in the opening summary are superseded by the
 10 December 2026 media-policy checkpoint below: the current local suite passes
-254 tests.
+255 tests.
 
 - **Search parity checkpoint (10 December):** message search now exposes sender username/ID, date, content, and chat-type filters through a localized picker. Known chats, contacts, and public chats use TDLib search endpoints; public results are deduplicated against known-chat results. The adapter and widget suites cover sender payloads, public-chat resolution, and dialog lifecycle.
 - **Search navigation checkpoint (10 December):** selecting a message result carries its TDLib message ID into the conversation and attempts to reveal it after the current history page renders; if older history is available, the client requests a bounded number of additional pages before giving up honestly.
@@ -39,7 +39,7 @@ The historical checkpoint counts in the opening summary are superseded by the
 - **Profile media separation checkpoint (10 December):** the Media section now renders only visual Telegram media (photos, videos, and animations); documents appear only in Files. This prevents the same document from being presented as both a visual media item and a file.
 - **Profile detail surface checkpoint (10 December):** username, phone, and bio/description details now use a flat rounded section with native list rows and separators instead of a generic Material `Card`, reducing dashboard-like framing while retaining the same localized fields.
 - **Search interaction checkpoint (10 December):** the chat search field now exposes a native clear action whenever a query is present, clearing the local query and re-running the same TDLib-backed search callback without changing active filters.
-- **Search keyboard checkpoint (10 December):** desktop keyboard users can press `Ctrl+F` or `Cmd+F` to focus chat search, and `Escape` clears the active query while preserving the selected search filters. This is a local interaction improvement; platform-wide shortcut and accessibility validation remain separate gates.
+- **Search keyboard checkpoint (10 December):** desktop keyboard users can press `Ctrl+F` or `Cmd+F` to focus chat search, and `Escape` clears the active query while preserving the selected search filters. A widget regression test covers focus and clear behavior. This is a local interaction improvement; platform-wide shortcut and accessibility validation remain separate gates.
 
 - The Python backend has FastAPI routes, PostgreSQL migrations, identity/device-binding foundations, quota and subscription logic, provider-neutral AI boundaries, payment state machines, maintenance workers, and Owner-only Admin Bot operations.
 - The Flutter client has a composed runtime, secure storage, authentication and translation flows, local chat state, voice-to-text orchestration, and a concrete TDLib adapter over Dart FFI.
@@ -209,4 +209,4 @@ Video autoplay is also gated by the same visible-media set, while audio and
 voice notes remain explicit-click only. Manual downloads remain available. The remaining validation is real-device
 behavior for platform connectivity and codec/storage failures; the coordinator
 does not run a hidden retry loop. `flutter analyze --no-pub` is clean and the
-full Flutter suite passes 254 tests.
+full Flutter suite passes 255 tests.

@@ -582,7 +582,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
           },
         ),
       },
-      child: FocusTraversalGroup(child: child),
+      child: Focus(autofocus: true, child: FocusTraversalGroup(child: child)),
     ),
   );
 

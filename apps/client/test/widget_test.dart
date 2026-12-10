@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sanovabase_client/src/app/sanovabase_app.dart';
@@ -467,6 +468,39 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(selected, '@sender');
+  });
+
+  testWidgets('chat search supports native focus and clear shortcuts', (
+    WidgetTester tester,
+  ) async {
+    final searches = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatListScreen(
+          state: const ChatListPresentationState(
+            connectionState: TelegramConnectionState.ready,
+            account: TelegramAccount(userId: 10, displayName: 'QA'),
+          ),
+          onSearchChats: searches.add,
+        ),
+      ),
+    );
+
+    final searchField = find.byKey(const ValueKey<String>('chat-search-field'));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+
+    final textField = tester.widget<TextField>(searchField);
+    expect(textField.focusNode?.hasFocus, isTrue);
+
+    await tester.enterText(searchField, 'old query');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+
+    expect(tester.widget<TextField>(searchField).controller?.text, isEmpty);
+    expect(searches.last, isEmpty);
   });
 
   testWidgets('active translation exposes an explicit cancellation action', (

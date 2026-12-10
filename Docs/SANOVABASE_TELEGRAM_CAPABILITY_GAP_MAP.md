@@ -17,7 +17,7 @@ transfer progress, download cancellation, queued multi-file sends, TDLib
 photo/video album send and receive grouping, retry for failed sends when TDLib
 marks them retryable, camera photo capture, video-note capture, and in-app
 media previews/players. These source changes have no real-account E2E yet. The
-latest full Flutter suite passed 254 tests, formatting passed, and analyzer
+latest full Flutter suite passed 255 tests, formatting passed, and analyzer
 reported no issues in the latest completed quality run. Platform builds, hosted
 native jobs for the latest media checkpoint, and real-account E2E remain
 separate evidence gates. Phase 1 shell work now persists the desktop
@@ -407,7 +407,7 @@ The profile media loader now selects TDLib photo/video, document, or URL
 filters from the active profile tab for subsequent pages; the bounded page and
 real-account E2E limitations described above remain unchanged.
 
-On 10 December 2026, the full Flutter suite passed all 254 tests after the
+On 10 December 2026, the full Flutter suite passed all 255 tests after the
 visible-media auto-download and network-change wiring. The focused widget,
 composition-root, and media-policy tests also passed. `dart
 format --output=none --set-exit-if-changed lib test` and
@@ -512,7 +512,7 @@ No production account, endpoint, or data was used.
 
 - `flutter analyze --no-pub`: **No issues found** after adding persisted media
   playback/download preferences and wiring video autoplay into chat media.
-- `flutter test --no-pub`: **254 tests passed**, including the preference and
+- `flutter test --no-pub`: **255 tests passed**, including the preference and
   widget suites after the Media section was moved below subscription status.
 - Existing preference JSON remains backward compatible: missing media keys use
   the approved defaults (video autoplay enabled; Wi-Fi and cellular
