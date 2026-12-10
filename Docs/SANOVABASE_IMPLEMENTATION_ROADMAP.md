@@ -31,6 +31,9 @@ The historical checkpoint counts in the opening summary are superseded by the
 10 December 2026 media-policy checkpoint below: the current local suite passes
 255 tests.
 
+Any earlier 254-test references in historical scope paragraphs are superseded
+by this 255-test checkpoint.
+
 - **Search parity checkpoint (10 December):** message search now exposes sender username/ID, date, content, and chat-type filters through a localized picker. Known chats, contacts, and public chats use TDLib search endpoints; public results are deduplicated against known-chat results. The adapter and widget suites cover sender payloads, public-chat resolution, and dialog lifecycle.
 - **Search navigation checkpoint (10 December):** selecting a message result carries its TDLib message ID into the conversation and attempts to reveal it after the current history page renders; if older history is available, the client requests a bounded number of additional pages before giving up honestly.
 - **Profile media checkpoint (10 December):** the internal profile surface exposes localized Media, Files, and Links sections only when the corresponding message data exists. It uses the local projection first and, when needed, loads a bounded page (up to 50 media messages) through TDLib `searchChatMessages`; an oldest-message cursor enables an in-profile Load more action, with TDLib photo/video, document, and URL filters selected by the active tab. Failures remain non-blocking and unsupported sections stay hidden. Member/profile management remains future parity work.

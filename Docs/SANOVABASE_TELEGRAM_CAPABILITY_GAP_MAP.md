@@ -403,6 +403,9 @@ verified. Platform readiness is a separate axis from source feature coverage.
 
 ### Latest local verification
 
+The current checkpoint supersedes earlier 254-test references in historical
+paragraphs; the latest full suite has 255 passing tests.
+
 The profile media loader now selects TDLib photo/video, document, or URL
 filters from the active profile tab for subsequent pages; the bounded page and
 real-account E2E limitations described above remain unchanged.
