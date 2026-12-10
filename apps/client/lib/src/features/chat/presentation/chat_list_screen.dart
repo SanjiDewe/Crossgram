@@ -167,6 +167,8 @@ class ChatListScreen extends StatelessWidget {
             state.connectionState == TelegramConnectionState.offline);
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 56,
+        titleSpacing: 16,
         title: Text(l10n.chatListTitle),
         actions: [
           if (state.account != null &&
@@ -931,8 +933,22 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                 ],
               ),
               isDense: true,
+              filled: true,
+              fillColor: const Color(0xFFE7E7E7),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(22),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(22),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(22),
+                borderSide: const BorderSide(
+                  color: Color(0xFF2AABEE),
+                  width: 1.2,
+                ),
               ),
             ),
           ),
@@ -1543,11 +1559,10 @@ final class _ChatListRowState extends State<_ChatListRow> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final background = widget.selected
-        ? colors.secondaryContainer.withValues(alpha: 0.72)
+        ? const Color(0xFFDCECF9)
         : _hovered
-        ? colors.surfaceContainerHighest.withValues(alpha: 0.62)
+        ? const Color(0xFFE9E9E9)
         : Colors.transparent;
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
@@ -1561,7 +1576,7 @@ final class _ChatListRowState extends State<_ChatListRow> {
           curve: Curves.easeOut,
           decoration: BoxDecoration(
             color: background,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(10),
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(8),

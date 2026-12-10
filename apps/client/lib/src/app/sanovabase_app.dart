@@ -113,7 +113,36 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
       supportedLocales: ApplicationLanguageController.supportedLocales,
       localizationsDelegates: sanovabaseLocalizationsDelegates,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2AABEE)),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF2AABEE),
+          brightness: Brightness.light,
+          surface: const Color(0xFFF4F4F4),
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF4F4F4),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFFF4F4F4),
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          foregroundColor: Color(0xFF303030),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: Color(0xFFE7E7E7),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(22)),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(22)),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(22)),
+            borderSide: BorderSide(color: Color(0xFF2AABEE), width: 1.2),
+          ),
+          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        ),
         useMaterial3: true,
       ),
       darkTheme: ThemeData(
