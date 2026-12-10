@@ -499,7 +499,8 @@ No production account, endpoint, or data was used.
   widget suites after the Media section was moved below subscription status.
 - Existing preference JSON remains backward compatible: missing media keys use
   the approved defaults (video autoplay enabled; Wi-Fi and cellular
-  auto-download disabled). Auto-download switches are persisted policy state,
+  auto-download disabled; Wi-Fi limit 10 MB). Auto-download switches and limit
+  are persisted policy state,
   but network classification, viewport gating, 10 MB enforcement and automatic
   TDLib scheduling are still open implementation work.
 

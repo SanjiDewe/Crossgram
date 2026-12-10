@@ -14,6 +14,7 @@ final class TranslationPreferences {
   bool _autoplayVideo = true;
   bool _autoDownloadWifi = false;
   bool _autoDownloadCellular = false;
+  int _autoDownloadWifiLimitMb = 10;
   final Map<ChatId, ChatTranslationSettings> _chatOverrides = {};
 
   factory TranslationPreferences.fromSnapshot(
@@ -26,7 +27,8 @@ final class TranslationPreferences {
           ..setSendDirectly(snapshot.sendDirectly)
           ..setAutoplayVideo(snapshot.autoplayVideo)
           ..setAutoDownloadWifi(snapshot.autoDownloadWifi)
-          ..setAutoDownloadCellular(snapshot.autoDownloadCellular);
+          ..setAutoDownloadCellular(snapshot.autoDownloadCellular)
+          ..setAutoDownloadWifiLimitMb(snapshot.autoDownloadWifiLimitMb);
     preferences._chatOverrides.addAll(snapshot.chatOverrides);
     return preferences;
   }
@@ -43,6 +45,8 @@ final class TranslationPreferences {
 
   bool get autoDownloadCellular => _autoDownloadCellular;
 
+  int get autoDownloadWifiLimitMb => _autoDownloadWifiLimitMb;
+
   void setDefaultTargetLanguage(String language) {
     _defaultTargetLanguage = _requireLanguage(language);
   }
@@ -56,6 +60,13 @@ final class TranslationPreferences {
   void setAutoDownloadWifi(bool enabled) => _autoDownloadWifi = enabled;
 
   void setAutoDownloadCellular(bool enabled) => _autoDownloadCellular = enabled;
+
+  void setAutoDownloadWifiLimitMb(int megabytes) {
+    if (![5, 10, 25, 50, 100].contains(megabytes)) {
+      throw ArgumentError.value(megabytes, 'megabytes');
+    }
+    _autoDownloadWifiLimitMb = megabytes;
+  }
 
   ChatTranslationSettings settingsFor(ChatId chatId) {
     return _chatOverrides[chatId] ??
@@ -84,6 +95,7 @@ final class TranslationPreferences {
     autoplayVideo: _autoplayVideo,
     autoDownloadWifi: _autoDownloadWifi,
     autoDownloadCellular: _autoDownloadCellular,
+    autoDownloadWifiLimitMb: _autoDownloadWifiLimitMb,
     chatOverrides: Map<ChatId, ChatTranslationSettings>.unmodifiable(
       _chatOverrides,
     ),
@@ -105,6 +117,7 @@ final class TranslationPreferencesSnapshot {
     required this.autoplayVideo,
     required this.autoDownloadWifi,
     required this.autoDownloadCellular,
+    required this.autoDownloadWifiLimitMb,
     required this.chatOverrides,
   });
 
@@ -113,5 +126,6 @@ final class TranslationPreferencesSnapshot {
   final bool autoplayVideo;
   final bool autoDownloadWifi;
   final bool autoDownloadCellular;
+  final int autoDownloadWifiLimitMb;
   final Map<ChatId, ChatTranslationSettings> chatOverrides;
 }

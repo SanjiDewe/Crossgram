@@ -43,6 +43,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   late bool _autoplayVideo;
   late bool _autoDownloadWifi;
   late bool _autoDownloadCellular;
+  late int _autoDownloadWifiLimitMb;
   late bool _autoTranslateIncoming;
   bool _refreshing = false;
   bool _saving = false;
@@ -64,6 +65,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     _autoplayVideo = widget.preferences.autoplayVideo;
     _autoDownloadWifi = widget.preferences.autoDownloadWifi;
     _autoDownloadCellular = widget.preferences.autoDownloadCellular;
+    _autoDownloadWifiLimitMb = widget.preferences.autoDownloadWifiLimitMb;
     _autoTranslateIncoming = chatId == null
         ? false
         : widget.preferences.settingsFor(chatId).autoTranslateIncoming;
@@ -194,6 +196,26 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
               onChanged: (value) =>
                   setState(() => _autoDownloadCellular = value),
             ),
+            DropdownButtonFormField<int>(
+              decoration: InputDecoration(
+                labelText: l10n.autoDownloadLimit,
+                helperText: l10n.autoDownloadLimitHint,
+              ),
+              initialValue: _autoDownloadWifiLimitMb,
+              items: [5, 10, 25, 50, 100]
+                  .map(
+                    (value) => DropdownMenuItem<int>(
+                      value: value,
+                      child: Text('$value MB'),
+                    ),
+                  )
+                  .toList(growable: false),
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() => _autoDownloadWifiLimitMb = value);
+                }
+              },
+            ),
           ],
           if (widget.onOpenPaymentPurchase != null) ...[
             const SizedBox(height: 12),
@@ -322,6 +344,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       widget.preferences.setAutoplayVideo(_autoplayVideo);
       widget.preferences.setAutoDownloadWifi(_autoDownloadWifi);
       widget.preferences.setAutoDownloadCellular(_autoDownloadCellular);
+      widget.preferences.setAutoDownloadWifiLimitMb(_autoDownloadWifiLimitMb);
     }
     if (chatId != null) {
       widget.preferences.setAutoTranslateIncoming(

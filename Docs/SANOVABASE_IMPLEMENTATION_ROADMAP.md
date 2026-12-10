@@ -187,7 +187,8 @@ For each implementation phase, record the goal, changed files, verification comm
 ### 10 December 2026 media-preference checkpoint
 
 The global settings screen now persists video autoplay and separate Wi-Fi/mobile
-auto-download preferences. Video playback consumes the autoplay setting, while
+auto-download preferences, including a selectable Wi-Fi per-item limit with a
+10 MB default. Video playback consumes the autoplay setting, while
 audio and voice notes remain explicit-click only. Existing preference records
 continue to load with the contract defaults (video autoplay on, both
 auto-download paths off); manual downloads remain available. The auto-download

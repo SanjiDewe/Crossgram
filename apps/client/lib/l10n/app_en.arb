@@ -100,6 +100,8 @@
   "autoDownloadWifiHint": "Downloads media up to 10 MB per item. Manual download is always available.",
   "autoDownloadCellular": "Auto-download media on mobile data",
   "autoDownloadCellularHint": "Keep disabled to avoid unexpected mobile data usage.",
+  "autoDownloadLimit": "Wi-Fi auto-download limit",
+  "autoDownloadLimitHint": "The maximum size per item when Wi-Fi auto-download is enabled.",
   "saveSettings": "Save settings",
   "settingsSaved": "Settings saved on this device.",
   "settingsSaveFailed": "Could not save settings.",

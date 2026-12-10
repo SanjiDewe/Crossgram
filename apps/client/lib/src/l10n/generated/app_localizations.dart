@@ -632,6 +632,18 @@ abstract class AppLocalizations {
   /// **'Keep disabled to avoid unexpected mobile data usage.'**
   String get autoDownloadCellularHint;
 
+  /// No description provided for @autoDownloadLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi auto-download limit'**
+  String get autoDownloadLimit;
+
+  /// No description provided for @autoDownloadLimitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The maximum size per item when Wi-Fi auto-download is enabled.'**
+  String get autoDownloadLimitHint;
+
   /// No description provided for @saveSettings.
   ///
   /// In en, this message translates to:

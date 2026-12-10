@@ -31,6 +31,7 @@ final class TranslationPreferencesRepository {
       final autoplayVideo = decoded['autoplay_video'];
       final autoDownloadWifi = decoded['auto_download_wifi'];
       final autoDownloadCellular = decoded['auto_download_cellular'];
+      final autoDownloadWifiLimitMb = decoded['auto_download_wifi_limit_mb'];
       final overrides = decoded['chat_overrides'];
       if (language is! String ||
           language.trim().isEmpty ||
@@ -66,6 +67,10 @@ final class TranslationPreferencesRepository {
           autoDownloadCellular: autoDownloadCellular is! bool
               ? false
               : autoDownloadCellular,
+          autoDownloadWifiLimitMb:
+              const [5, 10, 25, 50, 100].contains(autoDownloadWifiLimitMb)
+              ? autoDownloadWifiLimitMb as int
+              : 10,
           chatOverrides: parsedOverrides,
         ),
       );
@@ -95,6 +100,7 @@ final class TranslationPreferencesRepository {
       'autoplay_video': snapshot.autoplayVideo,
       'auto_download_wifi': snapshot.autoDownloadWifi,
       'auto_download_cellular': snapshot.autoDownloadCellular,
+      'auto_download_wifi_limit_mb': snapshot.autoDownloadWifiLimitMb,
       'chat_overrides': overrides,
     });
     await _storage.write(_storageKey, encoded);

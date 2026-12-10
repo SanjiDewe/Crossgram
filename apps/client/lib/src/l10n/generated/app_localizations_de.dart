@@ -282,6 +282,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Keep disabled to avoid unexpected mobile data usage.';
 
   @override
+  String get autoDownloadLimit => 'Wi-Fi auto-download limit';
+
+  @override
+  String get autoDownloadLimitHint =>
+      'The maximum size per item when Wi-Fi auto-download is enabled.';
+
+  @override
   String get saveSettings => 'Einstellungen speichern';
 
   @override
