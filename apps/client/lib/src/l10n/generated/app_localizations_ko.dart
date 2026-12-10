@@ -105,6 +105,30 @@ class AppLocalizationsKo extends AppLocalizations {
   String get searchChatsHint => '채팅 검색';
 
   @override
+  String get searchFilter => '검색 필터';
+
+  @override
+  String get searchFilterAll => '전체';
+
+  @override
+  String get searchFilterPhotos => '사진';
+
+  @override
+  String get searchFilterVideos => '동영상';
+
+  @override
+  String get searchFilterFiles => '파일';
+
+  @override
+  String get searchFilterLinks => '링크';
+
+  @override
+  String get searchChatType => '채팅 유형';
+
+  @override
+  String get searchChatTypeAll => '모든 채팅 유형';
+
+  @override
   String get openChat => '채팅 열기';
 
   @override
@@ -257,6 +281,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get messageActions => '메시지 작업';
+
+  @override
+  String get reactMessage => '반응';
 
   @override
   String get sendMessage => '메시지 보내기';
@@ -616,6 +643,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get presenceOnline => '온라인';
 
   @override
+  String get activityTyping => '입력 중…';
+
+  @override
+  String get activityRecordingVoiceNote => '음성 메시지 녹음 중…';
+
+  @override
   String get presenceOffline => '오프라인';
 
   @override
@@ -791,4 +824,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get searchMessagesSection => '메시지';
+
+  @override
+  String get profileMedia => '미디어';
 }

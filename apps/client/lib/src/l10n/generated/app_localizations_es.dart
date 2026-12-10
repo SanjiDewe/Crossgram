@@ -108,6 +108,30 @@ class AppLocalizationsEs extends AppLocalizations {
   String get searchChatsHint => 'Buscar chats';
 
   @override
+  String get searchFilter => 'Filtro de búsqueda';
+
+  @override
+  String get searchFilterAll => 'Todos';
+
+  @override
+  String get searchFilterPhotos => 'Fotos';
+
+  @override
+  String get searchFilterVideos => 'Vídeos';
+
+  @override
+  String get searchFilterFiles => 'Archivos';
+
+  @override
+  String get searchFilterLinks => 'Enlaces';
+
+  @override
+  String get searchChatType => 'Tipo de chat';
+
+  @override
+  String get searchChatTypeAll => 'Todos los tipos';
+
+  @override
   String get openChat => 'Abrir chat';
 
   @override
@@ -263,6 +287,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get messageActions => 'Acciones del mensaje';
+
+  @override
+  String get reactMessage => 'Reaccionar';
 
   @override
   String get sendMessage => 'Enviar mensaje';
@@ -640,6 +667,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get presenceOnline => 'En línea';
 
   @override
+  String get activityTyping => 'escribiendo…';
+
+  @override
+  String get activityRecordingVoiceNote => 'grabando un mensaje de voz…';
+
+  @override
   String get presenceOffline => 'Desconectado';
 
   @override
@@ -825,4 +858,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get searchMessagesSection => 'Mensajes';
+
+  @override
+  String get profileMedia => 'Multimedia';
 }

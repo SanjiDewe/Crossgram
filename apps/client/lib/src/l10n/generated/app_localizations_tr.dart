@@ -107,6 +107,30 @@ class AppLocalizationsTr extends AppLocalizations {
   String get searchChatsHint => 'Sohbetlerde ara';
 
   @override
+  String get searchFilter => 'Arama filtresi';
+
+  @override
+  String get searchFilterAll => 'Tümü';
+
+  @override
+  String get searchFilterPhotos => 'Fotoğraflar';
+
+  @override
+  String get searchFilterVideos => 'Videolar';
+
+  @override
+  String get searchFilterFiles => 'Dosyalar';
+
+  @override
+  String get searchFilterLinks => 'Bağlantılar';
+
+  @override
+  String get searchChatType => 'Sohbet türü';
+
+  @override
+  String get searchChatTypeAll => 'Tüm sohbet türleri';
+
+  @override
   String get openChat => 'Sohbeti aç';
 
   @override
@@ -262,6 +286,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get messageActions => 'Mesaj işlemleri';
+
+  @override
+  String get reactMessage => 'Tepki ver';
 
   @override
   String get sendMessage => 'Mesaj gönder';
@@ -637,6 +664,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get presenceOnline => 'Çevrimiçi';
 
   @override
+  String get activityTyping => 'yazıyor…';
+
+  @override
+  String get activityRecordingVoiceNote => 'sesli mesaj kaydediyor…';
+
+  @override
   String get presenceOffline => 'Çevrimdışı';
 
   @override
@@ -818,4 +851,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get searchMessagesSection => 'Mesajlar';
+
+  @override
+  String get profileMedia => 'Medya';
 }

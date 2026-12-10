@@ -15,6 +15,7 @@ import '../../../telegram/application/telegram_chat_search_port.dart';
 import '../../../telegram/application/telegram_client_port.dart';
 import '../../../telegram/application/telegram_media_port.dart';
 import '../../../telegram/application/telegram_message_view_port.dart';
+import '../../../telegram/application/telegram_public_chat_search_port.dart';
 import '../../../telegram/domain/telegram_models.dart';
 import '../../payment/infrastructure/backend_payment_api.dart';
 import '../../subscription/infrastructure/backend_subscription_api.dart';
@@ -75,10 +76,22 @@ final class TelegramRuntimeController extends ChangeNotifier {
   bool _chatSearchLoading = false;
   bool _chatSearchFailed = false;
   int _chatSearchGeneration = 0;
+  String _searchQuery = '';
+  TelegramMessageSearchFilter _searchFilter = TelegramMessageSearchFilter.all;
+  TelegramMessageSearchChatType _searchChatType =
+      TelegramMessageSearchChatType.all;
+  DateTime? _searchFromDate;
+  DateTime? _searchToDate;
+  int? _searchSenderUserId;
+  String _searchMainOffset = '';
+  String _searchArchiveOffset = '';
+  bool _hasMoreSearchResults = false;
+  bool _loadingMoreSearchResults = false;
   final _chatFolders = <int, TelegramChatFolder>{};
   final _folderThreads = <int, List<ChatThreadPresentation>>{};
   final _folderHasMore = <int, bool>{};
   final _folderQueryLimits = <int, int>{};
+  final _chatActivities = <ChatId, TelegramChatActivityKind>{};
   int? _loadingFolderId;
 
   ChatListPresentationState get presentationState {
@@ -104,6 +117,8 @@ final class TelegramRuntimeController extends ChangeNotifier {
       searchResults: _chatSearchResults,
       isSearchingChats: _chatSearchLoading,
       chatSearchFailed: _chatSearchFailed,
+      hasMoreSearchResults: _hasMoreSearchResults,
+      loadingMoreSearchResults: _loadingMoreSearchResults,
       subscription: _subscription,
       paymentHistory: _paymentHistory,
       hasMoreChats:
@@ -122,6 +137,9 @@ final class TelegramRuntimeController extends ChangeNotifier {
       loadingFolderId: _loadingFolderId,
     );
   }
+
+  TelegramChatActivityKind? chatActivityFor(ChatId chatId) =>
+      _chatActivities[chatId];
 
   Future<void> loadChatFolder(int folderId) async {
     _ensureUsable();
@@ -236,10 +254,29 @@ final class TelegramRuntimeController extends ChangeNotifier {
     }
   }
 
-  Future<void> searchChats(String query) async {
+  Future<void> searchChats(
+    String query, {
+    TelegramMessageSearchFilter? filter,
+    TelegramMessageSearchChatType? chatType,
+    DateTime? fromDate,
+    DateTime? toDate,
+  }) async {
     _ensureUsable();
     final generation = ++_chatSearchGeneration;
     final normalized = query.trim();
+    _searchQuery = normalized;
+    final effectiveFilter = filter ?? _searchFilter;
+    _searchFilter = effectiveFilter;
+    final effectiveChatType = chatType ?? _searchChatType;
+    _searchChatType = effectiveChatType;
+    if (fromDate != null || toDate != null) {
+      _searchFromDate = fromDate;
+      _searchToDate = toDate;
+    }
+    _searchMainOffset = '';
+    _searchArchiveOffset = '';
+    _hasMoreSearchResults = false;
+    _loadingMoreSearchResults = false;
     if (normalized.isEmpty) {
       _chatSearchResults = const [];
       _chatSearchLoading = false;
@@ -272,6 +309,26 @@ final class TelegramRuntimeController extends ChangeNotifier {
             searchResultKind: ChatSearchResultKind.chats,
           ),
       ];
+      final publicSearch = _telegramClient is TelegramPublicChatSearchPort
+          ? _telegramClient as TelegramPublicChatSearchPort
+          : null;
+      if (publicSearch != null) {
+        final publicChats = await publicSearch.searchPublicChats(normalized);
+        if (_disposed || generation != _chatSearchGeneration) return;
+        final knownChatIds = searchResults
+            .map((thread) => thread.summary.chatId)
+            .toSet();
+        for (final summary in publicChats) {
+          if (!knownChatIds.add(summary.chatId)) continue;
+          searchResults.add(
+            ChatThreadPresentation(
+              summary: summary,
+              messages: _messages.messagesFor(summary.chatId),
+              searchResultKind: ChatSearchResultKind.chats,
+            ),
+          );
+        }
+      }
       final expanded = _telegramClient is TelegramExpandedSearchPort
           ? _telegramClient as TelegramExpandedSearchPort
           : null;
@@ -287,7 +344,32 @@ final class TelegramRuntimeController extends ChangeNotifier {
             ),
           );
         }
-        final messages = await expanded.searchMessages(normalized);
+        final pagePort = _telegramClient is TelegramMessageSearchPaginationPort
+            ? _telegramClient as TelegramMessageSearchPaginationPort
+            : null;
+        final page = pagePort == null
+            ? null
+            : await pagePort.searchMessagesPage(
+                normalized,
+                filter: effectiveFilter,
+                chatType: effectiveChatType,
+                fromDate: _searchFromDate,
+                toDate: _searchToDate,
+                senderUserId: _searchSenderUserId,
+              );
+        _searchMainOffset = page?.mainOffset ?? '';
+        _searchArchiveOffset = page?.archiveOffset ?? '';
+        _hasMoreSearchResults = page?.hasMore ?? false;
+        final messages =
+            page?.results ??
+            await expanded.searchMessages(
+              normalized,
+              filter: effectiveFilter,
+              chatType: effectiveChatType,
+              fromDate: _searchFromDate,
+              toDate: _searchToDate,
+              senderUserId: _searchSenderUserId,
+            );
         if (_disposed || generation != _chatSearchGeneration) return;
         for (final result in messages) {
           _messages.applyHistory(result.message);
@@ -315,6 +397,83 @@ final class TelegramRuntimeController extends ChangeNotifier {
     } finally {
       if (!_disposed && generation == _chatSearchGeneration) {
         _chatSearchLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  void setSearchFilter(TelegramMessageSearchFilter filter) {
+    _searchFilter = filter;
+    if (_searchQuery.trim().isNotEmpty) {
+      unawaited(searchChats(_searchQuery, filter: filter));
+    }
+  }
+
+  void setSearchChatType(TelegramMessageSearchChatType chatType) {
+    _searchChatType = chatType;
+    if (_searchQuery.trim().isNotEmpty) {
+      unawaited(searchChats(_searchQuery, chatType: chatType));
+    }
+  }
+
+  void setSearchDateRange(DateTimeRange? range) {
+    _searchFromDate = range?.start;
+    _searchToDate = range?.end;
+    if (_searchQuery.trim().isNotEmpty) {
+      unawaited(searchChats(_searchQuery));
+    }
+  }
+
+  void setSearchSenderUserId(int? userId) {
+    _searchSenderUserId = userId;
+    if (_searchQuery.trim().isNotEmpty) {
+      unawaited(searchChats(_searchQuery));
+    }
+  }
+
+  Future<void> loadMoreSearchResults() async {
+    if (_loadingMoreSearchResults || !_hasMoreSearchResults) return;
+    final port = _telegramClient is TelegramMessageSearchPaginationPort
+        ? _telegramClient as TelegramMessageSearchPaginationPort
+        : null;
+    if (port == null || _searchQuery.isEmpty) return;
+    final generation = _chatSearchGeneration;
+    _loadingMoreSearchResults = true;
+    notifyListeners();
+    try {
+      final page = await port.searchMessagesPage(
+        _searchQuery,
+        mainOffset: _searchMainOffset,
+        archiveOffset: _searchArchiveOffset,
+        filter: _searchFilter,
+        chatType: _searchChatType,
+        fromDate: _searchFromDate,
+        toDate: _searchToDate,
+        senderUserId: _searchSenderUserId,
+      );
+      if (_disposed || generation != _chatSearchGeneration) return;
+      final additions = <ChatThreadPresentation>[];
+      for (final result in page.results) {
+        _messages.applyHistory(result.message);
+        additions.add(
+          ChatThreadPresentation(
+            summary: result.chat,
+            messages: _messages.messagesFor(result.chat.chatId),
+            searchResultKind: ChatSearchResultKind.messages,
+            searchResultMessageId: result.message.messageId,
+          ),
+        );
+      }
+      _chatSearchResults = List.unmodifiable([
+        ..._chatSearchResults,
+        ...additions,
+      ]);
+      _searchMainOffset = page.mainOffset;
+      _searchArchiveOffset = page.archiveOffset;
+      _hasMoreSearchResults = page.hasMore;
+    } finally {
+      if (!_disposed && generation == _chatSearchGeneration) {
+        _loadingMoreSearchResults = false;
         notifyListeners();
       }
     }
@@ -777,6 +936,16 @@ final class TelegramRuntimeController extends ChangeNotifier {
       }
       return;
     }
+    if (update is TelegramChatActivityUpdate) {
+      final activity = update.activity;
+      if (activity == null) {
+        _chatActivities.remove(update.chatId);
+      } else {
+        _chatActivities[update.chatId] = activity;
+      }
+      notifyListeners();
+      return;
+    }
     if (update is TelegramMessageUpdate) {
       _messages.apply(update);
       if (_threads.containsKey(update.chatId)) {
@@ -786,6 +955,13 @@ final class TelegramRuntimeController extends ChangeNotifier {
       }
       notifyListeners();
       unawaited(_translateAndNotify(update));
+      return;
+    }
+    if (update is TelegramMessageReactionsUpdate) {
+      if (_messages.applyReactions(update)) {
+        _refreshThreadMessages(update.chatId);
+        notifyListeners();
+      }
       return;
     }
     if (update is TelegramSenderNameUpdate) {

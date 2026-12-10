@@ -107,6 +107,30 @@ class AppLocalizationsAr extends AppLocalizations {
   String get searchChatsHint => 'ابحث في المحادثات';
 
   @override
+  String get searchFilter => 'فلتر البحث';
+
+  @override
+  String get searchFilterAll => 'الكل';
+
+  @override
+  String get searchFilterPhotos => 'الصور';
+
+  @override
+  String get searchFilterVideos => 'الفيديوهات';
+
+  @override
+  String get searchFilterFiles => 'الملفات';
+
+  @override
+  String get searchFilterLinks => 'الروابط';
+
+  @override
+  String get searchChatType => 'نوع المحادثة';
+
+  @override
+  String get searchChatTypeAll => 'كل أنواع المحادثات';
+
+  @override
   String get openChat => 'فتح المحادثة';
 
   @override
@@ -262,6 +286,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get messageActions => 'إجراءات الرسالة';
+
+  @override
+  String get reactMessage => 'تفاعل';
 
   @override
   String get sendMessage => 'إرسال رسالة';
@@ -636,6 +663,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get presenceOnline => 'متصل الآن';
 
   @override
+  String get activityTyping => 'يكتب…';
+
+  @override
+  String get activityRecordingVoiceNote => 'يسجل رسالة صوتية…';
+
+  @override
   String get presenceOffline => 'غير متصل';
 
   @override
@@ -815,4 +848,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get searchMessagesSection => 'الرسائل';
+
+  @override
+  String get profileMedia => 'الوسائط';
 }

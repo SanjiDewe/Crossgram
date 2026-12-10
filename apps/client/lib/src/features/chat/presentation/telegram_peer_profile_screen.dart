@@ -6,18 +6,23 @@ import '../../../l10n/app_localizations_context.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../telegram/application/telegram_peer_profile_port.dart';
 import '../../../telegram/domain/telegram_models.dart';
+import '../application/chat_message_reducer.dart';
 
 final class TelegramPeerProfileScreen extends StatefulWidget {
   const TelegramPeerProfileScreen({
     super.key,
     required this.port,
+    this.chatId,
     this.userId,
     this.username,
+    this.mediaMessages = const [],
   });
 
   final TelegramPeerProfilePort port;
+  final int? chatId;
   final int? userId;
   final String? username;
+  final List<LocalMessageState> mediaMessages;
 
   @override
   State<TelegramPeerProfileScreen> createState() =>
@@ -29,6 +34,7 @@ final class _TelegramPeerProfileScreenState
   late Future<TelegramPeerProfile> _profile = _load();
 
   Future<TelegramPeerProfile> _load() => widget.port.getPeerProfile(
+    chatId: widget.chatId,
     userId: widget.userId,
     username: widget.username,
   );
@@ -63,7 +69,10 @@ final class _TelegramPeerProfileScreenState
             return const Center(child: CircularProgressIndicator());
           }
           final avatarPath = profile.avatarLocalPath;
-          return ListView(
+          final mediaMessages = widget.mediaMessages
+              .where((message) => message.media != null)
+              .toList(growable: false);
+          final details = ListView(
             padding: EdgeInsets.zero,
             children: [
               Container(
@@ -148,10 +157,74 @@ final class _TelegramPeerProfileScreenState
                 ),
             ],
           );
+          if (mediaMessages.isEmpty) return details;
+          return DefaultTabController(
+            length: 2,
+            child: Column(
+              children: [
+                TabBar(
+                  tabs: [
+                    Tab(text: l10n.profileTitle),
+                    Tab(text: l10n.profileMedia),
+                  ],
+                ),
+                Expanded(
+                  child: TabBarView(
+                    children: [details, _mediaGallery(mediaMessages)],
+                  ),
+                ),
+              ],
+            ),
+          );
         },
       ),
     );
   }
+
+  Widget _mediaPreview(TelegramMediaAttachment media) {
+    final path = media.localPath;
+    final child = path == null || path.isEmpty
+        ? Icon(_mediaIcon(media.kind), size: 28)
+        : Image.file(
+            File(path),
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => Icon(_mediaIcon(media.kind), size: 28),
+          );
+    return SizedBox(
+      width: 86,
+      height: 86,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: ColoredBox(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          child: Center(child: child),
+        ),
+      ),
+    );
+  }
+
+  Widget _mediaGallery(List<LocalMessageState> messages) {
+    return GridView.builder(
+      padding: const EdgeInsets.all(16),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 180,
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 8,
+        childAspectRatio: 1,
+      ),
+      itemCount: messages.length,
+      itemBuilder: (context, index) => _mediaPreview(messages[index].media!),
+    );
+  }
+
+  static IconData _mediaIcon(TelegramMediaKind kind) => switch (kind) {
+    TelegramMediaKind.photo => Icons.image_outlined,
+    TelegramMediaKind.video => Icons.movie_outlined,
+    TelegramMediaKind.document => Icons.insert_drive_file_outlined,
+    TelegramMediaKind.audio => Icons.audiotrack_outlined,
+    TelegramMediaKind.voiceNote => Icons.mic_none_outlined,
+    TelegramMediaKind.animation => Icons.gif_box_outlined,
+  };
 
   static String _initials(String name) {
     final words = name.trim().split(RegExp(r'\s+'));

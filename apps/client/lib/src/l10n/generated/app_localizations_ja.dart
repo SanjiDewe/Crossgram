@@ -105,6 +105,30 @@ class AppLocalizationsJa extends AppLocalizations {
   String get searchChatsHint => 'チャットを検索';
 
   @override
+  String get searchFilter => '検索フィルター';
+
+  @override
+  String get searchFilterAll => 'すべて';
+
+  @override
+  String get searchFilterPhotos => '写真';
+
+  @override
+  String get searchFilterVideos => '動画';
+
+  @override
+  String get searchFilterFiles => 'ファイル';
+
+  @override
+  String get searchFilterLinks => 'リンク';
+
+  @override
+  String get searchChatType => 'チャットの種類';
+
+  @override
+  String get searchChatTypeAll => 'すべてのチャット';
+
+  @override
   String get openChat => 'チャットを開く';
 
   @override
@@ -257,6 +281,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get messageActions => 'メッセージの操作';
+
+  @override
+  String get reactMessage => 'リアクション';
 
   @override
   String get sendMessage => 'メッセージを送信';
@@ -616,6 +643,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get presenceOnline => 'オンライン';
 
   @override
+  String get activityTyping => '入力中…';
+
+  @override
+  String get activityRecordingVoiceNote => '音声メッセージを録音中…';
+
+  @override
   String get presenceOffline => 'オフライン';
 
   @override
@@ -792,4 +825,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get searchMessagesSection => 'メッセージ';
+
+  @override
+  String get profileMedia => 'メディア';
 }

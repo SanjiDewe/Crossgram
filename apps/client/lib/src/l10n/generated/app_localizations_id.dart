@@ -107,6 +107,30 @@ class AppLocalizationsId extends AppLocalizations {
   String get searchChatsHint => 'Cari chat';
 
   @override
+  String get searchFilter => 'Filter pencarian';
+
+  @override
+  String get searchFilterAll => 'Semua';
+
+  @override
+  String get searchFilterPhotos => 'Foto';
+
+  @override
+  String get searchFilterVideos => 'Video';
+
+  @override
+  String get searchFilterFiles => 'File';
+
+  @override
+  String get searchFilterLinks => 'Tautan';
+
+  @override
+  String get searchChatType => 'Jenis chat';
+
+  @override
+  String get searchChatTypeAll => 'Semua jenis chat';
+
+  @override
   String get openChat => 'Buka chat';
 
   @override
@@ -261,6 +285,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get messageActions => 'Aksi pesan';
+
+  @override
+  String get reactMessage => 'Reaksi';
 
   @override
   String get sendMessage => 'Kirim pesan';
@@ -637,6 +664,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get presenceOnline => 'Online';
 
   @override
+  String get activityTyping => 'sedang mengetik…';
+
+  @override
+  String get activityRecordingVoiceNote => 'sedang merekam pesan suara…';
+
+  @override
   String get presenceOffline => 'Offline';
 
   @override
@@ -818,4 +851,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get searchMessagesSection => 'Pesan';
+
+  @override
+  String get profileMedia => 'Media';
 }

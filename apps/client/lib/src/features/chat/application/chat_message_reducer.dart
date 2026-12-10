@@ -37,6 +37,7 @@ final class LocalMessageState {
     this.status = TelegramMessageStatus.sent,
     this.mediaAlbumId,
     this.canRetry = false,
+    this.reactions = const [],
   });
 
   final MessageIdentity identity;
@@ -55,6 +56,7 @@ final class LocalMessageState {
   final TelegramMessageStatus status;
   final int? mediaAlbumId;
   final bool canRetry;
+  final List<TelegramMessageReaction> reactions;
 
   LocalMessageState copyWith({
     String? originalText,
@@ -76,6 +78,7 @@ final class LocalMessageState {
     TelegramMessageStatus? status,
     int? mediaAlbumId,
     bool? canRetry,
+    List<TelegramMessageReaction>? reactions,
   }) {
     return LocalMessageState(
       identity: identity,
@@ -102,6 +105,7 @@ final class LocalMessageState {
       status: status ?? this.status,
       mediaAlbumId: mediaAlbumId ?? this.mediaAlbumId,
       canRetry: canRetry ?? this.canRetry,
+      reactions: reactions ?? this.reactions,
     );
   }
 }
@@ -177,6 +181,7 @@ final class ChatMessageReducer {
         status: update.status,
         mediaAlbumId: update.mediaAlbumId,
         canRetry: update.canRetry,
+        reactions: update.reactions,
       );
       _messages[identity] = inserted;
       return MessageReduction(message: inserted, inserted: true);
@@ -194,7 +199,9 @@ final class ChatMessageReducer {
               existing.mediaAlbumId == update.mediaAlbumId) &&
           (update.dateUnixSeconds == null ||
               existing.dateUnixSeconds == update.dateUnixSeconds) &&
-          _sameEntities(existing.entities, update.entities)) {
+          _sameEntities(existing.entities, update.entities) &&
+          (update.reactions.isEmpty ||
+              _sameReactions(existing.reactions, update.reactions))) {
         return MessageReduction(message: existing, inserted: false);
       }
       final withMetadata = existing.copyWith(
@@ -202,6 +209,9 @@ final class ChatMessageReducer {
         entities: update.entities,
         mediaAlbumId: update.mediaAlbumId,
         dateUnixSeconds: update.dateUnixSeconds,
+        reactions: update.reactions.isEmpty
+            ? existing.reactions
+            : update.reactions,
       );
       _messages[identity] = withMetadata;
       return MessageReduction(message: withMetadata, inserted: false);
@@ -219,6 +229,9 @@ final class ChatMessageReducer {
       mediaAlbumId: update.mediaAlbumId,
       dateUnixSeconds: update.dateUnixSeconds,
       canRetry: update.canRetry,
+      reactions: update.reactions.isEmpty
+          ? existing.reactions
+          : update.reactions,
       translationPhase: LocalTranslationPhase.none,
       clearTranslatedText: true,
       clearRequestKey: true,
@@ -226,6 +239,17 @@ final class ChatMessageReducer {
     );
     _messages[identity] = edited;
     return MessageReduction(message: edited, inserted: false);
+  }
+
+  bool applyReactions(TelegramMessageReactionsUpdate update) {
+    final identity = MessageIdentity(
+      chatId: update.chatId,
+      messageId: update.messageId,
+    );
+    final existing = _messages[identity];
+    if (existing == null) return false;
+    _messages[identity] = existing.copyWith(reactions: update.reactions);
+    return true;
   }
 
   void replace(LocalMessageState message) {
@@ -313,6 +337,17 @@ final class ChatMessageReducer {
     List<TelegramTextEntity> right,
   ) {
     if (identical(left, right)) return true;
+    if (left.length != right.length) return false;
+    for (var index = 0; index < left.length; index++) {
+      if (left[index] != right[index]) return false;
+    }
+    return true;
+  }
+
+  static bool _sameReactions(
+    List<TelegramMessageReaction> left,
+    List<TelegramMessageReaction> right,
+  ) {
     if (left.length != right.length) return false;
     for (var index = 0; index < left.length; index++) {
       if (left[index] != right[index]) return false;

@@ -309,6 +309,54 @@ abstract class AppLocalizations {
   /// **'Search chats'**
   String get searchChatsHint;
 
+  /// No description provided for @searchFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Search filter'**
+  String get searchFilter;
+
+  /// No description provided for @searchFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get searchFilterAll;
+
+  /// No description provided for @searchFilterPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get searchFilterPhotos;
+
+  /// No description provided for @searchFilterVideos.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos'**
+  String get searchFilterVideos;
+
+  /// No description provided for @searchFilterFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get searchFilterFiles;
+
+  /// No description provided for @searchFilterLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get searchFilterLinks;
+
+  /// No description provided for @searchChatType.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat type'**
+  String get searchChatType;
+
+  /// No description provided for @searchChatTypeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All chat types'**
+  String get searchChatTypeAll;
+
   /// No description provided for @openChat.
   ///
   /// In en, this message translates to:
@@ -607,6 +655,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Message actions'**
   String get messageActions;
+
+  /// No description provided for @reactMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'React'**
+  String get reactMessage;
 
   /// No description provided for @sendMessage.
   ///
@@ -1262,6 +1316,18 @@ abstract class AppLocalizations {
   /// **'Online'**
   String get presenceOnline;
 
+  /// No description provided for @activityTyping.
+  ///
+  /// In en, this message translates to:
+  /// **'typing…'**
+  String get activityTyping;
+
+  /// No description provided for @activityRecordingVoiceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'recording a voice message…'**
+  String get activityRecordingVoiceNote;
+
   /// No description provided for @presenceOffline.
   ///
   /// In en, this message translates to:
@@ -1591,6 +1657,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Messages'**
   String get searchMessagesSection;
+
+  /// No description provided for @profileMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Media'**
+  String get profileMedia;
 }
 
 class _AppLocalizationsDelegate

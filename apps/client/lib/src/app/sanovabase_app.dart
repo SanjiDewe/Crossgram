@@ -16,6 +16,8 @@ import 'package:sanovabase_client/src/features/chat/presentation/composed_chat_s
 import 'package:sanovabase_client/src/features/auth/application/telegram_login_presenter.dart';
 import 'package:sanovabase_client/src/features/auth/presentation/telegram_login_screen.dart';
 import 'package:sanovabase_client/src/features/auth/application/account_unlink_controller.dart';
+import 'package:sanovabase_client/src/telegram/application/telegram_peer_profile_port.dart';
+import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
 
 class SanovabaseApp extends StatefulWidget {
   const SanovabaseApp({
@@ -217,6 +219,37 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
     onSearchChats: widget.composition == null
         ? null
         : (query) => unawaited(widget.composition!.runtime.searchChats(query)),
+    onSearchFilterChanged: widget.composition?.runtime.setSearchFilter,
+    onSearchChatTypeChanged: widget.composition?.runtime.setSearchChatType,
+    onSearchDateRangeChanged: widget.composition?.runtime.setSearchDateRange,
+    onSearchSenderChanged: widget.composition == null
+        ? null
+        : (query) async {
+            if (query == null || query.trim().isEmpty) {
+              widget.composition!.runtime.setSearchSenderUserId(null);
+              return null;
+            }
+            final raw = query.trim();
+            final numeric = int.tryParse(raw.replaceFirst(RegExp(r'^@'), ''));
+            int? userId = numeric != null && numeric > 0 ? numeric : null;
+            final client = widget.composition!.telegramClient;
+            if (userId == null && client is TelegramPeerProfilePort) {
+              try {
+                final profile = await (client as TelegramPeerProfilePort)
+                    .getPeerProfile(username: raw);
+                userId = profile.kind == TelegramPeerProfileKind.user
+                    ? profile.peerId
+                    : null;
+              } on Object {
+                userId = null;
+              }
+            }
+            widget.composition!.runtime.setSearchSenderUserId(userId);
+            return userId;
+          },
+    onLoadMoreSearchResults: widget.composition == null
+        ? null
+        : () => unawaited(widget.composition!.runtime.loadMoreSearchResults()),
     onCreateFolder: widget.composition?.runtime.createChatFolder,
     onLoadFolder: widget.composition?.runtime.loadChatFolder,
     onDeleteFolder: widget.composition?.runtime.deleteChatFolder,

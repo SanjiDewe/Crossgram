@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sanovabase_client/src/features/chat/presentation/telegram_peer_profile_screen.dart';
+import 'package:sanovabase_client/src/features/chat/application/chat_message_reducer.dart';
+import 'package:sanovabase_client/src/features/chat/domain/chat_id.dart';
 import 'package:sanovabase_client/src/l10n/app_localizations_context.dart';
 import 'package:sanovabase_client/src/l10n/generated/app_localizations.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_peer_profile_port.dart';
@@ -8,7 +10,11 @@ import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
 
 final class _ProfilePort implements TelegramPeerProfilePort {
   @override
-  Future<TelegramPeerProfile> getPeerProfile({int? userId, String? username}) {
+  Future<TelegramPeerProfile> getPeerProfile({
+    int? chatId,
+    int? userId,
+    String? username,
+  }) {
     return Future.value(
       const TelegramPeerProfile(
         title: 'Sanovabase Group',
@@ -43,4 +49,33 @@ void main() {
     expect(find.text('Deskripsi'), findsOneWidget);
     expect(find.byType(Card), findsOneWidget);
   });
+
+  testWidgets(
+    'profile shows available conversation media without fabricating tabs',
+    (WidgetTester tester) async {
+      const mediaMessage = LocalMessageState(
+        identity: MessageIdentity(chatId: ChatId(42), messageId: 7),
+        originalText: '',
+        isOutgoing: false,
+        delivery: TelegramUpdateDelivery.synchronized,
+        media: TelegramMediaAttachment(kind: TelegramMediaKind.photo),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: sanovabaseLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: TelegramPeerProfileScreen(
+            port: _ProfilePort(),
+            mediaMessages: const [mediaMessage],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Media'), findsOneWidget);
+      await tester.tap(find.text('Media'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+    },
+  );
 }

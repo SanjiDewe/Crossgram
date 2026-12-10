@@ -89,6 +89,35 @@ void main() {
     expect(find.text('hello'), findsOneWidget);
   });
 
+  testWidgets('search result message ID is revealed in the conversation', (
+    WidgetTester tester,
+  ) async {
+    const target = LocalMessageState(
+      identity: MessageIdentity(chatId: ChatId(42), messageId: 501),
+      originalText: 'Search target',
+      isOutgoing: false,
+      delivery: TelegramUpdateDelivery.live,
+    );
+    const other = LocalMessageState(
+      identity: MessageIdentity(chatId: ChatId(42), messageId: 502),
+      originalText: 'Other message',
+      isOutgoing: false,
+      delivery: TelegramUpdateDelivery.live,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Search',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [target, other],
+          initialMessageId: 501,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Search target'), findsOneWidget);
+  });
+
   testWidgets('unsupported Telegram content has fallback without AI action', (
     WidgetTester tester,
   ) async {
@@ -182,6 +211,26 @@ void main() {
 
     expect(find.text('Connected to Telegram'), findsNothing);
     expect(find.text('online'), findsNothing);
+  });
+
+  testWidgets('chat header opens the internal Telegram profile', (
+    WidgetTester tester,
+  ) async {
+    var opened = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Alice Example',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [],
+          onOpenChatProfile: () => opened++,
+        ),
+      ),
+    );
+
+    expect(find.text('AE'), findsOneWidget);
+    await tester.tap(find.text('Alice Example'));
+    expect(opened, 1);
   });
 
   testWidgets('shows an honest disconnected Telegram state', (
@@ -388,6 +437,36 @@ void main() {
     expect(find.text('Known chat'), findsOneWidget);
     expect(find.text('A contact'), findsOneWidget);
     expect(find.text('Message match'), findsOneWidget);
+  });
+
+  testWidgets('search sender filter resolves a username before searching', (
+    WidgetTester tester,
+  ) async {
+    String? selected;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatListScreen(
+          state: const ChatListPresentationState(
+            connectionState: TelegramConnectionState.ready,
+            account: TelegramAccount(userId: 10, displayName: 'QA'),
+          ),
+          onSearchChats: (_) {},
+          onSearchSenderChanged: (query) async {
+            selected = query;
+            return query == null ? null : 9001;
+          },
+        ),
+      ),
+    );
+
+    await tester.tap(find.byIcon(Icons.person_search_outlined));
+    await tester.pumpAndSettle();
+    final dialogField = find.byType(TextField).last;
+    await tester.enterText(dialogField, '@sender');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    expect(selected, '@sender');
   });
 
   testWidgets('active translation exposes an explicit cancellation action', (

@@ -108,6 +108,30 @@ class AppLocalizationsUk extends AppLocalizations {
   String get searchChatsHint => 'Пошук чатів';
 
   @override
+  String get searchFilter => 'Фільтр пошуку';
+
+  @override
+  String get searchFilterAll => 'Усі';
+
+  @override
+  String get searchFilterPhotos => 'Фото';
+
+  @override
+  String get searchFilterVideos => 'Відео';
+
+  @override
+  String get searchFilterFiles => 'Файли';
+
+  @override
+  String get searchFilterLinks => 'Посилання';
+
+  @override
+  String get searchChatType => 'Тип чату';
+
+  @override
+  String get searchChatTypeAll => 'Усі типи чатів';
+
+  @override
   String get openChat => 'Відкрити чат';
 
   @override
@@ -263,6 +287,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get messageActions => 'Дії з повідомленням';
+
+  @override
+  String get reactMessage => 'Реакція';
 
   @override
   String get sendMessage => 'Надіслати повідомлення';
@@ -641,6 +668,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get presenceOnline => 'У мережі';
 
   @override
+  String get activityTyping => 'друкує…';
+
+  @override
+  String get activityRecordingVoiceNote => 'записує голосове повідомлення…';
+
+  @override
   String get presenceOffline => 'Не в мережі';
 
   @override
@@ -822,4 +855,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get searchMessagesSection => 'Повідомлення';
+
+  @override
+  String get profileMedia => 'Медіа';
 }

@@ -109,6 +109,30 @@ class AppLocalizationsFr extends AppLocalizations {
   String get searchChatsHint => 'Rechercher des discussions';
 
   @override
+  String get searchFilter => 'Filtre de recherche';
+
+  @override
+  String get searchFilterAll => 'Tous';
+
+  @override
+  String get searchFilterPhotos => 'Photos';
+
+  @override
+  String get searchFilterVideos => 'Vidéos';
+
+  @override
+  String get searchFilterFiles => 'Fichiers';
+
+  @override
+  String get searchFilterLinks => 'Liens';
+
+  @override
+  String get searchChatType => 'Type de discussion';
+
+  @override
+  String get searchChatTypeAll => 'Tous les types';
+
+  @override
   String get openChat => 'Ouvrir la discussion';
 
   @override
@@ -264,6 +288,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get messageActions => 'Actions du message';
+
+  @override
+  String get reactMessage => 'Réagir';
 
   @override
   String get sendMessage => 'Envoyer le message';
@@ -642,6 +669,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get presenceOnline => 'En ligne';
 
   @override
+  String get activityTyping => 'écrit…';
+
+  @override
+  String get activityRecordingVoiceNote => 'enregistre un message vocal…';
+
+  @override
   String get presenceOffline => 'Hors ligne';
 
   @override
@@ -827,4 +860,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get searchMessagesSection => 'Messages';
+
+  @override
+  String get profileMedia => 'Médias';
 }

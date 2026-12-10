@@ -275,6 +275,82 @@ enum TelegramSendReconciliationStatus { sent, confirmedNotSent, unknown }
 
 enum TelegramSenderKind { user, chat }
 
+enum TelegramChatActivityKind {
+  typing,
+  recordingVoiceNote,
+  uploadingPhoto,
+  uploadingVideo,
+  uploadingDocument,
+  choosingSticker,
+}
+
+final class TelegramChatActivityUpdate extends TelegramUpdate {
+  const TelegramChatActivityUpdate({required this.chatId, this.activity});
+
+  final ChatId chatId;
+  final TelegramChatActivityKind? activity;
+}
+
+enum TelegramMessageReactionKind { emoji, customEmoji }
+
+/// A reaction currently attached to a Telegram message.
+///
+/// [value] is the emoji for a standard reaction or the custom emoji document
+/// identifier for a custom reaction. The adapter keeps the TDLib constructor
+/// kind so the UI never treats an unsupported custom reaction as a normal
+/// emoji.
+final class TelegramMessageReaction {
+  const TelegramMessageReaction({
+    required this.kind,
+    required this.value,
+    required this.totalCount,
+    required this.isChosen,
+  });
+
+  final TelegramMessageReactionKind kind;
+  final String value;
+  final int totalCount;
+  final bool isChosen;
+
+  TelegramMessageReaction copyWith({int? totalCount, bool? isChosen}) =>
+      TelegramMessageReaction(
+        kind: kind,
+        value: value,
+        totalCount: totalCount ?? this.totalCount,
+        isChosen: isChosen ?? this.isChosen,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      other is TelegramMessageReaction &&
+      other.kind == kind &&
+      other.value == value &&
+      other.totalCount == totalCount &&
+      other.isChosen == isChosen;
+
+  @override
+  int get hashCode => Object.hash(kind, value, totalCount, isChosen);
+}
+
+/// A reaction the current account is allowed to use. Custom reactions are
+/// exposed only when TDLib provides their constructor; rendering support can
+/// then decide how to present them.
+final class TelegramAvailableReaction {
+  const TelegramAvailableReaction({required this.kind, required this.value});
+
+  final TelegramMessageReactionKind kind;
+  final String value;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TelegramAvailableReaction &&
+      other.kind == kind &&
+      other.value == value;
+
+  @override
+  int get hashCode => Object.hash(kind, value);
+}
+
 enum TelegramTextEntityKind {
   bold,
   italic,
@@ -449,6 +525,7 @@ final class TelegramMessageUpdate extends TelegramUpdate {
     this.status = TelegramMessageStatus.sent,
     this.mediaAlbumId,
     this.canRetry = false,
+    this.reactions = const [],
   });
 
   final ChatId chatId;
@@ -466,6 +543,19 @@ final class TelegramMessageUpdate extends TelegramUpdate {
   final TelegramMessageStatus status;
   final int? mediaAlbumId;
   final bool canRetry;
+  final List<TelegramMessageReaction> reactions;
+}
+
+final class TelegramMessageReactionsUpdate extends TelegramUpdate {
+  const TelegramMessageReactionsUpdate({
+    required this.chatId,
+    required this.messageId,
+    required this.reactions,
+  });
+
+  final ChatId chatId;
+  final int messageId;
+  final List<TelegramMessageReaction> reactions;
 }
 
 final class TelegramSenderNameUpdate extends TelegramUpdate {
