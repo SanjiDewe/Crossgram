@@ -367,6 +367,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
   late final ScrollController _chatScrollController = ScrollController(
     onAttach: (_) => _chatScrollController.addListener(_maybeLoadMoreChats),
   );
+  late final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -380,6 +381,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     _chatScrollController
       ..removeListener(_maybeLoadMoreChats)
       ..dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -750,6 +752,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
           child: TextField(
             key: const ValueKey<String>('chat-search-field'),
+            controller: _searchController,
             onChanged: (value) {
               setState(() => _searchQuery = value);
               onSearchChats?.call(value);
@@ -760,6 +763,16 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
               suffixIcon: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (_searchQuery.isNotEmpty)
+                    IconButton(
+                      tooltip: l10n.cancel,
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                        onSearchChats?.call('');
+                      },
+                    ),
                   PopupMenuButton<TelegramMessageSearchFilter>(
                     tooltip: l10n.searchFilter,
                     initialValue: _searchFilter,

@@ -36,6 +36,9 @@ video, and animation); documents are shown only in Files rather than duplicated
 across both sections. Profile detail metadata now uses a flat rounded list
 section rather than a generic Card, which is closer to Telegram's native
 profile surface without changing the available data.
+The chat search field now has an explicit clear action that resets only the
+query and reissues the existing TDLib search callback; active content, chat
+type, date, and sender filters remain intact.
 
 The current local checkpoint additionally implements TDLib-backed standard and
 custom reaction parsing, reaction interaction updates, add/remove requests, and
