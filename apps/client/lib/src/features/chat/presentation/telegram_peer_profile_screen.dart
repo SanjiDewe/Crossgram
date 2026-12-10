@@ -186,6 +186,18 @@ final class _TelegramPeerProfileScreenState
           final mediaMessages = _profileMessages
               .where((message) => message.media != null)
               .toList(growable: false);
+          final visualMediaMessages = mediaMessages
+              .where(
+                (message) => switch (message.media!.kind) {
+                  TelegramMediaKind.photo ||
+                  TelegramMediaKind.video ||
+                  TelegramMediaKind.animation => true,
+                  TelegramMediaKind.document ||
+                  TelegramMediaKind.audio ||
+                  TelegramMediaKind.voiceNote => false,
+                },
+              )
+              .toList(growable: false);
           final fileMessages = mediaMessages
               .where(
                 (message) => message.media!.kind == TelegramMediaKind.document,
@@ -292,9 +304,9 @@ final class _TelegramPeerProfileScreenState
           final tabs = <Tab>[Tab(text: l10n.profileTitle)];
           final pages = <Widget>[details];
           final tabFilters = <TelegramChatMediaFilter?>[null];
-          if (mediaMessages.isNotEmpty) {
+          if (visualMediaMessages.isNotEmpty) {
             tabs.add(Tab(text: l10n.profileMedia));
-            pages.add(_mediaGallery(mediaMessages, l10n));
+            pages.add(_mediaGallery(visualMediaMessages, l10n));
             tabFilters.add(TelegramChatMediaFilter.photoAndVideo);
           }
           if (fileMessages.isNotEmpty) {

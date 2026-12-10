@@ -97,6 +97,9 @@ void main() {
       await tester.tap(find.text('Media'));
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.insert_drive_file_outlined), findsNothing);
+      await tester.tap(find.text('Files'));
+      await tester.pumpAndSettle();
       expect(find.byIcon(Icons.insert_drive_file_outlined), findsOneWidget);
       await tester.tap(find.text('Links'));
       await tester.pumpAndSettle();

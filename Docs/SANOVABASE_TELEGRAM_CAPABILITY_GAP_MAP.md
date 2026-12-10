@@ -31,6 +31,9 @@ The profile media loader keeps independent pagination cursors for the Media,
 Files, and Links sections, so switching tabs does not reuse another filter's
 cursor or hide its remaining page. This improves local parity but does not
 change the bounded-page or real-account E2E limitations below.
+The Media section also filters its local projection to visual media (photo,
+video, and animation); documents are shown only in Files rather than duplicated
+across both sections.
 
 The current local checkpoint additionally implements TDLib-backed standard and
 custom reaction parsing, reaction interaction updates, add/remove requests, and
