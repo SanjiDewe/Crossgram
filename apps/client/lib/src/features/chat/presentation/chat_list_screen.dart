@@ -1499,10 +1499,17 @@ final class _ChatListRowState extends State<_ChatListRow> {
         behavior: HitTestBehavior.opaque,
         onSecondaryTapDown: widget.onSecondaryTapDown,
         child: AnimatedContainer(
+          margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
           duration: const Duration(milliseconds: 120),
           curve: Curves.easeOut,
-          color: background,
-          child: Material(color: Colors.transparent, child: widget.child),
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Material(color: Colors.transparent, child: widget.child),
+          ),
         ),
       ),
     );

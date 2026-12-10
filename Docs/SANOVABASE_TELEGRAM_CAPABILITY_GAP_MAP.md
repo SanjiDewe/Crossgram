@@ -22,7 +22,10 @@ reported no issues in the latest completed quality run. Platform builds, hosted
 native jobs for the latest media checkpoint, and real-account E2E remain
 separate evidence gates. Phase 1 shell work now persists the desktop
 chat-list pane width and hardens avatar fallback rendering; this does not close
-the broader layout, media, profile, or interaction parity gaps.
+the broader layout, media, profile, or interaction parity gaps. The latest
+conversation-shell increment applies Telegram-style asymmetric message-bubble
+corners and compact rounded chat-row hover/selection surfaces; this remains a
+visual parity increment rather than complete theme/background parity.
 
 The current local checkpoint additionally implements TDLib-backed standard and
 custom reaction parsing, reaction interaction updates, add/remove requests, and

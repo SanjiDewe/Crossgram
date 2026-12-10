@@ -1097,7 +1097,12 @@ class _MediaAlbumBubble extends StatelessWidget {
             color: outgoing
                 ? Theme.of(context).colorScheme.primaryContainer
                 : Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(16),
+              topRight: const Radius.circular(16),
+              bottomLeft: Radius.circular(outgoing ? 16 : 4),
+              bottomRight: Radius.circular(outgoing ? 4 : 16),
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1302,7 +1307,7 @@ class _MessageBubble extends StatelessWidget {
                     width: 2,
                   )
                 : null,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: _bubbleBorderRadius(message.isOutgoing),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1506,6 +1511,13 @@ class _MessageBubble extends StatelessWidget {
       ),
     );
   }
+
+  static BorderRadius _bubbleBorderRadius(bool outgoing) => BorderRadius.only(
+    topLeft: const Radius.circular(16),
+    topRight: const Radius.circular(16),
+    bottomLeft: Radius.circular(outgoing ? 16 : 4),
+    bottomRight: Radius.circular(outgoing ? 4 : 16),
+  );
 
   static IconData _statusIcon(TelegramMessageStatus status) => switch (status) {
     TelegramMessageStatus.sending => Icons.schedule,
