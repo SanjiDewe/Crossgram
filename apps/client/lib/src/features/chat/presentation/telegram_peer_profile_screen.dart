@@ -8,6 +8,7 @@ import '../../../telegram/application/telegram_chat_media_search_port.dart';
 import '../../../telegram/application/telegram_peer_profile_port.dart';
 import '../../../telegram/domain/telegram_models.dart';
 import '../application/chat_message_reducer.dart';
+import 'telegram_formatted_text.dart';
 
 final class TelegramPeerProfileScreen extends StatefulWidget {
   const TelegramPeerProfileScreen({
@@ -384,10 +385,10 @@ final class _TelegramPeerProfileScreenState
           ),
           tileColor: Theme.of(context).colorScheme.surfaceContainerHighest,
           leading: const Icon(Icons.link),
-          title: Text(
-            message.originalText,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
+          title: TelegramFormattedText(
+            text: message.originalText,
+            entities: message.entities,
+            selectable: false,
           ),
         );
       },
