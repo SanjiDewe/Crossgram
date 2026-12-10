@@ -194,6 +194,5 @@ auto-download paths off); manual downloads remain available. The auto-download
 switches are currently policy state only: network classification, viewport
 visibility, size limits, and automatic `downloadFile` scheduling still require
 runtime wiring and real-device validation before this item can be called
-complete. `flutter analyze --no-pub` is clean; the focused preference/widget
-suite retains two pre-existing label expectation failures in
-`preferences_screen_test.dart`.
+complete. `flutter analyze --no-pub` is clean and the full Flutter suite passes
+246 tests.

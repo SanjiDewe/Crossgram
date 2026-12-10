@@ -495,11 +495,8 @@ No production account, endpoint, or data was used.
 
 - `flutter analyze --no-pub`: **No issues found** after adding persisted media
   playback/download preferences and wiring video autoplay into chat media.
-- Focused preferences and widget tests run: **40 passed, 2 failed**. The two
-  failures are existing English-label expectations in
-  `preferences_screen_test.dart` (`Free Trial` and the paid-capacity label);
-  they are unrelated to media preference behavior and must be reconciled in a
-  later test/UX cleanup pass.
+- `flutter test --no-pub`: **246 tests passed**, including the preference and
+  widget suites after the Media section was moved below subscription status.
 - Existing preference JSON remains backward compatible: missing media keys use
   the approved defaults (video autoplay enabled; Wi-Fi and cellular
   auto-download disabled). Auto-download switches are persisted policy state,
