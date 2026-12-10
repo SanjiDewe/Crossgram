@@ -27,6 +27,10 @@ The local change set extends commit `e2ef5b7` with chat/contact/message search; 
 
 ## Current implementation baseline
 
+The historical checkpoint counts in the opening summary are superseded by the
+10 December 2026 media-policy checkpoint below: the current local suite passes
+250 tests.
+
 - **Search parity checkpoint (10 December):** message search now exposes sender username/ID, date, content, and chat-type filters through a localized picker. Known chats, contacts, and public chats use TDLib search endpoints; public results are deduplicated against known-chat results. The adapter and widget suites cover sender payloads, public-chat resolution, and dialog lifecycle.
 - **Search navigation checkpoint (10 December):** selecting a message result carries its TDLib message ID into the conversation and attempts to reveal it after the current history page renders; if older history is available, the client requests a bounded number of additional pages before giving up honestly.
 - **Profile media checkpoint (10 December):** the internal profile surface exposes localized Media, Files, and Links sections only when the corresponding message data exists. It uses the local projection first and, when needed, loads a bounded page (up to 50 media messages) through TDLib `searchChatMessages`; an oldest-message cursor enables an in-profile Load more action. Failures remain non-blocking and unsupported sections stay hidden. Media-type filtering and member/profile management remain future parity work.
@@ -195,5 +199,7 @@ auto-download paths off); manual downloads remain available. The auto-download
 switches are currently policy state only: network classification, viewport
 visibility, size limits, and automatic `downloadFile` scheduling still require
 runtime wiring and real-device validation before this item can be called
-complete. `flutter analyze --no-pub` is clean and the full Flutter suite passes
-246 tests.
+complete. The pure `MediaAutoDownloadPolicy` now validates network/size
+decisions fail-closed and is covered by unit tests; it is not a scheduler and
+does not start downloads by itself. `flutter analyze --no-pub` is clean and
+the full Flutter suite passes 250 tests.

@@ -17,7 +17,7 @@ transfer progress, download cancellation, queued multi-file sends, TDLib
 photo/video album send and receive grouping, retry for failed sends when TDLib
 marks them retryable, camera photo capture, video-note capture, and in-app
 media previews/players. These source changes have no real-account E2E yet. The
-latest full Flutter suite passed 246 tests, formatting passed, and analyzer
+latest full Flutter suite passed 250 tests, formatting passed, and analyzer
 reported no issues in the latest completed quality run. Platform builds, hosted
 native jobs for the latest media checkpoint, and real-account E2E remain
 separate evidence gates. Phase 1 shell work now persists the desktop
@@ -495,14 +495,15 @@ No production account, endpoint, or data was used.
 
 - `flutter analyze --no-pub`: **No issues found** after adding persisted media
   playback/download preferences and wiring video autoplay into chat media.
-- `flutter test --no-pub`: **246 tests passed**, including the preference and
+- `flutter test --no-pub`: **250 tests passed**, including the preference and
   widget suites after the Media section was moved below subscription status.
 - Existing preference JSON remains backward compatible: missing media keys use
   the approved defaults (video autoplay enabled; Wi-Fi and cellular
   auto-download disabled; Wi-Fi limit 10 MB). Auto-download switches and limit
-  are persisted policy state,
-  but network classification, viewport gating, 10 MB enforcement and automatic
-  TDLib scheduling are still open implementation work.
+  are persisted policy state. `MediaAutoDownloadPolicy` now provides tested,
+  fail-closed network and size decisions, but platform network classification,
+  viewport gating, and automatic TDLib scheduling are still open implementation
+  work.
 
 ## 8. Official source index
 
