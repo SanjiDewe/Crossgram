@@ -203,6 +203,101 @@ final class TelegramPoll {
   final String? explanation;
 }
 
+enum TelegramCallState {
+  empty,
+  pending,
+  exchangingKey,
+  ready,
+  hangingUp,
+  discarded,
+  error,
+  unknown,
+}
+
+enum TelegramCallServerKind { telegramReflector, webrtc, unknown }
+
+final class TelegramCallProtocol {
+  const TelegramCallProtocol({
+    required this.udpP2p,
+    required this.udpReflector,
+    required this.minLayer,
+    required this.maxLayer,
+    required this.libraryVersions,
+  });
+
+  final bool udpP2p;
+  final bool udpReflector;
+  final int minLayer;
+  final int maxLayer;
+  final List<String> libraryVersions;
+}
+
+final class TelegramCallServer {
+  const TelegramCallServer({
+    required this.id,
+    required this.ipAddress,
+    required this.ipv6Address,
+    required this.port,
+    required this.kind,
+    this.peerTag,
+    this.isTcp = false,
+    this.username,
+    this.password,
+    this.supportsTurn = false,
+    this.supportsStun = false,
+  });
+
+  final int id;
+  final String ipAddress;
+  final String ipv6Address;
+  final int port;
+  final TelegramCallServerKind kind;
+  final List<int>? peerTag;
+  final bool isTcp;
+  final String? username;
+  final String? password;
+  final bool supportsTurn;
+  final bool supportsStun;
+}
+
+final class TelegramCall {
+  const TelegramCall({
+    required this.id,
+    required this.uniqueId,
+    required this.userId,
+    required this.isOutgoing,
+    required this.isVideo,
+    required this.state,
+    this.protocol,
+    this.servers = const [],
+    this.encryptionKey = const [],
+    this.emojis = const [],
+    this.allowP2p = false,
+    this.isGroupCallSupported = false,
+    this.customParameters,
+  });
+
+  final int id;
+  final int uniqueId;
+  final int userId;
+  final bool isOutgoing;
+  final bool isVideo;
+  final TelegramCallState state;
+  final TelegramCallProtocol? protocol;
+  final List<TelegramCallServer> servers;
+  final List<int> encryptionKey;
+  final List<String> emojis;
+  final bool allowP2p;
+  final bool isGroupCallSupported;
+  final String? customParameters;
+}
+
+final class TelegramCallUpdate extends TelegramUpdate {
+  const TelegramCallUpdate(this.call);
+
+  final TelegramCall call;
+}
+
 enum TelegramInlineButtonKind { callback, url, webApp }
 
 final class TelegramInlineButton {

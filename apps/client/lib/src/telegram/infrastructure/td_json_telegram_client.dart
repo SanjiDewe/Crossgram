@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/security/secure_secret_store.dart';
 import '../../features/chat/domain/chat_id.dart';
+import '../application/telegram_call_port.dart';
 import '../application/telegram_authorization_port.dart';
 import '../application/telegram_bot_port.dart';
 import '../application/telegram_chat_actions_port.dart';
@@ -61,6 +62,7 @@ final class TdJsonTelegramClient
         TelegramMessageActionsPort,
         TelegramMessageReactionsPort,
         TelegramPollPort,
+        TelegramCallPort,
         TelegramMessageRetryPort,
         TelegramMessageCapabilitiesPort,
         TelegramMessageViewPort,
@@ -212,6 +214,70 @@ final class TdJsonTelegramClient
       'chat_id': chatId.value,
       'message_id': messageId,
       'option_ids': optionIds,
+    });
+  }
+
+  @override
+  Future<int> createCall({
+    required int userId,
+    required TelegramCallProtocol protocol,
+    bool isVideo = false,
+  }) async {
+    if (userId <= 0) throw ArgumentError.value(userId, 'userId');
+    final response = await _request({
+      '@type': 'createCall',
+      'user_id': userId,
+      'protocol': _callProtocolJson(protocol),
+      'is_video': isVideo,
+    });
+    return _asInt(response['id']) ??
+        (throw StateError('TDLib createCall returned no call id'));
+  }
+
+  @override
+  Future<void> acceptCall({
+    required int callId,
+    required TelegramCallProtocol protocol,
+  }) async {
+    await _request({
+      '@type': 'acceptCall',
+      'call_id': callId,
+      'protocol': _callProtocolJson(protocol),
+    });
+  }
+
+  @override
+  Future<void> sendCallSignalingData({
+    required int callId,
+    required List<int> data,
+  }) async {
+    if (callId <= 0 || data.any((value) => value < 0 || value > 255)) {
+      throw ArgumentError('call signaling data contains an invalid value');
+    }
+    await _request({
+      '@type': 'sendCallSignalingData',
+      'call_id': callId,
+      'data': base64Encode(data),
+    });
+  }
+
+  @override
+  Future<void> discardCall({
+    required int callId,
+    bool isDisconnected = false,
+    String inviteLink = '',
+    int durationSeconds = 0,
+    bool isVideo = false,
+    int connectionId = 0,
+  }) async {
+    await _request({
+      '@type': 'discardCall',
+      'call_id': callId,
+      'is_disconnected': isDisconnected,
+      'invite_link': inviteLink,
+      'duration': durationSeconds,
+      'is_video': isVideo,
+      'connection_id': connectionId,
     });
   }
 
@@ -2133,6 +2199,12 @@ final class TdJsonTelegramClient
           final mapped = _mapPoll(poll);
           if (mapped != null) _updates.add(TelegramPollUpdate(mapped));
         }
+      case 'updateCall':
+        final call = update['call'];
+        if (call is Map<String, dynamic>) {
+          final mapped = _mapCall(call);
+          if (mapped != null) _updates.add(TelegramCallUpdate(mapped));
+        }
       case 'updateNewCallbackQuery':
         final chatId = _asInt(update['chat_id']);
         final messageId = _asInt(update['message_id']);
@@ -3302,6 +3374,148 @@ final class TdJsonTelegramClient
 
   static int? _progressPercent(int total, int current) =>
       total <= 0 ? null : (current * 100 / total).round().clamp(0, 100);
+
+  static Map<String, dynamic> _callProtocolJson(
+    TelegramCallProtocol protocol,
+  ) => {
+    '@type': 'callProtocol',
+    'udp_p2p': protocol.udpP2p,
+    'udp_reflector': protocol.udpReflector,
+    'min_layer': protocol.minLayer,
+    'max_layer': protocol.maxLayer,
+    'library_versions': protocol.libraryVersions,
+  };
+
+  static TelegramCall? _mapCall(Map<String, dynamic> raw) {
+    final id = _asInt(raw['id']);
+    final uniqueId = _asInt(raw['unique_id']);
+    final userId = _asInt(raw['user_id']);
+    final state = raw['state'];
+    if (id == null ||
+        uniqueId == null ||
+        userId == null ||
+        state is! Map<String, dynamic>) {
+      return null;
+    }
+
+    final stateName = _asString(state['@type']);
+    final protocol = stateName == 'callStateReady'
+        ? _mapCallProtocol(state['protocol'])
+        : null;
+    final servers = stateName == 'callStateReady'
+        ? _mapCallServers(state['servers'])
+        : const <TelegramCallServer>[];
+    return TelegramCall(
+      id: id,
+      uniqueId: uniqueId,
+      userId: userId,
+      isOutgoing: raw['is_outgoing'] == true,
+      isVideo: raw['is_video'] == true,
+      state: _mapCallState(stateName),
+      protocol: protocol,
+      servers: servers,
+      encryptionKey: stateName == 'callStateReady'
+          ? _decodeBytes(state['encryption_key'])
+          : const [],
+      emojis: stateName == 'callStateReady'
+          ? _stringList(state['emojis'])
+          : const [],
+      allowP2p: stateName == 'callStateReady' && state['allow_p2p'] == true,
+      isGroupCallSupported:
+          stateName == 'callStateReady' &&
+          state['is_group_call_supported'] == true,
+      customParameters: stateName == 'callStateReady'
+          ? _nonEmptyString(state['custom_parameters'])
+          : null,
+    );
+  }
+
+  static TelegramCallState _mapCallState(String value) => switch (value) {
+    'callStateEmpty' => TelegramCallState.empty,
+    'callStatePending' => TelegramCallState.pending,
+    'callStateExchangingKeys' => TelegramCallState.exchangingKey,
+    'callStateReady' => TelegramCallState.ready,
+    'callStateHangingUp' => TelegramCallState.hangingUp,
+    'callStateDiscarded' => TelegramCallState.discarded,
+    'callStateError' => TelegramCallState.error,
+    _ => TelegramCallState.unknown,
+  };
+
+  static TelegramCallProtocol? _mapCallProtocol(Object? value) {
+    if (value is! Map<String, dynamic> || value['@type'] != 'callProtocol') {
+      return null;
+    }
+    return TelegramCallProtocol(
+      udpP2p: value['udp_p2p'] == true,
+      udpReflector: value['udp_reflector'] == true,
+      minLayer: _asInt(value['min_layer']) ?? 0,
+      maxLayer: _asInt(value['max_layer']) ?? 0,
+      libraryVersions: _stringList(value['library_versions']),
+    );
+  }
+
+  static List<TelegramCallServer> _mapCallServers(Object? value) {
+    if (value is! List<Object?>) return const [];
+    return List.unmodifiable(
+      value.whereType<Map<String, dynamic>>().map((raw) {
+        final type = raw['type'];
+        final typeName = type is Map<String, dynamic>
+            ? _asString(type['@type'])
+            : '';
+        return TelegramCallServer(
+          id: _asInt(raw['id']) ?? 0,
+          ipAddress: _asString(raw['ip_address']),
+          ipv6Address: _asString(raw['ipv6_address']),
+          port: _asInt(raw['port']) ?? 0,
+          kind: switch (typeName) {
+            'callServerTypeTelegramReflector' =>
+              TelegramCallServerKind.telegramReflector,
+            'callServerTypeWebrtc' => TelegramCallServerKind.webrtc,
+            _ => TelegramCallServerKind.unknown,
+          },
+          peerTag:
+              typeName == 'callServerTypeTelegramReflector' &&
+                  type is Map<String, dynamic>
+              ? _decodeBytes(type['peer_tag'])
+              : null,
+          isTcp:
+              typeName == 'callServerTypeTelegramReflector' &&
+              type is Map<String, dynamic> &&
+              type['is_tcp'] == true,
+          username:
+              typeName == 'callServerTypeWebrtc' && type is Map<String, dynamic>
+              ? _nonEmptyString(type['username'])
+              : null,
+          password:
+              typeName == 'callServerTypeWebrtc' && type is Map<String, dynamic>
+              ? _nonEmptyString(type['password'])
+              : null,
+          supportsTurn:
+              typeName == 'callServerTypeWebrtc' &&
+              type is Map<String, dynamic> &&
+              type['supports_turn'] == true,
+          supportsStun:
+              typeName == 'callServerTypeWebrtc' &&
+              type is Map<String, dynamic> &&
+              type['supports_stun'] == true,
+        );
+      }),
+    );
+  }
+
+  static List<String> _stringList(Object? value) => value is List<Object?>
+      ? List.unmodifiable(value.whereType<String>())
+      : const [];
+
+  static List<int> _decodeBytes(Object? value) {
+    final encoded = _nonEmptyString(value);
+    if (encoded == null) return const [];
+    try {
+      return List.unmodifiable(base64Decode(encoded));
+    } on FormatException {
+      return const [];
+    }
+  }
 
   static ({String text, List<TelegramTextEntity> entities}) _mapFormattedText(
     Object? value,
