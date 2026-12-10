@@ -236,6 +236,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get translationSection => 'Перевод';
 
   @override
+  String get mediaSection => 'Media';
+
+  @override
   String get targetLanguageLabel => 'Язык перевода по умолчанию';
 
   @override

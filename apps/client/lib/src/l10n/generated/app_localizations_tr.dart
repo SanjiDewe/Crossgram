@@ -235,6 +235,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get translationSection => 'Çeviri';
 
   @override
+  String get mediaSection => 'Media';
+
+  @override
   String get targetLanguageLabel => 'Varsayılan hedef dil';
 
   @override

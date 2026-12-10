@@ -237,6 +237,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get translationSection => 'Переклад';
 
   @override
+  String get mediaSection => 'Media';
+
+  @override
   String get targetLanguageLabel => 'Мова перекладу за замовчуванням';
 
   @override

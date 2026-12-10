@@ -235,6 +235,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get translationSection => 'الترجمة';
 
   @override
+  String get mediaSection => 'Media';
+
+  @override
   String get targetLanguageLabel => 'اللغة المستهدفة الافتراضية';
 
   @override

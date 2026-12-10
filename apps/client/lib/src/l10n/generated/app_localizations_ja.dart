@@ -232,6 +232,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get translationSection => '翻訳';
 
   @override
+  String get mediaSection => 'Media';
+
+  @override
   String get targetLanguageLabel => '既定の翻訳先言語';
 
   @override

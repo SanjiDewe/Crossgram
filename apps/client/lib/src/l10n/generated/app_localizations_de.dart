@@ -238,6 +238,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get translationSection => 'Übersetzung';
 
   @override
+  String get mediaSection => 'Media';
+
+  @override
   String get targetLanguageLabel => 'Standardsprache für Übersetzungen';
 
   @override

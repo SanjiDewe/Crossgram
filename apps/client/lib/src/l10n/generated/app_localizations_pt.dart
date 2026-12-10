@@ -237,6 +237,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get translationSection => 'Tradução';
 
   @override
+  String get mediaSection => 'Media';
+
+  @override
   String get targetLanguageLabel => 'Idioma de destino padrão';
 
   @override

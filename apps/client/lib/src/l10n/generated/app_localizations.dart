@@ -554,6 +554,12 @@ abstract class AppLocalizations {
   /// **'Translation'**
   String get translationSection;
 
+  /// No description provided for @mediaSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Media'**
+  String get mediaSection;
+
   /// No description provided for @targetLanguageLabel.
   ///
   /// In en, this message translates to:

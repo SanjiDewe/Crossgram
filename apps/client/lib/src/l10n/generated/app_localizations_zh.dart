@@ -231,6 +231,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get translationSection => '翻译';
 
   @override
+  String get mediaSection => 'Media';
+
+  @override
   String get targetLanguageLabel => '默认目标语言';
 
   @override

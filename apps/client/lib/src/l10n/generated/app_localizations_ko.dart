@@ -232,6 +232,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get translationSection => '번역';
 
   @override
+  String get mediaSection => 'Media';
+
+  @override
   String get targetLanguageLabel => '기본 번역 대상 언어';
 
   @override

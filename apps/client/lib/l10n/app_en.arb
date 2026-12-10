@@ -87,6 +87,7 @@
   "loginGenericError": "Something went wrong. Please try again.",
   "savedLocally": "Saved on this device.",
   "translationSection": "Translation",
+  "mediaSection": "Media",
   "targetLanguageLabel": "Default target language",
   "targetLanguageHint": "Can be changed for each chat.",
   "sendDirectly": "Send translations directly",

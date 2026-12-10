@@ -147,8 +147,31 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
               onChanged: (value) =>
                   setState(() => _autoTranslateIncoming = value),
             ),
+          const SizedBox(height: 8),
+          FilledButton(
+            onPressed: _saving ? null : _save,
+            child: Text(_saving ? l10n.starting : l10n.saveSettings),
+          ),
+          const SizedBox(height: 28),
+          Text(
+            l10n.subscriptionSection,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          SubscriptionOverviewCard(
+            overview: widget.subscription,
+            refreshing: _refreshing,
+            onRefresh: widget.onRefreshSubscription == null
+                ? null
+                : _refreshSubscription,
+          ),
           if (chatId == null) ...[
-            const Divider(height: 28),
+            const SizedBox(height: 24),
+            Text(
+              l10n.mediaSection,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(l10n.autoplayVideo),
@@ -172,24 +195,6 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                   setState(() => _autoDownloadCellular = value),
             ),
           ],
-          const SizedBox(height: 8),
-          FilledButton(
-            onPressed: _saving ? null : _save,
-            child: Text(_saving ? l10n.starting : l10n.saveSettings),
-          ),
-          const SizedBox(height: 28),
-          Text(
-            l10n.subscriptionSection,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 8),
-          SubscriptionOverviewCard(
-            overview: widget.subscription,
-            refreshing: _refreshing,
-            onRefresh: widget.onRefreshSubscription == null
-                ? null
-                : _refreshSubscription,
-          ),
           if (widget.onOpenPaymentPurchase != null) ...[
             const SizedBox(height: 12),
             FilledButton.icon(
