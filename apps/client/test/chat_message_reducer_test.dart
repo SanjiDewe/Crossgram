@@ -4,6 +4,32 @@ import 'package:sanovabase_client/src/features/chat/domain/chat_id.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
 
 void main() {
+  test('updates pinned state without replacing message content', () {
+    final reducer = ChatMessageReducer();
+    const identity = MessageIdentity(chatId: ChatId(55), messageId: 10);
+    reducer.apply(
+      const TelegramMessageUpdate(
+        chatId: ChatId(55),
+        messageId: 10,
+        text: 'hello',
+        isOutgoing: false,
+        delivery: TelegramUpdateDelivery.live,
+      ),
+    );
+    expect(
+      reducer.applyPinned(
+        const TelegramMessagePinnedUpdate(
+          chatId: ChatId(55),
+          messageId: 10,
+          isPinned: true,
+        ),
+      ),
+      isTrue,
+    );
+    expect(reducer.message(identity)?.originalText, 'hello');
+    expect(reducer.message(identity)?.isPinned, isTrue);
+  });
+
   test('updates message reactions without replacing message content', () {
     final reducer = ChatMessageReducer();
     const identity = MessageIdentity(chatId: ChatId(55), messageId: 10);

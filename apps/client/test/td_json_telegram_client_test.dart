@@ -1826,6 +1826,28 @@ void main() {
     await harness.close();
   });
 
+  test('maps TDLib pinned-message updates', () async {
+    final harness = _Harness();
+    await harness.start();
+    final updates = <TelegramUpdate>[];
+    final subscription = harness.client.updates.listen(updates.add);
+    harness.update({
+      '@type': 'updateMessageIsPinned',
+      'chat_id': 55,
+      'message_id': 81,
+      'is_pinned': true,
+    });
+    await _waitUntil(
+      () => updates.whereType<TelegramMessagePinnedUpdate>().isNotEmpty,
+    );
+    final pinned = updates.whereType<TelegramMessagePinnedUpdate>().single;
+    expect(pinned.chatId, const ChatId(55));
+    expect(pinned.messageId, 81);
+    expect(pinned.isPinned, isTrue);
+    await subscription.cancel();
+    await harness.close();
+  });
+
   test('maps TDLib chat activity and cancellation updates', () async {
     final harness = _Harness();
     await harness.start();

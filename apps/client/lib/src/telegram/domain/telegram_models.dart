@@ -526,6 +526,7 @@ final class TelegramMessageUpdate extends TelegramUpdate {
     this.mediaAlbumId,
     this.canRetry = false,
     this.reactions = const [],
+    this.isPinned,
   });
 
   final ChatId chatId;
@@ -544,6 +545,19 @@ final class TelegramMessageUpdate extends TelegramUpdate {
   final int? mediaAlbumId;
   final bool canRetry;
   final List<TelegramMessageReaction> reactions;
+  final bool? isPinned;
+}
+
+final class TelegramMessagePinnedUpdate extends TelegramUpdate {
+  const TelegramMessagePinnedUpdate({
+    required this.chatId,
+    required this.messageId,
+    required this.isPinned,
+  });
+
+  final ChatId chatId;
+  final int messageId;
+  final bool isPinned;
 }
 
 final class TelegramMessageReactionsUpdate extends TelegramUpdate {

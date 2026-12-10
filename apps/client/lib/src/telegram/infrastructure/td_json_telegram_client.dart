@@ -2042,6 +2042,18 @@ final class TdJsonTelegramClient
             ),
           );
         }
+      case 'updateMessageIsPinned':
+        final chatId = _asInt(update['chat_id']);
+        final messageId = _asInt(update['message_id']);
+        if (chatId != null && messageId != null) {
+          _updates.add(
+            TelegramMessagePinnedUpdate(
+              chatId: ChatId(chatId),
+              messageId: messageId,
+              isPinned: update['is_pinned'] == true,
+            ),
+          );
+        }
       case 'updateDeleteMessages':
         _handleDeletedMessages(update);
       case 'updateMessageSendSucceeded':
@@ -2364,6 +2376,7 @@ final class TdJsonTelegramClient
       mediaAlbumId: _positiveInt(message['media_album_id']),
       canRetry: _messageCanRetry(message),
       reactions: _mapMessageReactions(message['interaction_info']),
+      isPinned: message['is_pinned'] == true,
     );
   }
 
@@ -2464,6 +2477,7 @@ final class TdJsonTelegramClient
           mediaAlbumId: _positiveInt(message['media_album_id']),
           canRetry: false,
           reactions: _mapMessageReactions(message['interaction_info']),
+          isPinned: message['is_pinned'] == true,
         ),
       ),
     );

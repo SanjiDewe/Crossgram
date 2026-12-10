@@ -38,6 +38,7 @@ final class LocalMessageState {
     this.mediaAlbumId,
     this.canRetry = false,
     this.reactions = const [],
+    this.isPinned = false,
   });
 
   final MessageIdentity identity;
@@ -57,6 +58,7 @@ final class LocalMessageState {
   final int? mediaAlbumId;
   final bool canRetry;
   final List<TelegramMessageReaction> reactions;
+  final bool isPinned;
 
   LocalMessageState copyWith({
     String? originalText,
@@ -79,6 +81,7 @@ final class LocalMessageState {
     int? mediaAlbumId,
     bool? canRetry,
     List<TelegramMessageReaction>? reactions,
+    bool? isPinned,
   }) {
     return LocalMessageState(
       identity: identity,
@@ -106,6 +109,7 @@ final class LocalMessageState {
       mediaAlbumId: mediaAlbumId ?? this.mediaAlbumId,
       canRetry: canRetry ?? this.canRetry,
       reactions: reactions ?? this.reactions,
+      isPinned: isPinned ?? this.isPinned,
     );
   }
 }
@@ -182,6 +186,7 @@ final class ChatMessageReducer {
         mediaAlbumId: update.mediaAlbumId,
         canRetry: update.canRetry,
         reactions: update.reactions,
+        isPinned: update.isPinned ?? false,
       );
       _messages[identity] = inserted;
       return MessageReduction(message: inserted, inserted: true);
@@ -212,6 +217,7 @@ final class ChatMessageReducer {
         reactions: update.reactions.isEmpty
             ? existing.reactions
             : update.reactions,
+        isPinned: update.isPinned ?? existing.isPinned,
       );
       _messages[identity] = withMetadata;
       return MessageReduction(message: withMetadata, inserted: false);
@@ -232,6 +238,7 @@ final class ChatMessageReducer {
       reactions: update.reactions.isEmpty
           ? existing.reactions
           : update.reactions,
+      isPinned: update.isPinned ?? existing.isPinned,
       translationPhase: LocalTranslationPhase.none,
       clearTranslatedText: true,
       clearRequestKey: true,
@@ -249,6 +256,17 @@ final class ChatMessageReducer {
     final existing = _messages[identity];
     if (existing == null) return false;
     _messages[identity] = existing.copyWith(reactions: update.reactions);
+    return true;
+  }
+
+  bool applyPinned(TelegramMessagePinnedUpdate update) {
+    final identity = MessageIdentity(
+      chatId: update.chatId,
+      messageId: update.messageId,
+    );
+    final existing = _messages[identity];
+    if (existing == null || existing.isPinned == update.isPinned) return false;
+    _messages[identity] = existing.copyWith(isPinned: update.isPinned);
     return true;
   }
 
@@ -315,6 +333,7 @@ final class ChatMessageReducer {
       translationError: existing?.originalText == incoming.text
           ? existing?.translationError
           : null,
+      isPinned: incoming.isPinned ?? false,
     );
   }
 

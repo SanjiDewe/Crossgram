@@ -1483,6 +1483,14 @@ class _MessageBubble extends StatelessWidget {
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
+                      if (message.isPinned) ...[
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.push_pin,
+                          size: 14,
+                          semanticLabel: l10n.pinMessage,
+                        ),
+                      ],
                       if (message.isOutgoing) ...[
                         const SizedBox(width: 4),
                         if (message.status == TelegramMessageStatus.failed &&

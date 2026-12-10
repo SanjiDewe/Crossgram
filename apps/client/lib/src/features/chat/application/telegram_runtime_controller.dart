@@ -964,6 +964,13 @@ final class TelegramRuntimeController extends ChangeNotifier {
       }
       return;
     }
+    if (update is TelegramMessagePinnedUpdate) {
+      if (_messages.applyPinned(update)) {
+        _refreshThreadMessages(update.chatId);
+        notifyListeners();
+      }
+      return;
+    }
     if (update is TelegramSenderNameUpdate) {
       final affectedChats = _messages.resolveSenderName(update);
       for (final chatId in affectedChats) {
