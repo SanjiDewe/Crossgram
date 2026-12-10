@@ -180,7 +180,13 @@ class _ChatScreenState extends State<ChatScreen> {
       final media = message.media;
       final fileId = media?.fileId;
       if (media == null || fileId == null || !seen.add(fileId)) continue;
-      final box = _messageKeys[message.identity]?.currentContext
+      final layoutMessage = message.mediaAlbumId == null
+          ? message
+          : widget.messages.lastWhere(
+              (item) => item.mediaAlbumId == message.mediaAlbumId,
+              orElse: () => message,
+            );
+      final box = _messageKeys[layoutMessage.identity]?.currentContext
           ?.findRenderObject();
       if (box is! RenderBox || !box.hasSize) continue;
       final rect = box.localToGlobal(Offset.zero) & box.size;
@@ -188,7 +194,21 @@ class _ChatScreenState extends State<ChatScreen> {
           rect.top < viewport.height &&
           rect.right > 0 &&
           rect.left < viewport.width) {
-        visible.add(media);
+        if (message.mediaAlbumId == null) {
+          visible.add(media);
+        } else {
+          for (final albumMessage in widget.messages.where(
+            (item) => item.mediaAlbumId == message.mediaAlbumId,
+          )) {
+            final albumMedia = albumMessage.media;
+            final albumFileId = albumMedia?.fileId;
+            if (albumMedia != null &&
+                albumFileId != null &&
+                seen.add(albumFileId)) {
+              visible.add(albumMedia);
+            }
+          }
+        }
       }
     }
     widget.onVisibleMediaChanged!(visible);
