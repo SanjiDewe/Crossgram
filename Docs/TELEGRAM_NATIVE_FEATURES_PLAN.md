@@ -36,6 +36,10 @@ chats. Branch ini harus dibuat dan dibandingkan terhadap branch parity di atas;
   `setPollAnswer`; seluruh suite Flutter lulus.
 - Poll creation melalui `inputMessagePoll`, callback/poll error state, dan
   real-account E2E masih terbuka sebelum polls dapat dinyatakan selesai.
+- Bot inline keyboard untuk callback, URL, dan Web App sudah dipetakan dari
+  TDLib. Callback memakai `getCallbackQueryAnswer`, sedangkan Web App dibuka
+  melalui `openWebApp` dengan validasi HTTPS dan same-host. Embedded WebView,
+  initData lifecycle, dan real-bot E2E masih terbuka.
 - Lima keluarga lain belum diklaim selesai. Calls, Web Apps/payment provider,
   Telegram-native payments, dan secret chats memerlukan keputusan atau
   prasyarat keamanan yang belum tersedia; tidak ada implementasi palsu yang

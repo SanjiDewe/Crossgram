@@ -203,6 +203,28 @@ final class TelegramPoll {
   final String? explanation;
 }
 
+enum TelegramInlineButtonKind { callback, url, webApp }
+
+final class TelegramInlineButton {
+  const TelegramInlineButton({
+    required this.text,
+    required this.kind,
+    this.data,
+    this.url,
+  });
+
+  final String text;
+  final TelegramInlineButtonKind kind;
+  final List<int>? data;
+  final String? url;
+}
+
+final class TelegramReplyMarkup {
+  const TelegramReplyMarkup({required this.rows});
+
+  final List<List<TelegramInlineButton>> rows;
+}
+
 /// Metadata TDLib provides for a media attachment. File bytes stay in the
 /// account's local TDLib storage and are never sent through Sanovabase.
 final class TelegramMediaAttachment {
@@ -577,6 +599,7 @@ final class TelegramMessageUpdate extends TelegramUpdate {
     this.isPinned,
     this.replyToMessageId,
     this.poll,
+    this.replyMarkup,
   });
 
   final ChatId chatId;
@@ -598,12 +621,27 @@ final class TelegramMessageUpdate extends TelegramUpdate {
   final bool? isPinned;
   final int? replyToMessageId;
   final TelegramPoll? poll;
+  final TelegramReplyMarkup? replyMarkup;
 }
 
 final class TelegramPollUpdate extends TelegramUpdate {
   const TelegramPollUpdate(this.poll);
 
   final TelegramPoll poll;
+}
+
+final class TelegramCallbackQueryUpdate extends TelegramUpdate {
+  const TelegramCallbackQueryUpdate({
+    required this.id,
+    required this.chatId,
+    required this.messageId,
+    required this.data,
+  });
+
+  final int id;
+  final ChatId chatId;
+  final int messageId;
+  final List<int> data;
 }
 
 final class TelegramMessagePinnedUpdate extends TelegramUpdate {

@@ -2165,6 +2165,88 @@ void main() {
   });
 
   test(
+    'maps inline bot buttons and uses TDLib callback/Web App contracts',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      final updates = <TelegramUpdate>[];
+      final subscription = harness.client.updates.listen(updates.add);
+      final message = _textMessage(id: 8001, isFromOffline: false)
+        ..['sender_id'] = {'@type': 'messageSenderUser', 'user_id': 901}
+        ..['reply_markup'] = {
+          '@type': 'replyMarkupInlineKeyboard',
+          'rows': [
+            [
+              {
+                '@type': 'inlineKeyboardButton',
+                'text': 'Open',
+                'type': {
+                  '@type': 'inlineKeyboardButtonTypeWebApp',
+                  'url': 'https://bot.example/app',
+                },
+              },
+            ],
+          ],
+        };
+      harness.update({'@type': 'updateNewMessage', 'message': message});
+      await _waitUntil(
+        () => updates.whereType<TelegramMessageUpdate>().isNotEmpty,
+      );
+      final mapped = updates.whereType<TelegramMessageUpdate>().single;
+      expect(mapped.replyMarkup?.rows.single.single.text, 'Open');
+      expect(
+        mapped.replyMarkup?.rows.single.single.kind,
+        TelegramInlineButtonKind.webApp,
+      );
+
+      final answerFuture = harness.client.getCallbackQueryAnswer(
+        chatId: const ChatId(55),
+        messageId: 8001,
+        data: const [1, 2, 3],
+      );
+      final answerRequest = await harness.nextRequest('getCallbackQueryAnswer');
+      expect(answerRequest.body['payload'], {
+        '@type': 'callbackQueryPayloadData',
+        'data': 'AQID',
+      });
+      harness.respond(answerRequest, {
+        '@type': 'callbackQueryAnswer',
+        'text': 'Done',
+        'show_alert': true,
+        'url': '',
+      });
+      final answer = await answerFuture;
+      expect(answer.text, 'Done');
+      expect(answer.showAlert, isTrue);
+
+      final webAppFuture = harness.client.openWebApp(
+        chatId: const ChatId(55),
+        botUserId: 901,
+        url: 'https://bot.example/app',
+      );
+      final webAppRequest = await harness.nextRequest('openWebApp');
+      expect(webAppRequest.body['bot_user_id'], 901);
+      expect(webAppRequest.body['url'], 'https://bot.example/app');
+      harness.respond(webAppRequest, {
+        '@type': 'webAppInfo',
+        'launch_id': 1,
+        'url': {
+          '@type': 'webAppUrl',
+          'url': 'https://bot.example/app?tgWebAppData=redacted',
+          'require_same_origin': true,
+        },
+      });
+      expect(
+        await webAppFuture,
+        Uri.parse('https://bot.example/app?tgWebAppData=redacted'),
+      );
+
+      await subscription.cancel();
+      await harness.close();
+    },
+  );
+
+  test(
     'getMe maps actual TDLib identity and destroy uses injected owner',
     () async {
       final harness = _Harness();

@@ -46,6 +46,7 @@ class ChatScreen extends StatefulWidget {
     this.onRetryMessage,
     this.onToggleReaction,
     this.onVotePoll,
+    this.onInlineButton,
     this.loadAvailableReactions,
     this.onStartVoiceTranslation,
     this.onFinishVoiceTranslation,
@@ -105,6 +106,11 @@ class ChatScreen extends StatefulWidget {
   onToggleReaction;
   final Future<void> Function(LocalMessageState message, List<int> optionIds)?
   onVotePoll;
+  final Future<void> Function(
+    LocalMessageState message,
+    TelegramInlineButton button,
+  )?
+  onInlineButton;
   final Future<List<TelegramAvailableReaction>> Function()?
   loadAvailableReactions;
   final VoidCallback? onStartVoiceTranslation;
@@ -556,6 +562,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                 onRetryMessage: widget.onRetryMessage,
                                 onToggleReaction: widget.onToggleReaction,
                                 onVotePoll: widget.onVotePoll,
+                                onInlineButton: widget.onInlineButton,
                                 onOpenActions: (position) =>
                                     _openMessageActions(
                                       message,
@@ -1356,6 +1363,7 @@ class _MessageBubble extends StatelessWidget {
     this.onRetryMessage,
     this.onToggleReaction,
     this.onVotePoll,
+    this.onInlineButton,
   });
 
   final LocalMessageState message;
@@ -1381,6 +1389,11 @@ class _MessageBubble extends StatelessWidget {
   onToggleReaction;
   final Future<void> Function(LocalMessageState message, List<int> optionIds)?
   onVotePoll;
+  final Future<void> Function(
+    LocalMessageState message,
+    TelegramInlineButton button,
+  )?
+  onInlineButton;
 
   @override
   Widget build(BuildContext context) {
@@ -1529,6 +1542,13 @@ class _MessageBubble extends StatelessWidget {
                   onVote: onVotePoll == null
                       ? null
                       : (optionIds) => onVotePoll!(message, optionIds),
+                ),
+              if (message.replyMarkup case final markup?)
+                _InlineKeyboard(
+                  markup: markup,
+                  onPressed: onInlineButton == null
+                      ? null
+                      : (button) => onInlineButton!(message, button),
                 ),
               if (message.unsupportedContentType != null)
                 Text(l10n.unsupportedTelegramContent),
@@ -1829,6 +1849,40 @@ final class _PollOptionRow extends StatelessWidget {
       ),
     );
   }
+}
+
+final class _InlineKeyboard extends StatelessWidget {
+  const _InlineKeyboard({required this.markup, required this.onPressed});
+
+  final TelegramReplyMarkup markup;
+  final ValueChanged<TelegramInlineButton>? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final row in markup.rows)
+          Row(
+            children: [
+              for (final button in row)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 4, bottom: 4),
+                    child: OutlinedButton(
+                      onPressed: onPressed == null
+                          ? null
+                          : () => onPressed!(button),
+                      child: Text(button.text, overflow: TextOverflow.ellipsis),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+      ],
+    ),
+  );
 }
 
 class _MediaMessageContent extends StatelessWidget {

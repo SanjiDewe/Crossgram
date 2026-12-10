@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/security/secure_secret_store.dart';
 import '../../features/chat/domain/chat_id.dart';
 import '../application/telegram_authorization_port.dart';
+import '../application/telegram_bot_port.dart';
 import '../application/telegram_chat_actions_port.dart';
 import '../application/telegram_chat_activity_port.dart';
 import '../application/telegram_chat_history_port.dart';
@@ -56,6 +57,7 @@ final class TdJsonTelegramClient
         TelegramMessageSearchPaginationPort,
         TelegramChatSendCapabilitiesPort,
         TelegramAuthorizationPort,
+        TelegramBotPort,
         TelegramMessageActionsPort,
         TelegramMessageReactionsPort,
         TelegramPollPort,
@@ -211,6 +213,70 @@ final class TdJsonTelegramClient
       'message_id': messageId,
       'option_ids': optionIds,
     });
+  }
+
+  @override
+  Future<TelegramCallbackQueryAnswer> getCallbackQueryAnswer({
+    required ChatId chatId,
+    required int messageId,
+    required List<int> data,
+  }) async {
+    if (messageId <= 0 || data.any((value) => value < 0 || value > 255)) {
+      throw ArgumentError('callback query contains invalid data');
+    }
+    final response = await _request({
+      '@type': 'getCallbackQueryAnswer',
+      'chat_id': chatId.value,
+      'message_id': messageId,
+      'payload': {
+        '@type': 'callbackQueryPayloadData',
+        'data': base64Encode(data),
+      },
+    });
+    final text = _asString(response['text']);
+    final url = _nonEmptyString(response['url']);
+    return TelegramCallbackQueryAnswer(
+      text: text,
+      showAlert: response['show_alert'] == true,
+      url: url,
+    );
+  }
+
+  @override
+  Future<Uri> openWebApp({
+    required ChatId chatId,
+    required int botUserId,
+    required String url,
+  }) async {
+    final requested = Uri.tryParse(url);
+    if (requested == null ||
+        requested.scheme != 'https' ||
+        requested.host.isEmpty) {
+      throw ArgumentError('Web Apps require an HTTPS URL');
+    }
+    final response = await _request({
+      '@type': 'openWebApp',
+      'chat_id': chatId.value,
+      'bot_user_id': botUserId,
+      'url': url,
+      'parameters': {
+        '@type': 'webAppOpenParameters',
+        'theme': null,
+        'application_name': 'Sanovabase',
+        'mode': {'@type': 'webAppOpenModeFullSize'},
+      },
+    });
+    final webAppUrl = response['url'];
+    final value = webAppUrl is Map<String, dynamic>
+        ? _nonEmptyString(webAppUrl['url'])
+        : null;
+    final resolved = Uri.tryParse(value ?? '');
+    if (resolved == null ||
+        resolved.scheme != 'https' ||
+        resolved.host != requested.host) {
+      throw const TdJsonProtocolException('web_app_url_policy_rejected');
+    }
+    return resolved;
   }
 
   @override
@@ -2067,6 +2133,32 @@ final class TdJsonTelegramClient
           final mapped = _mapPoll(poll);
           if (mapped != null) _updates.add(TelegramPollUpdate(mapped));
         }
+      case 'updateNewCallbackQuery':
+        final chatId = _asInt(update['chat_id']);
+        final messageId = _asInt(update['message_id']);
+        final id = _asInt(update['id']);
+        final payload = update['payload'];
+        if (chatId != null &&
+            messageId != null &&
+            id != null &&
+            payload is Map<String, dynamic> &&
+            payload['@type'] == 'callbackQueryPayloadData') {
+          final encoded = _nonEmptyString(payload['data']);
+          if (encoded != null) {
+            try {
+              _updates.add(
+                TelegramCallbackQueryUpdate(
+                  id: id,
+                  chatId: ChatId(chatId),
+                  messageId: messageId,
+                  data: base64Decode(encoded),
+                ),
+              );
+            } on FormatException {
+              // Ignore malformed callback bytes from an unsupported update.
+            }
+          }
+        }
       case 'updateMessageIsPinned':
         final chatId = _asInt(update['chat_id']);
         final messageId = _asInt(update['message_id']);
@@ -2380,6 +2472,7 @@ final class TdJsonTelegramClient
     _messageDirections[(chatId, messageId)] = isOutgoing;
     final media = mappedContent?.media;
     final poll = mappedContent?.poll;
+    final replyMarkup = _mapReplyMarkup(message['reply_markup']);
     if (media?.thumbnailFileId case final thumbnailFileId?) {
       if (media?.thumbnailLocalPath == null) {
         _downloadFileInBackground(thumbnailFileId);
@@ -2405,7 +2498,70 @@ final class TdJsonTelegramClient
       isPinned: message['is_pinned'] == true,
       replyToMessageId: _replyToMessageId(message['reply_to']),
       poll: poll,
+      replyMarkup: replyMarkup,
     );
+  }
+
+  static TelegramReplyMarkup? _mapReplyMarkup(Object? value) {
+    if (value is! Map<String, dynamic> ||
+        value['@type'] != 'replyMarkupInlineKeyboard') {
+      return null;
+    }
+    final rawRows = value['rows'];
+    if (rawRows is! List<Object?>) return null;
+    final rows = <List<TelegramInlineButton>>[];
+    for (final rawRow in rawRows) {
+      if (rawRow is! List<Object?>) continue;
+      final row = <TelegramInlineButton>[];
+      for (final rawButton in rawRow) {
+        if (rawButton is! Map<String, dynamic>) continue;
+        final text = _nonEmptyString(rawButton['text']);
+        final type = rawButton['type'];
+        if (text == null || type is! Map<String, dynamic>) continue;
+        switch (type['@type']) {
+          case 'inlineKeyboardButtonTypeCallback':
+            final encoded = _nonEmptyString(type['data']);
+            if (encoded == null) continue;
+            try {
+              row.add(
+                TelegramInlineButton(
+                  text: text,
+                  kind: TelegramInlineButtonKind.callback,
+                  data: base64Decode(encoded),
+                ),
+              );
+            } on FormatException {
+              // Unsupported callback payloads stay hidden.
+            }
+          case 'inlineKeyboardButtonTypeUrl':
+            final url = _nonEmptyString(type['url']);
+            if (url != null) {
+              row.add(
+                TelegramInlineButton(
+                  text: text,
+                  kind: TelegramInlineButtonKind.url,
+                  url: url,
+                ),
+              );
+            }
+          case 'inlineKeyboardButtonTypeWebApp':
+            final url = _nonEmptyString(type['url']);
+            if (url != null) {
+              row.add(
+                TelegramInlineButton(
+                  text: text,
+                  kind: TelegramInlineButtonKind.webApp,
+                  url: url,
+                ),
+              );
+            }
+        }
+      }
+      if (row.isNotEmpty) rows.add(List.unmodifiable(row));
+    }
+    return rows.isEmpty
+        ? null
+        : TelegramReplyMarkup(rows: List.unmodifiable(rows));
   }
 
   List<TelegramMessageReaction> _mapMessageReactions(Object? interactionInfo) {

@@ -41,6 +41,7 @@ final class LocalMessageState {
     this.isPinned = false,
     this.replyToMessageId,
     this.poll,
+    this.replyMarkup,
   });
 
   final MessageIdentity identity;
@@ -63,6 +64,7 @@ final class LocalMessageState {
   final bool isPinned;
   final int? replyToMessageId;
   final TelegramPoll? poll;
+  final TelegramReplyMarkup? replyMarkup;
 
   LocalMessageState copyWith({
     String? originalText,
@@ -88,6 +90,7 @@ final class LocalMessageState {
     bool? isPinned,
     int? replyToMessageId,
     TelegramPoll? poll,
+    TelegramReplyMarkup? replyMarkup,
   }) {
     return LocalMessageState(
       identity: identity,
@@ -118,6 +121,7 @@ final class LocalMessageState {
       isPinned: isPinned ?? this.isPinned,
       replyToMessageId: replyToMessageId ?? this.replyToMessageId,
       poll: poll ?? this.poll,
+      replyMarkup: replyMarkup ?? this.replyMarkup,
     );
   }
 }
@@ -197,6 +201,7 @@ final class ChatMessageReducer {
         isPinned: update.isPinned ?? false,
         replyToMessageId: update.replyToMessageId,
         poll: update.poll,
+        replyMarkup: update.replyMarkup,
       );
       _messages[identity] = inserted;
       return MessageReduction(message: inserted, inserted: true);
@@ -208,7 +213,8 @@ final class ChatMessageReducer {
         existing.originalText == update.text &&
         existing.media == update.media &&
         existing.unsupportedContentType == update.unsupportedContentType &&
-        existing.poll == update.poll;
+        existing.poll == update.poll &&
+        existing.replyMarkup == update.replyMarkup;
     if (contentUnchanged) {
       if ((update.sender == null || existing.sender == update.sender) &&
           (update.mediaAlbumId == null ||
@@ -231,6 +237,7 @@ final class ChatMessageReducer {
         isPinned: update.isPinned ?? existing.isPinned,
         replyToMessageId: update.replyToMessageId ?? existing.replyToMessageId,
         poll: update.poll ?? existing.poll,
+        replyMarkup: update.replyMarkup ?? existing.replyMarkup,
       );
       _messages[identity] = withMetadata;
       return MessageReduction(message: withMetadata, inserted: false);
@@ -254,6 +261,7 @@ final class ChatMessageReducer {
       isPinned: update.isPinned ?? existing.isPinned,
       replyToMessageId: update.replyToMessageId ?? existing.replyToMessageId,
       poll: update.poll ?? existing.poll,
+      replyMarkup: update.replyMarkup ?? existing.replyMarkup,
       translationPhase: LocalTranslationPhase.none,
       clearTranslatedText: true,
       clearRequestKey: true,
