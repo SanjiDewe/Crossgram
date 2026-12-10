@@ -60,13 +60,34 @@ void main() {
         delivery: TelegramUpdateDelivery.synchronized,
         media: TelegramMediaAttachment(kind: TelegramMediaKind.photo),
       );
+      const documentMessage = LocalMessageState(
+        identity: MessageIdentity(chatId: ChatId(42), messageId: 8),
+        originalText: 'specification.pdf',
+        isOutgoing: false,
+        delivery: TelegramUpdateDelivery.synchronized,
+        media: TelegramMediaAttachment(kind: TelegramMediaKind.document),
+      );
+      const linkMessage = LocalMessageState(
+        identity: MessageIdentity(chatId: ChatId(42), messageId: 9),
+        originalText: 'https://example.com',
+        isOutgoing: false,
+        delivery: TelegramUpdateDelivery.synchronized,
+        entities: [
+          TelegramTextEntity(
+            offset: 0,
+            length: 19,
+            kind: TelegramTextEntityKind.url,
+            typeName: 'textEntityTypeUrl',
+          ),
+        ],
+      );
       await tester.pumpWidget(
         MaterialApp(
           localizationsDelegates: sanovabaseLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: TelegramPeerProfileScreen(
             port: _ProfilePort(),
-            mediaMessages: const [mediaMessage],
+            mediaMessages: const [mediaMessage, documentMessage, linkMessage],
           ),
         ),
       );
@@ -76,6 +97,10 @@ void main() {
       await tester.tap(find.text('Media'));
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.insert_drive_file_outlined), findsOneWidget);
+      await tester.tap(find.text('Links'));
+      await tester.pumpAndSettle();
+      expect(find.text('https://example.com'), findsOneWidget);
     },
   );
 }

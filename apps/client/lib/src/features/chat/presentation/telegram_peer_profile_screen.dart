@@ -37,17 +37,27 @@ final class TelegramPeerProfileScreen extends StatefulWidget {
 final class _TelegramPeerProfileScreenState
     extends State<TelegramPeerProfileScreen> {
   late Future<TelegramPeerProfile> _profile = _load();
-  late final List<LocalMessageState> _mediaMessages;
+  late final List<LocalMessageState> _profileMessages;
   int? _mediaNextFromMessageId;
   bool _mediaLoading = false;
 
   @override
   void initState() {
     super.initState();
-    _mediaMessages = widget.mediaMessages
-        .where((message) => message.media != null)
-        .toList(growable: true);
+    _profileMessages = widget.mediaMessages.toList(growable: true);
     _mediaNextFromMessageId = widget.mediaNextFromMessageId;
+  }
+
+  @override
+  void didUpdateWidget(covariant TelegramPeerProfileScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.mediaMessages, widget.mediaMessages) ||
+        oldWidget.mediaNextFromMessageId != widget.mediaNextFromMessageId) {
+      _profileMessages
+        ..clear()
+        ..addAll(widget.mediaMessages);
+      _mediaNextFromMessageId = widget.mediaNextFromMessageId;
+    }
   }
 
   Future<TelegramPeerProfile> _load() => widget.port.getPeerProfile(
@@ -76,11 +86,11 @@ final class _TelegramPeerProfileScreenState
         fromMessageId: fromMessageId,
       );
       if (!mounted) return;
-      final existing = _mediaMessages
+      final existing = _profileMessages
           .map((message) => message.identity)
           .toSet();
       setState(() {
-        _mediaMessages.addAll(
+        _profileMessages.addAll(
           page.messages
               .where((message) => message.media != null)
               .where(
@@ -100,6 +110,21 @@ final class _TelegramPeerProfileScreenState
     } on Object {
       if (mounted) setState(() => _mediaLoading = false);
     }
+  }
+
+  void _syncWidgetMessages() {
+    final incoming = widget.mediaMessages;
+    if (incoming.isEmpty && _profileMessages.isNotEmpty) return;
+    if (incoming.length == _profileMessages.length &&
+        incoming.asMap().entries.every(
+          (entry) =>
+              entry.value.identity == _profileMessages[entry.key].identity,
+        )) {
+      return;
+    }
+    _profileMessages
+      ..clear()
+      ..addAll(incoming);
   }
 
   static LocalMessageState _toLocalMessage(TelegramMessageUpdate update) =>
@@ -124,6 +149,7 @@ final class _TelegramPeerProfileScreenState
 
   @override
   Widget build(BuildContext context) {
+    _syncWidgetMessages();
     final l10n = appLocalizationsOf(context);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.profileTitle)),
@@ -150,7 +176,27 @@ final class _TelegramPeerProfileScreenState
             return const Center(child: CircularProgressIndicator());
           }
           final avatarPath = profile.avatarLocalPath;
-          final mediaMessages = _mediaMessages;
+          final mediaMessages = _profileMessages
+              .where((message) => message.media != null)
+              .toList(growable: false);
+          final fileMessages = mediaMessages
+              .where(
+                (message) => message.media!.kind == TelegramMediaKind.document,
+              )
+              .toList(growable: false);
+          final linkMessages = _profileMessages
+              .where(
+                (message) => message.entities.any(
+                  (entity) => switch (entity.kind) {
+                    TelegramTextEntityKind.url ||
+                    TelegramTextEntityKind.textUrl ||
+                    TelegramTextEntityKind.email ||
+                    TelegramTextEntityKind.phoneNumber => true,
+                    _ => false,
+                  },
+                ),
+              )
+              .toList(growable: false);
           final details = ListView(
             padding: EdgeInsets.zero,
             children: [
@@ -236,22 +282,27 @@ final class _TelegramPeerProfileScreenState
                 ),
             ],
           );
-          if (mediaMessages.isEmpty) return details;
+          final tabs = <Tab>[Tab(text: l10n.profileTitle)];
+          final pages = <Widget>[details];
+          if (mediaMessages.isNotEmpty) {
+            tabs.add(Tab(text: l10n.profileMedia));
+            pages.add(_mediaGallery(mediaMessages, l10n));
+          }
+          if (fileMessages.isNotEmpty) {
+            tabs.add(Tab(text: l10n.searchFilterFiles));
+            pages.add(_mediaGallery(fileMessages, l10n));
+          }
+          if (linkMessages.isNotEmpty) {
+            tabs.add(Tab(text: l10n.searchFilterLinks));
+            pages.add(_linksList(linkMessages));
+          }
+          if (tabs.length == 1) return details;
           return DefaultTabController(
-            length: 2,
+            length: tabs.length,
             child: Column(
               children: [
-                TabBar(
-                  tabs: [
-                    Tab(text: l10n.profileTitle),
-                    Tab(text: l10n.profileMedia),
-                  ],
-                ),
-                Expanded(
-                  child: TabBarView(
-                    children: [details, _mediaGallery(mediaMessages, l10n)],
-                  ),
-                ),
+                TabBar(tabs: tabs),
+                Expanded(child: TabBarView(children: pages)),
               ],
             ),
           );
@@ -317,6 +368,29 @@ final class _TelegramPeerProfileScreenState
             ),
           ),
       ],
+    );
+  }
+
+  Widget _linksList(List<LocalMessageState> messages) {
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: messages.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      itemBuilder: (context, index) {
+        final message = messages[index];
+        return ListTile(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          tileColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          leading: const Icon(Icons.link),
+          title: Text(
+            message.originalText,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+          ),
+        );
+      },
     );
   }
 
