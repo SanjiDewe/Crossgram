@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/app_localizations_context.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../telegram/application/telegram_chat_media_search_port.dart';
 import '../../../telegram/application/telegram_peer_profile_port.dart';
 import '../../../telegram/domain/telegram_models.dart';
 import '../application/chat_message_reducer.dart';
@@ -12,17 +13,21 @@ final class TelegramPeerProfileScreen extends StatefulWidget {
   const TelegramPeerProfileScreen({
     super.key,
     required this.port,
+    this.mediaPort,
     this.chatId,
     this.userId,
     this.username,
     this.mediaMessages = const [],
+    this.mediaNextFromMessageId,
   });
 
   final TelegramPeerProfilePort port;
+  final TelegramChatMediaSearchPort? mediaPort;
   final int? chatId;
   final int? userId;
   final String? username;
   final List<LocalMessageState> mediaMessages;
+  final int? mediaNextFromMessageId;
 
   @override
   State<TelegramPeerProfileScreen> createState() =>
@@ -32,6 +37,18 @@ final class TelegramPeerProfileScreen extends StatefulWidget {
 final class _TelegramPeerProfileScreenState
     extends State<TelegramPeerProfileScreen> {
   late Future<TelegramPeerProfile> _profile = _load();
+  late final List<LocalMessageState> _mediaMessages;
+  int? _mediaNextFromMessageId;
+  bool _mediaLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _mediaMessages = widget.mediaMessages
+        .where((message) => message.media != null)
+        .toList(growable: true);
+    _mediaNextFromMessageId = widget.mediaNextFromMessageId;
+  }
 
   Future<TelegramPeerProfile> _load() => widget.port.getPeerProfile(
     chatId: widget.chatId,
@@ -40,6 +57,70 @@ final class _TelegramPeerProfileScreenState
   );
 
   void _retry() => setState(() => _profile = _load());
+
+  Future<void> _loadMoreMedia() async {
+    final port = widget.mediaPort;
+    final chatId = widget.chatId;
+    final fromMessageId = _mediaNextFromMessageId;
+    if (_mediaLoading ||
+        port == null ||
+        chatId == null ||
+        fromMessageId == null) {
+      return;
+    }
+    setState(() => _mediaLoading = true);
+    try {
+      final page = await port.searchChatMediaPage(
+        chatId,
+        limit: 50,
+        fromMessageId: fromMessageId,
+      );
+      if (!mounted) return;
+      final existing = _mediaMessages
+          .map((message) => message.identity)
+          .toSet();
+      setState(() {
+        _mediaMessages.addAll(
+          page.messages
+              .where((message) => message.media != null)
+              .where(
+                (message) => existing.add(
+                  MessageIdentity(
+                    chatId: message.chatId,
+                    messageId: message.messageId,
+                  ),
+                ),
+              )
+              .map(_toLocalMessage)
+              .toList(),
+        );
+        _mediaNextFromMessageId = page.nextFromMessageId;
+        _mediaLoading = false;
+      });
+    } on Object {
+      if (mounted) setState(() => _mediaLoading = false);
+    }
+  }
+
+  static LocalMessageState _toLocalMessage(TelegramMessageUpdate update) =>
+      LocalMessageState(
+        identity: MessageIdentity(
+          chatId: update.chatId,
+          messageId: update.messageId,
+        ),
+        originalText: update.text,
+        isOutgoing: update.isOutgoing,
+        delivery: update.delivery,
+        media: update.media,
+        entities: update.entities,
+        unsupportedContentType: update.unsupportedContentType,
+        sender: update.sender,
+        dateUnixSeconds: update.dateUnixSeconds,
+        status: update.status,
+        mediaAlbumId: update.mediaAlbumId,
+        canRetry: update.canRetry,
+        reactions: update.reactions,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -69,9 +150,7 @@ final class _TelegramPeerProfileScreenState
             return const Center(child: CircularProgressIndicator());
           }
           final avatarPath = profile.avatarLocalPath;
-          final mediaMessages = widget.mediaMessages
-              .where((message) => message.media != null)
-              .toList(growable: false);
+          final mediaMessages = _mediaMessages;
           final details = ListView(
             padding: EdgeInsets.zero,
             children: [
@@ -170,7 +249,7 @@ final class _TelegramPeerProfileScreenState
                 ),
                 Expanded(
                   child: TabBarView(
-                    children: [details, _mediaGallery(mediaMessages)],
+                    children: [details, _mediaGallery(mediaMessages, l10n)],
                   ),
                 ),
               ],
@@ -203,17 +282,41 @@ final class _TelegramPeerProfileScreenState
     );
   }
 
-  Widget _mediaGallery(List<LocalMessageState> messages) {
-    return GridView.builder(
+  Widget _mediaGallery(
+    List<LocalMessageState> messages,
+    AppLocalizations l10n,
+  ) {
+    return ListView(
       padding: const EdgeInsets.all(16),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 180,
-        mainAxisSpacing: 8,
-        crossAxisSpacing: 8,
-        childAspectRatio: 1,
-      ),
-      itemCount: messages.length,
-      itemBuilder: (context, index) => _mediaPreview(messages[index].media!),
+      children: [
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 180,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            childAspectRatio: 1,
+          ),
+          itemCount: messages.length,
+          itemBuilder: (context, index) =>
+              _mediaPreview(messages[index].media!),
+        ),
+        if (_mediaNextFromMessageId != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: OutlinedButton.icon(
+              onPressed: _mediaLoading ? null : _loadMoreMedia,
+              icon: _mediaLoading
+                  ? const SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.expand_more),
+              label: Text(l10n.loadMoreChats),
+            ),
+          ),
+      ],
     );
   }
 

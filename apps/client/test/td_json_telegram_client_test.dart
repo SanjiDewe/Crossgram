@@ -839,7 +839,7 @@ void main() {
   test('loads a bounded shared-media page through TDLib', () async {
     final harness = _Harness();
     await harness.start();
-    final mediaFuture = harness.client.searchChatMedia(-701, limit: 25);
+    final mediaFuture = harness.client.searchChatMediaPage(-701, limit: 25);
     final request = await harness.nextRequest('searchChatMessages');
     expect(request.body['chat_id'], -701);
     expect(request.body['query'], '');
@@ -852,7 +852,9 @@ void main() {
       'messages': const [],
       'next_offset': 0,
     });
-    expect(await mediaFuture, isEmpty);
+    final page = await mediaFuture;
+    expect(page.messages, isEmpty);
+    expect(page.hasMore, isFalse);
     await harness.close();
   });
 

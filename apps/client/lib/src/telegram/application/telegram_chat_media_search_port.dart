@@ -1,6 +1,19 @@
 import '../domain/telegram_models.dart';
 
+final class TelegramChatMediaPage {
+  const TelegramChatMediaPage({required this.messages, this.nextFromMessageId});
+
+  final List<TelegramMessageUpdate> messages;
+  final int? nextFromMessageId;
+
+  bool get hasMore => nextFromMessageId != null;
+}
+
 /// Loads media messages for a known Telegram chat through TDLib.
 abstract interface class TelegramChatMediaSearchPort {
-  Future<List<TelegramMessageUpdate>> searchChatMedia(int chatId, {int limit});
+  Future<TelegramChatMediaPage> searchChatMediaPage(
+    int chatId, {
+    int limit,
+    int fromMessageId,
+  });
 }

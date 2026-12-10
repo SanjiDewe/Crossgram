@@ -864,11 +864,15 @@ final class TdJsonTelegramClient
   }
 
   @override
-  Future<List<TelegramMessageUpdate>> searchChatMedia(
+  Future<TelegramChatMediaPage> searchChatMediaPage(
     int chatId, {
     int limit = 50,
+    int fromMessageId = 0,
   }) async {
     if (chatId == 0) throw ArgumentError.value(chatId, 'chatId');
+    if (fromMessageId < 0) {
+      throw ArgumentError.value(fromMessageId, 'fromMessageId');
+    }
     if (limit <= 0 || limit > 100) {
       throw ArgumentError.value(limit, 'limit');
     }
@@ -877,7 +881,7 @@ final class TdJsonTelegramClient
       'chat_id': chatId,
       'query': '',
       'sender_id': null,
-      'from_message_id': 0,
+      'from_message_id': fromMessageId,
       'offset': 0,
       'limit': limit,
       'filter': null,
@@ -895,7 +899,24 @@ final class TdJsonTelegramClient
       );
       if (message?.media != null) results.add(message!);
     }
-    return List<TelegramMessageUpdate>.unmodifiable(results);
+    final oldestMessageId = rawMessages
+        .whereType<Map<String, dynamic>>()
+        .map((message) => _asInt(message['id']))
+        .whereType<int>()
+        .fold<int?>(null, (oldest, id) {
+          if (oldest == null || id < oldest) return id;
+          return oldest;
+        });
+    final nextFromMessageId =
+        rawMessages.length >= limit &&
+            oldestMessageId != null &&
+            oldestMessageId > 0
+        ? oldestMessageId
+        : null;
+    return TelegramChatMediaPage(
+      messages: List<TelegramMessageUpdate>.unmodifiable(results),
+      nextFromMessageId: nextFromMessageId,
+    );
   }
 
   @override

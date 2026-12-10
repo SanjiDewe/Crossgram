@@ -366,6 +366,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     final client = widget.composition.telegramClient;
     if (client is! TelegramPeerProfilePort) return;
     final profilePort = client as TelegramPeerProfilePort;
+    int? mediaNextFromMessageId;
     // The local projection may not contain older media yet. Ask TDLib for a
     // bounded shared-media page when the profile is opened, but keep the
     // profile usable if that optional capability is unavailable or fails.
@@ -374,8 +375,9 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         : null;
     if (mediaMessages.isEmpty && chatId != null && mediaPort != null) {
       try {
-        final updates = await mediaPort.searchChatMedia(chatId, limit: 50);
-        mediaMessages = updates
+        final page = await mediaPort.searchChatMediaPage(chatId, limit: 50);
+        mediaNextFromMessageId = page.nextFromMessageId;
+        mediaMessages = page.messages
             .where((update) => update.media != null)
             .map(
               (update) => LocalMessageState(
@@ -408,6 +410,8 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       MaterialPageRoute<void>(
         builder: (_) => TelegramPeerProfileScreen(
           port: profilePort,
+          mediaPort: mediaPort,
+          mediaNextFromMessageId: mediaNextFromMessageId,
           chatId: chatId,
           userId: userId,
           username: username,
