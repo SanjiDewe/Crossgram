@@ -1079,10 +1079,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if (load == null || toggle == null) return;
     final available = await load();
     if (!mounted || available.isEmpty) return;
-    final emoji = available
-        .where((reaction) => reaction.kind == TelegramMessageReactionKind.emoji)
-        .toList(growable: false);
-    if (emoji.isEmpty) return;
+    if (available.isEmpty) return;
     final selected = await showModalBottomSheet<TelegramAvailableReaction>(
       context: context,
       builder: (sheetContext) => SafeArea(
@@ -1092,11 +1089,22 @@ class _ChatScreenState extends State<ChatScreen> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final reaction in emoji)
+              for (final reaction in available)
                 ActionChip(
+                  avatar:
+                      reaction.kind == TelegramMessageReactionKind.customEmoji
+                      ? const Icon(Icons.auto_awesome, size: 18)
+                      : null,
                   label: Text(
-                    reaction.value,
-                    style: const TextStyle(fontSize: 22),
+                    reaction.kind == TelegramMessageReactionKind.customEmoji
+                        ? 'Custom ${reaction.value}'
+                        : reaction.value,
+                    style: TextStyle(
+                      fontSize:
+                          reaction.kind == TelegramMessageReactionKind.emoji
+                          ? 22
+                          : 14,
+                    ),
                   ),
                   onPressed: () => Navigator.of(sheetContext).pop(reaction),
                 ),
@@ -1518,26 +1526,31 @@ class _MessageBubble extends StatelessWidget {
                     runSpacing: 4,
                     children: [
                       for (final reaction in message.reactions)
-                        if (reaction.kind == TelegramMessageReactionKind.emoji)
-                          ActionChip(
-                            label: Text(
-                              '${reaction.value} ${reaction.totalCount}',
-                            ),
-                            visualDensity: VisualDensity.compact,
-                            backgroundColor: reaction.isChosen
-                                ? Theme.of(context)
-                                      .colorScheme
-                                      .secondaryContainer
-                                : null,
-                            onPressed: () => onToggleReaction!(
-                              message,
-                              TelegramAvailableReaction(
-                                kind: reaction.kind,
-                                value: reaction.value,
-                              ),
-                              !reaction.isChosen,
-                            ),
+                        ActionChip(
+                          avatar:
+                              reaction.kind ==
+                                  TelegramMessageReactionKind.customEmoji
+                              ? const Icon(Icons.auto_awesome, size: 16)
+                              : null,
+                          label: Text(
+                            reaction.kind ==
+                                    TelegramMessageReactionKind.customEmoji
+                                ? 'Custom ${reaction.totalCount}'
+                                : '${reaction.value} ${reaction.totalCount}',
                           ),
+                          visualDensity: VisualDensity.compact,
+                          backgroundColor: reaction.isChosen
+                              ? Theme.of(context).colorScheme.secondaryContainer
+                              : null,
+                          onPressed: () => onToggleReaction!(
+                            message,
+                            TelegramAvailableReaction(
+                              kind: reaction.kind,
+                              value: reaction.value,
+                            ),
+                            !reaction.isChosen,
+                          ),
+                        ),
                     ],
                   ),
                 ),
