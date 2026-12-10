@@ -250,6 +250,27 @@ class AppLocalizationsKo extends AppLocalizations {
   String get autoIncomingHint => '이 채팅의 새 메시지에만 적용됩니다.';
 
   @override
+  String get autoplayVideo => 'Autoplay videos';
+
+  @override
+  String get autoplayVideoHint =>
+      'Play videos automatically when they are visible in the chat.';
+
+  @override
+  String get autoDownloadWifi => 'Auto-download media on Wi-Fi';
+
+  @override
+  String get autoDownloadWifiHint =>
+      'Downloads media up to 10 MB per item. Manual download is always available.';
+
+  @override
+  String get autoDownloadCellular => 'Auto-download media on mobile data';
+
+  @override
+  String get autoDownloadCellularHint =>
+      'Keep disabled to avoid unexpected mobile data usage.';
+
+  @override
   String get saveSettings => '설정 저장';
 
   @override

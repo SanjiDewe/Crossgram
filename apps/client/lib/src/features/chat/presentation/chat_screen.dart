@@ -33,6 +33,7 @@ class ChatScreen extends StatefulWidget {
     this.memberCount,
     this.onTranslateAndSend,
     this.sendTranslationsDirectly = false,
+    this.autoplayVideo = true,
     this.onSendText,
     this.onDraftChanged,
     this.onTranslateDraft,
@@ -74,6 +75,7 @@ class ChatScreen extends StatefulWidget {
   final int? memberCount;
   final Future<bool> Function(String)? onTranslateAndSend;
   final bool sendTranslationsDirectly;
+  final bool autoplayVideo;
   final TelegramConnectionState connectionState;
   final List<LocalMessageState> messages;
 
@@ -348,6 +350,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                 onDownloadMedia: widget.onDownloadMedia,
                                 onCancelMediaDownload:
                                     widget.onCancelMediaDownload,
+                                autoplayVideo: widget.autoplayVideo,
                               ),
                             ),
                           );
@@ -380,6 +383,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                 : () => widget.onTranslateMessage!(message),
                             onDownloadMedia: widget.onDownloadMedia,
                             onCancelMediaDownload: widget.onCancelMediaDownload,
+                            autoplayVideo: widget.autoplayVideo,
                             onOpenMedia: widget.onOpenMedia,
                             onOpenTelegramProfile: widget.onOpenTelegramProfile,
                             onRetryMessage: widget.onRetryMessage,
@@ -973,6 +977,7 @@ class _MediaAlbumBubble extends StatelessWidget {
     required this.onOpenActions,
     this.onDownloadMedia,
     this.onCancelMediaDownload,
+    required this.autoplayVideo,
   });
 
   final List<LocalMessageState> messages;
@@ -981,6 +986,7 @@ class _MediaAlbumBubble extends StatelessWidget {
   final VoidCallback onOpenActions;
   final ValueChanged<TelegramMediaAttachment>? onDownloadMedia;
   final ValueChanged<int>? onCancelMediaDownload;
+  final bool autoplayVideo;
 
   @override
   Widget build(BuildContext context) {
@@ -1114,7 +1120,7 @@ class _MediaAlbumBubble extends StatelessWidget {
         context: context,
         builder: (_) => Dialog(
           child: attachment.kind == TelegramMediaKind.video
-              ? InlineVideoPlayer(path: path)
+              ? InlineVideoPlayer(path: path, autoplay: autoplayVideo)
               : InteractiveViewer(
                   child: Image.file(
                     File(path),
@@ -1146,6 +1152,7 @@ class _MessageBubble extends StatelessWidget {
     this.onDownloadMedia,
     this.onCancelMediaDownload,
     this.onOpenMedia,
+    this.autoplayVideo = true,
     this.onOpenTelegramProfile,
     this.onRetryMessage,
     this.onToggleReaction,
@@ -1161,6 +1168,7 @@ class _MessageBubble extends StatelessWidget {
   final ValueChanged<TelegramMediaAttachment>? onDownloadMedia;
   final ValueChanged<int>? onCancelMediaDownload;
   final ValueChanged<String>? onOpenMedia;
+  final bool autoplayVideo;
   final Future<void> Function({int? userId, String? username})?
   onOpenTelegramProfile;
   final ValueChanged<LocalMessageState>? onRetryMessage;
@@ -1281,6 +1289,7 @@ class _MessageBubble extends StatelessWidget {
                       ? null
                       : () => onOpenMedia?.call(media.localPath!),
                   isDownloading: media.isDownloading,
+                  autoplayVideo: autoplayVideo,
                 ),
               if (message.unsupportedContentType != null)
                 Text(l10n.unsupportedTelegramContent),
@@ -1458,6 +1467,7 @@ class _MediaMessageContent extends StatelessWidget {
     this.onOpen,
     this.onCancelDownload,
     this.isDownloading = false,
+    required this.autoplayVideo,
   });
 
   final TelegramMediaAttachment attachment;
@@ -1466,6 +1476,7 @@ class _MediaMessageContent extends StatelessWidget {
   final VoidCallback? onOpen;
   final VoidCallback? onCancelDownload;
   final bool isDownloading;
+  final bool autoplayVideo;
 
   double get _mediaAspectRatio {
     final width = attachment.width;
@@ -1658,7 +1669,7 @@ class _MediaMessageContent extends StatelessWidget {
             Platform.isAndroid ||
             Platform.isIOS ||
             Platform.isMacOS)) {
-      return InlineVideoPlayer(path: path);
+      return InlineVideoPlayer(path: path, autoplay: autoplayVideo);
     }
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),

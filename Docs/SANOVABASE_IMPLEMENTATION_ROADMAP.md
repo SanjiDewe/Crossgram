@@ -183,3 +183,17 @@ Native dependency and compiler outputs are cached. First runs that populate a ca
 ## Reporting format
 
 For each implementation phase, record the goal, changed files, verification commands and results, workflow commit SHA, remaining risks, external decisions required, and next work.
+
+### 10 December 2026 media-preference checkpoint
+
+The global settings screen now persists video autoplay and separate Wi-Fi/mobile
+auto-download preferences. Video playback consumes the autoplay setting, while
+audio and voice notes remain explicit-click only. Existing preference records
+continue to load with the contract defaults (video autoplay on, both
+auto-download paths off); manual downloads remain available. The auto-download
+switches are currently policy state only: network classification, viewport
+visibility, size limits, and automatic `downloadFile` scheduling still require
+runtime wiring and real-device validation before this item can be called
+complete. `flutter analyze --no-pub` is clean; the focused preference/widget
+suite retains two pre-existing label expectation failures in
+`preferences_screen_test.dart`.

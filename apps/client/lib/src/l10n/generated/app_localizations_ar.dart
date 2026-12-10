@@ -255,6 +255,27 @@ class AppLocalizationsAr extends AppLocalizations {
       'ينطبق على الرسائل الجديدة في هذه المحادثة فقط.';
 
   @override
+  String get autoplayVideo => 'Autoplay videos';
+
+  @override
+  String get autoplayVideoHint =>
+      'Play videos automatically when they are visible in the chat.';
+
+  @override
+  String get autoDownloadWifi => 'Auto-download media on Wi-Fi';
+
+  @override
+  String get autoDownloadWifiHint =>
+      'Downloads media up to 10 MB per item. Manual download is always available.';
+
+  @override
+  String get autoDownloadCellular => 'Auto-download media on mobile data';
+
+  @override
+  String get autoDownloadCellularHint =>
+      'Keep disabled to avoid unexpected mobile data usage.';
+
+  @override
   String get saveSettings => 'حفظ الإعدادات';
 
   @override

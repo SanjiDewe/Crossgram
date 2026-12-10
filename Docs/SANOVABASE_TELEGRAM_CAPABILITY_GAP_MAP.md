@@ -491,6 +491,21 @@ actual notification permission/delivery testing, Windows toast
 packaging/activation, or push/background receipt checks on a running device.
 No production account, endpoint, or data was used.
 
+### Verification on 10 December 2026
+
+- `flutter analyze --no-pub`: **No issues found** after adding persisted media
+  playback/download preferences and wiring video autoplay into chat media.
+- Focused preferences and widget tests run: **40 passed, 2 failed**. The two
+  failures are existing English-label expectations in
+  `preferences_screen_test.dart` (`Free Trial` and the paid-capacity label);
+  they are unrelated to media preference behavior and must be reconciled in a
+  later test/UX cleanup pass.
+- Existing preference JSON remains backward compatible: missing media keys use
+  the approved defaults (video autoplay enabled; Wi-Fi and cellular
+  auto-download disabled). Auto-download switches are persisted policy state,
+  but network classification, viewport gating, 10 MB enforcement and automatic
+  TDLib scheduling are still open implementation work.
+
 ## 8. Official source index
 
 - [TDLib](https://core.telegram.org/tdlib)

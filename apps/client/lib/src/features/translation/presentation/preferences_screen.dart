@@ -40,6 +40,9 @@ final class PreferencesScreen extends StatefulWidget {
 class _PreferencesScreenState extends State<PreferencesScreen> {
   late String _targetLanguage;
   late bool _sendDirectly;
+  late bool _autoplayVideo;
+  late bool _autoDownloadWifi;
+  late bool _autoDownloadCellular;
   late bool _autoTranslateIncoming;
   bool _refreshing = false;
   bool _saving = false;
@@ -58,6 +61,9 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       _ => storedLanguage,
     };
     _sendDirectly = widget.preferences.sendDirectly;
+    _autoplayVideo = widget.preferences.autoplayVideo;
+    _autoDownloadWifi = widget.preferences.autoDownloadWifi;
+    _autoDownloadCellular = widget.preferences.autoDownloadCellular;
     _autoTranslateIncoming = chatId == null
         ? false
         : widget.preferences.settingsFor(chatId).autoTranslateIncoming;
@@ -141,6 +147,31 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
               onChanged: (value) =>
                   setState(() => _autoTranslateIncoming = value),
             ),
+          if (chatId == null) ...[
+            const Divider(height: 28),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.autoplayVideo),
+              subtitle: Text(l10n.autoplayVideoHint),
+              value: _autoplayVideo,
+              onChanged: (value) => setState(() => _autoplayVideo = value),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.autoDownloadWifi),
+              subtitle: Text(l10n.autoDownloadWifiHint),
+              value: _autoDownloadWifi,
+              onChanged: (value) => setState(() => _autoDownloadWifi = value),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.autoDownloadCellular),
+              subtitle: Text(l10n.autoDownloadCellularHint),
+              value: _autoDownloadCellular,
+              onChanged: (value) =>
+                  setState(() => _autoDownloadCellular = value),
+            ),
+          ],
           const SizedBox(height: 8),
           FilledButton(
             onPressed: _saving ? null : _save,
@@ -282,6 +313,11 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       widget.preferences.setChatTargetLanguage(chatId, language);
     }
     widget.preferences.setSendDirectly(_sendDirectly);
+    if (chatId == null) {
+      widget.preferences.setAutoplayVideo(_autoplayVideo);
+      widget.preferences.setAutoDownloadWifi(_autoDownloadWifi);
+      widget.preferences.setAutoDownloadCellular(_autoDownloadCellular);
+    }
     if (chatId != null) {
       widget.preferences.setAutoTranslateIncoming(
         chatId,

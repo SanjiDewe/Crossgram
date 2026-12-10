@@ -28,6 +28,9 @@ final class TranslationPreferencesRepository {
       }
       final language = decoded['default_target_language'];
       final sendDirectly = decoded['send_directly'];
+      final autoplayVideo = decoded['autoplay_video'];
+      final autoDownloadWifi = decoded['auto_download_wifi'];
+      final autoDownloadCellular = decoded['auto_download_cellular'];
       final overrides = decoded['chat_overrides'];
       if (language is! String ||
           language.trim().isEmpty ||
@@ -56,6 +59,13 @@ final class TranslationPreferencesRepository {
         TranslationPreferencesSnapshot(
           defaultTargetLanguage: language,
           sendDirectly: sendDirectly,
+          autoplayVideo: autoplayVideo is! bool ? true : autoplayVideo,
+          autoDownloadWifi: autoDownloadWifi is! bool
+              ? false
+              : autoDownloadWifi,
+          autoDownloadCellular: autoDownloadCellular is! bool
+              ? false
+              : autoDownloadCellular,
           chatOverrides: parsedOverrides,
         ),
       );
@@ -82,6 +92,9 @@ final class TranslationPreferencesRepository {
       'version': 1,
       'default_target_language': snapshot.defaultTargetLanguage,
       'send_directly': snapshot.sendDirectly,
+      'autoplay_video': snapshot.autoplayVideo,
+      'auto_download_wifi': snapshot.autoDownloadWifi,
+      'auto_download_cellular': snapshot.autoDownloadCellular,
       'chat_overrides': overrides,
     });
     await _storage.write(_storageKey, encoded);

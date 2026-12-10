@@ -217,6 +217,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         memberCount: thread.summary.memberCount,
         activity: widget.runtime.chatActivityFor(_chatId),
         sendTranslationsDirectly: widget.composition.preferences.sendDirectly,
+        autoplayVideo: widget.composition.preferences.autoplayVideo,
         onTranslateAndSend: _operationInProgress
             ? null
             : _translateAndSendDraft,

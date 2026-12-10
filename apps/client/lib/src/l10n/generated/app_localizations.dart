@@ -590,6 +590,42 @@ abstract class AppLocalizations {
   /// **'Applies only to new messages in this chat.'**
   String get autoIncomingHint;
 
+  /// No description provided for @autoplayVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Autoplay videos'**
+  String get autoplayVideo;
+
+  /// No description provided for @autoplayVideoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Play videos automatically when they are visible in the chat.'**
+  String get autoplayVideoHint;
+
+  /// No description provided for @autoDownloadWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-download media on Wi-Fi'**
+  String get autoDownloadWifi;
+
+  /// No description provided for @autoDownloadWifiHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads media up to 10 MB per item. Manual download is always available.'**
+  String get autoDownloadWifiHint;
+
+  /// No description provided for @autoDownloadCellular.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-download media on mobile data'**
+  String get autoDownloadCellular;
+
+  /// No description provided for @autoDownloadCellularHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep disabled to avoid unexpected mobile data usage.'**
+  String get autoDownloadCellularHint;
+
   /// No description provided for @saveSettings.
   ///
   /// In en, this message translates to:
