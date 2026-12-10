@@ -17,7 +17,7 @@ transfer progress, download cancellation, queued multi-file sends, TDLib
 photo/video album send and receive grouping, retry for failed sends when TDLib
 marks them retryable, camera photo capture, video-note capture, and in-app
 media previews/players. These source changes have no real-account E2E yet. The
-latest full Flutter suite passed 255 tests, formatting passed, and analyzer
+latest full Flutter suite passed 260 tests, formatting passed, and analyzer
 reported no issues in the latest completed quality run. Platform builds, hosted
 native jobs for the latest media checkpoint, and real-account E2E remain
 separate evidence gates. Phase 1 shell work now persists the desktop
@@ -42,10 +42,11 @@ type, date, and sender filters remain intact.
 
 The current local checkpoint additionally implements TDLib-backed standard and
 custom reaction parsing, reaction interaction updates, add/remove requests, and
-an emoji reaction picker/chips. The local targeted reducer and TDLib adapter
-tests pass; real-account reaction permissions and platform rendering remain
-unverified. The picker intentionally hides custom reactions until a dedicated
-custom-emoji renderer exists, rather than displaying an incorrect emoji.
+an emoji reaction picker/chips. Custom reactions are shown with an explicit
+fallback icon/label and retain their TDLib identifier; they are not presented as
+Telegram artwork until a dedicated custom-emoji document renderer exists. The
+local targeted reducer, TDLib adapter, and widget tests pass; real-account
+reaction permissions and platform rendering remain unverified.
 
 **Evidence boundary:** This is a capability-family comparison, not a claim to
 enumerate every generated TDLib class or every MTProto method. The current
@@ -337,8 +338,10 @@ These are code facts from the inspected working tree:
   back the newly wired chat-list actions. Telegram remains authoritative for
   operation results and resulting chat state.
 - [addMessageReaction](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1add_message_reaction.html)
-  is available in TDLib; no corresponding request or reaction projection was
-  found in the client.
+  and [removeMessageReaction](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1remove_message_reaction.html)
+  are available in TDLib and are now mapped by the client for standard and
+  custom reaction identifiers. Account permission and real-account behavior
+  remain E2E gates.
 
 ## 6. Native integrations that can make Sanovabase better
 
@@ -404,13 +407,13 @@ verified. Platform readiness is a separate axis from source feature coverage.
 ### Latest local verification
 
 The current checkpoint supersedes earlier 254-test references in historical
-paragraphs; the latest full suite has 255 passing tests.
+paragraphs; the latest full suite has 260 passing tests.
 
 The profile media loader now selects TDLib photo/video, document, or URL
 filters from the active profile tab for subsequent pages; the bounded page and
 real-account E2E limitations described above remain unchanged.
 
-On 10 December 2026, the full Flutter suite passed all 255 tests after the
+On 10 December 2026, the full Flutter suite passed all 260 tests after the
 visible-media auto-download and network-change wiring. The focused widget,
 composition-root, and media-policy tests also passed. `dart
 format --output=none --set-exit-if-changed lib test` and
@@ -433,10 +436,10 @@ TDLib album; other selections use an in-memory sequential queue, whose cancel
 action stops only not-yet-started items. Failed messages expose retry only when
 TDLib's sending state says it is retryable. Camera capture offers photos and
 video notes; the camera plugin is configured for Android, iOS, and Windows.
-These are source implementations only: no fresh adapter/widget tests, account
-checks, or platform builds have been run. There is no persistent transfer
-history, no cancellation of the active sent-message upload, and no support for
-every camera platform/codec.
+These are source implementations covered by the current 260-test local suite;
+authorized-account checks and platform builds remain separate gates. There is
+no persistent transfer history, no cancellation of the active sent-message
+upload, and no support for every camera platform/codec.
 
 On 8 December 2026, from `apps/client`, the full Flutter test suite and static
 analysis were rerun after the local UI, profile, presence, language catalog,
@@ -515,7 +518,7 @@ No production account, endpoint, or data was used.
 
 - `flutter analyze --no-pub`: **No issues found** after adding persisted media
   playback/download preferences and wiring video autoplay into chat media.
-- `flutter test --no-pub`: **255 tests passed**, including the preference and
+- `flutter test --no-pub`: **260 tests passed**, including the preference and
   widget suites after the Media section was moved below subscription status.
 - Existing preference JSON remains backward compatible: missing media keys use
   the approved defaults (video autoplay enabled; Wi-Fi and cellular

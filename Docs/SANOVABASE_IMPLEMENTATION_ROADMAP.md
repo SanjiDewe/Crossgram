@@ -29,10 +29,10 @@ The local change set extends commit `e2ef5b7` with chat/contact/message search; 
 
 The historical checkpoint counts in the opening summary are superseded by the
 10 December 2026 media-policy checkpoint below: the current local suite passes
-255 tests.
+260 tests.
 
 Any earlier 254-test references in historical scope paragraphs are superseded
-by this 255-test checkpoint.
+by this 260-test checkpoint.
 
 - **Search parity checkpoint (10 December):** message search now exposes sender username/ID, date, content, and chat-type filters through a localized picker. Known chats, contacts, and public chats use TDLib search endpoints; public results are deduplicated against known-chat results. The adapter and widget suites cover sender payloads, public-chat resolution, and dialog lifecycle.
 - **Search navigation checkpoint (10 December):** selecting a message result carries its TDLib message ID into the conversation and attempts to reveal it after the current history page renders; if older history is available, the client requests a bounded number of additional pages before giving up honestly.
@@ -217,4 +217,4 @@ Video autoplay is also gated by the same visible-media set, while audio and
 voice notes remain explicit-click only. Manual downloads remain available. The remaining validation is real-device
 behavior for platform connectivity and codec/storage failures; the coordinator
 does not run a hidden retry loop. `flutter analyze --no-pub` is clean and the
-full Flutter suite passes 255 tests.
+  full Flutter suite passes 260 tests.
