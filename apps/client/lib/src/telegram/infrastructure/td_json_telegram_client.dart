@@ -403,6 +403,45 @@ final class TdJsonTelegramClient
   }
 
   @override
+  Future<TelegramStory> postVideoStory({
+    required ChatId chatId,
+    required String filePath,
+    required double durationSeconds,
+    required TelegramStoryPrivacy privacy,
+    required int activePeriod,
+    required bool protectContent,
+    String caption = '',
+  }) async {
+    if (filePath.trim().isEmpty || durationSeconds <= 0) {
+      throw ArgumentError('video path and duration must be positive');
+    }
+    final response = await _request({
+      '@type': 'postStory',
+      'chat_id': chatId.value,
+      'content': {
+        '@type': 'inputStoryContentVideo',
+        'video': {'@type': 'inputFileLocal', 'path': filePath},
+        'added_sticker_file_ids': <int>[],
+        'duration': durationSeconds,
+        'cover_frame_timestamp': 0.0,
+        'is_animation': false,
+      },
+      'areas': null,
+      'caption': _formattedText(caption),
+      'music': null,
+      'privacy_settings': _storyPrivacyJson(privacy),
+      'album_ids': <int>[],
+      'active_period': activePeriod,
+      'from_story_full_id': null,
+      'is_posted_to_chat_page': false,
+      'protect_content': protectContent,
+    });
+    final story = _mapStory(response);
+    if (story == null) throw const TdJsonProtocolException('story_invalid');
+    return story;
+  }
+
+  @override
   Future<TelegramSecretChat> createNewSecretChat({required int userId}) async {
     _requirePositiveId(userId, 'userId');
     final response = await _request({
@@ -534,6 +573,15 @@ final class TdJsonTelegramClient
       sellerBotUserId: _asInt(response['seller_bot_user_id']) ?? 0,
       kind: _asString(type['@type']),
       starCount: _asInt(type['star_count']) ?? 0,
+      providerUrl: type['payment_provider'] is Map<String, dynamic>
+          ? _nonEmptyString(
+                  (type['payment_provider'] as Map<String, dynamic>)['url'],
+                ) ??
+                _nonEmptyString(
+                  (type['payment_provider']
+                      as Map<String, dynamic>)['tokenize_url'],
+                )
+          : null,
     );
   }
 

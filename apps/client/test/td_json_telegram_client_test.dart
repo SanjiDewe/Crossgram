@@ -2228,7 +2228,7 @@ void main() {
     await harness.close();
   });
 
-  test('uses TDLib story lifecycle and photo upload contracts', () async {
+  test('uses TDLib story lifecycle and photo/video upload contracts', () async {
     final harness = _Harness();
     await harness.start();
 
@@ -2262,6 +2262,28 @@ void main() {
     expect(postRequest.body['protect_content'], isTrue);
     harness.respond(postRequest, _story(id: 802));
     expect((await posting).storyId, 802);
+
+    final storyRequestCount = harness.native.sent.length;
+    final videoPosting = harness.client.postVideoStory(
+      chatId: const ChatId(55),
+      filePath: r'C:\\tmp\\story.mp4',
+      durationSeconds: 12.5,
+      privacy: TelegramStoryPrivacy.everyone,
+      activePeriod: 86400,
+      protectContent: false,
+    );
+    final videoRequest = await harness.nextRequest(
+      'postStory',
+      afterIndex: storyRequestCount,
+    );
+    expect(videoRequest.body['content']['@type'], 'inputStoryContentVideo');
+    expect(
+      videoRequest.body['content']['video']['path'],
+      r'C:\\tmp\\story.mp4',
+    );
+    expect(videoRequest.body['content']['duration'], 12.5);
+    harness.respond(videoRequest, _story(id: 803));
+    expect((await videoPosting).storyId, 803);
 
     final closing = harness.client.closeStory(
       posterChatId: const ChatId(55),
@@ -2313,7 +2335,15 @@ void main() {
         '@type': 'paymentForm',
         'id': 91,
         'seller_bot_user_id': 901,
-        'type': {'@type': 'paymentFormTypeStars', 'star_count': 50},
+        'type': {
+          '@type': 'paymentFormTypeStars',
+          'star_count': 50,
+          'payment_provider': {
+            '@type': 'paymentProviderOther',
+            'url': 'https://payments.example.test/checkout',
+            'tokenize_url': '',
+          },
+        },
         'product_info': {
           '@type': 'productInfo',
           'title': 'Stars plan',
@@ -2324,6 +2354,7 @@ void main() {
       final form = await formFuture;
       expect(form.kind, 'paymentFormTypeStars');
       expect(form.starCount, 50);
+      expect(form.providerUrl, 'https://payments.example.test/checkout');
 
       final optionsFuture = harness.client.getStarPaymentOptions();
       final optionsRequest = await harness.nextRequest('getStarPaymentOptions');

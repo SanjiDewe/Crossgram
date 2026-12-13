@@ -41,12 +41,14 @@ final class TelegramPaymentForm {
     required this.sellerBotUserId,
     required this.kind,
     required this.starCount,
+    this.providerUrl,
   });
 
   final int id;
   final int sellerBotUserId;
   final String kind;
   final int starCount;
+  final String? providerUrl;
 }
 
 final class TelegramPaymentResult {

@@ -29,4 +29,14 @@ abstract interface class TelegramStoryPort {
     required bool protectContent,
     String caption = '',
   });
+
+  Future<TelegramStory> postVideoStory({
+    required ChatId chatId,
+    required String filePath,
+    required double durationSeconds,
+    required TelegramStoryPrivacy privacy,
+    required int activePeriod,
+    required bool protectContent,
+    String caption = '',
+  });
 }

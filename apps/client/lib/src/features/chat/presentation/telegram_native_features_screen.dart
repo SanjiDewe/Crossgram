@@ -12,6 +12,7 @@ import '../../../telegram/domain/telegram_story_models.dart';
 import '../../../telegram/application/telegram_client_port.dart';
 import '../domain/chat_id.dart';
 import 'camera_media_capture_dialog.dart';
+import 'telegram_web_app_screen.dart';
 
 final class TelegramNativeFeaturesScreen extends StatefulWidget {
   const TelegramNativeFeaturesScreen({
@@ -47,10 +48,14 @@ final class _TelegramNativeFeaturesScreenState
   final _invoiceTitleController = TextEditingController(text: 'Telegram item');
   final _invoiceDescriptionController = TextEditingController();
   final _invoiceAmountController = TextEditingController(text: '100');
+  final _storyVideoDurationController = TextEditingController(text: '10');
+  final _paymentCredentialKindController = TextEditingController(text: 'new');
+  final _paymentCredentialController = TextEditingController();
   final _ttlController = TextEditingController(text: '60');
   Future<List<TelegramStory>>? _storiesFuture;
   Future<List<TelegramStarPaymentOption>>? _starOptionsFuture;
   TelegramSecretChat? _secretChat;
+  TelegramPaymentForm? _paymentForm;
   bool _fingerprintConfirmed = false;
   bool _busy = false;
 
@@ -67,6 +72,9 @@ final class _TelegramNativeFeaturesScreenState
     _invoiceTitleController.dispose();
     _invoiceDescriptionController.dispose();
     _invoiceAmountController.dispose();
+    _storyVideoDurationController.dispose();
+    _paymentCredentialKindController.dispose();
+    _paymentCredentialController.dispose();
     _ttlController.dispose();
     super.dispose();
   }
@@ -110,6 +118,29 @@ final class _TelegramNativeFeaturesScreenState
       await port.postPhotoStory(
         chatId: widget.chatId,
         filePath: capture.file.path,
+        privacy: TelegramStoryPrivacy.everyone,
+        activePeriod: 86400,
+        protectContent: false,
+      );
+      _refreshStories();
+    });
+  }
+
+  Future<void> _postVideoStory() async {
+    final port = _stories;
+    final duration = double.tryParse(_storyVideoDurationController.text.trim());
+    if (port == null || duration == null || duration <= 0) return;
+    final file = await openFile(
+      acceptedTypeGroups: const [
+        XTypeGroup(label: 'Videos', extensions: ['mp4', 'mov', 'm4v']),
+      ],
+    );
+    if (file == null || !mounted) return;
+    await _run('Posting video story', () async {
+      await port.postVideoStory(
+        chatId: widget.chatId,
+        filePath: file.path,
+        durationSeconds: duration,
         privacy: TelegramStoryPrivacy.everyone,
         activePeriod: 86400,
         protectContent: false,
@@ -172,7 +203,52 @@ final class _TelegramNativeFeaturesScreenState
         messageId: messageId,
       );
       if (!mounted) return;
-      _showMessage('Payment form: ${form.kind}, Stars: ${form.starCount}');
+      setState(() => _paymentForm = form);
+      final providerUrl = form.providerUrl;
+      if (providerUrl != null) {
+        final uri = Uri.tryParse(providerUrl);
+        if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+          throw const FormatException('Payment provider URL is not HTTPS');
+        }
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => TelegramWebAppScreen(uri: uri),
+          ),
+        );
+      } else {
+        _showMessage('Payment form: ${form.kind}, Stars: ${form.starCount}');
+      }
+    });
+  }
+
+  Future<void> _submitPaymentForm() async {
+    final port = _payments;
+    final form = _paymentForm;
+    final messageId = int.tryParse(_messageIdController.text.trim());
+    if (port == null || form == null || messageId == null) return;
+    final kind = _paymentCredentialKindController.text.trim();
+    final data = _paymentCredentialController.text.trim();
+    if (kind.isEmpty || data.isEmpty) return;
+    await _run('Submitting payment form', () async {
+      final result = await port.submitPaymentForm(
+        chatId: widget.chatId,
+        messageId: messageId,
+        paymentFormId: form.id,
+        credentials: TelegramPaymentCredentials(kind: kind, data: data),
+      );
+      if (!mounted) return;
+      _paymentCredentialController.clear();
+      if (result.verificationUrl.isNotEmpty) {
+        final uri = Uri.tryParse(result.verificationUrl);
+        if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+          throw const FormatException('Payment verification URL is not HTTPS');
+        }
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => TelegramWebAppScreen(uri: uri),
+          ),
+        );
+      }
     });
   }
 
@@ -233,6 +309,21 @@ final class _TelegramNativeFeaturesScreenState
                   onPressed: _busy ? null : _postStory,
                   icon: const Icon(Icons.add_a_photo_outlined),
                   label: const Text('Post photo'),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 110,
+                  child: TextField(
+                    controller: _storyVideoDurationController,
+                    decoration: const InputDecoration(labelText: 'Video sec'),
+                    keyboardType: TextInputType.number,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  onPressed: _busy ? null : _postVideoStory,
+                  icon: const Icon(Icons.video_library_outlined),
+                  label: const Text('Post video'),
                 ),
                 const SizedBox(width: 8),
                 FilledButton.icon(
@@ -325,6 +416,26 @@ final class _TelegramNativeFeaturesScreenState
               onPressed: _busy ? null : _loadPaymentForm,
               child: const Text('Load payment form'),
             ),
+            if (_paymentForm != null) ...[
+              Text('Payment form #${_paymentForm!.id}: ${_paymentForm!.kind}'),
+              TextField(
+                controller: _paymentCredentialKindController,
+                decoration: const InputDecoration(
+                  labelText: 'Credential kind (new/saved/applePay/googlePay)',
+                ),
+              ),
+              TextField(
+                controller: _paymentCredentialController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Provider credential JSON (not stored)',
+                ),
+              ),
+              OutlinedButton(
+                onPressed: _busy ? null : _submitPaymentForm,
+                child: const Text('Submit payment securely'),
+              ),
+            ],
             FutureBuilder<List<TelegramStarPaymentOption>>(
               future: _starOptionsFuture,
               builder: (context, snapshot) => Text(
