@@ -228,30 +228,77 @@ jobs:
           set -euo pipefail
           IOS_SIM_APP=apps/client/build/ios/iphonesimulator/Runner.app
           IOS_DEVICE_APP=apps/client/build/ios/iphoneos/Runner.app
-          MACOS_APP=apps/client/build/macos/Build/Products/Debug/sanovabase_client.app
+          MACOS_PRODUCTS_DIR=apps/client/build/macos/Build/Products/Debug
+          mapfile -t MACOS_APPS < <(find "$MACOS_PRODUCTS_DIR" -maxdepth 1 -type d -name '*.app' -print)
+          if [[ ${#MACOS_APPS[@]} -ne 1 ]]; then
+            echo "::error::Expected exactly one macOS .app bundle under $MACOS_PRODUCTS_DIR; found ${#MACOS_APPS[@]}" >&2
+            printf '%s\n' "${MACOS_APPS[@]}" >&2
+            exit 1
+          fi
+          MACOS_APP="${MACOS_APPS[0]}"
+          printf 'iOS simulator app: %s\niOS device app: %s\nmacOS app: %s\n' \
+            "$IOS_SIM_APP" "$IOS_DEVICE_APP" "$MACOS_APP" \
+            | tee artifacts/apple-app-paths.txt
+
+          require_binary() {
+            local label="$1"
+            local binary="$2"
+            if [[ ! -s "$binary" ]]; then
+              echo "::error::Missing $label binary: $binary" >&2
+              exit 1
+            fi
+          }
+
           IOS_FRAMEWORK="$IOS_SIM_APP/Frameworks/libtdjson.framework/libtdjson"
           IOS_DEVICE_FRAMEWORK="$IOS_DEVICE_APP/Frameworks/libtdjson.framework/libtdjson"
           MACOS_FRAMEWORK="$MACOS_APP/Contents/Frameworks/libtdjson.framework/libtdjson"
-          for binary in "$IOS_FRAMEWORK" "$IOS_DEVICE_FRAMEWORK" "$MACOS_FRAMEWORK"; do
-            test -s "$binary"
-          done
+          require_binary "iOS simulator TDLib framework" "$IOS_FRAMEWORK"
+          require_binary "iOS device TDLib framework" "$IOS_DEVICE_FRAMEWORK"
+          require_binary "macOS TDLib framework" "$MACOS_FRAMEWORK"
 
-          # Flutter debug builds split app code into a debug dylib. The main
-          # Runner executable loads that dylib but does not directly link
-          # plugins/frameworks, so inspect the dylibs that contain the app code.
-          IOS_SIM_RUNNER_DYLIB="$IOS_SIM_APP/Runner.debug.dylib"
-          IOS_DEVICE_RUNNER_DYLIB="$IOS_DEVICE_APP/Runner.debug.dylib"
-          MACOS_RUNNER_DYLIB="$MACOS_APP/Contents/MacOS/sanovabase_client.debug.dylib"
-          for binary in "$IOS_SIM_RUNNER_DYLIB" "$IOS_DEVICE_RUNNER_DYLIB" "$MACOS_RUNNER_DYLIB"; do
-            test -s "$binary"
-          done
+          # Inspect both the bundle executable and every Flutter debug dylib.
+          # Flutter debug builds may place the native framework dependency in
+          # either image; requiring one specific image creates a false failure.
+          inspect_linkage() {
+            local label="$1"
+            local app="$2"
+            local contents_dir="$3"
+            local plist="$app/Info.plist"
+            local executable_name
+            executable_name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")"
+            local main_binary="$app/$executable_name"
+            local output="artifacts/${label}-linked-libraries.txt"
+            local found=0
+            : > "$output"
+            require_binary "$label app executable" "$main_binary"
+            printf '### %s\n' "$main_binary" >> "$output"
+            otool -L "$main_binary" >> "$output"
+            if grep -F '@rpath/libtdjson.framework/libtdjson' "$output" >/dev/null; then
+              found=1
+            fi
 
-          otool -L "$IOS_SIM_RUNNER_DYLIB" > artifacts/ios-simulator-linked-libraries.txt
-          otool -L "$IOS_DEVICE_RUNNER_DYLIB" > artifacts/ios-device-linked-libraries.txt
-          otool -L "$MACOS_RUNNER_DYLIB" > artifacts/macos-linked-libraries.txt
-          for linkage in artifacts/*-linked-libraries.txt; do
-            grep -F '@rpath/libtdjson.framework/libtdjson' "$linkage" >/dev/null
-          done
+            while IFS= read -r debug_binary; do
+              [[ -n "$debug_binary" ]] || continue
+              require_binary "$label debug dylib" "$debug_binary"
+              printf '\n### %s\n' "$debug_binary" >> "$output"
+              otool -L "$debug_binary" >> "$output"
+              if otool -L "$debug_binary" | grep -F '@rpath/libtdjson.framework/libtdjson' >/dev/null; then
+                found=1
+              fi
+            done < <(find "$contents_dir" -maxdepth 1 -type f -name '*.debug.dylib' -print)
+
+            if [[ $found -ne 1 ]]; then
+              echo "::error::No $label executable or debug dylib links libtdjson; inspect $output" >&2
+              cat "$output" >&2
+              exit 1
+            fi
+            echo "$label TDLib linkage validated in app executable/debug dylib." \
+              | tee -a "$output"
+          }
+
+          inspect_linkage "ios-simulator" "$IOS_SIM_APP" "$IOS_SIM_APP"
+          inspect_linkage "ios-device" "$IOS_DEVICE_APP" "$IOS_DEVICE_APP"
+          inspect_linkage "macos" "$MACOS_APP" "$MACOS_APP/Contents/MacOS"
 
           cat > .ci/tdjson-loader-smoke.swift <<'SWIFT'
           import Darwin
@@ -283,7 +330,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          FRAMEWORK_BINARY="build/macos/Build/Products/Debug/sanovabase_client.app/Contents/Frameworks/libtdjson.framework/libtdjson"
+          mapfile -t MACOS_APPS < <(find build/macos/Build/Products/Debug -maxdepth 1 -type d -name '*.app' -print)
+          if [[ ${#MACOS_APPS[@]} -ne 1 ]]; then
+            echo "Expected exactly one macOS .app bundle for Dart FFI smoke test; found ${#MACOS_APPS[@]}" >&2
+            printf '%s\n' "${MACOS_APPS[@]}" >&2
+            exit 1
+          fi
+          MACOS_APP="${MACOS_APPS[0]}"
+          FRAMEWORK_BINARY="$MACOS_APP/Contents/Frameworks/libtdjson.framework/libtdjson"
           test -s "$FRAMEWORK_BINARY"
           dart run tool/tdlib_native_loader_smoke.dart "$FRAMEWORK_BINARY" \
             | tee artifacts/macos-tdlib-dart-ffi-smoke.txt
@@ -357,7 +411,7 @@ jobs:
           path: |
             apps/client/build/ios/iphonesimulator/Runner.app/
             apps/client/build/ios/iphoneos/Runner.app/
-            apps/client/build/macos/Build/Products/Debug/sanovabase_client.app/
+            apps/client/build/macos/Build/Products/Debug/*.app/
             apps/client/artifacts/
             artifacts/
           if-no-files-found: warn
