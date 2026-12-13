@@ -198,3 +198,21 @@ Until these answers are received, the implementation status remains:
   started; existing billing is unrelated.
 - Secret chats: contract available but explicitly disabled and blocked by
   security approval.
+
+## Owner decisions recorded
+
+The owner approved the following scope on 2026-12-13:
+
+- Stories: view and posting (`A2`), default privacy everyone (`A4`), camera and
+  file upload (`A7`).
+- Payments: Stars balance/transactions/subscriptions (`B3`), regular provider
+  invoice flow (`B5`), and bot-side invoice creation/sending (`B2`); Telegram
+  payment data must remain outside Sanovabase (`B-YES`).
+- Secret chats: enabled in principle (`C-YES`), with all four plaintext/key
+  isolation requirements confirmed; owner will perform the two-account E2E.
+  Secret media is included with explicit TTL/self-destruct handling (`C3`).
+
+Implementation is proceeding behind capability and security gates. The first
+code checkpoint adds secret-chat identity propagation and blocks incoming
+translation for secret messages, while `use_secret_chats` remains disabled by
+default until lifecycle, fingerprint, TTL/media, and UI tests are complete.
