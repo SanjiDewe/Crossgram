@@ -110,6 +110,7 @@ jobs:
       - name: Install pinned NuGet for Flutter Windows plugins
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
           # webview_flutter_windows currently falls back to a removed v7.6.0
           # distribution URL when NuGet is absent. Put a verified available
           # NuGet binary on PATH so the plugin never uses that fallback.
@@ -117,12 +118,15 @@ jobs:
           $nugetUrl = "https://dist.nuget.org/win-x86-commandline/$nugetVersion/nuget.exe"
           $expectedSha256 = '9d5477e6945035f9200391f20e42446590f8eab173a0fef5dd34c00e6f2e67b7'
           $nugetPath = Join-Path $env:RUNNER_TEMP 'nuget.exe'
-          Invoke-WebRequest -Uri $nugetUrl -OutFile $nugetPath
+          New-Item -ItemType Directory -Force -Path $env:RUNNER_TEMP | Out-Null
+          & curl.exe --fail --location --retry 3 --silent --show-error --output $nugetPath $nugetUrl
+          if ($LASTEXITCODE -ne 0) {
+            throw "NuGet download failed with exit code $LASTEXITCODE"
+          }
           $actualSha256 = (Get-FileHash -LiteralPath $nugetPath -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actualSha256 -ne $expectedSha256) {
             throw "NuGet SHA-256 mismatch: $actualSha256 (expected $expectedSha256)"
           }
-          & $nugetPath help | Out-Null
           "PATH=$env:RUNNER_TEMP;$env:PATH" | Out-File -FilePath $env:GITHUB_ENV -Append
           "Pinned NuGet ${nugetVersion}: $nugetPath ($actualSha256)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
       - name: Set up Flutter
