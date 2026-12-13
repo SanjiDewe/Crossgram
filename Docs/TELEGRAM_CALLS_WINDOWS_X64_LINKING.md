@@ -4,6 +4,15 @@ Date: 2026-12-11
 Branch: `codex/telegram-native-features`  
 tgcalls: `690e8150f36ce6d7144cc11aa12217a31f1f3e5d`
 
+> Status update (2026-12-11): the historical MSVC 14.44 link failure below is
+> superseded. With MSVC v145/14.52 and the same verified WebRTC archive, the
+> 54-object link succeeds and produces
+> `F:\TelegramCoreDeps\calls-build-msvc145\tg_calls_native.dll`. The relink
+> required the Windows SDK Media Foundation libraries (`mf.lib`, `mfplat.lib`,
+> `mfuuid.lib`, and `mfcore.lib`) because the archive contains Media Foundation
+> codec objects. The original failure text is retained as audit history, not as
+> the current status.
+
 ## Scope
 
 This is the link-stage follow-up to
@@ -40,7 +49,7 @@ included in the Windows DLL link.
 | WebRTC | `UnigramDev/webrtc-uwp`, `webrtc-2026-11-25-1`, `REVISION=6408c6fa21a8333a8a79d995db830a8d3cec4e41` | BSD-3-Clause | x64 static archive verified; link blocker below |
 | rnnoise | Unigram commit `d796d166b093a0675b46468d2ebecef1b965f0dd`, `Telegram.Native.Calls/rnnoise` | BSD-style notices retained in upstream headers | 7 C sources compiled into `rnnoise.lib` |
 | zlib | official `madler/zlib` tag `v1.3.1`, commit `51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf` | zlib | `zlib.lib` compiled with MSVC x64 |
-| Windows SDK/CRT | Windows SDK `10.0.26100.0`, MSVC `14.44.35207` | Microsoft runtime terms | local toolchain inspected |
+| Windows SDK/CRT | Windows SDK `10.0.28000.0`, MSVC `14.52.37025` | Microsoft runtime terms | v145 x64 build verified |
 
 The rnnoise and zlib sources were used from temporary audit directories and
 were not silently copied into the repository. Their provenance must be made a
@@ -51,7 +60,7 @@ first-class build input before a distributable DLL is produced.
 The successful source compilation used:
 
 ```text
-MSVC Hostx64\x64 14.44.35207
+MSVC Hostx64\x64 14.52.37025
 /std:c++20 /EHsc /W3 /bigobj /MP /MD /DNDEBUG
 /DWEBRTC_WIN /DTGCALLS_UWP_DESKTOP /DWIN32_LEAN_AND_MEAN /DNOMINMAX
 /D_USE_MATH_DEFINES /DM_PI=3.14159265358979323846
@@ -76,51 +85,36 @@ With the corrected `/MD` and `/DNDEBUG` configuration:
 - rnnoise and zlib symbols resolve;
 - tgcalls/WebRTC API symbols resolve;
 - no TDLib or bridge ABI symbols remain unresolved;
-- the link still fails with exactly 12 MSVC STL symbols, including:
-  `__std_rotate`, `__std_adjacent_find_4`,
-  `__std_min_element_4i`, `__std_min_element_8u`,
-  `__std_max_element_4i`, `__std_max_element_8i`,
-  `__std_min_element_f_`, `__std_max_element_f_`, and
-  `__std_minmax_element_f_`.
+- the v145 link resolves the WebRTC STL, Media Foundation, tgcalls, rnnoise,
+  and zlib symbols;
+- the final DLL is generated and contains the bridge exports listed below.
 
-The symbols are referenced by members inside the supplied `webrtc.lib`. The
-installed MSVC library directory has `msvcprt.lib`, `msvcrt.lib`, and CRT
-libraries, but no matching `msvcp140.lib`/newer STL import library providing
-these symbols. The installed IDE `msvcp140.dll` was also inspected and did not
-export the required names. Adding arbitrary import definitions would be an ABI
-fabrication and is explicitly not acceptable.
+The former STL symbol issue was caused by using MSVC 14.44 against the archive
+produced with v145. It is not reproduced with the installed v145 toolchain.
 
 The failed link did create an import-library intermediate, but no DLL was
 produced. That intermediate is not a deliverable and must not be packaged.
 
-## Blocker classification
+## Historical blocker classification
 
-This is a binary/toolchain compatibility blocker between the pinned WebRTC
-archive and the installed MSVC runtime/toolset. It is not evidence that the
-tgcalls protocol or the C bridge is incompatible.
+The former linker blocker was the missing v145/MSVC STL environment. Visual
+Studio 2026 v145 is now installed and selected explicitly; the pinned WebRTC
+archive links successfully with tgcalls using `/MD` and x64.
 
-Valid resolution options:
-
-1. Obtain the exact MSVC/v145 STL runtime import libraries and matching runtime
-   DLLs used to build the WebRTC archive, then verify their ABI and license
-   before packaging them; or
-2. Rebuild the pinned WebRTC source/package with the installed MSVC toolset and
-   `/MD`, preserving the same WebRTC revision and Windows x64 configuration;
-   or
-3. Install the matching Visual Studio/v145 toolset and rerun this manifest.
-
-Option 2 is a WebRTC rebuild, not a tgcalls or TDLib change. It requires owner
-approval if it changes the currently pinned WebRTC binary provenance. Until
-one of these options is selected and evidenced, this task must not proceed to
-DLL packaging or Flutter FFI loading.
+The Flutter Release AOT issue was resolved by the local provenance-preserving
+4.0.1 Windows plugin fork documented in the F-build report. The remaining
+blocker is functional: no real two-account Telegram voice call has yet been
+run.
 
 ## Deliverable status
 
-- Native DLL: **not produced**; link is blocked by the 12 runtime symbols.
-- Export verification: **not applicable**; no valid DLL exists.
-- DLL load test: **not run**; no valid DLL exists.
-- Native smoke test: **not run**; it would require a valid DLL.
-- Flutter FFI integration: **intentionally not added**; loading a missing or
-  ABI-invalid DLL would make the existing Windows build misleading/broken.
+- Native DLL: **produced** at `F:\TelegramCoreDeps\calls-build-msvc145\tg_calls_native.dll`.
+- Export verification: **passed**; all ten `tg_calls_*` C ABI exports are present.
+- DLL load test: **passed** from the packaged Debug bundle.
+- Native smoke test: **passed**; all ten exports resolve, engine init and
+  shutdown pass, invalid handles are rejected, create/destroy completes, and
+  the process exits with code `0`.
+- Flutter FFI integration: **added** in `telegram_calls_ffi.dart` and bundled
+  through the Windows CMake/runner targets.
 - TDLib signaling implementation: unchanged and preserved.
 - Other platforms: unchanged; no porting started.

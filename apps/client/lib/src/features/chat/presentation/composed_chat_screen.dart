@@ -21,6 +21,7 @@ import '../../../telegram/application/telegram_user_presence_port.dart';
 import '../../../telegram/application/telegram_peer_profile_port.dart';
 import '../../../telegram/application/telegram_send_reconciliation.dart';
 import '../../../telegram/domain/telegram_models.dart';
+import '../../../telegram/infrastructure/telegram_calls_coordinator.dart';
 import '../../translation/application/outgoing_translation_controller.dart';
 import '../../translation/domain/translation_language_catalog.dart';
 import '../../translation/presentation/preferences_screen.dart';
@@ -67,6 +68,8 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   TelegramUserPresence? _presence;
   int? _presenceUserId;
   StreamSubscription<TelegramUpdate>? _permissionsSubscription;
+  StreamSubscription<TelegramCallRuntimeEvent>? _callsSubscription;
+  TelegramCall? _call;
   Timer? _typingActivityTimer;
   bool _typingActivityActive = false;
 
@@ -94,6 +97,12 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         }
       },
     );
+    _callsSubscription = widget.composition.calls.events.listen((event) {
+      final peerUserId = widget.initialThread.summary.peerUserId;
+      if (peerUserId == null || event.call?.userId != peerUserId) return;
+      if (!mounted) return;
+      setState(() => _call = event.call);
+    });
     unawaited(
       _loadUserPresence(
         widget.initialThread.summary.isSavedMessages
@@ -114,6 +123,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       }
     }
     unawaited(_permissionsSubscription?.cancel());
+    unawaited(_callsSubscription?.cancel());
     super.dispose();
   }
 
@@ -240,6 +250,10 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
                   mediaMessages: thread.messages,
                 ),
               ),
+        onStartCall: _canCall(thread)
+            ? () => unawaited(_startCall(thread))
+            : null,
+        callLabel: _call == null ? 'Call' : _callStatusLabel(_call!.state),
         onSendText: _operationInProgress
             ? null
             : (text) => unawaited(_sendPlainText(text)),
@@ -337,6 +351,57 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       );
     },
   );
+
+  bool _canCall(ChatThreadPresentation thread) =>
+      widget.composition.calls.isAvailable &&
+      thread.summary.kind == TelegramChatKind.privateChat &&
+      thread.summary.peerUserId != null;
+
+  Future<void> _startCall(ChatThreadPresentation thread) async {
+    final userId = thread.summary.peerUserId;
+    if (userId == null) return;
+    try {
+      final current = _call;
+      final int callId;
+      if (current != null && current.userId == userId) {
+        if (current.state == TelegramCallState.pending && !current.isOutgoing) {
+          await widget.composition.calls.acceptIncoming(
+            callId: current.id,
+            protocol: TelegramCallsCoordinator.defaultProtocol,
+          );
+          callId = current.id;
+        } else {
+          throw StateError(
+            'A call is already active or connecting for this conversation',
+          );
+        }
+      } else {
+        callId = await widget.composition.calls.createOutgoing(
+          userId: userId,
+          protocol: TelegramCallsCoordinator.defaultProtocol,
+        );
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Calling ${thread.summary.title} (#$callId)…')),
+      );
+    } on Object catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Call could not start: $error')));
+    }
+  }
+
+  static String _callStatusLabel(TelegramCallState state) => switch (state) {
+    TelegramCallState.pending => 'Incoming call',
+    TelegramCallState.exchangingKey => 'Connecting call',
+    TelegramCallState.ready => 'Call connected',
+    TelegramCallState.hangingUp => 'Ending call',
+    TelegramCallState.discarded => 'Call ended',
+    TelegramCallState.error => 'Call failed',
+    _ => 'Call',
+  };
 
   ChatThreadPresentation? _findThread(ChatListPresentationState state) {
     for (final thread in state.threads) {

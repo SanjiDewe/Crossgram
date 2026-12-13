@@ -298,6 +298,13 @@ final class TelegramCallUpdate extends TelegramUpdate {
   final TelegramCall call;
 }
 
+final class TelegramCallSignalingUpdate extends TelegramUpdate {
+  const TelegramCallSignalingUpdate({required this.callId, required this.data});
+
+  final int callId;
+  final List<int> data;
+}
+
 enum TelegramInlineButtonKind { callback, url, webApp }
 
 final class TelegramInlineButton {

@@ -2246,6 +2246,29 @@ void main() {
     },
   );
 
+  test('maps TDLib call signaling updates without losing call id', () async {
+    final harness = _Harness();
+    await harness.start();
+    final updates = <TelegramUpdate>[];
+    final subscription = harness.client.updates.listen(updates.add);
+
+    harness.update({
+      '@type': 'updateNewCallSignalingData',
+      'call_id': 73,
+      'data': base64Encode(<int>[1, 2, 255]),
+    });
+
+    await _waitUntil(
+      () => updates.whereType<TelegramCallSignalingUpdate>().isNotEmpty,
+    );
+    final signaling = updates.whereType<TelegramCallSignalingUpdate>().single;
+    expect(signaling.callId, 73);
+    expect(signaling.data, [1, 2, 255]);
+
+    await subscription.cancel();
+    await harness.close();
+  });
+
   test(
     'getMe maps actual TDLib identity and destroy uses injected owner',
     () async {

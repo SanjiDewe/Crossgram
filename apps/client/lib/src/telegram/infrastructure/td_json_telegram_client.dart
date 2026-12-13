@@ -2205,6 +2205,21 @@ final class TdJsonTelegramClient
           final mapped = _mapCall(call);
           if (mapped != null) _updates.add(TelegramCallUpdate(mapped));
         }
+      case 'updateNewCallSignalingData':
+        final callId = _asInt(update['call_id']);
+        final encoded = _nonEmptyString(update['data']);
+        if (callId != null && encoded != null) {
+          try {
+            _updates.add(
+              TelegramCallSignalingUpdate(
+                callId: callId,
+                data: List<int>.unmodifiable(base64Decode(encoded)),
+              ),
+            );
+          } on FormatException {
+            // Ignore malformed signaling from an unsupported update.
+          }
+        }
       case 'updateNewCallbackQuery':
         final chatId = _asInt(update['chat_id']);
         final messageId = _asInt(update['message_id']);

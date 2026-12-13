@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <condition_variable>
 #include <cstring>
 #include <memory>
 #include <mutex>
@@ -12,6 +13,7 @@
 #include "api/audio/create_audio_device_module.h"
 #include "api/environment/environment_factory.h"
 #include "tgcalls/Instance.h"
+#include "tgcalls/VideoCaptureInterface.h"
 #include "tgcalls/v2/InstanceV2CompatImpl.h"
 #include "tgcalls/v2/InstanceV2Impl.h"
 #include "tgcalls/v2/InstanceV2ReferenceImpl.h"
@@ -167,6 +169,33 @@ extern "C" TG_CALLS_EXPORT tg_calls_handle tg_calls_create(
                                                 level);
     }
   };
+  native_descriptor.signalBarsUpdated = [bridge_ptr](int bars) {
+    if (bridge_ptr->callbacks.signal_bars_updated != nullptr) {
+      bridge_ptr->callbacks.signal_bars_updated(bridge_ptr->callbacks.user_data,
+                                                bars);
+    }
+  };
+  native_descriptor.remoteMediaStateUpdated =
+      [bridge_ptr](tgcalls::AudioState audio, tgcalls::VideoState video) {
+        if (bridge_ptr->callbacks.remote_media_state_updated != nullptr) {
+          bridge_ptr->callbacks.remote_media_state_updated(
+              bridge_ptr->callbacks.user_data,
+              static_cast<tg_calls_audio_state>(audio),
+              static_cast<tg_calls_video_state>(video));
+        }
+      };
+  native_descriptor.remoteBatteryLevelIsLowUpdated = [bridge_ptr](bool low) {
+    if (bridge_ptr->callbacks.remote_battery_level_updated != nullptr) {
+      bridge_ptr->callbacks.remote_battery_level_updated(
+          bridge_ptr->callbacks.user_data, low ? 1 : 0);
+    }
+  };
+  native_descriptor.remotePrefferedAspectRatioUpdated = [bridge_ptr](float ratio) {
+    if (bridge_ptr->callbacks.remote_preferred_aspect_ratio_updated != nullptr) {
+      bridge_ptr->callbacks.remote_preferred_aspect_ratio_updated(
+          bridge_ptr->callbacks.user_data, ratio);
+    }
+  };
   native_descriptor.signalingDataEmitted =
       [bridge_ptr](const std::vector<uint8_t> &data) {
         if (bridge_ptr->callbacks.signaling_data_emitted != nullptr) {
@@ -252,7 +281,21 @@ extern "C" TG_CALLS_EXPORT int tg_calls_destroy(tg_calls_handle handle) {
   auto *bridge = static_cast<BridgeInstance *>(handle);
   if (bridge == nullptr) return -1;
   if (bridge->instance != nullptr) {
-    bridge->instance->stop([](tgcalls::FinalState) {});
+    // tgcalls stop() reports completion asynchronously. Do not release the
+    // Instance before that callback: the worker/network threads may still
+    // reference the instance and its callbacks during teardown.
+    std::mutex stop_mutex;
+    std::condition_variable stop_condition;
+    bool stop_complete = false;
+    bridge->instance->stop([&](tgcalls::FinalState) {
+      {
+        std::lock_guard<std::mutex> lock(stop_mutex);
+        stop_complete = true;
+      }
+      stop_condition.notify_one();
+    });
+    std::unique_lock<std::mutex> lock(stop_mutex);
+    stop_condition.wait(lock, [&] { return stop_complete; });
     bridge->instance.reset();
   }
   delete bridge;

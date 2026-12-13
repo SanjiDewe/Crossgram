@@ -61,6 +61,8 @@ class ChatScreen extends StatefulWidget {
     this.onCancelMediaDownload,
     this.onOpenMedia,
     this.onOpenChatProfile,
+    this.onStartCall,
+    this.callLabel,
     this.onOpenTelegramProfile,
     this.onSendMedia,
     this.onCaptureMedia,
@@ -126,6 +128,8 @@ class ChatScreen extends StatefulWidget {
   final ValueChanged<int>? onCancelMediaDownload;
   final ValueChanged<String>? onOpenMedia;
   final VoidCallback? onOpenChatProfile;
+  final VoidCallback? onStartCall;
+  final String? callLabel;
   final Future<void> Function({int? userId, String? username})?
   onOpenTelegramProfile;
   final VoidCallback? onSendMedia;
@@ -387,12 +391,20 @@ class _ChatScreenState extends State<ChatScreen> {
                   tooltip: l10n.cancelSelection,
                   icon: const Icon(Icons.close),
                 ),
-              ] else if (widget.onOpenSettings != null)
-                IconButton(
-                  onPressed: widget.onOpenSettings,
-                  tooltip: l10n.settings,
-                  icon: const Icon(Icons.settings_outlined),
-                ),
+              ] else ...[
+                if (widget.onStartCall != null)
+                  IconButton(
+                    onPressed: widget.onStartCall,
+                    tooltip: widget.callLabel ?? 'Call',
+                    icon: const Icon(Icons.call_outlined),
+                  ),
+                if (widget.onOpenSettings != null)
+                  IconButton(
+                    onPressed: widget.onOpenSettings,
+                    tooltip: l10n.settings,
+                    icon: const Icon(Icons.settings_outlined),
+                  ),
+              ],
             ],
           ),
         ),

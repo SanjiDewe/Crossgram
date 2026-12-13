@@ -22,6 +22,17 @@ typedef enum tg_calls_state {
   TG_CALLS_STATE_RECONNECTING = 4,
 } tg_calls_state;
 
+typedef enum tg_calls_audio_state {
+  TG_CALLS_AUDIO_MUTED = 0,
+  TG_CALLS_AUDIO_ACTIVE = 1,
+} tg_calls_audio_state;
+
+typedef enum tg_calls_video_state {
+  TG_CALLS_VIDEO_INACTIVE = 0,
+  TG_CALLS_VIDEO_PAUSED = 1,
+  TG_CALLS_VIDEO_ACTIVE = 2,
+} tg_calls_video_state;
+
 typedef enum tg_calls_server_kind {
   TG_CALLS_SERVER_TELEGRAM_REFLECTOR = 0,
   TG_CALLS_SERVER_WEBRTC = 1,
@@ -69,7 +80,14 @@ typedef struct tg_calls_descriptor {
 
 typedef struct tg_calls_callbacks {
   void (*state_updated)(void *user_data, tg_calls_state state);
+  void (*signal_bars_updated)(void *user_data, int32_t bars);
   void (*audio_level_updated)(void *user_data, float level);
+  void (*remote_media_state_updated)(void *user_data,
+                                     tg_calls_audio_state audio,
+                                     tg_calls_video_state video);
+  void (*remote_battery_level_updated)(void *user_data, int is_low);
+  void (*remote_preferred_aspect_ratio_updated)(void *user_data,
+                                                float aspect_ratio);
   void (*signaling_data_emitted)(void *user_data, const uint8_t *data,
                                  uint32_t size);
   void (*error)(void *user_data, const char *message);

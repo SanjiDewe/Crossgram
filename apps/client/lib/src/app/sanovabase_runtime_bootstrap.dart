@@ -139,6 +139,7 @@ final class SanovabaseRuntimeBootstrap {
         useTestDc: configuration.telegramTestDc,
       );
       await composition.runtime.start(tdlibConfiguration);
+      await composition.startCallsIfAvailable();
       return SanovabaseRuntimeSession(
         composition: composition,
         authorization: authorization,

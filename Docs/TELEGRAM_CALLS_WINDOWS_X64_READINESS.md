@@ -11,8 +11,8 @@ two-account real-device voice call.
 
 The subsequent link-stage audit is recorded in
 [`TELEGRAM_CALLS_WINDOWS_X64_LINKING.md`](TELEGRAM_CALLS_WINDOWS_X64_LINKING.md).
-The bridge and tgcalls source now compile together, but the supplied WebRTC
-archive cannot yet be linked with the installed MSVC STL runtime.
+The bridge and tgcalls source now compile and link together with the supplied
+WebRTC archive using the installed MSVC v145 runtime.
 
 | Area | Result | Evidence |
 |---|---|---|
@@ -21,9 +21,11 @@ archive cannot yet be linked with the installed MSVC STL runtime.
 | WebRTC headers | Verified | Unigram/WinRTC archive, SHA-512 below, `REVISION` `6408c6fa21a8333a8a79d995db830a8d3cec4e41` |
 | WebRTC Windows x64 library | Verified | static `webrtc.lib`, COFF machine `8664` (`x64`) |
 | C ABI bridge source | Implemented | `apps/client/windows/native/telegram_calls_bridge.{h,cpp}` |
-| Bridge compilation | Passed | MSVC 14.44 x64, C++20; object size 455,765 bytes |
-| Flutter FFI loading | Not integrated | no `DynamicLibrary.open`/Windows plugin binding yet |
-| Native link/package | Blocked | WebRTC archive references 12 unavailable MSVC STL `__std_*` symbols; see linking audit |
+| Bridge compilation | Passed | MSVC 14.52.37032 x64, C++20; native DLL linked |
+| Flutter FFI loading | Implemented | `telegram_calls_ffi.dart` opens the bundled DLL on Windows |
+| Native link/package | Passed for Release | WebRTC archive and tgcalls link with v145; release bundle contains DLL/runtime dependencies |
+| CMake source-driven native build | Passed | `sanovabase_telegram_calls` target; 56/56 native steps; runner packages generated DLL |
+| Native lifecycle smoke test | Passed | 10 exports, callback table, engine init, invalid-handle rejection, audio controls, create/destroy, and shutdown; exit code 0 |
 | Two-account voice call | Not run | no completion claim |
 
 ## WebRTC provenance and verification
@@ -71,6 +73,10 @@ The wrapper is based on the pinned source header, not an assumed API:
   TCP mode, and TURN capability.
 - `stateUpdated` and `signalingDataEmitted` are used for state and two-way
   signaling. `audioLevelUpdated` is forwarded to the C ABI.
+- `signalBarsUpdated`, `remoteMediaStateUpdated`,
+  `remoteBatteryLevelIsLowUpdated`, and
+  `remotePrefferedAspectRatioUpdated` are also forwarded through the C ABI and
+  Dart FFI, following the pinned `Instance.h` callback order.
 - `setMuteMicrophone`, `setAudioInputDevice`,
   `setAudioOutputDevice`, `setAudioOutputDuckingEnabled`, and
   `setAudioOutputGainControlEnabled` are exposed through the bridge.
@@ -96,7 +102,8 @@ The ABI covers:
 2. create/destroy with protocol, servers, key, and device IDs;
 3. incoming signaling bytes into tgcalls;
 4. outgoing signaling bytes from tgcalls;
-5. state, audio level, and error callbacks;
+5. state, signal-bars, audio level, remote media/battery/aspect-ratio, and
+   error callbacks;
 6. mute, input/output device selection, output ducking, and gain control.
 
 The call ID remains owned by the Dart/TDLib layer. A native handle is created
@@ -118,29 +125,48 @@ The key is copied into tgcalls-owned storage and is never logged. The native
 bridge rejects a descriptor unless the key is exactly 256 bytes and rejects a
 non-16-byte reflector peer tag. Unknown server kinds are not silently coerced.
 
+The Windows Dart FFI now copies the TDLib protocol, library versions,
+reflector/RTC servers, encryption key, call direction, and custom parameters
+into the native descriptor. `TelegramCallsCoordinator` owns one native handle
+per TDLib `call.id`, forwards native signaling back through
+`sendCallSignalingData`, forwards `updateNewCallSignalingData` into the native
+handle, and disposes the handle on terminal call states or application close.
+
 ## Build and test evidence
 
 The bridge translation unit was compiled with:
 
 ```text
-MSVC 14.44.35207, Hostx64\x64
+MSVC 14.52.37032, Hostx64\x64
 /std:c++20 /EHsc /W4 /DWEBRTC_WIN /DTGCALLS_UWP_DESKTOP
 ```
 
 Include inputs were the verified WebRTC headers and the pinned tgcalls source.
-Compilation passed with only upstream warnings (`C4146` and unused default
-parameters in tgcalls headers). This is a compile/readiness result, not a link
-or runtime result.
+Compilation and linking were completed with MSVC v145/14.52 and `/MD` using
+the verified WebRTC archive. The resulting DLL was loaded successfully by a
+native smoke test. The first smoke run exposed an asynchronous tgcalls
+`stop()` lifetime issue during DLL unload; `tg_calls_destroy` now waits for the
+tgcalls stop completion before releasing the instance. The rebuilt DLL and
+packaged runner pass the lifecycle smoke test with exit code 0. This is still
+not evidence of a real two-account call.
 
 Remaining verification gates:
 
-1. compile/link the complete tgcalls source set selected by the Windows host;
-2. link the verified `webrtc.lib` and required system/runtime libraries;
-3. expose the resulting DLL through Windows Flutter FFI;
-4. run native bridge lifecycle/signaling tests;
-5. run TDLib-to-native integration tests with two independent call IDs;
-6. run a two-account Windows x64 real voice call, then hang up and verify
+1. run native bridge signaling tests with the full descriptor;
+2. run TDLib-to-native integration tests with two independent call IDs;
+3. run a two-account Windows x64 real voice call, then hang up and verify
    microphone/speaker resource release.
+
+The chat header now exposes the coordinator-backed call action for private
+user chats and reflects TDLib call states in its tooltip/status label. A
+process-level incoming-call surface uses `acceptCall`/`discardCall`, so it is
+not dependent on the selected chat. The same surface exposes native mute and
+TDLib end-call controls. Call duration, device picker, and reconnect UX still
+require the real two-account flow to be exercised and are not claimed complete
+here.
+
+The owner-run manual gate is documented in
+[`TELEGRAM_CALLS_WINDOWS_X64_E2E_CHECKLIST.md`](../docs/TELEGRAM_CALLS_WINDOWS_X64_E2E_CHECKLIST.md).
 
 ## Platform status
 
@@ -156,12 +182,18 @@ cross-platform boundary is described in
 verified Windows x64 WebRTC headers/static archive; compilable native bridge
 translation unit.
 
-**Available but not integrated:** the C ABI bridge is source-complete for the
-current readiness slice, but it is not yet linked into a Flutter Windows
-binary or bound through Dart FFI.
+**Available and locally linked:** the CMake target
+`sanovabase_telegram_calls` produces
+`F:\TelegramCoreDeps\build-ninja-v145-flutter\sanovabase_calls_native\tg_calls_native.dll`
+from the pinned tgcalls source and verified WebRTC archive; the Flutter project
+packages that target and loads it through the Windows FFI path.
 
-**Still must be built:** the complete native tgcalls/WebRTC DLL and its Flutter
-loading/package path.
+**Verified locally:** the Flutter Release bundle builds with explicit F:
+dependency inputs, includes both Calls and notification FFI DLLs, loads TDLib
+and native Calls successfully, and starts the packaged executable.
+
+**Still must be proven:** live signaling and media tests with a verified TDLib
+runtime supplied through `SANOVABASE_TDLIB_DIR`.
 
 **Not yet proven compatible:** runtime media interoperability and a
 two-account real voice call. Calls must remain marked *not complete* until that

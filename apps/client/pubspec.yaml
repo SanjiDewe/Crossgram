@@ -57,8 +57,12 @@ dependencies:
   # present in the Xcode 16.4 SDK used by the Apple CI runner.
   connectivity_plus: ^6.1.5
 
-
 dependency_overrides:
+  # The upstream Windows plugin's NativeLaunchDetails FFI struct crashes
+  # Flutter full-AOT on Windows. Keep the same 4.0.1 package locally while
+  # using the primitive-field callback boundary fix.
+  flutter_local_notifications_windows:
+    path: ../../third_party/flutter_local_notifications_windows
   # 2.12.2+ use an AVFoundation async overload that is unavailable in the
   # Xcode 16.4 SDK used by the Apple CI runner.
   video_player_avfoundation: 2.12.1
