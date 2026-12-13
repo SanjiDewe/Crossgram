@@ -2,7 +2,7 @@ name: Flutter quality
 
 on:
   push:
-    branches: [main]
+    branches: [main, codex/telegram-native-features]
     paths:
       - "apps/client/lib/**"
       - "apps/client/test/**"

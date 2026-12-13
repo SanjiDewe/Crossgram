@@ -37,6 +37,10 @@ concurrency:
 
 env:
   TDLIB_COMMIT: d18edaa2992e9caf2968d44b5fb8bec52ebd1e66
+  # The verified Calls DLL is intentionally kept out of the repository. The
+  # Windows CI job validates the Flutter/TDLib package without inventing a
+  # dummy engine; CMake must receive this explicitly before configuration.
+  SANOVABASE_DISABLE_CALLS: "1"
 
 jobs:
   build:
@@ -193,7 +197,6 @@ jobs:
           # GitHub. This CI job validates Flutter/TDLib packaging without
           # substituting a dummy Calls implementation. Full Calls linking is
           # performed by the documented local v145 build.
-          'SANOVABASE_DISABLE_CALLS=1' | Out-File -FilePath $env:GITHUB_ENV -Append
           New-Item -ItemType Directory -Force -Path artifacts | Out-Null
           flutter build windows --debug --no-pub 2>&1 |
             Tee-Object -FilePath artifacts/windows-build.log
