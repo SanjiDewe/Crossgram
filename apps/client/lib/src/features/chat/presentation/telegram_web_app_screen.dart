@@ -3,7 +3,8 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart' as mobile;
-import 'package:webview_flutter_windows/webview_flutter_windows.dart' as windows;
+import 'package:webview_flutter_windows/webview_flutter_windows.dart'
+    as windows;
 
 final class TelegramWebAppPolicy {
   const TelegramWebAppPolicy._();
