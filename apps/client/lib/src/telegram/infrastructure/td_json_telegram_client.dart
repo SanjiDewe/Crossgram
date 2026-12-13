@@ -3551,7 +3551,7 @@ final class TdJsonTelegramClient
         'height': 0,
         'caption': caption,
         'show_caption_above_media': false,
-        'self_destruct_type': null,
+        'self_destruct_type': _selfDestructType(media.selfDestructSeconds),
         'has_spoiler': false,
       },
       TelegramMediaKind.video when media.isVideoNote => {
@@ -3565,7 +3565,7 @@ final class TdJsonTelegramClient
           'length': media.videoLength ?? 0,
         },
         'caption': caption,
-        'self_destruct_type': null,
+        'self_destruct_type': _selfDestructType(media.selfDestructSeconds),
       },
       TelegramMediaKind.video => {
         '@type': 'inputMessageVideo',
@@ -3580,7 +3580,7 @@ final class TdJsonTelegramClient
         'supports_streaming': true,
         'caption': caption,
         'show_caption_above_media': false,
-        'self_destruct_type': null,
+        'self_destruct_type': _selfDestructType(media.selfDestructSeconds),
         'has_spoiler': false,
       },
       TelegramMediaKind.audio => {
@@ -3601,7 +3601,7 @@ final class TdJsonTelegramClient
           'waveform': '',
         },
         'caption': caption,
-        'self_destruct_type': null,
+        'self_destruct_type': _selfDestructType(media.selfDestructSeconds),
       },
       _ => {
         '@type': 'inputMessageDocument',
@@ -3612,6 +3612,17 @@ final class TdJsonTelegramClient
         'self_destruct_type': null,
         'has_spoiler': false,
       },
+    };
+  }
+
+  static Map<String, dynamic>? _selfDestructType(int? seconds) {
+    if (seconds == null) return null;
+    if (seconds < 0 || seconds > 60) {
+      throw ArgumentError.value(seconds, 'selfDestructSeconds');
+    }
+    return {
+      '@type': 'messageSelfDestructTypeTimer',
+      'self_destruct_time': seconds,
     };
   }
 

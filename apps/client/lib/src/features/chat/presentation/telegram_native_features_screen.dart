@@ -11,6 +11,7 @@ import '../../../telegram/domain/telegram_secret_chat_models.dart';
 import '../../../telegram/domain/telegram_story_models.dart';
 import '../../../telegram/application/telegram_client_port.dart';
 import '../domain/chat_id.dart';
+import 'camera_media_capture_dialog.dart';
 
 final class TelegramNativeFeaturesScreen extends StatefulWidget {
   const TelegramNativeFeaturesScreen({
@@ -92,6 +93,23 @@ final class _TelegramNativeFeaturesScreenState
       await port.postPhotoStory(
         chatId: widget.chatId,
         filePath: file.path,
+        privacy: TelegramStoryPrivacy.everyone,
+        activePeriod: 86400,
+        protectContent: false,
+      );
+      _refreshStories();
+    });
+  }
+
+  Future<void> _captureStory() async {
+    final port = _stories;
+    if (port == null || !mounted) return;
+    final capture = await showCameraMediaCaptureDialog(context);
+    if (capture == null || capture.isVideoNote || !mounted) return;
+    await _run('Posting captured story', () async {
+      await port.postPhotoStory(
+        chatId: widget.chatId,
+        filePath: capture.file.path,
         privacy: TelegramStoryPrivacy.everyone,
         activePeriod: 86400,
         protectContent: false,
@@ -215,6 +233,12 @@ final class _TelegramNativeFeaturesScreenState
                   onPressed: _busy ? null : _postStory,
                   icon: const Icon(Icons.add_a_photo_outlined),
                   label: const Text('Post photo'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  onPressed: _busy ? null : _captureStory,
+                  icon: const Icon(Icons.camera_alt_outlined),
+                  label: const Text('Camera'),
                 ),
               ],
             ),

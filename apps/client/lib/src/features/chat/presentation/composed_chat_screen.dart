@@ -209,6 +209,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     builder: (context, _) {
       final state = widget.runtime.presentationState;
       final thread = _findThread(state) ?? widget.initialThread;
+      final isSecretChat = thread.summary.kind == TelegramChatKind.secretChat;
       final l10n = appLocalizationsOf(context);
       return ChatScreen(
         title: thread.summary.isSavedMessages
@@ -232,7 +233,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         activity: widget.runtime.chatActivityFor(_chatId),
         sendTranslationsDirectly: widget.composition.preferences.sendDirectly,
         autoplayVideo: widget.composition.preferences.autoplayVideo,
-        onTranslateAndSend: _operationInProgress
+        onTranslateAndSend: isSecretChat || _operationInProgress
             ? null
             : _translateAndSendDraft,
         connectionState: state.connectionState,
@@ -294,10 +295,10 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
             unawaited(_cancelMediaDownload(fileId)),
         onOpenMedia: (path) => unawaited(launchUrl(Uri.file(path))),
         onOpenTelegramProfile: _openTelegramProfile,
-        onTranslateDraft: _operationInProgress
+        onTranslateDraft: isSecretChat || _operationInProgress
             ? null
             : (text) => unawaited(_translateDraft(text)),
-        onTranslateMessage: _operationInProgress
+        onTranslateMessage: isSecretChat || _operationInProgress
             ? null
             : (message) => unawaited(_translateMessage(message)),
         onReplyText: _messageActions == null || _operationInProgress
@@ -876,6 +877,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   }
 
   Future<void> _translateDraft(String text) async {
+    if (_isSecretChat) return;
     if (!await _maySendText()) return;
     await _runOperation(() async {
       await _outgoing.translate(text);
@@ -898,6 +900,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   }
 
   Future<bool> _translateAndSendDraft(String text) async {
+    if (_isSecretChat) return false;
     if (!await _maySendText()) return false;
     var sentOrUncertain = false;
     await _runOperation(() async {
@@ -913,6 +916,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   }
 
   Future<void> _translateMessage(LocalMessageState message) async {
+    if (_isSecretChat) return;
     if (_operationInProgress || !mounted) return;
     var query = '';
     var targetLanguage = widget.composition.preferences
@@ -1064,6 +1068,9 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       ),
     );
   }
+
+  bool get _isSecretChat =>
+      widget.initialThread.summary.kind == TelegramChatKind.secretChat;
 
   Future<void> _replyText(String text, LocalMessageState message) async {
     if (!await _maySendText()) return;
