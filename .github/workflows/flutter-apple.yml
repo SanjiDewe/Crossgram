@@ -2,6 +2,7 @@ name: Official TDLib and Flutter Apple integration
 
 on:
   push:
+    branches: [main]
     paths:
       - "apps/client/ios/**"
       - "apps/client/macos/**"

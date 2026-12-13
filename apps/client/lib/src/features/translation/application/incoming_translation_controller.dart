@@ -34,8 +34,41 @@ final class IncomingTranslationController {
   Future<void> translateManually({
     required ChatId chatId,
     required int messageId,
+    String? targetLanguage,
   }) {
-    return _translate(MessageIdentity(chatId: chatId, messageId: messageId));
+    return _translate(
+      MessageIdentity(chatId: chatId, messageId: messageId),
+      targetLanguage: targetLanguage,
+    );
+  }
+
+  /// Translates a message for the manual preview dialog without changing the
+  /// chat bubble's state or the saved per-chat translation preferences.
+  Future<String> translatePreview({
+    required ChatId chatId,
+    required int messageId,
+    required String targetLanguage,
+  }) async {
+    final identity = MessageIdentity(chatId: chatId, messageId: messageId);
+    final current = messages.message(identity);
+    if (current == null || current.originalText.trim().isEmpty) {
+      throw StateError('message has no translatable text');
+    }
+    final requestKey = requestKeyFactory();
+    final result = await translationApi.translate(
+      requestKey: requestKey,
+      chatId: chatId,
+      sourceText: current.originalText,
+      targetLanguage: targetLanguage,
+    );
+    if (result.requestKey != requestKey) {
+      throw StateError('translation response request key mismatch');
+    }
+    final translated = result.translatedText.trim();
+    if (translated.isEmpty) {
+      throw StateError('translation result is empty');
+    }
+    return result.translatedText;
   }
 
   Future<void> retry({required ChatId chatId, required int messageId}) {
@@ -61,7 +94,10 @@ final class IncomingTranslationController {
     await translationApi.cancel(requestKey: current.translationRequestKey!);
   }
 
-  Future<void> _translate(MessageIdentity identity) async {
+  Future<void> _translate(
+    MessageIdentity identity, {
+    String? targetLanguage,
+  }) async {
     final current = messages.message(identity);
     if (current == null) {
       throw StateError('message is not present in the local projection');
@@ -87,7 +123,9 @@ final class IncomingTranslationController {
         requestKey: requestKey,
         chatId: identity.chatId,
         sourceText: current.originalText,
-        targetLanguage: preferences.settingsFor(identity.chatId).targetLanguage,
+        targetLanguage:
+            targetLanguage ??
+            preferences.settingsFor(identity.chatId).targetLanguage,
       );
       if (_operationVersions[identity] != operationVersion) {
         return;

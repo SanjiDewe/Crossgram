@@ -25,6 +25,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatListTitle => '채팅';
 
   @override
+  String get profileTitle => '프로필';
+
+  @override
+  String get profileLoadFailed => '이 Telegram 프로필을 불러올 수 없습니다.';
+
+  @override
+  String get usernameLabel => '사용자 이름';
+
+  @override
+  String get bioLabel => '소개';
+
+  @override
+  String get descriptionLabel => '설명';
+
+  @override
   String get loadingChats => 'Telegram 채팅을 불러오는 중…';
 
   @override
@@ -88,6 +103,30 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get searchChatsHint => '채팅 검색';
+
+  @override
+  String get searchFilter => '검색 필터';
+
+  @override
+  String get searchFilterAll => '전체';
+
+  @override
+  String get searchFilterPhotos => '사진';
+
+  @override
+  String get searchFilterVideos => '동영상';
+
+  @override
+  String get searchFilterFiles => '파일';
+
+  @override
+  String get searchFilterLinks => '링크';
+
+  @override
+  String get searchChatType => '채팅 유형';
+
+  @override
+  String get searchChatTypeAll => '모든 채팅 유형';
 
   @override
   String get openChat => '채팅 열기';
@@ -193,6 +232,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get translationSection => '번역';
 
   @override
+  String get mediaSection => 'Media';
+
+  @override
   String get targetLanguageLabel => '기본 번역 대상 언어';
 
   @override
@@ -209,6 +251,34 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get autoIncomingHint => '이 채팅의 새 메시지에만 적용됩니다.';
+
+  @override
+  String get autoplayVideo => 'Autoplay videos';
+
+  @override
+  String get autoplayVideoHint =>
+      'Play videos automatically when they are visible in the chat.';
+
+  @override
+  String get autoDownloadWifi => 'Auto-download media on Wi-Fi';
+
+  @override
+  String get autoDownloadWifiHint =>
+      'Downloads media up to 10 MB per item. Manual download is always available.';
+
+  @override
+  String get autoDownloadCellular => 'Auto-download media on mobile data';
+
+  @override
+  String get autoDownloadCellularHint =>
+      'Keep disabled to avoid unexpected mobile data usage.';
+
+  @override
+  String get autoDownloadLimit => 'Wi-Fi auto-download limit';
+
+  @override
+  String get autoDownloadLimitHint =>
+      'The maximum size per item when Wi-Fi auto-download is enabled.';
 
   @override
   String get saveSettings => '설정 저장';
@@ -241,7 +311,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get deleteMessage => '삭제';
 
   @override
+  String get pinMessage => '메시지 고정';
+
+  @override
+  String get unpinMessage => '메시지 고정 해제';
+
+  @override
   String get messageActions => '메시지 작업';
+
+  @override
+  String get reactMessage => '반응';
 
   @override
   String get sendMessage => '메시지 보내기';
@@ -601,6 +680,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get presenceOnline => '온라인';
 
   @override
+  String get activityTyping => '입력 중…';
+
+  @override
+  String get activityRecordingVoiceNote => '음성 메시지 녹음 중…';
+
+  @override
   String get presenceOffline => '오프라인';
 
   @override
@@ -767,4 +852,16 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => '미디어 앨범을 보냈습니다';
+
+  @override
+  String get searchChatsSection => '채팅';
+
+  @override
+  String get searchContactsSection => '연락처';
+
+  @override
+  String get searchMessagesSection => '메시지';
+
+  @override
+  String get profileMedia => '미디어';
 }

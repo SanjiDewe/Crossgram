@@ -118,9 +118,14 @@ class _InlineAudioPlayerState extends State<InlineAudioPlayer> {
 }
 
 class InlineVideoPlayer extends StatefulWidget {
-  const InlineVideoPlayer({super.key, required this.path});
+  const InlineVideoPlayer({
+    super.key,
+    required this.path,
+    this.autoplay = true,
+  });
 
   final String path;
+  final bool autoplay;
 
   @override
   State<InlineVideoPlayer> createState() => _InlineVideoPlayerState();
@@ -141,6 +146,9 @@ class _InlineVideoPlayerState extends State<InlineVideoPlayer> {
   Future<void> _initialize() async {
     try {
       await _controller.initialize();
+      if (widget.autoplay) {
+        await _controller.play();
+      }
       if (mounted) setState(() {});
     } on Object {
       if (mounted) setState(() => _failed = true);

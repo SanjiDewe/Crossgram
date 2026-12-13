@@ -1,10 +1,15 @@
 # CI and Development Handoff
 
-Updated: 9 December 2026 (Asia/Jakarta)
+Updated: 10 December 2026 (Asia/Jakarta)
 
-## Current checkpoint — 9 December 2026
+## Current checkpoint — 10 December 2026
 
-The current branch and `origin/main` were at `e2ef5b7` before this local change set. GitHub Actions for that commit completed Flutter quality, Windows, Android, and secret scan successfully; Apple integration reported failure because its native build job was cancelled and its dependent Flutter job skipped. The cancelled job has no actionable logs. An earlier Apple run on `cb87abf` completed its builds and macOS FFI smoke test, but its iOS Simulator FFI test hit the 15-minute timeout. This change raises that smoke-test limit to 30 minutes and the Apple Flutter job limit to 90 minutes. The current uncommitted client changes have no hosted CI results yet.
+The active parity branch is `codex/unigram-ui-ux-parity`; the latest local
+checkpoint before this documentation-only update is `f0de3de`. The local
+Flutter suite has 260 passing tests, `flutter analyze --no-pub` is clean, and
+the working tree is kept clean after each checkpoint. The CI run links below
+validate older commits only; no hosted result is implied for `f0de3de` or this
+documentation update until GitHub runs it.
 
 Most recent CI evidence available in this workspace (runs validate their stated commit only):
 
@@ -17,7 +22,11 @@ Most recent CI evidence available in this workspace (runs validate their stated 
 - Flutter Apple integration: [run 48122572846](https://github.com/SanjiDewe/TG-Translator/actions/runs/48122572846), `e2ef5b7` — **failure**; native job was cancelled and the dependent Flutter job skipped, with no retained diagnostic logs. The preceding Apple run on `cb87abf` ([run 48100923831](https://github.com/SanjiDewe/TG-Translator/actions/runs/48100923831)) failed when its iOS Simulator FFI smoke test exceeded 15 minutes; iOS/macOS builds and macOS FFI smoke completed. The current change gives the simulator test 30 minutes.
 - Backend/PostgreSQL: [run 47724121404](https://github.com/SanjiDewe/TG-Translator/actions/runs/47724121404), `771c75f` — **success**; backend source has not changed since that validation according to the current change set.
 
-Commit `522dd92` reached GitHub and its secret scan passed, but its Flutter quality job failed because CI returned exit code 1 for three informational `prefer_null_aware_operators` findings in `sanovabase_app.dart`; that commit’s local analyzer had shown the findings without a nonzero exit. The callback expressions are now null-aware and local `flutter analyze --no-pub` reports no issues. The 231-test suite and format check passed before that three-line lint correction. The current correction commit still needs hosted CI. The latest source also fixes the TDLib background-download shutdown regression; the full suite passed after that fix. `git diff --check` was clean apart from Git's LF/CRLF notices. No artifact or credential was intentionally added; the secret scan and clean-tree check are recorded after the latest push. See [the capability gap map](SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md) for implementation limits and [the roadmap](SANOVABASE_IMPLEMENTATION_ROADMAP.md) for product scope. The 6 December audit and 8 December CI block below are retained as dated history, not current status.
+The CI details below are retained as dated history and must not be read as
+current-branch evidence. See [the capability gap map](SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md)
+for implementation limits and [the roadmap](SANOVABASE_IMPLEMENTATION_ROADMAP.md)
+for current product scope. The 6 December audit and 8 December CI block below
+are historical snapshots, not current status.
 
 ---
 

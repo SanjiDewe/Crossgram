@@ -5,5 +5,9 @@ final class TelegramPeerProfileUnavailable implements Exception {
 }
 
 abstract interface class TelegramPeerProfilePort {
-  Future<TelegramPeerProfile> getPeerProfile({int? userId, String? username});
+  Future<TelegramPeerProfile> getPeerProfile({
+    int? chatId,
+    int? userId,
+    String? username,
+  });
 }

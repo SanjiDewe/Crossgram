@@ -2,6 +2,7 @@ name: Backend and PostgreSQL
 
 on:
   push:
+    branches: [main]
     paths:
       - "src/**"
       - "tests/**"

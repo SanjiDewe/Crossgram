@@ -292,16 +292,15 @@ Fase pertama hanya mendukung **STT (Speech-to-Text)**:
 
 ### 9.1 DISETUJUI OWNER
 
--   Pesan asli dan terjemahan harus berada dalam **satu blok pesan**,
-    bukan bubble/row terpisah.
--   Pesan asli selalu ditampilkan di atas terjemahan, untuk incoming
-    maupun outgoing.
--   Terjemahan tidak boleh muncul di kolom/baris lain atau dalam urutan
-    terbalik.
--   Jika terjemahan pending, status ditampilkan di area terjemahan.
+-   Untuk Auto Translate Incoming dan terjemahan outgoing, pesan asli dan
+    terjemahan berada dalam **satu blok pesan**, bukan bubble/row terpisah.
+-   Pesan asli selalu ditampilkan di atas terjemahan pada blok tersebut.
+-   Jika terjemahan otomatis pending, status ditampilkan di area terjemahan.
 -   Jika penerjemahan gagal, pesan asli tetap utuh.
--   Pesan dan terjemahannya merupakan dua bagian dari satu representasi
-    pesan.
+-   Translate manual dari menu konteks membuka modal pemilihan bahasa yang
+    dapat dicari; teks asli dan hasil terjemahan ditampilkan di modal yang sama.
+    Hasil manual tidak mengubah bubble chat maupun preferensi bahasa, dan tidak
+    dikirim sebagai pesan Telegram.
 -   Edit/retranslate memperbarui hasil/draft yang sama.
 -   Untuk pesan yang sudah terkirim, jika edit diizinkan, gunakan
     kemampuan edit pesan TDLib (`editMessage`).

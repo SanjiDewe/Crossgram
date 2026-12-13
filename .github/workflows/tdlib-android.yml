@@ -2,6 +2,7 @@ name: Official TDLib Android and Flutter integration
 
 on:
   push:
+    branches: [main]
     paths:
       - "apps/client/android/**"
       - "apps/client/pubspec.yaml"

@@ -2,13 +2,20 @@
 
 **Status:** sumber keputusan kanonis untuk implementasi
 **Baseline konsolidasi:** 29 November 2026
-**Pembaruan keputusan terakhir:** 6 Desember 2026
+**Pembaruan keputusan terakhir:** 9 Desember 2026
 **Sumber:** `SANOVABASE_PRODUCT_DECISIONS.md` dan `SANOVABASE_DECISION_AUDIT_2026-11-29.md`
 
 Dokumen ini mengonsolidasikan keputusan Owner yang tersebar dan menggantikan
 teks lama yang sudah superseded sebagai instruksi implementasi. Dokumen sumber
 tetap dipertahankan sebagai rekam jejak. Bila dokumen ini belum memuat suatu
 keputusan produk, jangan menganggapnya disetujui.
+
+Untuk keputusan parity UI/UX Unigram yang mencakup visual, responsive layout,
+interaksi, media, search, profile, Saved Messages, settings, dan acceptance
+criteria, gunakan kontrak implementasi yang disetujui di
+[`UNIGRAM_UI_UX_REFERENCE.md`](UNIGRAM_UI_UX_REFERENCE.md). Dokumen tersebut
+merupakan lampiran kanonis untuk area UI/UX; perubahan pada target parity harus
+memperbarui kontrak itu terlebih dahulu.
 
 ## 1. Status keputusan
 
@@ -134,8 +141,12 @@ Production gates:
 - Saat OFF, tidak ada penerjemahan otomatis.
 - Tidak ada history backfill.
 - Manual `/translate` dengan reply ke pesan tertentu tetap tersedia.
-- Terjemahan incoming hanya menjadi representasi lokal dalam blok pesan yang
+- Hasil Auto Translate Incoming menjadi representasi lokal di blok pesan yang
   sama; tidak dikirim sebagai pesan Telegram baru.
+- Translate manual dari menu konteks pesan membuka satu modal: pengguna memilih
+  bahasa target yang dapat dicari, lalu hasil ditampilkan bersama teks asli di
+  modal tersebut. Hasil manual tidak mengubah isi bubble atau preferensi bahasa
+  chat, dan tidak dikirim sebagai pesan Telegram.
 
 ## 8. Voice Translation — OWNER APPROVED
 

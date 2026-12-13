@@ -168,6 +168,13 @@ final class _FakeTelegram
   }) async {}
 
   @override
+  Future<void> setMessagePinned({
+    required ChatId chatId,
+    required int messageId,
+    required bool pinned,
+  }) async {}
+
+  @override
   Future<TelegramForwardReceipt> forwardMessage({
     required ChatId fromChatId,
     required int messageId,
