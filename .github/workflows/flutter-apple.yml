@@ -2,7 +2,7 @@ name: Official TDLib and Flutter Apple integration
 
 on:
   push:
-    branches: [main]
+    branches: [main, Crossgram-AndroidTest-Firebase]
     paths:
       - "apps/client/ios/**"
       - "apps/client/macos/**"
