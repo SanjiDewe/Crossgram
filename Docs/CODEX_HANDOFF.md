@@ -1,29 +1,30 @@
 # CI and Development Handoff
 
-Updated: 10 December 2026 (Asia/Jakarta)
+Updated: 13 December 2026 (Asia/Jakarta)
 
-## Current checkpoint — 10 December 2026
+## Current checkpoint — Android/TDLib validation
 
-The active parity branch is `codex/unigram-ui-ux-parity`; the latest local
-checkpoint before this documentation-only update is `f0de3de`. The local
-Flutter suite has 260 passing tests, `flutter analyze --no-pub` is clean, and
-the working tree is kept clean after each checkpoint. The CI run links below
-validate older commits only; no hosted result is implied for `f0de3de` or this
-documentation update until GitHub runs it.
+The current Android validation branch is `Crossgram-AndroidTest-Firebase` at
+commit `79cd1819d3a75d7ebdf76c5c14feb02e049ecb18`. The local checkout may use
+the working branch `codex/telegram-native-features`, but its HEAD and the
+target remote branch point to the same commit. The Android/TDLib workflow and
+artifact validation passed in run `49118199168`.
 
-Most recent CI evidence available in this workspace (runs validate their stated commit only):
+Most recent Android evidence:
 
-- Flutter quality: [run 48122573007](https://github.com/SanjiDewe/TG-Translator/actions/runs/48122573007), `e2ef5b7` — **success**.
-- Flutter Windows build: [run 48122572790](https://github.com/SanjiDewe/TG-Translator/actions/runs/48122572790), `e2ef5b7` — **success**.
-- Android build: [run 48122572908](https://github.com/SanjiDewe/TG-Translator/actions/runs/48122572908), `e2ef5b7` — **success**.
-- The earlier Android build on `cb87abf` failed ([run 48100923748](https://github.com/SanjiDewe/TG-Translator/actions/runs/48100923748)); the successful `e562427` run above is the later result.
-- Official TDLib Android integration: [run 48103938869](https://github.com/SanjiDewe/TG-Translator/actions/runs/48103938869), `e562427` — **success** (latest run on that workflow; not triggered by `e2ef5b7`).
-- Secret scan: [run 48122572921](https://github.com/SanjiDewe/TG-Translator/actions/runs/48122572921), `e2ef5b7` — **success**.
-- Flutter Apple integration: [run 48122572846](https://github.com/SanjiDewe/TG-Translator/actions/runs/48122572846), `e2ef5b7` — **failure**; native job was cancelled and the dependent Flutter job skipped, with no retained diagnostic logs. The preceding Apple run on `cb87abf` ([run 48100923831](https://github.com/SanjiDewe/TG-Translator/actions/runs/48100923831)) failed when its iOS Simulator FFI smoke test exceeded 15 minutes; iOS/macOS builds and macOS FFI smoke completed. The current change gives the simulator test 30 minutes.
-- Backend/PostgreSQL: [run 47724121404](https://github.com/SanjiDewe/TG-Translator/actions/runs/47724121404), `771c75f` — **success**; backend source has not changed since that validation according to the current change set.
+- Official TDLib Android and Flutter integration: [run 49118199168](https://github.com/SanjiDewe/Crossgram/actions/runs/49118199168), `79cd181` — **success**.
+- Artifact `16678108344` contains the universal app APK, instrumentation app APK, instrumentation test APK, checksums, and native-library evidence.
+- Firebase Test Lab matrix `matrix-3sx5f1wmkyvcp` passed one instrumentation test on physical Pixel 8a `akita`, Android API 34.
+- Billing stayed disabled; no billing account was connected by the test.
+
+This Android result validates the TDLib native-loader scenario only. It does
+not establish real-account Telegram authorization, full feature E2E, release
+signing, or distribution readiness.
 
 The CI details below are retained as dated history and must not be read as
-current-branch evidence. See [the capability gap map](SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md)
+current-branch evidence. Some historical sections use the repository name and
+run links that were valid before the Crossgram branch checkpoint; they are not
+current Crossgram status. See [the capability gap map](SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md)
 for implementation limits and [the roadmap](SANOVABASE_IMPLEMENTATION_ROADMAP.md)
 for current product scope. The 6 December audit and 8 December CI block below
 are historical snapshots, not current status.

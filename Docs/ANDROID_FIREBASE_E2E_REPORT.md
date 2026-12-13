@@ -1,95 +1,101 @@
-# Crossgram Android Firebase Test Lab E2E Report
+# Crossgram Android Firebase Test Lab Report
 
-Tanggal audit: 13 Desember 2026 (Asia/Jakarta)
+Pembaruan: 13 Desember 2026 (Asia/Jakarta)
 
-## Ringkasan eksekutif
+## Status aktual
 
-Pengujian Firebase Test Lab pada perangkat fisik Pixel 8a (`akita`, Android 14/API 34) **belum dijalankan**. Audit menemukan blocker pada artefak input: checkout repository tidak menyertakan native TDLib Android (`libtdjson.so`) dan APK lokal yang memuat native library tersebut belum tersedia.
+Artifact CI yang sebelumnya menjadi blocker sekarang sudah valid dan telah
+berhasil diuji pada perangkat fisik Android ARM64. Satu instrumentation matrix
+berhasil dibuat dan lulus.
 
-Tidak ada billing yang diaktifkan. Tidak ada source code, dependency, Gradle, manifest, atau workflow yang diubah.
+- Project: `crossgram-ee406`
+- Branch: `Crossgram-AndroidTest-Firebase`
+- Commit: `79cd1819d3a75d7ebdf76c5c14feb02e049ecb18`
+- Workflow run: [49118199168](https://github.com/SanjiDewe/Crossgram/actions/runs/49118199168)
+- Artifact: `sanovabase-official-tdlib-android` / ID `16678108344`
+- Device: Google Pixel 8a (`akita`), physical
+- Android: API 34, ABI `arm64-v8a`
+- Matrix: `matrix-3sx5f1wmkyvcp`
+- Execution: `matrix-3sx5f1wmkyvcp_execution-1cj7pv67pojpj`
+- Outcome: `FINISHED / SUCCESS`
+- Test cases: `1 passed / 1 total`
 
-## Konfigurasi yang diaudit
+## APK dan validasi
 
-- Repository: `https://github.com/SanjiDewe/Crossgram.git`
-- Branch target: `Crossgram-AndroidTest-Firebase`
-- Commit branch saat audit: `400bbfd896f83e028cd532ec9cfd1463a76a92e2`
-- Firebase/GCP project: `crossgram-ee406`
-- Akun gcloud aktif: `sanjisanjaya1211@gmail.com`
-- Target FTL: Pixel 8a / `akita` / physical / API 34
-- Google Cloud CLI: 595.0.0
-- FTL API: enabled (`testing.googleapis.com`)
-- Billing: disabled (`billingEnabled: false`, tidak diubah)
+APK digunakan langsung dari artifact CI yang sama; tidak ada build lokal untuk
+menggantikan artifact.
 
-## Kesiapan build dan test
-
-Instrumentation/integration test yang tersedia:
-
-`apps/client/integration_test/tdlib_native_loader_test.dart`
-
-Test tersebut memanggil `FfiTdJsonNativePort()` dan memverifikasi `createClientId() > 0`; ini memang menguji pemuatan `libtdjson.so` pada runtime.
-
-Temuan build:
-
-- `apps/client/pubspec.yaml` memiliki dependency `integration_test`.
-- `applicationId`: `com.sanovabase.sanovabase_client`.
-- Manifest memakai label aplikasi `Crossgram`.
-- `apps/client/android/app/src/main/jniLibs` tidak ada di checkout/tracked source.
-- Workflow `.github/workflows/tdlib-android.yml` membangun TDLib dan menyalin library ke `jniLibs` hanya di runner CI, lalu membangun APK.
-- `flutter pub get --enforce-lockfile`: berhasil.
-- `flutter build apk --debug --no-pub`: dimulai pada drive F:, memasang Android SDK Platform 34, tetapi tidak menghasilkan APK selama audit dan dihentikan. Tidak ada error build final yang dapat dievaluasi.
-- APK lokal: tidak tersedia (`app-debug.apk` tidak terbentuk).
-
-Artefak resmi CI yang relevan terdeteksi:
-
-- Workflow run: `49103156812`
-- Artifact: `sanovabase-official-tdlib-android`
-- Ukuran: 91.5 MB
-- Digest yang ditampilkan GitHub: `sha256:0ab37693ba0e2142cfd16dc09fd691c814766dd53f83a6baa33a470c22b8e0a1`
-- Unduhan anonim melalui endpoint artifact mengembalikan HTTP 404; sesi GitHub terautentikasi diperlukan untuk mengambilnya.
-
-### Audit autentikasi lanjutan
-
-Pada percobaan lanjutan, tidak ditemukan jalur autentikasi GitHub yang dapat digunakan dengan aman:
-
-- `gh` CLI tidak terpasang.
-- Tidak ada `GH_TOKEN` atau `GITHUB_TOKEN` pada environment.
-- Tidak ada browser/session GitHub aktif yang dapat dipakai untuk download artifact.
-- Saya tidak membaca atau mengekspor credential helper Git untuk menghindari kebocoran token.
-
-Akibatnya artifact tidak diambil, dan tidak ada upaya menjalankan FTL dengan APK yang tidak terverifikasi.
-
-## Status pengujian FTL
-
-| Skenario | Status | Bukti |
+| Peran | File | SHA-256 |
 |---|---|---|
-| Ketersediaan Pixel 8a physical/API 34 | LULUS AUDIT | `gcloud firebase test android models list` menampilkan `akita`, `Pixel 8a`, `PHYSICAL` |
-| Autentikasi project | LULUS AUDIT | akun gcloud aktif dan project `crossgram-ee406` |
-| Instalasi APK di FTL | BELUM DIJALANKAN | APK valid belum tersedia |
-| Startup aplikasi | BELUM DIJALANKAN | APK valid belum tersedia |
-| Pemuatan native TDLib | BELUM DIJALANKAN | `libtdjson.so` belum tersedia pada APK lokal |
-| Instrumentation test `tdlib_native_loader_test.dart` | BELUM DIJALANKAN | test APK/artefak belum tersedia |
-| Log, screenshot, video FTL | TIDAK ADA | tidak ada test run yang dikirim |
+| Instrumentation app | `crossgram-instrumentation-app.apk` | `184770ae2c5a7073544a9e28ec80671f159a7324274e5c7e232677625091ad1c` |
+| Instrumentation test | `crossgram-instrumentation-test.apk` | `9d64e693257b36ebcf0309375ee21890bb3a971a630b4eca5d7c569ead0d3976` |
+| Universal app reference | `crossgram-app-universal.apk` | `7d01ea89feda6e4e7283e8fc9ff1b07182f543bf13c6f5392bd64d8d1eaccc6f` |
 
-## Blocker dan risiko
+Instrumentation app tervalidasi memiliki:
 
-1. APK yang dibutuhkan harus berasal dari build yang memasukkan `libtdjson.so` untuk `arm64-v8a` (Pixel 8a). APK debug biasa dari checkout ini tidak cukup untuk membuktikan native TDLib.
-2. Artefak CI resmi sudah terlihat, tetapi belum dapat diambil tanpa akses download GitHub yang terautentikasi.
-3. Project tidak memiliki billing account aktif. Firebase mendokumentasikan kuota gratis Spark untuk Test Lab, tetapi validasi aktual tetap harus dilakukan dengan artefak APK yang benar; billing tidak diaktifkan dalam audit ini.
-4. Karena belum ada APK/test APK yang valid, mengirim run FTL sekarang akan menghasilkan pengujian yang tidak menjawab tujuan native TDLib.
-5. Permintaan lanjutan berhenti pada blocker autentikasi GitHub sesuai batasan: artifact privat/run-scoped tidak dapat diunduh tanpa session atau token GitHub yang sah.
+- `lib/arm64-v8a/libflutter.so`
+- `lib/arm64-v8a/libtdjson.so`
+- `armeabi-v7a` dan `x86_64` untuk artifact universal/instrumentation app
 
-## Solusi yang diperlukan sebelum pengujian dilanjutkan
+Instrumentation manifest tervalidasi:
 
-Mohon pilih salah satu:
+- Test package: `com.sanovabase.sanovabase_client.test`
+- Target package: `com.sanovabase.sanovabase_client`
+- Runner: `androidx.test.runner.AndroidJUnitRunner`
 
-1. Berikan akses download GitHub yang sudah terautentikasi, sehingga artefak `sanovabase-official-tdlib-android` dapat diambil dan diverifikasi; atau
-2. Izinkan build TDLib Android lokal di drive F: untuk menghasilkan `libtdjson.so` dan APK; atau
-3. Sediakan APK ber-TDLib dan, bila diperlukan oleh format instrumentation Flutter, test APK yang sesuai.
+## Konfigurasi project
 
-Setelah artefak tersedia, perintah FTL yang direncanakan akan menargetkan `akita`/API 34 physical, menyimpan result bucket/log, dan mengevaluasi instalasi, startup, serta `tdlib_native_loader_test.dart`. Tidak ada perubahan kode yang direkomendasikan atau dilakukan pada audit ini.
+- `testing.googleapis.com`: enabled
+- Billing sebelum pengujian: disabled
+- Billing sesudah pengujian: disabled
+- Tidak ada billing account yang dihubungkan atau diaktifkan oleh proses ini
+- Akun gcloud aktif: `sanjisanjaya1211@gmail.com`
 
-## Referensi
+## Skenario dan hasil
 
-- [Firebase Test Lab usage, quotas, and pricing](https://firebase.google.com/docs/test-lab/usage-quotas-pricing)
-- [Firebase Test Lab Android getting started](https://firebase.google.com/docs/test-lab/android/get-started)
-- [Workflow run resmi TDLib Android](https://github.com/SanjiDewe/Crossgram/actions/runs/49103156812)
+Test yang dijalankan adalah:
+
+`Flutter FFI loads the packaged TDLib JSON C API`
+
+Bukti hasil:
+
+```text
+tests=1 failures=0 skipped=0 errors=0
+OK (1 test)
+```
+
+Matrix menunjukkan device axis `akita-34-en-portrait`, test selesai dalam
+sekitar 46 detik, dan instrumentation result mencatat waktu 45.257 detik.
+Logcat menunjukkan package aplikasi dan test terpasang serta proses
+instrumentation berjalan. Tidak ditemukan crash atau ANR pada aplikasi
+Crossgram. Video tersedia; screenshot terpisah tidak dihasilkan oleh matrix.
+
+## Artefak hasil eksternal
+
+Hasil disimpan di luar repository:
+
+`F:\Temp\Crossgram-Firebase-Run49118199168\ftl-results-matrix-3sx5f1wmkyvcp\akita-34-en-portrait\`
+
+Artefak:
+
+- `instrumentation.results`
+- `test_result_1.xml`
+- `logcat`
+- `video.mp4`
+
+Laporan detail dengan checksum seluruh artefak berada di
+`F:\Temp\Crossgram-Firebase-Run49118199168\FIREBASE_TEST_LAB_EXECUTION_REPORT.md`.
+
+## Batasan
+
+Hasil ini membuktikan pemasangan dan eksekusi instrumentation native-loader
+TDLib pada satu perangkat fisik ARM64. Hasil ini **bukan** bukti Telegram
+login, real-account message E2E, seluruh fitur aplikasi, release signing, atau
+distribusi production.
+
+## Catatan historis
+
+Audit awal pada artifact lama run `49103156812` menyatakan FTL belum dijalankan
+karena Flutter Engine ARM64 hilang dan instrumentation APK belum tersedia.
+Pernyataan tersebut tetap benar untuk artifact lama itu, tetapi sudah
+disupersede oleh artifact dan matrix yang tercantum pada laporan ini.

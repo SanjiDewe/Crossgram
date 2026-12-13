@@ -1,13 +1,13 @@
 # Sanovabase Telegram Capability and Gap Map
 
-**Assessment date:** 10 December 2026
+**Assessment date:** 13 December 2026
 **Purpose:** Evidence-based inventory of Telegram/TDLib capabilities, native app
 integration opportunities, and the capabilities found or not found in the
 current Sanovabase Flutter client source.
-**Review baseline:** the current local `codex/unigram-ui-ux-parity` worktree,
-including the 9 December parity-contract and shell-foundation changes. The
-branch is the authoritative implementation baseline for this audit; hosted CI
-and real-account E2E remain separate evidence gates.
+**Review baseline:** commit `79cd1819d3a75d7ebdf76c5c14feb02e049ecb18` on
+`Crossgram-AndroidTest-Firebase` and the current local source tree. Hosted CI,
+physical-device native-loader E2E, and real-account E2E remain separate
+evidence gates.
 **Current source under review:** the local tree includes later client work
 for onboarding/session recovery, media, Saved Messages, peer profiles and
 presence, searchable translation targets, direct-send behavior, and localized
@@ -441,14 +441,13 @@ authorized-account checks and platform builds remain separate gates. There is
 no persistent transfer history, no cancellation of the active sent-message
 upload, and no support for every camera platform/codec.
 
-On 8 December 2026, from `apps/client`, the full Flutter test suite and static
-analysis were rerun after the local UI, profile, presence, language catalog,
-onboarding, unlink-flow, and localization updates. The current checkpoint also
-has targeted adapter, profile-screen, and chat-header tests for chat-ID-based
-profile navigation. The latest Windows debug build and real-account E2E were
-not run as part of this verification. The Android debug APK last passed on 7
-December, before the current source changes. No GitHub CI run has verified this
-local checkpoint.
+The dated 8 December source verification below remains historical. The current
+Android checkpoint is separately verified by GitHub Actions run `49118199168`
+on commit `79cd181`: all three TDLib ABIs, universal Flutter packaging,
+instrumentation APK packaging, and native-library validation passed. The same
+CI artifact passed one physical-device Firebase Test Lab instrumentation test
+on Pixel 8a/API 34 (`matrix-3sx5f1wmkyvcp`). This is native-loader evidence,
+not real-account Telegram E2E or release evidence.
 
 The latest local UI adjustment removes the nested media card, renders photos
 inline, presents videos as an in-chat play surface that delegates playback to
@@ -490,8 +489,9 @@ Local source edits now address these reports across the shared Flutter client:
   groups, supergroups and channels.
 
 The current source is shared Flutter/TDLib code; local test and analyzer
-results are recorded below. Windows build, CI and real-device E2E were not run
-in this verification. The Qwen language catalog is based on [Alibaba's Qwen-MT
+results are recorded below. Windows build and real-account E2E remain
+unverified, while the Android native-loader CI/FTL evidence is recorded above.
+The Qwen language catalog is based on [Alibaba's Qwen-MT
 supported-language list](https://help.aliyun.com/en/model-studio/machine-translation).
 
 ### Verification on 8 December 2026
@@ -501,8 +501,9 @@ supported-language list](https://help.aliyun.com/en/model-studio/machine-transla
 - All 16 application ARB files parse and contain the same 206 user-facing
   message keys; `flutter gen-l10n` completed without untranslated-message
   warnings.
-- Windows/Android builds, GitHub CI, and real-account E2E were not run for this
-  checkpoint. This is source/test evidence, not platform release verification.
+- Windows build and real-account E2E were not run for this dated source
+  checkpoint. Android CI and physical-device native-loader evidence are now
+  available separately; neither is platform release verification.
 
 The voice-note tests cover temporary-file lifecycle, permission and encoder
 failures, duration limit, disposal/cancel, and the TDLib voice-note request
