@@ -632,11 +632,12 @@ jobs:
         working-directory: apps/client/android
         run: |
           set -o pipefail
+          mkdir -p "$GITHUB_WORKSPACE/.ci"
           ./gradlew --no-daemon app:assembleAndroidTest 2>&1 \
-            | tee ../../.ci/android-test-apk-build.log
+            | tee "$GITHUB_WORKSPACE/.ci/android-test-apk-build.log"
           ./gradlew --no-daemon app:assembleDebug \
             -Ptarget=integration_test/tdlib_native_loader_test.dart 2>&1 \
-            | tee -a ../../.ci/android-test-apk-build.log
+            | tee -a "$GITHUB_WORKSPACE/.ci/android-test-apk-build.log"
 
       - name: Validate final Android Test Lab artifacts
         id: validate-final-artifacts
