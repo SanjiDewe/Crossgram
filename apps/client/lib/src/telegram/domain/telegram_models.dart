@@ -642,7 +642,7 @@ final class TelegramSendReconciliation {
   final TelegramSendReceipt? receipt;
 }
 
-sealed class TelegramUpdate {
+abstract class TelegramUpdate {
   const TelegramUpdate();
 }
 

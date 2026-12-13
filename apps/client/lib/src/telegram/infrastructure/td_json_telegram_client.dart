@@ -20,6 +20,9 @@ import '../application/telegram_client_port.dart';
 import '../application/telegram_message_actions_port.dart';
 import '../application/telegram_message_reactions_port.dart';
 import '../application/telegram_poll_port.dart';
+import '../application/telegram_story_port.dart';
+import '../application/telegram_secret_chat_port.dart';
+import '../application/telegram_payment_port.dart';
 import '../application/telegram_message_retry_port.dart';
 import '../application/telegram_message_capabilities_port.dart';
 import '../application/telegram_message_view_port.dart';
@@ -28,6 +31,9 @@ import '../application/telegram_peer_profile_port.dart';
 import '../application/telegram_public_chat_search_port.dart';
 import '../application/telegram_media_port.dart';
 import '../domain/telegram_models.dart';
+import '../domain/telegram_story_models.dart';
+import '../domain/telegram_secret_chat_models.dart';
+import '../domain/telegram_payment_models.dart';
 import 'local_telegram_session_destroyer.dart';
 import 'td_json_event_receiver.dart';
 import 'td_json_ffi.dart';
@@ -62,6 +68,9 @@ final class TdJsonTelegramClient
         TelegramMessageActionsPort,
         TelegramMessageReactionsPort,
         TelegramPollPort,
+        TelegramStoryPort,
+        TelegramSecretChatPort,
+        TelegramPaymentPort,
         TelegramCallPort,
         TelegramMessageRetryPort,
         TelegramMessageCapabilitiesPort,
@@ -274,6 +283,276 @@ final class TdJsonTelegramClient
       'message_id': messageId,
       'option_ids': optionIds,
     });
+  }
+
+  @override
+  Future<void> loadActiveStories() async {
+    await _request({
+      '@type': 'loadActiveStories',
+      'story_list': {'@type': 'storyListMain'},
+    });
+  }
+
+  @override
+  Future<List<TelegramStory>> loadChatActiveStories({
+    required ChatId chatId,
+  }) async {
+    final response = await _request({
+      '@type': 'getChatActiveStories',
+      'chat_id': chatId.value,
+    });
+    final rawStories = response['stories'];
+    if (rawStories is! List<Object?>) return const [];
+    final result = <TelegramStory>[];
+    for (final raw in rawStories) {
+      if (raw is! Map<String, dynamic>) continue;
+      final storyId = _asInt(raw['story_id']);
+      if (storyId == null) continue;
+      try {
+        result.add(await getStory(posterChatId: chatId, storyId: storyId));
+      } on TdLibRequestException {
+        // A story can expire between the list and getStory requests.
+      }
+    }
+    return List<TelegramStory>.unmodifiable(result);
+  }
+
+  @override
+  Future<TelegramStory> getStory({
+    required ChatId posterChatId,
+    required int storyId,
+  }) async {
+    _requirePositiveId(posterChatId.value, 'posterChatId');
+    _requirePositiveId(storyId, 'storyId');
+    final response = await _request({
+      '@type': 'getStory',
+      'story_poster_chat_id': posterChatId.value,
+      'story_id': storyId,
+      'only_local': false,
+    });
+    final story = _mapStory(response);
+    if (story == null) throw const TdJsonProtocolException('story_invalid');
+    return story;
+  }
+
+  @override
+  Future<void> openStory({
+    required ChatId posterChatId,
+    required int storyId,
+  }) => _sendStoryAction('openStory', posterChatId, storyId);
+
+  @override
+  Future<void> closeStory({
+    required ChatId posterChatId,
+    required int storyId,
+  }) => _sendStoryAction('closeStory', posterChatId, storyId);
+
+  @override
+  Future<void> setStoryReaction({
+    required ChatId posterChatId,
+    required int storyId,
+    String? reactionType,
+  }) async {
+    await _request({
+      '@type': 'setStoryReaction',
+      'story_poster_chat_id': posterChatId.value,
+      'story_id': storyId,
+      'reaction_type': reactionType == null
+          ? null
+          : {'@type': 'reactionTypeEmoji', 'emoji': reactionType},
+      'update_recent_reactions': true,
+    });
+  }
+
+  @override
+  Future<TelegramStory> postPhotoStory({
+    required ChatId chatId,
+    required String filePath,
+    required TelegramStoryPrivacy privacy,
+    required int activePeriod,
+    required bool protectContent,
+    String caption = '',
+  }) async {
+    if (filePath.trim().isEmpty) {
+      throw ArgumentError.value(filePath, 'filePath');
+    }
+    if (![21600, 43200, 86400, 172800].contains(activePeriod)) {
+      throw ArgumentError.value(activePeriod, 'activePeriod');
+    }
+    final response = await _request({
+      '@type': 'postStory',
+      'chat_id': chatId.value,
+      'content': {
+        '@type': 'inputStoryContentPhoto',
+        'photo': {'@type': 'inputFileLocal', 'path': filePath},
+        'added_sticker_file_ids': <int>[],
+      },
+      'areas': null,
+      'caption': _formattedText(caption),
+      'music': null,
+      'privacy_settings': _storyPrivacyJson(privacy),
+      'album_ids': <int>[],
+      'active_period': activePeriod,
+      'from_story_full_id': null,
+      'is_posted_to_chat_page': false,
+      'protect_content': protectContent,
+    });
+    final story = _mapStory(response);
+    if (story == null) throw const TdJsonProtocolException('story_invalid');
+    return story;
+  }
+
+  @override
+  Future<TelegramSecretChat> createNewSecretChat({required int userId}) async {
+    _requirePositiveId(userId, 'userId');
+    final response = await _request({
+      '@type': 'createNewSecretChat',
+      'user_id': userId,
+    });
+    return _loadSecretChatFromChat(response);
+  }
+
+  @override
+  Future<TelegramSecretChat> acceptSecretChat({
+    required int secretChatId,
+  }) async {
+    _requirePositiveId(secretChatId, 'secretChatId');
+    final response = await _request({
+      '@type': 'createSecretChat',
+      'secret_chat_id': secretChatId,
+    });
+    return _loadSecretChatFromChat(response);
+  }
+
+  @override
+  Future<void> closeSecretChat({required int secretChatId}) async {
+    _requirePositiveId(secretChatId, 'secretChatId');
+    await _request({
+      '@type': 'closeSecretChat',
+      'secret_chat_id': secretChatId,
+    });
+  }
+
+  @override
+  Future<void> setMessageTtl({
+    required int chatId,
+    required int seconds,
+  }) async {
+    _requirePositiveId(chatId.abs(), 'chatId');
+    if (seconds < 0 || seconds > 365 * 86400) {
+      throw ArgumentError.value(seconds, 'seconds');
+    }
+    await _request({
+      '@type': 'setChatMessageAutoDeleteTime',
+      'chat_id': chatId,
+      'message_auto_delete_time': seconds,
+    });
+  }
+
+  @override
+  Future<void> sendInvoice({
+    required ChatId chatId,
+    required TelegramInvoiceDraft invoice,
+  }) async {
+    if (invoice.title.isEmpty || invoice.title.length > 32) {
+      throw ArgumentError.value(invoice.title, 'title');
+    }
+    if (invoice.description.length > 255 || invoice.currency.length != 3) {
+      throw ArgumentError('invalid Telegram invoice metadata');
+    }
+    await _sendText(
+      chatId: chatId,
+      text: '',
+      idempotencyKey:
+          'invoice-${chatId.value}-${base64UrlEncode(invoice.payload)}',
+      replyToMessageId: null,
+      inputMessageContent: {
+        '@type': 'inputMessageInvoice',
+        'invoice': {
+          '@type': 'invoice',
+          'currency': invoice.currency,
+          'price_parts': [
+            for (final part in invoice.priceParts)
+              {
+                '@type': 'labeledPricePart',
+                'label': part.label,
+                'amount': part.amount,
+              },
+          ],
+          'subscription_period': 0,
+          'max_tip_amount': 0,
+          'suggested_tip_amounts': <int>[],
+          'recurring_payment_terms_of_service_url': '',
+          'terms_of_service_url': '',
+          'is_test': false,
+          'need_name': false,
+          'need_phone_number': false,
+          'need_email_address': false,
+          'need_shipping_address': false,
+          'send_phone_number_to_provider': false,
+          'send_email_address_to_provider': false,
+          'is_flexible': false,
+        },
+        'title': invoice.title,
+        'description': invoice.description,
+        'photo_url': invoice.photoUrl,
+        'photo_size': invoice.photoSize,
+        'photo_width': invoice.photoWidth,
+        'photo_height': invoice.photoHeight,
+        'payload': base64Encode(invoice.payload),
+        'provider_token': invoice.providerToken,
+        'provider_data': invoice.providerData,
+        'start_parameter': invoice.startParameter,
+        'paid_media': null,
+        'paid_media_caption': _formattedText(''),
+      },
+    );
+  }
+
+  @override
+  Future<TelegramPaymentForm> getPaymentForm({
+    required ChatId chatId,
+    required int messageId,
+  }) async {
+    _requirePositiveId(chatId.value, 'chatId');
+    _requirePositiveId(messageId, 'messageId');
+    final response = await _request({
+      '@type': 'getPaymentForm',
+      'input_invoice': {
+        '@type': 'inputInvoiceMessage',
+        'chat_id': chatId.value,
+        'message_id': messageId,
+      },
+      'theme': null,
+    });
+    final type = response['type'];
+    if (type is! Map<String, dynamic>) {
+      throw const TdJsonProtocolException('payment_form_type_invalid');
+    }
+    return TelegramPaymentForm(
+      id: _asInt(response['id']) ?? 0,
+      sellerBotUserId: _asInt(response['seller_bot_user_id']) ?? 0,
+      kind: _asString(type['@type']),
+      starCount: _asInt(type['star_count']) ?? 0,
+    );
+  }
+
+  @override
+  Future<List<TelegramStarPaymentOption>> getStarPaymentOptions() async {
+    final response = await _request({'@type': 'getStarPaymentOptions'});
+    final options = response['options'];
+    if (options is! List<Object?>) return const [];
+    return List<TelegramStarPaymentOption>.unmodifiable(
+      options.whereType<Map<String, dynamic>>().map(
+        (option) => TelegramStarPaymentOption(
+          currency: _asString(option['currency']),
+          amount: _asInt(option['amount']) ?? 0,
+          starCount: _asInt(option['star_count']) ?? 0,
+          storeProductId: _asString(option['store_product_id']),
+          isAdditional: option['is_additional'] == true,
+        ),
+      ),
+    );
   }
 
   @override
@@ -2258,6 +2537,32 @@ final class TdJsonTelegramClient
           final mapped = _mapPoll(poll);
           if (mapped != null) _updates.add(TelegramPollUpdate(mapped));
         }
+      case 'updateStory':
+      case 'updateStoryPostSucceeded':
+        final rawStory = update['story'];
+        if (rawStory is Map<String, dynamic>) {
+          final mapped = _mapStory(rawStory);
+          if (mapped != null) _updates.add(TelegramStoryUpdate(mapped));
+        }
+      case 'updateStoryDeleted':
+        final posterChatId = _asInt(update['story_poster_chat_id']);
+        final storyId = _asInt(update['story_id']);
+        if (posterChatId != null && storyId != null) {
+          _updates.add(
+            TelegramStoryDeletedUpdate(
+              posterChatId: ChatId(posterChatId),
+              storyId: storyId,
+            ),
+          );
+        }
+      case 'updateSecretChat':
+        final rawSecretChat = update['secret_chat'];
+        if (rawSecretChat is Map<String, dynamic>) {
+          final mapped = _mapSecretChat(rawSecretChat);
+          if (mapped != null) {
+            _updates.add(TelegramSecretChatUpdate(mapped));
+          }
+        }
       case 'updateCall':
         final call = update['call'];
         if (call is Map<String, dynamic>) {
@@ -2996,6 +3301,184 @@ final class TdJsonTelegramClient
     'text': text,
     'entities': <Object?>[],
   };
+
+  Future<void> _sendStoryAction(String type, ChatId chatId, int storyId) async {
+    _requirePositiveId(chatId.value, 'posterChatId');
+    _requirePositiveId(storyId, 'storyId');
+    await _request({
+      '@type': type,
+      'story_poster_chat_id': chatId.value,
+      'story_id': storyId,
+    });
+  }
+
+  static void _requirePositiveId(int value, String name) {
+    if (value <= 0) throw ArgumentError.value(value, name);
+  }
+
+  static Map<String, dynamic> _storyPrivacyJson(TelegramStoryPrivacy privacy) =>
+      switch (privacy) {
+        TelegramStoryPrivacy.everyone => {
+          '@type': 'storyPrivacySettingsEveryone',
+          'except_user_ids': <int>[],
+        },
+        TelegramStoryPrivacy.contacts => {
+          '@type': 'storyPrivacySettingsContacts',
+          'except_user_ids': <int>[],
+        },
+        TelegramStoryPrivacy.closeFriends => {
+          '@type': 'storyPrivacySettingsCloseFriends',
+        },
+        TelegramStoryPrivacy.selectedUsers => {
+          '@type': 'storyPrivacySettingsSelectedUsers',
+          'user_ids': <int>[],
+        },
+      };
+
+  TelegramStory? _mapStory(Map<String, dynamic> raw) {
+    final posterChatId = _asInt(raw['poster_chat_id']);
+    final storyId = _asInt(raw['id']);
+    final content = raw['content'];
+    if (posterChatId == null ||
+        storyId == null ||
+        content is! Map<String, dynamic>) {
+      return null;
+    }
+    final contentType = content['@type'];
+    final media = switch (contentType) {
+      'storyContentPhoto' => _storyPhotoFile(content['photo']),
+      'storyContentVideo' => _storyVideoFile(content['video']),
+      _ => null,
+    };
+    final kind = switch (contentType) {
+      'storyContentPhoto' => TelegramStoryContentKind.photo,
+      'storyContentVideo' => TelegramStoryContentKind.video,
+      'storyContentLive' => TelegramStoryContentKind.live,
+      _ => TelegramStoryContentKind.unsupported,
+    };
+    final caption = raw['caption'];
+    final privacy = raw['privacy_settings'];
+    return TelegramStory(
+      posterChatId: ChatId(posterChatId),
+      storyId: storyId,
+      dateUnixSeconds: _asInt(raw['date']) ?? 0,
+      contentKind: kind,
+      caption: caption is Map<String, dynamic>
+          ? _asString(caption['text'])
+          : '',
+      isBeingPosted: raw['is_being_posted'] == true,
+      isBeingEdited: raw['is_being_edited'] == true,
+      isEdited: raw['is_edited'] == true,
+      isPostedToChatPage: raw['is_posted_to_chat_page'] == true,
+      isVisibleOnlyForSelf: raw['is_visible_only_for_self'] == true,
+      canBeDeleted: raw['can_be_deleted'] == true,
+      canBeEdited: raw['can_be_edited'] == true,
+      canBeReplied: raw['can_be_replied'] == true,
+      canSetPrivacySettings: raw['can_set_privacy_settings'] == true,
+      canTogglePostedToChatPage:
+          raw['can_toggle_is_posted_to_chat_page'] == true,
+      mediaFileId: media?.$1,
+      mediaLocalPath: media?.$2,
+      mediaThumbnailFileId: media?.$3,
+      mediaThumbnailLocalPath: media?.$4,
+      viewCount: _asInt(raw['interaction_info']?['view_count']) ?? 0,
+      reactionCount: _asInt(raw['interaction_info']?['reaction_count']) ?? 0,
+      chosenReactionType: _storyReactionType(raw['chosen_reaction_type']),
+      privacy: _mapStoryPrivacy(privacy),
+    );
+  }
+
+  Future<TelegramSecretChat> _loadSecretChatFromChat(
+    Map<String, dynamic> chat,
+  ) async {
+    final type = chat['type'];
+    if (type is! Map<String, dynamic> || type['@type'] != 'chatTypeSecret') {
+      throw const TdJsonProtocolException('secret_chat_response_invalid');
+    }
+    final secretChatId = _asInt(type['secret_chat_id']);
+    if (secretChatId == null) {
+      throw const TdJsonProtocolException('secret_chat_id_missing');
+    }
+    final raw = await _request({
+      '@type': 'getSecretChat',
+      'secret_chat_id': secretChatId,
+    });
+    final mapped = _mapSecretChat(raw);
+    if (mapped == null) {
+      throw const TdJsonProtocolException('secret_chat_invalid');
+    }
+    return mapped;
+  }
+
+  static TelegramSecretChat? _mapSecretChat(Map<String, dynamic> raw) {
+    final id = _asInt(raw['id']);
+    final userId = _asInt(raw['user_id']);
+    final state = raw['state'];
+    if (id == null || userId == null || state is! Map<String, dynamic>) {
+      return null;
+    }
+    final mappedState = switch (state['@type']) {
+      'secretChatStatePending' => TelegramSecretChatState.pending,
+      'secretChatStateReady' => TelegramSecretChatState.ready,
+      'secretChatStateClosed' => TelegramSecretChatState.closed,
+      _ => null,
+    };
+    if (mappedState == null) return null;
+    final hash = raw['key_hash'];
+    return TelegramSecretChat(
+      id: id,
+      userId: userId,
+      state: mappedState,
+      isOutbound: raw['is_outbound'] == true,
+      keyHash: hash is List<Object?>
+          ? hash.whereType<int>().toList(growable: false)
+          : const [],
+      layer: _asInt(raw['layer']) ?? 0,
+    );
+  }
+
+  static (int?, String?, int?, String?)? _storyPhotoFile(Object? value) {
+    if (value is! Map<String, dynamic>) return null;
+    final sizes = value['sizes'];
+    if (sizes is! List<Object?> || sizes.isEmpty) return null;
+    final size = sizes.last;
+    if (size is! Map<String, dynamic>) return null;
+    return _storyFile(size['photo']);
+  }
+
+  static (int?, String?, int?, String?)? _storyVideoFile(Object? value) {
+    if (value is! Map<String, dynamic>) return null;
+    return _storyFile(value['video']);
+  }
+
+  static (int?, String?, int?, String?) _storyFile(Object? value) {
+    if (value is! Map<String, dynamic>) return (null, null, null, null);
+    final local = value['local'];
+    final localPath =
+        local is Map<String, dynamic> &&
+            local['is_downloading_completed'] == true
+        ? _nonEmptyString(local['path'])
+        : null;
+    return (_asInt(value['id']), localPath, null, null);
+  }
+
+  static TelegramStoryPrivacy? _mapStoryPrivacy(Object? value) =>
+      value is! Map<String, dynamic>
+      ? null
+      : switch (value['@type']) {
+          'storyPrivacySettingsEveryone' => TelegramStoryPrivacy.everyone,
+          'storyPrivacySettingsContacts' => TelegramStoryPrivacy.contacts,
+          'storyPrivacySettingsCloseFriends' =>
+            TelegramStoryPrivacy.closeFriends,
+          'storyPrivacySettingsSelectedUsers' =>
+            TelegramStoryPrivacy.selectedUsers,
+          _ => null,
+        };
+
+  static String? _storyReactionType(Object? value) {
+    if (value is! Map<String, dynamic>) return null;
+    return _nonEmptyString(value['emoji']);
+  }
 
   static Map<String, dynamic> _inputMessageMedia(TelegramOutgoingMedia media) {
     final inputFile = {'@type': 'inputFileLocal', 'path': media.path};

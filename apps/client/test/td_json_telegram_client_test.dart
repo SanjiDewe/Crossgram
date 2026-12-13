@@ -10,6 +10,9 @@ import 'package:sanovabase_client/src/telegram/application/telegram_chat_media_s
 import 'package:sanovabase_client/src/telegram/application/telegram_chat_search_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_send_reconciliation.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
+import 'package:sanovabase_client/src/telegram/domain/telegram_story_models.dart';
+import 'package:sanovabase_client/src/telegram/domain/telegram_payment_models.dart';
+import 'package:sanovabase_client/src/telegram/domain/telegram_secret_chat_models.dart';
 import 'package:sanovabase_client/src/telegram/infrastructure/td_json_event_receiver.dart';
 import 'package:sanovabase_client/src/telegram/infrastructure/td_json_ffi.dart';
 import 'package:sanovabase_client/src/telegram/infrastructure/td_json_request_router.dart';
@@ -2225,6 +2228,147 @@ void main() {
     await harness.close();
   });
 
+  test('uses TDLib story lifecycle and photo upload contracts', () async {
+    final harness = _Harness();
+    await harness.start();
+
+    final opening = harness.client.openStory(
+      posterChatId: const ChatId(55),
+      storyId: 801,
+    );
+    final openRequest = await harness.nextRequest('openStory');
+    expect(openRequest.body['story_poster_chat_id'], 55);
+    expect(openRequest.body['story_id'], 801);
+    harness.respond(openRequest, {'@type': 'ok'});
+    await opening;
+
+    final posting = harness.client.postPhotoStory(
+      chatId: const ChatId(55),
+      filePath: r'C:\\tmp\\story.jpg',
+      privacy: TelegramStoryPrivacy.everyone,
+      activePeriod: 86400,
+      protectContent: true,
+      caption: 'Story caption',
+    );
+    final postRequest = await harness.nextRequest('postStory');
+    expect(postRequest.body['chat_id'], 55);
+    expect(postRequest.body['content']['@type'], 'inputStoryContentPhoto');
+    expect(postRequest.body['content']['photo']['path'], r'C:\\tmp\\story.jpg');
+    expect(
+      postRequest.body['privacy_settings']['@type'],
+      'storyPrivacySettingsEveryone',
+    );
+    expect(postRequest.body['active_period'], 86400);
+    expect(postRequest.body['protect_content'], isTrue);
+    harness.respond(postRequest, _story(id: 802));
+    expect((await posting).storyId, 802);
+
+    final closing = harness.client.closeStory(
+      posterChatId: const ChatId(55),
+      storyId: 802,
+    );
+    final closeRequest = await harness.nextRequest('closeStory');
+    harness.respond(closeRequest, {'@type': 'ok'});
+    await closing;
+    await harness.close();
+  });
+
+  test(
+    'uses Telegram invoice, Stars, and secret-chat TDLib contracts',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+
+      final invoice = harness.client.sendInvoice(
+        chatId: const ChatId(55),
+        invoice: const TelegramInvoiceDraft(
+          currency: 'USD',
+          priceParts: [TelegramPricePart(label: 'Plan', amount: 100)],
+          title: 'Plan',
+          description: 'Telegram invoice',
+          payload: [1, 2, 3],
+        ),
+      );
+      final invoiceRequest = await harness.nextRequest('sendMessage');
+      expect(
+        invoiceRequest.body['input_message_content']['@type'],
+        'inputMessageInvoice',
+      );
+      expect(
+        invoiceRequest.body['input_message_content']['invoice']['currency'],
+        'USD',
+      );
+      harness.respond(
+        invoiceRequest,
+        _textMessage(id: 8201, isFromOffline: false),
+      );
+      await invoice;
+
+      final formFuture = harness.client.getPaymentForm(
+        chatId: const ChatId(55),
+        messageId: 8201,
+      );
+      final formRequest = await harness.nextRequest('getPaymentForm');
+      harness.respond(formRequest, {
+        '@type': 'paymentForm',
+        'id': 91,
+        'seller_bot_user_id': 901,
+        'type': {'@type': 'paymentFormTypeStars', 'star_count': 50},
+        'product_info': {
+          '@type': 'productInfo',
+          'title': 'Stars plan',
+          'description': '',
+          'photo': null,
+        },
+      });
+      final form = await formFuture;
+      expect(form.kind, 'paymentFormTypeStars');
+      expect(form.starCount, 50);
+
+      final optionsFuture = harness.client.getStarPaymentOptions();
+      final optionsRequest = await harness.nextRequest('getStarPaymentOptions');
+      harness.respond(optionsRequest, {
+        '@type': 'starPaymentOptions',
+        'options': [
+          {
+            '@type': 'starPaymentOption',
+            'currency': 'USD',
+            'amount': 99,
+            'star_count': 100,
+            'store_product_id': 'stars-100',
+            'is_additional': false,
+          },
+        ],
+      });
+      expect((await optionsFuture).single.starCount, 100);
+
+      final createFuture = harness.client.createNewSecretChat(userId: 901);
+      final createRequest = await harness.nextRequest('createNewSecretChat');
+      harness.respond(createRequest, {
+        '@type': 'chat',
+        'id': -77,
+        'type': {
+          '@type': 'chatTypeSecret',
+          'secret_chat_id': 77,
+          'user_id': 901,
+        },
+      });
+      final secretRequest = await harness.nextRequest('getSecretChat');
+      harness.respond(secretRequest, _secretChat(id: 77));
+      expect((await createFuture).state, TelegramSecretChatState.pending);
+
+      final ttl = harness.client.setMessageTtl(chatId: -77, seconds: 60);
+      final ttlRequest = await harness.nextRequest(
+        'setChatMessageAutoDeleteTime',
+      );
+      expect(ttlRequest.body['chat_id'], -77);
+      expect(ttlRequest.body['message_auto_delete_time'], 60);
+      harness.respond(ttlRequest, {'@type': 'ok'});
+      await ttl;
+      await harness.close();
+    },
+  );
+
   test(
     'maps inline bot buttons and uses TDLib callback/Web App contracts',
     () async {
@@ -2353,6 +2497,64 @@ void main() {
     },
   );
 }
+
+Map<String, dynamic> _story({required int id}) => {
+  '@type': 'story',
+  'id': id,
+  'poster_chat_id': 55,
+  'date': 1700000000,
+  'is_being_posted': false,
+  'is_being_edited': false,
+  'is_edited': false,
+  'is_posted_to_chat_page': false,
+  'is_visible_only_for_self': false,
+  'can_be_added_to_album': true,
+  'can_be_deleted': true,
+  'can_be_edited': true,
+  'can_be_forwarded': true,
+  'can_be_replied': true,
+  'can_set_privacy_settings': true,
+  'can_toggle_is_posted_to_chat_page': true,
+  'can_get_statistics': false,
+  'can_get_interactions': false,
+  'has_expired_viewers': false,
+  'repost_info': null,
+  'interaction_info': {
+    '@type': 'storyInteractionInfo',
+    'view_count': 0,
+    'forward_count': 0,
+    'reaction_count': 0,
+    'recent_viewer_user_ids': <int>[],
+  },
+  'chosen_reaction_type': null,
+  'privacy_settings': {
+    '@type': 'storyPrivacySettingsEveryone',
+    'except_user_ids': <int>[],
+  },
+  'content': {
+    '@type': 'storyContentPhoto',
+    'photo': {
+      '@type': 'photo',
+      'has_stickers': false,
+      'minithumbnail': null,
+      'sizes': <Object?>[],
+    },
+  },
+  'areas': <Object?>[],
+  'caption': {'@type': 'formattedText', 'text': '', 'entities': <Object?>[]},
+  'music': null,
+  'album_ids': <int>[],
+};
+
+Map<String, dynamic> _secretChat({required int id}) => {
+  '@type': 'secretChat',
+  'id': id,
+  'user_id': 901,
+  'state': {'@type': 'secretChatStatePending'},
+  'is_outbound': true,
+  'key_hash': <int>[],
+  'layer': 144,
+};
 
 Map<String, dynamic> _textMessage({
   required int id,

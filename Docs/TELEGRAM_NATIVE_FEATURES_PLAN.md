@@ -38,16 +38,26 @@ chats. Branch ini harus dibuat dan dibandingkan terhadap branch parity di atas;
   dan quiz, dengan validasi client-side serta contract test untuk payload TDLib.
   Real-account E2E dan verifikasi callback/poll error state masih terbuka sebelum
   polls dapat dinyatakan selesai.
+- Stories now have TDLib contract models for active-story loading, open/close,
+  reactions, and local-photo posting. Viewer navigation, camera/file UX,
+  upload progress, and real-account story E2E remain open.
+- Telegram-native invoice and Stars contract ports now cover bot invoice
+  sending, payment-form/Stars option mapping, and authoritative TDLib request
+  boundaries. Provider checkout UI, bot identity/provider configuration, and
+  payment E2E remain open.
+- Secret-chat contract ports now cover create/accept/close and TTL requests;
+  secret identity is isolated from translation. `use_secret_chats` remains
+  disabled by default until fingerprint UI, media self-destruct, lifecycle
+  isolation, and two-account E2E evidence are complete.
 - Bot inline keyboard untuk callback, URL, dan Web App sudah dipetakan dari
   TDLib. Callback memakai `getCallbackQueryAnswer`, sedangkan Web App dibuka
   melalui `openWebApp` dengan validasi HTTPS dan same-host. Embedded WebView
   sekarang memakai `webview_flutter` untuk Apple/Android dan
   `webview_flutter_windows` untuk Windows; initData lifecycle dan real-bot E2E
   masih terbuka.
-- Lima keluarga lain belum diklaim selesai. Calls, Web Apps/payment provider,
-  Telegram-native payments, dan secret chats memerlukan keputusan atau
-  prasyarat keamanan yang belum tersedia; tidak ada implementasi palsu yang
-  ditambahkan untuk menutup gap tersebut.
+- Calls, story viewer/posting UX, Web Apps/payment provider, Telegram-native
+  payment UI, and secret-chat security UX are not claimed complete. No dummy
+  implementation is used to close these gaps.
 
 ### 1. Polls dan quizzes
 

@@ -212,7 +212,14 @@ The owner approved the following scope on 2026-12-13:
   isolation requirements confirmed; owner will perform the two-account E2E.
   Secret media is included with explicit TTL/self-destruct handling (`C3`).
 
-Implementation is proceeding behind capability and security gates. The first
-code checkpoint adds secret-chat identity propagation and blocks incoming
-translation for secret messages, while `use_secret_chats` remains disabled by
-default until lifecycle, fingerprint, TTL/media, and UI tests are complete.
+Implementation is proceeding behind capability and security gates. The current
+code checkpoints now include:
+
+- Stories TDLib request/update models, open/close/read, emoji reaction, and
+  local-photo posting with privacy, expiry, and protected-content fields.
+- Telegram invoice sending, payment-form mapping, and Stars purchase-option
+  mapping. Provider checkout UI and card/provider credential handoff are still
+  deliberately not implemented.
+- Secret-chat identity propagation, create/accept/close, and chat TTL request
+  contracts. `use_secret_chats` remains disabled by default until fingerprint,
+  media self-destruct, UI isolation, and full lifecycle tests are complete.
