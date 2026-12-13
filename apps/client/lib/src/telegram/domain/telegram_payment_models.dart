@@ -49,6 +49,28 @@ final class TelegramPaymentForm {
   final int starCount;
 }
 
+final class TelegramPaymentResult {
+  const TelegramPaymentResult({
+    required this.success,
+    required this.verificationUrl,
+  });
+
+  final bool success;
+  final String verificationUrl;
+}
+
+final class TelegramPaymentCredentials {
+  const TelegramPaymentCredentials({
+    required this.kind,
+    required this.data,
+    this.allowSave = false,
+  });
+
+  final String kind;
+  final String data;
+  final bool allowSave;
+}
+
 final class TelegramStarPaymentOption {
   const TelegramStarPaymentOption({
     required this.currency,

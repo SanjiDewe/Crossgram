@@ -538,6 +538,60 @@ final class TdJsonTelegramClient
   }
 
   @override
+  Future<TelegramPaymentResult> submitPaymentForm({
+    required ChatId chatId,
+    required int messageId,
+    required int paymentFormId,
+    TelegramPaymentCredentials? credentials,
+    String orderInfoId = '',
+    String shippingOptionId = '',
+    int tipAmount = 0,
+  }) async {
+    _requirePositiveId(chatId.value, 'chatId');
+    _requirePositiveId(messageId, 'messageId');
+    _requirePositiveId(paymentFormId, 'paymentFormId');
+    if (tipAmount < 0) throw ArgumentError.value(tipAmount, 'tipAmount');
+    final response = await _request({
+      '@type': 'sendPaymentForm',
+      'input_invoice': {
+        '@type': 'inputInvoiceMessage',
+        'chat_id': chatId.value,
+        'message_id': messageId,
+      },
+      'payment_form_id': paymentFormId,
+      'order_info_id': orderInfoId,
+      'shipping_option_id': shippingOptionId,
+      'credentials': credentials == null
+          ? null
+          : switch (credentials.kind) {
+              'saved' => {
+                '@type': 'inputCredentialsSaved',
+                'saved_credentials_id': credentials.data,
+              },
+              'new' => {
+                '@type': 'inputCredentialsNew',
+                'data': credentials.data,
+                'allow_save': credentials.allowSave,
+              },
+              'applePay' => {
+                '@type': 'inputCredentialsApplePay',
+                'data': credentials.data,
+              },
+              'googlePay' => {
+                '@type': 'inputCredentialsGooglePay',
+                'data': credentials.data,
+              },
+              _ => throw ArgumentError.value(credentials.kind, 'kind'),
+            },
+      'tip_amount': tipAmount,
+    });
+    return TelegramPaymentResult(
+      success: response['success'] == true,
+      verificationUrl: _asString(response['verification_url']),
+    );
+  }
+
+  @override
   Future<List<TelegramStarPaymentOption>> getStarPaymentOptions() async {
     final response = await _request({'@type': 'getStarPaymentOptions'});
     final options = response['options'];

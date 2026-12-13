@@ -36,6 +36,7 @@ import 'chat_screen.dart';
 import 'camera_media_capture_dialog.dart';
 import 'telegram_peer_profile_screen.dart';
 import 'telegram_web_app_screen.dart';
+import 'telegram_native_features_screen.dart';
 
 class ComposedChatScreen extends StatefulWidget {
   const ComposedChatScreen({
@@ -347,6 +348,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         onCancelVoiceTranslation: () => unawaited(_cancelVoiceTranslation()),
         voiceTranslationRecording: _voiceTranslationRecording,
         onOpenSettings: () => unawaited(_openPreferences()),
+        onOpenNativeFeatures: () => unawaited(_openNativeFeatures()),
         operationInProgress: _operationInProgress,
         onCancelOperation: _cancelOperation == null
             ? null
@@ -394,6 +396,18 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         context,
       ).showSnackBar(SnackBar(content: Text('Call could not start: $error')));
     }
+  }
+
+  Future<void> _openNativeFeatures() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => TelegramNativeFeaturesScreen(
+          client: widget.composition.telegramClient,
+          chatId: _chatId,
+          peerUserId: widget.initialThread.summary.peerUserId,
+        ),
+      ),
+    );
   }
 
   static String _callStatusLabel(TelegramCallState state) => switch (state) {

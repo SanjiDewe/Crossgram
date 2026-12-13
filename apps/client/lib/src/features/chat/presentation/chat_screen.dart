@@ -55,6 +55,7 @@ class ChatScreen extends StatefulWidget {
     this.onSendVoiceNote,
     this.voiceTranslationRecording = false,
     this.onOpenSettings,
+    this.onOpenNativeFeatures,
     this.operationInProgress = false,
     this.onCancelOperation,
     this.onDownloadMedia,
@@ -123,6 +124,7 @@ class ChatScreen extends StatefulWidget {
   final VoidCallback? onSendVoiceNote;
   final bool voiceTranslationRecording;
   final VoidCallback? onOpenSettings;
+  final VoidCallback? onOpenNativeFeatures;
   final bool operationInProgress;
   final VoidCallback? onCancelOperation;
   final ValueChanged<TelegramMediaAttachment>? onDownloadMedia;
@@ -405,6 +407,12 @@ class _ChatScreenState extends State<ChatScreen> {
                     onPressed: widget.onOpenSettings,
                     tooltip: l10n.settings,
                     icon: const Icon(Icons.settings_outlined),
+                  ),
+                if (widget.onOpenNativeFeatures != null)
+                  IconButton(
+                    onPressed: widget.onOpenNativeFeatures,
+                    tooltip: 'Telegram features',
+                    icon: const Icon(Icons.extension_outlined),
                   ),
               ],
             ],

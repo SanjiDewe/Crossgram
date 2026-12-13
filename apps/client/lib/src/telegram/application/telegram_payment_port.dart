@@ -12,5 +12,15 @@ abstract interface class TelegramPaymentPort {
     required int messageId,
   });
 
+  Future<TelegramPaymentResult> submitPaymentForm({
+    required ChatId chatId,
+    required int messageId,
+    required int paymentFormId,
+    TelegramPaymentCredentials? credentials,
+    String orderInfoId = '',
+    String shippingOptionId = '',
+    int tipAmount = 0,
+  });
+
   Future<List<TelegramStarPaymentOption>> getStarPaymentOptions();
 }
