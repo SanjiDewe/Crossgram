@@ -154,6 +154,18 @@ class _TelegramFormattedTextState extends State<TelegramFormattedText> {
         ),
       );
     }
+    if (kinds.contains(TelegramTextEntityKind.customEmoji)) {
+      // The custom emoji document is resolved through TelegramStickerPort in
+      // the picker. Until a document is downloaded for an inline entity,
+      // preserve the original Unicode fallback and make the entity explicit
+      // instead of silently treating it as ordinary text.
+      style = style.merge(
+        TextStyle(
+          color: Theme.of(context).colorScheme.primary,
+          fontSize: (baseStyle.fontSize ?? 14) * 1.15,
+        ),
+      );
+    }
     final hiddenSpoiler = entities.any(
       (entity) =>
           entity.kind == TelegramTextEntityKind.spoiler &&

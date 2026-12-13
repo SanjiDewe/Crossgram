@@ -159,7 +159,15 @@ final class TelegramSendReceipt {
   final String idempotencyKey;
 }
 
-enum TelegramMediaKind { photo, video, document, audio, voiceNote, animation }
+enum TelegramMediaKind {
+  photo,
+  video,
+  document,
+  audio,
+  voiceNote,
+  animation,
+  sticker,
+}
 
 final class TelegramPollOption {
   const TelegramPollOption({
@@ -352,6 +360,9 @@ final class TelegramMediaAttachment {
     this.downloadProgressPercent,
     this.isUploading = false,
     this.uploadProgressPercent,
+    this.stickerEmoji,
+    this.stickerSetId,
+    this.isCustomEmoji = false,
   });
 
   final TelegramMediaKind kind;
@@ -369,6 +380,9 @@ final class TelegramMediaAttachment {
   final int? downloadProgressPercent;
   final bool isUploading;
   final int? uploadProgressPercent;
+  final String? stickerEmoji;
+  final int? stickerSetId;
+  final bool isCustomEmoji;
 
   TelegramMediaAttachment copyWith({
     String? localPath,
@@ -377,6 +391,9 @@ final class TelegramMediaAttachment {
     int? downloadProgressPercent,
     bool? isUploading,
     int? uploadProgressPercent,
+    String? stickerEmoji,
+    int? stickerSetId,
+    bool? isCustomEmoji,
   }) => TelegramMediaAttachment(
     kind: kind,
     fileId: fileId,
@@ -394,6 +411,9 @@ final class TelegramMediaAttachment {
         downloadProgressPercent ?? this.downloadProgressPercent,
     isUploading: isUploading ?? this.isUploading,
     uploadProgressPercent: uploadProgressPercent ?? this.uploadProgressPercent,
+    stickerEmoji: stickerEmoji ?? this.stickerEmoji,
+    stickerSetId: stickerSetId ?? this.stickerSetId,
+    isCustomEmoji: isCustomEmoji ?? this.isCustomEmoji,
   );
 
   @override
@@ -413,7 +433,10 @@ final class TelegramMediaAttachment {
       other.isDownloading == isDownloading &&
       other.downloadProgressPercent == downloadProgressPercent &&
       other.isUploading == isUploading &&
-      other.uploadProgressPercent == uploadProgressPercent;
+      other.uploadProgressPercent == uploadProgressPercent &&
+      other.stickerEmoji == stickerEmoji &&
+      other.stickerSetId == stickerSetId &&
+      other.isCustomEmoji == isCustomEmoji;
 
   @override
   int get hashCode => Object.hash(
@@ -432,6 +455,9 @@ final class TelegramMediaAttachment {
     downloadProgressPercent,
     isUploading,
     uploadProgressPercent,
+    stickerEmoji,
+    stickerSetId,
+    isCustomEmoji,
   );
 }
 

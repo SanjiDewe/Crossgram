@@ -13,6 +13,7 @@ import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_story_models.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_payment_models.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_secret_chat_models.dart';
+import 'package:sanovabase_client/src/telegram/domain/telegram_sticker_models.dart';
 import 'package:sanovabase_client/src/telegram/infrastructure/td_json_event_receiver.dart';
 import 'package:sanovabase_client/src/telegram/infrastructure/td_json_ffi.dart';
 import 'package:sanovabase_client/src/telegram/infrastructure/td_json_request_router.dart';
@@ -330,28 +331,132 @@ void main() {
     await harness.close();
   });
 
-  test('unknown TDLib content remains a visible message projection', () async {
+  test(
+    'maps Telegram sticker messages and sends sticker input content',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      final messages = <TelegramMessageUpdate>[];
+      final subscription = harness.client.updates
+          .where((update) => update is TelegramMessageUpdate)
+          .cast<TelegramMessageUpdate>()
+          .listen(messages.add);
+
+      harness.update({
+        '@type': 'updateNewMessage',
+        'message': {
+          ..._textMessage(id: 91, isFromOffline: false),
+          'content': {
+            '@type': 'messageSticker',
+            'sticker': {
+              '@type': 'sticker',
+              'id': 501,
+              'set_id': 601,
+              'width': 512,
+              'height': 512,
+              'emoji': '🙂',
+              'is_animated': false,
+              'is_video': false,
+              'sticker': {
+                '@type': 'file',
+                'id': 701,
+                'size': 100,
+                'local': {'is_downloading_completed': false},
+              },
+            },
+          },
+        },
+      });
+      await _waitUntil(() => messages.length == 1);
+      expect(messages.single.messageId, 91);
+      expect(messages.single.media?.kind, TelegramMediaKind.sticker);
+      expect(messages.single.media?.fileId, 701);
+      expect(messages.single.media?.stickerSetId, 601);
+
+      final sending = harness.client.sendSticker(
+        chatId: const ChatId(55),
+        sticker: const TelegramSticker(
+          id: 501,
+          setId: 601,
+          emoji: '🙂',
+          width: 512,
+          height: 512,
+          fileId: 701,
+        ),
+        idempotencyKey: 'sticker-test',
+      );
+      final request = await harness.nextRequest('sendMessage');
+      expect(
+        request.body['input_message_content']['@type'],
+        'inputMessageSticker',
+      );
+      expect(request.body['input_message_content']['sticker']['id'], 701);
+      harness.respond(request, _textMessage(id: 92, isFromOffline: false));
+      expect((await sending).messageId, 92);
+
+      await subscription.cancel();
+      await harness.close();
+    },
+  );
+
+  test('loads installed sticker sets and custom emoji documents', () async {
     final harness = _Harness();
     await harness.start();
-    final messages = <TelegramMessageUpdate>[];
-    final subscription = harness.client.updates
-        .where((update) => update is TelegramMessageUpdate)
-        .cast<TelegramMessageUpdate>()
-        .listen(messages.add);
 
-    harness.update({
-      '@type': 'updateNewMessage',
-      'message': {
-        ..._textMessage(id: 91, isFromOffline: false),
-        'content': {'@type': 'messageSticker'},
-      },
+    final setsFuture = harness.client.loadInstalledStickerSets();
+    final setsRequest = await harness.nextRequest('getInstalledStickerSets');
+    harness.respond(setsRequest, {
+      '@type': 'stickerSets',
+      'total_count': 1,
+      'sets': [
+        {
+          'id': 601,
+          'title': 'Test set',
+          'short_name': 'test',
+          'is_installed': true,
+        },
+      ],
+      'sticker_set_ids': [601],
     });
-    await _waitUntil(() => messages.length == 1);
-    expect(messages.single.messageId, 91);
-    expect(messages.single.text, isEmpty);
-    expect(messages.single.unsupportedContentType, 'messageSticker');
+    final setRequest = await harness.nextRequest('getStickerSet');
+    harness.respond(setRequest, {
+      '@type': 'stickerSet',
+      'id': 601,
+      'title': 'Test set',
+      'short_name': 'test',
+      'is_installed': true,
+      'stickers': [
+        {
+          'id': 501,
+          'set_id': 601,
+          'width': 512,
+          'height': 512,
+          'emoji': '🙂',
+          'sticker': {'@type': 'file', 'id': 701},
+        },
+      ],
+    });
+    final sets = await setsFuture;
+    expect(sets.single.id, 601);
+    expect(sets.single.stickers.single.fileId, 701);
 
-    await subscription.cancel();
+    final customFuture = harness.client.loadCustomEmojiStickers(['9001']);
+    final customRequest = await harness.nextRequest('getCustomEmojiStickers');
+    expect(customRequest.body['custom_emoji_ids'], ['9001']);
+    harness.respond(customRequest, {
+      '@type': 'stickers',
+      'stickers': [
+        {
+          'id': 801,
+          'custom_emoji_id': '9001',
+          'width': 100,
+          'height': 100,
+          'emoji': '✨',
+          'sticker': {'@type': 'file', 'id': 802},
+        },
+      ],
+    });
+    expect((await customFuture).single.customEmojiId, '9001');
     await harness.close();
   });
 

@@ -17,10 +17,12 @@ import '../../../telegram/application/telegram_message_reactions_port.dart';
 import '../../../telegram/application/telegram_poll_port.dart';
 import '../../../telegram/application/telegram_chat_send_capabilities_port.dart';
 import '../../../telegram/application/telegram_media_port.dart';
+import '../../../telegram/application/telegram_sticker_port.dart';
 import '../../../telegram/application/telegram_user_presence_port.dart';
 import '../../../telegram/application/telegram_peer_profile_port.dart';
 import '../../../telegram/application/telegram_send_reconciliation.dart';
 import '../../../telegram/domain/telegram_models.dart';
+import '../../../telegram/domain/telegram_sticker_models.dart';
 import '../../../telegram/infrastructure/telegram_calls_coordinator.dart';
 import '../../translation/application/outgoing_translation_controller.dart';
 import '../../translation/domain/translation_language_catalog.dart';
@@ -37,6 +39,7 @@ import 'camera_media_capture_dialog.dart';
 import 'telegram_peer_profile_screen.dart';
 import 'telegram_web_app_screen.dart';
 import 'telegram_native_features_screen.dart';
+import 'telegram_sticker_picker_dialog.dart';
 
 class ComposedChatScreen extends StatefulWidget {
   const ComposedChatScreen({
@@ -330,6 +333,9 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         onCreatePoll: _pollPort == null || _operationInProgress
             ? null
             : () => unawaited(_openPollComposer()),
+        onOpenStickerPicker: _stickerPort == null || _operationInProgress
+            ? null
+            : () => unawaited(_openStickerPicker()),
         onInlineButton: _botPort == null || _operationInProgress
             ? null
             : (message, button) => _pressInlineButton(message, button),
@@ -538,6 +544,29 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       widget.composition.telegramClient is TelegramMessageReactionsPort
       ? widget.composition.telegramClient as TelegramMessageReactionsPort
       : null;
+
+  TelegramStickerPort? get _stickerPort =>
+      widget.composition.telegramClient is TelegramStickerPort
+      ? widget.composition.telegramClient as TelegramStickerPort
+      : null;
+
+  Future<void> _openStickerPicker() async {
+    final port = _stickerPort;
+    if (port == null || !mounted) return;
+    final sticker = await showDialog<TelegramSticker>(
+      context: context,
+      builder: (_) => TelegramStickerPickerDialog(port: port),
+    );
+    if (sticker == null || !mounted) return;
+    await _runOperation(() async {
+      await port.sendSticker(
+        chatId: _chatId,
+        sticker: sticker,
+        idempotencyKey:
+            'sticker:${_chatId.value}:${sticker.fileId}:${DateTime.now().microsecondsSinceEpoch}',
+      );
+    });
+  }
 
   Future<void> _setMessageReaction(
     LocalMessageState message,

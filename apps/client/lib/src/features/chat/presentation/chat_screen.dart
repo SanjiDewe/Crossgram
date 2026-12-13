@@ -47,6 +47,7 @@ class ChatScreen extends StatefulWidget {
     this.onToggleReaction,
     this.onVotePoll,
     this.onCreatePoll,
+    this.onOpenStickerPicker,
     this.onInlineButton,
     this.loadAvailableReactions,
     this.onStartVoiceTranslation,
@@ -111,6 +112,7 @@ class ChatScreen extends StatefulWidget {
   final Future<void> Function(LocalMessageState message, List<int> optionIds)?
   onVotePoll;
   final VoidCallback? onCreatePoll;
+  final VoidCallback? onOpenStickerPicker;
   final Future<void> Function(
     LocalMessageState message,
     TelegramInlineButton button,
@@ -648,6 +650,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 onSendMedia: widget.onSendMedia,
                 onCaptureMedia: widget.onCaptureMedia,
                 onCreatePoll: widget.onCreatePoll,
+                onOpenStickerPicker: widget.onOpenStickerPicker,
                 onTranslateAndSend:
                     widget.onTranslateAndSend == null || _replyingTo != null
                     ? null
@@ -1758,6 +1761,7 @@ class _MessageBubble extends StatelessWidget {
         TelegramMediaKind.audio => l10n.mediaAudio,
         TelegramMediaKind.voiceNote => l10n.mediaVoiceMessage,
         TelegramMediaKind.animation => l10n.mediaAnimation,
+        TelegramMediaKind.sticker => 'Sticker',
       };
 }
 
@@ -1952,6 +1956,26 @@ class _MediaMessageContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (attachment.kind == TelegramMediaKind.sticker) {
+      final path = attachment.localPath;
+      if (path != null) {
+        return InkWell(
+          onTap: onOpen ?? onDownload,
+          child: Image.file(
+            File(path),
+            width: 180,
+            height: 180,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => _mediaPlaceholder(
+              context,
+              icon: Icons.sticky_note_2_outlined,
+              actionLabel: label,
+              onPressed: onDownload,
+            ),
+          ),
+        );
+      }
+    }
     if (attachment.kind == TelegramMediaKind.photo) {
       return _buildPhoto(context);
     }
@@ -2247,6 +2271,7 @@ class _MediaMessageContent extends StatelessWidget {
     TelegramMediaKind.audio => Icons.music_note_outlined,
     TelegramMediaKind.voiceNote => Icons.mic_none,
     TelegramMediaKind.animation => Icons.gif_box_outlined,
+    TelegramMediaKind.sticker => Icons.sticky_note_2_outlined,
   };
 
   static String _formatBytes(int bytes) {
@@ -2274,6 +2299,7 @@ class _Composer extends StatelessWidget {
     required this.onSendMedia,
     required this.onCaptureMedia,
     required this.onCreatePoll,
+    required this.onOpenStickerPicker,
     required this.onTranslateAndSend,
     required this.sendTranslationsDirectly,
   });
@@ -2294,6 +2320,7 @@ class _Composer extends StatelessWidget {
   final VoidCallback? onSendMedia;
   final VoidCallback? onCaptureMedia;
   final VoidCallback? onCreatePoll;
+  final VoidCallback? onOpenStickerPicker;
   final Future<void> Function(String)? onTranslateAndSend;
   final bool sendTranslationsDirectly;
 
@@ -2361,6 +2388,11 @@ class _Composer extends StatelessWidget {
                   onPressed: canSend ? onCreatePoll : null,
                   tooltip: 'Create poll',
                   icon: const Icon(Icons.poll_outlined),
+                ),
+                IconButton(
+                  onPressed: canSend ? onOpenStickerPicker : null,
+                  tooltip: 'Stickers and custom emoji',
+                  icon: const Icon(Icons.sticky_note_2_outlined),
                 ),
                 Expanded(
                   child: Shortcuts(

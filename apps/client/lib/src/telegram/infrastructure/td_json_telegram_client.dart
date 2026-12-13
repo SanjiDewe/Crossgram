@@ -30,10 +30,12 @@ import '../application/telegram_user_presence_port.dart';
 import '../application/telegram_peer_profile_port.dart';
 import '../application/telegram_public_chat_search_port.dart';
 import '../application/telegram_media_port.dart';
+import '../application/telegram_sticker_port.dart';
 import '../domain/telegram_models.dart';
 import '../domain/telegram_story_models.dart';
 import '../domain/telegram_secret_chat_models.dart';
 import '../domain/telegram_payment_models.dart';
+import '../domain/telegram_sticker_models.dart';
 import 'local_telegram_session_destroyer.dart';
 import 'td_json_event_receiver.dart';
 import 'td_json_ffi.dart';
@@ -79,7 +81,8 @@ final class TdJsonTelegramClient
         TelegramUserPresencePort,
         TelegramPeerProfilePort,
         TelegramPublicChatSearchPort,
-        TelegramChatMediaSearchPort {
+        TelegramChatMediaSearchPort,
+        TelegramStickerPort {
   TdJsonTelegramClient({
     required TdJsonRequestRouter router,
     required LocalTelegramSessionDestroyer sessionDestroyer,
@@ -207,6 +210,108 @@ final class TdJsonTelegramClient
       if (selected) 'is_big': false,
       if (selected) 'update_recent_reactions': true,
     });
+  }
+
+  @override
+  Future<List<TelegramStickerSet>> loadInstalledStickerSets() async {
+    final response = await _request({
+      '@type': 'getInstalledStickerSets',
+      'is_masks': false,
+      'is_emoji': false,
+    });
+    final ids = response['sticker_set_ids'];
+    if (ids is! List<Object?>) return const [];
+    final sets = <TelegramStickerSet>[];
+    for (final value in ids) {
+      final id = _asInt(value);
+      if (id == null || id <= 0) continue;
+      try {
+        sets.add(await getStickerSet(id));
+      } on Object {
+        // A deleted or inaccessible set must not hide the remaining sets.
+      }
+    }
+    return List.unmodifiable(sets);
+  }
+
+  @override
+  Future<List<TelegramStickerSet>> searchStickerSets(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return const [];
+    final response = await _request({
+      '@type': 'searchStickerSets',
+      'emojis': false,
+      'query': trimmed,
+    });
+    final values = response['sets'];
+    if (values is! List<Object?>) return const [];
+    return List.unmodifiable(
+      values.whereType<Map<String, dynamic>>().map(_mapStickerSet),
+    );
+  }
+
+  @override
+  Future<TelegramStickerSet> getStickerSet(int setId) async {
+    _requirePositiveId(setId, 'setId');
+    final response = await _request({
+      '@type': 'getStickerSet',
+      'set_id': setId,
+    });
+    final mapped = _mapStickerSet(response);
+    if (mapped.id <= 0) {
+      throw const TdJsonProtocolException('sticker_set_invalid');
+    }
+    return mapped;
+  }
+
+  @override
+  Future<TelegramStickerSendReceipt> sendSticker({
+    required ChatId chatId,
+    required TelegramSticker sticker,
+    required String idempotencyKey,
+  }) {
+    if (sticker.fileId <= 0) {
+      throw ArgumentError.value(sticker.fileId, 'fileId');
+    }
+    return _sendText(
+      chatId: chatId,
+      text: '',
+      idempotencyKey: idempotencyKey,
+      replyToMessageId: null,
+      inputMessageContent: {
+        '@type': 'inputMessageSticker',
+        'sticker': {'@type': 'inputFileId', 'id': sticker.fileId},
+        'thumbnail': null,
+        'width': sticker.width,
+        'height': sticker.height,
+        'emoji': sticker.emoji,
+      },
+    );
+  }
+
+  @override
+  Future<List<TelegramCustomEmoji>> loadCustomEmojiStickers(
+    List<String> customEmojiIds,
+  ) async {
+    final ids = customEmojiIds
+        .map((value) => value.trim())
+        .where((value) => value.isNotEmpty)
+        .toList(growable: false);
+    if (ids.isEmpty) return const [];
+    final response = await _request({
+      '@type': 'getCustomEmojiStickers',
+      'custom_emoji_ids': ids,
+    });
+    final values = response['stickers'];
+    if (values is! List<Object?>) return const [];
+    return List.unmodifiable(
+      values.whereType<Map<String, dynamic>>().map(
+        (value) => TelegramCustomEmoji(
+          customEmojiId: _asString(value['custom_emoji_id']),
+          sticker: _mapSticker(value, isCustomEmoji: true),
+        ),
+      ),
+    );
   }
 
   @override
@@ -3956,9 +4061,75 @@ final class TdJsonTelegramClient
           fileField: 'animation',
           kind: TelegramMediaKind.animation,
         );
+      case 'messageSticker':
+        final sticker = content['sticker'];
+        if (sticker is! Map<String, dynamic>) return null;
+        final mapped = _mapSticker(sticker);
+        final file = sticker['sticker'];
+        final fileMap = file is Map<String, dynamic> ? file : null;
+        final local = fileMap?['local'];
+        final localMap = local is Map<String, dynamic> ? local : null;
+        return (
+          text: mapped.emoji,
+          entities: const [],
+          media: TelegramMediaAttachment(
+            kind: TelegramMediaKind.sticker,
+            fileId: mapped.fileId,
+            fileName: 'sticker',
+            mimeType: mapped.isVideo ? 'video/webm' : 'image/webp',
+            width: mapped.width,
+            height: mapped.height,
+            localPath:
+                localMap != null && localMap['is_downloading_completed'] == true
+                ? _nonEmptyString(localMap['path'])
+                : null,
+            stickerEmoji: mapped.emoji,
+            stickerSetId: mapped.setId,
+            isCustomEmoji: mapped.isCustomEmoji,
+          ),
+          poll: null,
+        );
       default:
         return null;
     }
+  }
+
+  static TelegramStickerSet _mapStickerSet(Map<String, dynamic> raw) {
+    final value = raw['sticker_set'];
+    final set = value is Map<String, dynamic> ? value : raw;
+    final values = set['stickers'];
+    final stickers = values is List<Object?>
+        ? values
+              .whereType<Map<String, dynamic>>()
+              .map(_mapSticker)
+              .toList(growable: false)
+        : const <TelegramSticker>[];
+    return TelegramStickerSet(
+      id: _asInt(set['id']) ?? 0,
+      title: _asString(set['title']),
+      shortName: _asString(set['short_name']),
+      stickers: stickers,
+      isInstalled: set['is_installed'] == true,
+    );
+  }
+
+  static TelegramSticker _mapSticker(
+    Map<String, dynamic> raw, {
+    bool isCustomEmoji = false,
+  }) {
+    final file = raw['sticker'];
+    final fileMap = file is Map<String, dynamic> ? file : null;
+    return TelegramSticker(
+      id: _asInt(raw['id']) ?? 0,
+      setId: _asInt(raw['set_id']) ?? 0,
+      emoji: _asString(raw['emoji']),
+      width: _asInt(raw['width']) ?? 0,
+      height: _asInt(raw['height']) ?? 0,
+      fileId: _asInt(fileMap?['id']) ?? 0,
+      isAnimated: raw['is_animated'] == true,
+      isVideo: raw['is_video'] == true,
+      isCustomEmoji: isCustomEmoji,
+    );
   }
 
   static ({

@@ -1510,6 +1510,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
       TelegramMediaKind.audio => l10n.mediaAudio,
       TelegramMediaKind.voiceNote => l10n.mediaVoiceMessage,
       TelegramMediaKind.animation => l10n.mediaAnimation,
+      TelegramMediaKind.sticker => 'Sticker',
     };
   }
 
@@ -1534,6 +1535,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
       TelegramMediaKind.audio => l10n.mediaAudio,
       TelegramMediaKind.voiceNote => l10n.mediaVoiceMessage,
       TelegramMediaKind.animation => l10n.mediaAnimation,
+      TelegramMediaKind.sticker => 'Sticker',
       null => l10n.noMessages,
     };
   }
