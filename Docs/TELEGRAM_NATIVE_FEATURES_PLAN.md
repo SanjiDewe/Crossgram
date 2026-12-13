@@ -34,8 +34,10 @@ chats. Branch ini harus dibuat dan dibandingkan terhadap branch parity di atas;
   runtime projection, Unigram-style bubble, voting single/multiple choice, dan
   quiz rendering. Contract test mencakup `messagePoll`, `updatePoll`, dan
   `setPollAnswer`; seluruh suite Flutter lulus.
-- Poll creation melalui `inputMessagePoll`, callback/poll error state, dan
-  real-account E2E masih terbuka sebelum polls dapat dinyatakan selesai.
+- Poll creation melalui `inputMessagePoll` sekarang tersedia untuk regular poll
+  dan quiz, dengan validasi client-side serta contract test untuk payload TDLib.
+  Real-account E2E dan verifikasi callback/poll error state masih terbuka sebelum
+  polls dapat dinyatakan selesai.
 - Bot inline keyboard untuk callback, URL, dan Web App sudah dipetakan dari
   TDLib. Callback memakai `getCallbackQueryAnswer`, sedangkan Web App dibuka
   melalui `openWebApp` dengan validasi HTTPS dan same-host. Embedded WebView
@@ -57,7 +59,8 @@ Scope awal:
 - Render poll bubble dengan pilihan, progress bar, vote count, quiz result,
   closed state, dan retry/error state.
 - Tambahkan request `sendMessage` dengan `inputMessagePoll` dan operasi vote
-  yang sesuai schema TDLib.
+  yang sesuai schema TDLib. Implementasi creation memakai idempotency key dan
+  tidak melakukan retry buta ketika hasil pengiriman tidak diketahui.
 - Tambahkan tests untuk history, live update, single/multiple choice, quiz,
   duplicate update, dan permission failure.
 

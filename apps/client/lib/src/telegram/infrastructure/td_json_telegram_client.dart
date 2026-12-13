@@ -201,6 +201,65 @@ final class TdJsonTelegramClient
   }
 
   @override
+  Future<TelegramSendReceipt> sendPoll({
+    required ChatId chatId,
+    required String question,
+    required List<String> options,
+    required String idempotencyKey,
+    bool isAnonymous = true,
+    bool allowsMultipleAnswers = false,
+    bool allowsRevoting = false,
+    bool isQuiz = false,
+    int? correctOptionId,
+    String explanation = '',
+  }) {
+    final trimmedQuestion = question.trim();
+    final trimmedOptions = options.map((option) => option.trim()).toList();
+    if (trimmedQuestion.isEmpty || trimmedQuestion.length > 255) {
+      throw ArgumentError.value(
+        question,
+        'question',
+        'must be 1-255 characters',
+      );
+    }
+    if (trimmedOptions.length < 2 || trimmedOptions.length > 10) {
+      throw ArgumentError.value(options, 'options', 'must contain 2-10 items');
+    }
+    if (trimmedOptions.any((option) => option.isEmpty || option.length > 100)) {
+      throw ArgumentError.value(
+        options,
+        'options',
+        'each option must be 1-100 characters',
+      );
+    }
+    if (isQuiz &&
+        (correctOptionId == null ||
+            correctOptionId < 0 ||
+            correctOptionId >= trimmedOptions.length)) {
+      throw ArgumentError.value(correctOptionId, 'correctOptionId');
+    }
+    if (explanation.length > 200 || explanation.contains('\n\n\n')) {
+      throw ArgumentError.value(explanation, 'explanation');
+    }
+    return _sendText(
+      chatId: chatId,
+      text: '',
+      idempotencyKey: idempotencyKey,
+      replyToMessageId: null,
+      inputMessageContent: _inputMessagePoll(
+        question: trimmedQuestion,
+        options: trimmedOptions,
+        isAnonymous: isAnonymous,
+        allowsMultipleAnswers: allowsMultipleAnswers,
+        allowsRevoting: allowsRevoting,
+        isQuiz: isQuiz,
+        correctOptionId: correctOptionId,
+        explanation: explanation.trim(),
+      ),
+    );
+  }
+
+  @override
   Future<void> setPollAnswer({
     required ChatId chatId,
     required int messageId,
@@ -2885,6 +2944,54 @@ final class TdJsonTelegramClient
     'text': {'@type': 'formattedText', 'text': text, 'entities': <Object?>[]},
     'link_preview_options': null,
     'clear_draft': false,
+  };
+
+  static Map<String, dynamic> _inputMessagePoll({
+    required String question,
+    required List<String> options,
+    required bool isAnonymous,
+    required bool allowsMultipleAnswers,
+    required bool allowsRevoting,
+    required bool isQuiz,
+    required int? correctOptionId,
+    required String explanation,
+  }) => {
+    '@type': 'inputMessagePoll',
+    'question': _formattedText(question),
+    'options': [
+      for (final option in options)
+        {
+          '@type': 'inputPollOption',
+          'text': _formattedText(option),
+          'media': null,
+        },
+    ],
+    'description': _formattedText(''),
+    'media': null,
+    'is_anonymous': isAnonymous,
+    'allows_multiple_answers': allowsMultipleAnswers,
+    'allows_revoting': allowsRevoting,
+    'members_only': false,
+    'country_codes': <String>[],
+    'shuffle_options': false,
+    'hide_results_until_closes': false,
+    'type': isQuiz
+        ? {
+            '@type': 'inputPollTypeQuiz',
+            'correct_option_ids': [correctOptionId],
+            'explanation': _formattedText(explanation),
+            'explanation_media': null,
+          }
+        : {'@type': 'inputPollTypeRegular', 'allow_adding_options': false},
+    'open_period': 0,
+    'close_date': 0,
+    'is_closed': false,
+  };
+
+  static Map<String, dynamic> _formattedText(String text) => {
+    '@type': 'formattedText',
+    'text': text,
+    'entities': <Object?>[],
   };
 
   static Map<String, dynamic> _inputMessageMedia(TelegramOutgoingMedia media) {

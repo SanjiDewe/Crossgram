@@ -46,6 +46,7 @@ class ChatScreen extends StatefulWidget {
     this.onRetryMessage,
     this.onToggleReaction,
     this.onVotePoll,
+    this.onCreatePoll,
     this.onInlineButton,
     this.loadAvailableReactions,
     this.onStartVoiceTranslation,
@@ -108,6 +109,7 @@ class ChatScreen extends StatefulWidget {
   onToggleReaction;
   final Future<void> Function(LocalMessageState message, List<int> optionIds)?
   onVotePoll;
+  final VoidCallback? onCreatePoll;
   final Future<void> Function(
     LocalMessageState message,
     TelegramInlineButton button,
@@ -637,6 +639,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 onSendVoiceNote: widget.onSendVoiceNote,
                 onSendMedia: widget.onSendMedia,
                 onCaptureMedia: widget.onCaptureMedia,
+                onCreatePoll: widget.onCreatePoll,
                 onTranslateAndSend:
                     widget.onTranslateAndSend == null || _replyingTo != null
                     ? null
@@ -2262,6 +2265,7 @@ class _Composer extends StatelessWidget {
     required this.onSendVoiceNote,
     required this.onSendMedia,
     required this.onCaptureMedia,
+    required this.onCreatePoll,
     required this.onTranslateAndSend,
     required this.sendTranslationsDirectly,
   });
@@ -2281,6 +2285,7 @@ class _Composer extends StatelessWidget {
   final VoidCallback? onSendVoiceNote;
   final VoidCallback? onSendMedia;
   final VoidCallback? onCaptureMedia;
+  final VoidCallback? onCreatePoll;
   final Future<void> Function(String)? onTranslateAndSend;
   final bool sendTranslationsDirectly;
 
@@ -2343,6 +2348,11 @@ class _Composer extends StatelessWidget {
                   onPressed: canSendMedia ? onCaptureMedia : null,
                   tooltip: l10n.camera,
                   icon: const Icon(Icons.photo_camera_outlined),
+                ),
+                IconButton(
+                  onPressed: canSend ? onCreatePoll : null,
+                  tooltip: 'Create poll',
+                  icon: const Icon(Icons.poll_outlined),
                 ),
                 Expanded(
                   child: Shortcuts(

@@ -2098,6 +2098,67 @@ void main() {
     await harness.close();
   });
 
+  test(
+    'creates regular and quiz polls through TDLib inputMessagePoll',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+
+      final regular = harness.client.sendPoll(
+        chatId: const ChatId(55),
+        question: 'Which platform?',
+        options: const ['Windows', 'Android'],
+        idempotencyKey: 'poll-regular',
+        isAnonymous: false,
+        allowsMultipleAnswers: true,
+      );
+      final regularRequest = await harness.nextRequest('sendMessage');
+      final regularContent =
+          regularRequest.body['input_message_content'] as Map<String, dynamic>;
+      expect(regularContent['@type'], 'inputMessagePoll');
+      expect(regularContent['question']['text'], 'Which platform?');
+      expect(regularContent['options'], hasLength(2));
+      expect(regularContent['options'][0]['text']['text'], 'Windows');
+      expect(regularContent['is_anonymous'], isFalse);
+      expect(regularContent['allows_multiple_answers'], isTrue);
+      expect(regularContent['type']['@type'], 'inputPollTypeRegular');
+      harness.respond(
+        regularRequest,
+        _textMessage(id: 7101, isFromOffline: false),
+      );
+      await regular;
+
+      final sentBeforeQuiz = harness.native.sent.length;
+      final quiz = harness.client.sendPoll(
+        chatId: const ChatId(55),
+        question: 'Pick the answer',
+        options: const ['Correct', 'Wrong'],
+        idempotencyKey: 'poll-quiz',
+        isQuiz: true,
+        correctOptionId: 0,
+        explanation: 'The first option is correct.',
+      );
+      final quizRequest = await harness.nextRequest(
+        'sendMessage',
+        afterIndex: sentBeforeQuiz,
+      );
+      final quizContent =
+          quizRequest.body['input_message_content'] as Map<String, dynamic>;
+      expect(quizContent['type']['@type'], 'inputPollTypeQuiz');
+      expect(quizContent['type']['correct_option_ids'], [0]);
+      expect(
+        quizContent['type']['explanation']['text'],
+        'The first option is correct.',
+      );
+      harness.respond(
+        quizRequest,
+        _textMessage(id: 7102, isFromOffline: false),
+      );
+      await quiz;
+      await harness.close();
+    },
+  );
+
   test('maps poll history content and live poll updates', () async {
     final harness = _Harness();
     await harness.start();

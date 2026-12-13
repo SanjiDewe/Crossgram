@@ -325,6 +325,9 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         onVotePoll: _pollPort == null || _operationInProgress
             ? null
             : (message, optionIds) => _setPollAnswer(message, optionIds),
+        onCreatePoll: _pollPort == null || _operationInProgress
+            ? null
+            : () => unawaited(_openPollComposer()),
         onInlineButton: _botPort == null || _operationInProgress
             ? null
             : (message, button) => _pressInlineButton(message, button),
@@ -548,6 +551,29 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       messageId: message.identity.messageId,
       optionIds: optionIds,
     );
+  }
+
+  Future<void> _openPollComposer() async {
+    final result = await showDialog<_PollDraft>(
+      context: context,
+      builder: (_) => const _PollComposerDialog(),
+    );
+    if (result == null || !mounted) return;
+    await _runOperation(() async {
+      await _pollPort!.sendPoll(
+        chatId: _chatId,
+        question: result.question,
+        options: result.options,
+        isAnonymous: result.isAnonymous,
+        allowsMultipleAnswers: result.allowsMultipleAnswers,
+        allowsRevoting: result.allowsRevoting,
+        isQuiz: result.isQuiz,
+        correctOptionId: result.correctOptionId,
+        explanation: result.explanation,
+        idempotencyKey:
+            'poll-${_chatId.value}-${DateTime.now().microsecondsSinceEpoch}',
+      );
+    });
   }
 
   TelegramBotPort? get _botPort =>
@@ -1445,4 +1471,169 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         ),
       );
   }
+}
+
+final class _PollDraft {
+  const _PollDraft({
+    required this.question,
+    required this.options,
+    required this.isAnonymous,
+    required this.allowsMultipleAnswers,
+    required this.allowsRevoting,
+    required this.isQuiz,
+    required this.correctOptionId,
+    required this.explanation,
+  });
+
+  final String question;
+  final List<String> options;
+  final bool isAnonymous;
+  final bool allowsMultipleAnswers;
+  final bool allowsRevoting;
+  final bool isQuiz;
+  final int? correctOptionId;
+  final String explanation;
+}
+
+final class _PollComposerDialog extends StatefulWidget {
+  const _PollComposerDialog();
+
+  @override
+  State<_PollComposerDialog> createState() => _PollComposerDialogState();
+}
+
+final class _PollComposerDialogState extends State<_PollComposerDialog> {
+  final _question = TextEditingController();
+  final _options = List.generate(4, (_) => TextEditingController());
+  final _explanation = TextEditingController();
+  bool _anonymous = true;
+  bool _multiple = false;
+  bool _revoting = false;
+  bool _quiz = false;
+  int _correct = 0;
+  String? _error;
+
+  @override
+  void dispose() {
+    _question.dispose();
+    for (final option in _options) {
+      option.dispose();
+    }
+    _explanation.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final question = _question.text.trim();
+    final options = _options
+        .map((controller) => controller.text.trim())
+        .where((value) => value.isNotEmpty)
+        .toList(growable: false);
+    if (question.isEmpty || options.length < 2) {
+      setState(() => _error = 'Enter a question and at least two options.');
+      return;
+    }
+    if (_quiz && _correct >= options.length) {
+      setState(() => _error = 'Choose a valid correct answer.');
+      return;
+    }
+    Navigator.of(context).pop(
+      _PollDraft(
+        question: question,
+        options: options,
+        isAnonymous: _anonymous,
+        allowsMultipleAnswers: _multiple && !_quiz,
+        allowsRevoting: _revoting && !_quiz,
+        isQuiz: _quiz,
+        correctOptionId: _quiz ? _correct : null,
+        explanation: _explanation.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Create poll'),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _question,
+            autofocus: true,
+            maxLength: 255,
+            decoration: const InputDecoration(labelText: 'Question'),
+          ),
+          for (var index = 0; index < _options.length; index++)
+            TextField(
+              controller: _options[index],
+              maxLength: 100,
+              decoration: InputDecoration(labelText: 'Option ${index + 1}'),
+            ),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Anonymous'),
+            value: _anonymous,
+            onChanged: (value) => setState(() => _anonymous = value ?? true),
+          ),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Allow multiple answers'),
+            value: _multiple,
+            onChanged: _quiz
+                ? null
+                : (value) => setState(() => _multiple = value ?? false),
+          ),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Allow revoting'),
+            value: _revoting,
+            onChanged: _quiz
+                ? null
+                : (value) => setState(() => _revoting = value ?? false),
+          ),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Quiz'),
+            value: _quiz,
+            onChanged: (value) => setState(() => _quiz = value ?? false),
+          ),
+          if (_quiz) ...[
+            DropdownButtonFormField<int>(
+              initialValue: _correct,
+              decoration: const InputDecoration(labelText: 'Correct answer'),
+              items: [
+                for (var index = 0; index < _options.length; index++)
+                  DropdownMenuItem(
+                    value: index,
+                    child: Text('Option ${index + 1}'),
+                  ),
+              ],
+              onChanged: (value) => setState(() => _correct = value ?? 0),
+            ),
+            TextField(
+              controller: _explanation,
+              maxLength: 200,
+              decoration: const InputDecoration(labelText: 'Explanation'),
+            ),
+          ],
+          if (_error case final error?)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                error,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(onPressed: _submit, child: const Text('Create')),
+    ],
+  );
 }
