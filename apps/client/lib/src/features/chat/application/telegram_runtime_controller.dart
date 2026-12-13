@@ -1057,6 +1057,7 @@ final class TelegramRuntimeController extends ChangeNotifier {
   }
 
   Future<void> _translateAndNotify(TelegramMessageUpdate update) async {
+    if (update.isSecretChat) return;
     await _incomingTranslation.onTelegramMessage(update);
     _refreshThreadMessages(update.chatId);
     notifyListeners();

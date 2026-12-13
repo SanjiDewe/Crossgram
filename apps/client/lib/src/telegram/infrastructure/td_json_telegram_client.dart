@@ -2485,7 +2485,7 @@ final class TdJsonTelegramClient
         'use_file_database': true,
         'use_chat_info_database': true,
         'use_message_database': true,
-        'use_secret_chats': false,
+        'use_secret_chats': configuration.useSecretChats,
         'api_id': configuration.apiId,
         'api_hash': configuration.apiHash,
         'system_language_code': configuration.systemLanguageCode,
@@ -2637,6 +2637,7 @@ final class TdJsonTelegramClient
       dateUnixSeconds: _asInt(message['date']),
       isOutgoing: isOutgoing,
       delivery: delivery,
+      isSecretChat: _chatSummaries[chatId]?.kind == TelegramChatKind.secretChat,
       status: _messageStatus(message),
       mediaAlbumId: _positiveInt(message['media_album_id']),
       canRetry: _messageCanRetry(message),
@@ -2809,6 +2810,8 @@ final class TdJsonTelegramClient
           delivery: _liveUpdates
               ? TelegramUpdateDelivery.live
               : TelegramUpdateDelivery.synchronized,
+          isSecretChat:
+              _chatSummaries[chatId]?.kind == TelegramChatKind.secretChat,
           status: TelegramMessageStatus.sent,
           mediaAlbumId: _positiveInt(message['media_album_id']),
           canRetry: false,
@@ -3733,6 +3736,7 @@ final class TdJsonTelegramClient
   static TelegramChatKind? _mapChatKind(Map<String, dynamic> type) =>
       switch (type['@type']) {
         'chatTypePrivate' => TelegramChatKind.privateChat,
+        'chatTypeSecret' => TelegramChatKind.secretChat,
         'chatTypeBasicGroup' => TelegramChatKind.basicGroup,
         'chatTypeSupergroup' =>
           type['is_channel'] == true

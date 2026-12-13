@@ -1490,6 +1490,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
 
   static IconData _chatIcon(TelegramChatKind kind) => switch (kind) {
     TelegramChatKind.privateChat => Icons.person_outline,
+    TelegramChatKind.secretChat => Icons.lock_outline,
     TelegramChatKind.basicGroup => Icons.group_outlined,
     TelegramChatKind.supergroup => Icons.groups_outlined,
     TelegramChatKind.channel => Icons.campaign_outlined,

@@ -97,7 +97,13 @@ final class TelegramChatFolder {
 /// A supergroup whose TDLib `is_channel` flag is true is represented as a
 /// channel, since Telegram exposes channels and supergroups through the same
 /// underlying peer constructor.
-enum TelegramChatKind { privateChat, basicGroup, supergroup, channel }
+enum TelegramChatKind {
+  privateChat,
+  secretChat,
+  basicGroup,
+  supergroup,
+  channel,
+}
 
 enum TelegramUserPresenceKind {
   online,
@@ -702,6 +708,7 @@ final class TelegramMessageUpdate extends TelegramUpdate {
     this.replyToMessageId,
     this.poll,
     this.replyMarkup,
+    this.isSecretChat = false,
   });
 
   final ChatId chatId;
@@ -724,6 +731,10 @@ final class TelegramMessageUpdate extends TelegramUpdate {
   final int? replyToMessageId;
   final TelegramPoll? poll;
   final TelegramReplyMarkup? replyMarkup;
+
+  /// True only when TDLib identifies the containing chat as a secret chat.
+  /// Secret messages must never enter translation or backend pipelines.
+  final bool isSecretChat;
 }
 
 final class TelegramPollUpdate extends TelegramUpdate {

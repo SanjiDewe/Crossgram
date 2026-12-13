@@ -13,6 +13,7 @@ final class TelegramClientConfiguration {
     required this.systemVersion,
     required this.applicationVersion,
     this.useTestDc = false,
+    this.useSecretChats = false,
   });
 
   final int apiId;
@@ -25,6 +26,10 @@ final class TelegramClientConfiguration {
   final String systemVersion;
   final String applicationVersion;
   final bool useTestDc;
+
+  /// Kept disabled until the secret-chat lifecycle and plaintext isolation
+  /// gates are enabled by the application composition root.
+  final bool useSecretChats;
 }
 
 final class TelegramSendOutcomeUnknown implements Exception {
