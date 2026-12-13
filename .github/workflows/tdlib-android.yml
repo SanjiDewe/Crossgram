@@ -2,7 +2,7 @@ name: Official TDLib Android and Flutter integration
 
 on:
   push:
-    branches: [main]
+    branches: [main, Crossgram-AndroidTest-Firebase]
     paths:
       - "apps/client/android/**"
       - "apps/client/pubspec.yaml"
