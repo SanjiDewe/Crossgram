@@ -10,7 +10,7 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
-  String get appTitle => 'Sanovabase';
+  String get appTitle => 'Crossgram';
 
   @override
   String get settings => 'Ayarlar';
@@ -526,7 +526,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get disconnectDeviceDescription =>
-      'Bu, Sanovabase oturumunu iptal eder ve yerel Telegram veritabanını, şifreleme anahtarını, önbelleği ve belirteçleri bu cihazdan siler. Fatura ve ödeme geçmişi arka uçta kalır.';
+      'Bu, Crossgram oturumunu iptal eder ve yerel Telegram veritabanını, şifreleme anahtarını, önbelleği ve belirteçleri bu cihazdan siler. Fatura ve ödeme geçmişi arka uçta kalır.';
 
   @override
   String get accountDisconnected => 'Hesabın bağlantısı kesildi.';
@@ -545,7 +545,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get disconnectBackendFailed =>
-      'Sanovabase oturum kapatmayı doğrulayamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.';
+      'Crossgram oturum kapatmayı doğrulayamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.';
 
   @override
   String get disconnectTelegramCleanupFailed =>
@@ -768,15 +768,15 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get telegramSessionRecoveryMessage =>
-      'Sanovabase bu cihazdaki Telegram oturumunu açamıyor. Bulut sohbetleriniz Telegram hesabınızda kalır. Burada yeni bir oturum kurabilirsiniz; bu cihazdaki sohbet kopyası ve geçici dosyalar silinir. Telegram hesabınız silinmez.';
+      'Crossgram bu cihazdaki Telegram oturumunu açamıyor. Bulut sohbetleriniz Telegram hesabınızda kalır. Burada yeni bir oturum kurabilirsiniz; bu cihazdaki sohbet kopyası ve geçici dosyalar silinir. Telegram hesabınız silinmez.';
 
   @override
   String get telegramSessionRecoveryConfirmation =>
-      'Sanovabase bu cihazda saklanan Telegram kopyasını silip yeni bir oturum hazırlayacak. Telegram\'a yeniden giriş yapmanız gerekir. Hesabınız ve bulut sohbetleriniz silinmez.';
+      'Crossgram bu cihazda saklanan Telegram kopyasını silip yeni bir oturum hazırlayacak. Telegram\'a yeniden giriş yapmanız gerekir. Hesabınız ve bulut sohbetleriniz silinmez.';
 
   @override
   String get telegramSessionRecoveryFailed =>
-      'Sanovabase yeni bir oturum hazırlayamadı. Diğer Sanovabase pencerelerini kapatıp yeniden deneyin.';
+      'Crossgram yeni bir oturum hazırlayamadı. Diğer Crossgram pencerelerini kapatıp yeniden deneyin.';
 
   @override
   String get reconnectTelegram => 'Telegram\'ı yeniden bağla';
@@ -891,4 +891,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get profileMedia => 'Medya';
+
+  @override
+  String get aboutSection => 'About';
+
+  @override
+  String get developedBySanovabase => 'Developed by Sanovabase';
 }

@@ -108,7 +108,7 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
         widget.accountUnlink ?? widget.composition?.accountUnlink;
     return MaterialApp(
       navigatorKey: _navigatorKey,
-      title: 'Sanovabase',
+      title: 'Crossgram',
       debugShowCheckedModeBanner: false,
       locale: widget.applicationLanguage?.locale ?? const Locale('en'),
       supportedLocales: ApplicationLanguageController.supportedLocales,

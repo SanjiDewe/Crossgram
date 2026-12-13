@@ -57,7 +57,7 @@ void main() {
 
       expect(notifications.initializeCalls, 1);
       expect(notifications.shown, hasLength(1));
-      expect(notifications.shown.single.title, 'Sanovabase');
+      expect(notifications.shown.single.title, 'Crossgram');
       expect(notifications.shown.single.id, 99);
       expect(notifications.shown.single.body, 'New message');
       expect(notifications.removed, [99]);

@@ -10,7 +10,7 @@ class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
-  String get appTitle => 'Sanovabase';
+  String get appTitle => 'Crossgram';
 
   @override
   String get settings => 'Ajustes';
@@ -527,7 +527,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get disconnectDeviceDescription =>
-      'Esto revoca la sesión de Sanovabase y elimina la base de datos local de Telegram, la clave de cifrado, el caché y los tokens de este dispositivo. El historial de facturas y pagos permanece en el backend.';
+      'Esto revoca la sesión de Crossgram y elimina la base de datos local de Telegram, la clave de cifrado, el caché y los tokens de este dispositivo. El historial de facturas y pagos permanece en el backend.';
 
   @override
   String get accountDisconnected => 'Cuenta desconectada.';
@@ -546,7 +546,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get disconnectBackendFailed =>
-      'Sanovabase no pudo confirmar el cierre de sesión. Comprueba tu conexión a Internet e inténtalo de nuevo.';
+      'Crossgram no pudo confirmar el cierre de sesión. Comprueba tu conexión a Internet e inténtalo de nuevo.';
 
   @override
   String get disconnectTelegramCleanupFailed =>
@@ -772,15 +772,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get telegramSessionRecoveryMessage =>
-      'Sanovabase no puede abrir la sesión de Telegram en este dispositivo. Tus chats en la nube siguen en tu cuenta de Telegram. Puedes configurar una sesión nueva aquí; se eliminarán la copia local de los chats y los archivos temporales de este dispositivo. Tu cuenta de Telegram no se eliminará.';
+      'Crossgram no puede abrir la sesión de Telegram en este dispositivo. Tus chats en la nube siguen en tu cuenta de Telegram. Puedes configurar una sesión nueva aquí; se eliminarán la copia local de los chats y los archivos temporales de este dispositivo. Tu cuenta de Telegram no se eliminará.';
 
   @override
   String get telegramSessionRecoveryConfirmation =>
-      'Sanovabase eliminará la copia de Telegram de este dispositivo y preparará una sesión nueva. Tendrás que volver a iniciar sesión en Telegram. No se eliminarán tu cuenta ni tus chats en la nube.';
+      'Crossgram eliminará la copia de Telegram de este dispositivo y preparará una sesión nueva. Tendrás que volver a iniciar sesión en Telegram. No se eliminarán tu cuenta ni tus chats en la nube.';
 
   @override
   String get telegramSessionRecoveryFailed =>
-      'Sanovabase no pudo preparar una sesión nueva. Cierra las demás ventanas de Sanovabase e inténtalo de nuevo.';
+      'Crossgram no pudo preparar una sesión nueva. Cierra las demás ventanas de Crossgram e inténtalo de nuevo.';
 
   @override
   String get reconnectTelegram => 'Volver a conectar Telegram';
@@ -898,4 +898,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get profileMedia => 'Multimedia';
+
+  @override
+  String get aboutSection => 'About';
+
+  @override
+  String get developedBySanovabase => 'Developed by Sanovabase';
 }

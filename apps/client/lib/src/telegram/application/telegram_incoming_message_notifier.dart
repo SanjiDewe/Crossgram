@@ -81,7 +81,7 @@ final class TelegramIncomingMessageNotifier {
     );
     unawaited(
       _notifications
-          .showIncoming(id: id, title: 'Sanovabase', body: 'New message')
+          .showIncoming(id: id, title: 'Crossgram', body: 'New message')
           .catchError((Object _) {}),
     );
   }

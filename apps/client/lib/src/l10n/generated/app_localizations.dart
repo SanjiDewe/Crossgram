@@ -126,7 +126,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'Sanovabase'**
+  /// **'Crossgram'**
   String get appTitle;
 
   /// No description provided for @settings.
@@ -1067,7 +1067,7 @@ abstract class AppLocalizations {
   /// No description provided for @disconnectDeviceDescription.
   ///
   /// In en, this message translates to:
-  /// **'This signs you out of Sanovabase and removes the local chat copy and temporary files from this device. Cloud chats, invoices, and payment history remain in your accounts. You will need to sign in again to use the app.'**
+  /// **'This signs you out of Crossgram and removes the local chat copy and temporary files from this device. Cloud chats, invoices, and payment history remain in your accounts. You will need to sign in again to use the app.'**
   String get disconnectDeviceDescription;
 
   /// No description provided for @accountDisconnected.
@@ -1097,7 +1097,7 @@ abstract class AppLocalizations {
   /// No description provided for @disconnectBackendFailed.
   ///
   /// In en, this message translates to:
-  /// **'Sanovabase could not confirm sign-out. Check your internet connection and try again.'**
+  /// **'Crossgram could not confirm sign-out. Check your internet connection and try again.'**
   String get disconnectBackendFailed;
 
   /// No description provided for @disconnectTelegramCleanupFailed.
@@ -1499,19 +1499,19 @@ abstract class AppLocalizations {
   /// No description provided for @telegramSessionRecoveryMessage.
   ///
   /// In en, this message translates to:
-  /// **'Sanovabase cannot open the Telegram session on this device. Your cloud chats remain in your Telegram account. You can set up a fresh session here; the local chat copy and temporary files on this device will be removed. Your Telegram account will not be deleted.'**
+  /// **'Crossgram cannot open the Telegram session on this device. Your cloud chats remain in your Telegram account. You can set up a fresh session here; the local chat copy and temporary files on this device will be removed. Your Telegram account will not be deleted.'**
   String get telegramSessionRecoveryMessage;
 
   /// No description provided for @telegramSessionRecoveryConfirmation.
   ///
   /// In en, this message translates to:
-  /// **'Sanovabase will remove the Telegram copy stored on this device and prepare a new session. You will need to sign in to Telegram again. Your account and cloud chats will not be deleted.'**
+  /// **'Crossgram will remove the Telegram copy stored on this device and prepare a new session. You will need to sign in to Telegram again. Your account and cloud chats will not be deleted.'**
   String get telegramSessionRecoveryConfirmation;
 
   /// No description provided for @telegramSessionRecoveryFailed.
   ///
   /// In en, this message translates to:
-  /// **'Sanovabase could not prepare a new session. Close any other Sanovabase windows, then try again.'**
+  /// **'Crossgram could not prepare a new session. Close any other Crossgram windows, then try again.'**
   String get telegramSessionRecoveryFailed;
 
   /// No description provided for @reconnectTelegram.
@@ -1729,6 +1729,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Media'**
   String get profileMedia;
+
+  /// No description provided for @aboutSection.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get aboutSection;
+
+  /// No description provided for @developedBySanovabase.
+  ///
+  /// In en, this message translates to:
+  /// **'Developed by Sanovabase'**
+  String get developedBySanovabase;
 }
 
 class _AppLocalizationsDelegate

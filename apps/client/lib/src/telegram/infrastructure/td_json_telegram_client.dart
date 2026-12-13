@@ -873,7 +873,7 @@ final class TdJsonTelegramClient
       'parameters': {
         '@type': 'webAppOpenParameters',
         'theme': null,
-        'application_name': 'Sanovabase',
+        'application_name': 'Crossgram',
         'mode': {'@type': 'webAppOpenModeFullSize'},
       },
     });

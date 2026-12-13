@@ -107,6 +107,24 @@ jobs:
           if (-not (Get-Command unzip.exe -ErrorAction SilentlyContinue)) {
             throw "unzip.exe is required by subosito/flutter-action but was not found after installation"
           }
+      - name: Install pinned NuGet for Flutter Windows plugins
+        shell: pwsh
+        run: |
+          # webview_flutter_windows currently falls back to a removed v7.6.0
+          # distribution URL when NuGet is absent. Put a verified available
+          # NuGet binary on PATH so the plugin never uses that fallback.
+          $nugetVersion = '8.0.1'
+          $nugetUrl = "https://dist.nuget.org/win-x86-commandline/$nugetVersion/nuget.exe"
+          $expectedSha256 = '9d5477e6945035f9200391f20e42446590f8eab173a0fef5dd34c00e6f2e67b7'
+          $nugetPath = Join-Path $env:RUNNER_TEMP 'nuget.exe'
+          Invoke-WebRequest -Uri $nugetUrl -OutFile $nugetPath
+          $actualSha256 = (Get-FileHash -LiteralPath $nugetPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualSha256 -ne $expectedSha256) {
+            throw "NuGet SHA-256 mismatch: $actualSha256 (expected $expectedSha256)"
+          }
+          & $nugetPath help | Out-Null
+          "PATH=$env:RUNNER_TEMP;$env:PATH" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "Pinned NuGet ${nugetVersion}: $nugetPath ($actualSha256)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:

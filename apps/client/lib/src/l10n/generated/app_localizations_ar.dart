@@ -10,7 +10,7 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
-  String get appTitle => 'سانوفابيز';
+  String get appTitle => 'Crossgram';
 
   @override
   String get settings => 'الإعدادات';
@@ -526,7 +526,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get disconnectDeviceDescription =>
-      'يؤدي هذا إلى إلغاء جلسة Sanovabase وحذف قاعدة بيانات Telegram المحلية ومفتاح التشفير وذاكرة التخزين المؤقت والرموز المميزة من هذا الجهاز. يظل سجل الفاتورة والدفع في الواجهة الخلفية.';
+      'يؤدي هذا إلى إلغاء جلسة Crossgram وحذف قاعدة بيانات Telegram المحلية ومفتاح التشفير وذاكرة التخزين المؤقت والرموز المميزة من هذا الجهاز. يظل سجل الفاتورة والدفع في الواجهة الخلفية.';
 
   @override
   String get accountDisconnected => 'تم قطع الاتصال بالحساب.';
@@ -545,7 +545,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get disconnectBackendFailed =>
-      'تعذر على Sanovabase تأكيد تسجيل الخروج. تحقق من اتصال الإنترنت وحاول مرة أخرى.';
+      'تعذر على Crossgram تأكيد تسجيل الخروج. تحقق من اتصال الإنترنت وحاول مرة أخرى.';
 
   @override
   String get disconnectTelegramCleanupFailed =>
@@ -765,15 +765,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get telegramSessionRecoveryMessage =>
-      'يتعذر على Sanovabase فتح جلسة Telegram على هذا الجهاز. ستبقى محادثاتك السحابية محفوظة في حساب Telegram. يمكنك إعداد جلسة جديدة هنا؛ وستُحذف نسخة المحادثات والملفات المؤقتة من هذا الجهاز. لن يُحذف حساب Telegram.';
+      'يتعذر على Crossgram فتح جلسة Telegram على هذا الجهاز. ستبقى محادثاتك السحابية محفوظة في حساب Telegram. يمكنك إعداد جلسة جديدة هنا؛ وستُحذف نسخة المحادثات والملفات المؤقتة من هذا الجهاز. لن يُحذف حساب Telegram.';
 
   @override
   String get telegramSessionRecoveryConfirmation =>
-      'سيحذف Sanovabase نسخة Telegram المحفوظة على هذا الجهاز ويُعد جلسة جديدة. ستحتاج إلى تسجيل الدخول إلى Telegram مرة أخرى. لن يُحذف حسابك أو محادثاتك السحابية.';
+      'سيحذف Crossgram نسخة Telegram المحفوظة على هذا الجهاز ويُعد جلسة جديدة. ستحتاج إلى تسجيل الدخول إلى Telegram مرة أخرى. لن يُحذف حسابك أو محادثاتك السحابية.';
 
   @override
   String get telegramSessionRecoveryFailed =>
-      'تعذر على Sanovabase إعداد جلسة جديدة. أغلق نوافذ Sanovabase الأخرى ثم حاول مرة أخرى.';
+      'تعذر على Crossgram إعداد جلسة جديدة. أغلق نوافذ Crossgram الأخرى ثم حاول مرة أخرى.';
 
   @override
   String get reconnectTelegram => 'أعِد ربط Telegram';
@@ -888,4 +888,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get profileMedia => 'الوسائط';
+
+  @override
+  String get aboutSection => 'About';
+
+  @override
+  String get developedBySanovabase => 'Developed by Sanovabase';
 }
