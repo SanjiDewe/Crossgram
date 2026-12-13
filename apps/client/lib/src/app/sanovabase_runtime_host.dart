@@ -193,7 +193,7 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
                       );
                     }
                     return MaterialApp(
-                      title: 'Sanovabase',
+                      title: 'Crossgram',
                       debugShowCheckedModeBanner: false,
                       locale: session.applicationLanguage.locale,
                       supportedLocales:
@@ -256,7 +256,7 @@ class _BootstrapStatusApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Sanovabase',
+    title: 'Crossgram',
     debugShowCheckedModeBanner: false,
     locale: locale,
     supportedLocales: ApplicationLanguageController.supportedLocales,

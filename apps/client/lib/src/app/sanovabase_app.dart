@@ -13,6 +13,7 @@ import '../features/payment/presentation/payment_purchase_screen.dart';
 
 import 'package:sanovabase_client/src/features/chat/presentation/chat_list_screen.dart';
 import 'package:sanovabase_client/src/features/chat/presentation/composed_chat_screen.dart';
+import 'package:sanovabase_client/src/features/chat/presentation/telegram_calls_overlay.dart';
 import 'package:sanovabase_client/src/features/auth/application/telegram_login_presenter.dart';
 import 'package:sanovabase_client/src/features/auth/presentation/telegram_login_screen.dart';
 import 'package:sanovabase_client/src/features/auth/application/account_unlink_controller.dart';
@@ -107,7 +108,7 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
         widget.accountUnlink ?? widget.composition?.accountUnlink;
     return MaterialApp(
       navigatorKey: _navigatorKey,
-      title: 'Sanovabase',
+      title: 'Crossgram',
       debugShowCheckedModeBanner: false,
       locale: widget.applicationLanguage?.locale ?? const Locale('en'),
       supportedLocales: ApplicationLanguageController.supportedLocales,
@@ -154,6 +155,19 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
         useMaterial3: true,
       ),
       themeMode: ThemeMode.system,
+      builder: (context, child) {
+        final composition = widget.composition;
+        if (composition == null || child == null) {
+          return child ?? const SizedBox.shrink();
+        }
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            child,
+            TelegramCallsOverlay(coordinator: composition.calls),
+          ],
+        );
+      },
       home: Builder(
         builder: (context) {
           final runtime = widget.composition?.runtime;

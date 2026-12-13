@@ -191,7 +191,8 @@ final class _TelegramPeerProfileScreenState
                 (message) => switch (message.media!.kind) {
                   TelegramMediaKind.photo ||
                   TelegramMediaKind.video ||
-                  TelegramMediaKind.animation => true,
+                  TelegramMediaKind.animation ||
+                  TelegramMediaKind.sticker => true,
                   TelegramMediaKind.document ||
                   TelegramMediaKind.audio ||
                   TelegramMediaKind.voiceNote => false,
@@ -447,6 +448,7 @@ final class _TelegramPeerProfileScreenState
     TelegramMediaKind.audio => Icons.audiotrack_outlined,
     TelegramMediaKind.voiceNote => Icons.mic_none_outlined,
     TelegramMediaKind.animation => Icons.gif_box_outlined,
+    TelegramMediaKind.sticker => Icons.sticky_note_2_outlined,
   };
 
   static String _initials(String name) {

@@ -38,6 +38,7 @@ import '../telegram/application/telegram_voice_note_recorder_port.dart';
 import '../telegram/application/telegram_incoming_message_notifier.dart';
 import '../telegram/application/telegram_send_reconciliation.dart';
 import '../telegram/infrastructure/flutter_message_notification_port.dart';
+import '../telegram/infrastructure/telegram_calls_coordinator.dart';
 
 /// Creates one coherent graph of application services for a process.
 ///
@@ -73,7 +74,8 @@ final class SanovabaseCompositionRoot {
        notifications = TelegramIncomingMessageNotifier(
          updates: telegramClient.updates,
          notifications: notificationPort ?? FlutterMessageNotificationPort(),
-       ) {
+       ),
+       calls = TelegramCallsCoordinator(client: telegramClient) {
     final signer = DeviceRequestSigner(secrets: secrets);
     final auth = BackendAuthApi(
       baseUri: backendBaseUri,
@@ -184,6 +186,7 @@ final class SanovabaseCompositionRoot {
   late final TelegramRuntimeController runtime;
   late final IncomingTranslationController incomingTranslation;
   final TelegramIncomingMessageNotifier notifications;
+  final TelegramCallsCoordinator calls;
   Future<void>? _notificationStart;
   final _messageReducer = ChatMessageReducer();
 
@@ -193,9 +196,14 @@ final class SanovabaseCompositionRoot {
       });
 
   Future<void> close() async {
+    await calls.close();
     await notifications.close();
     await mediaAutoDownload?.close();
     await mediaNetwork.close();
+  }
+
+  Future<void> startCallsIfAvailable() async {
+    if (calls.isAvailable) await calls.start();
   }
 
   Future<void> clearNotifications() => notifications.clearAll();

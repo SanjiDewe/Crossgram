@@ -152,7 +152,7 @@ void main() {
 
       expect(find.byType(AccountUnlinkDialog), findsOneWidget);
       expect(
-        find.textContaining('Sanovabase could not confirm sign-out.'),
+        find.textContaining('Crossgram could not confirm sign-out.'),
         findsOneWidget,
       );
       await tester.tap(find.text('Continue'));

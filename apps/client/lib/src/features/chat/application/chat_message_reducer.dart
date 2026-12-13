@@ -40,6 +40,8 @@ final class LocalMessageState {
     this.reactions = const [],
     this.isPinned = false,
     this.replyToMessageId,
+    this.poll,
+    this.replyMarkup,
   });
 
   final MessageIdentity identity;
@@ -61,6 +63,8 @@ final class LocalMessageState {
   final List<TelegramMessageReaction> reactions;
   final bool isPinned;
   final int? replyToMessageId;
+  final TelegramPoll? poll;
+  final TelegramReplyMarkup? replyMarkup;
 
   LocalMessageState copyWith({
     String? originalText,
@@ -85,6 +89,8 @@ final class LocalMessageState {
     List<TelegramMessageReaction>? reactions,
     bool? isPinned,
     int? replyToMessageId,
+    TelegramPoll? poll,
+    TelegramReplyMarkup? replyMarkup,
   }) {
     return LocalMessageState(
       identity: identity,
@@ -114,6 +120,8 @@ final class LocalMessageState {
       reactions: reactions ?? this.reactions,
       isPinned: isPinned ?? this.isPinned,
       replyToMessageId: replyToMessageId ?? this.replyToMessageId,
+      poll: poll ?? this.poll,
+      replyMarkup: replyMarkup ?? this.replyMarkup,
     );
   }
 }
@@ -192,6 +200,8 @@ final class ChatMessageReducer {
         reactions: update.reactions,
         isPinned: update.isPinned ?? false,
         replyToMessageId: update.replyToMessageId,
+        poll: update.poll,
+        replyMarkup: update.replyMarkup,
       );
       _messages[identity] = inserted;
       return MessageReduction(message: inserted, inserted: true);
@@ -202,7 +212,9 @@ final class ChatMessageReducer {
     final contentUnchanged =
         existing.originalText == update.text &&
         existing.media == update.media &&
-        existing.unsupportedContentType == update.unsupportedContentType;
+        existing.unsupportedContentType == update.unsupportedContentType &&
+        existing.poll == update.poll &&
+        existing.replyMarkup == update.replyMarkup;
     if (contentUnchanged) {
       if ((update.sender == null || existing.sender == update.sender) &&
           (update.mediaAlbumId == null ||
@@ -224,6 +236,8 @@ final class ChatMessageReducer {
             : update.reactions,
         isPinned: update.isPinned ?? existing.isPinned,
         replyToMessageId: update.replyToMessageId ?? existing.replyToMessageId,
+        poll: update.poll ?? existing.poll,
+        replyMarkup: update.replyMarkup ?? existing.replyMarkup,
       );
       _messages[identity] = withMetadata;
       return MessageReduction(message: withMetadata, inserted: false);
@@ -246,6 +260,8 @@ final class ChatMessageReducer {
           : update.reactions,
       isPinned: update.isPinned ?? existing.isPinned,
       replyToMessageId: update.replyToMessageId ?? existing.replyToMessageId,
+      poll: update.poll ?? existing.poll,
+      replyMarkup: update.replyMarkup ?? existing.replyMarkup,
       translationPhase: LocalTranslationPhase.none,
       clearTranslatedText: true,
       clearRequestKey: true,
@@ -264,6 +280,16 @@ final class ChatMessageReducer {
     if (existing == null) return false;
     _messages[identity] = existing.copyWith(reactions: update.reactions);
     return true;
+  }
+
+  bool applyPoll(TelegramPollUpdate update) {
+    var changed = false;
+    for (final entry in _messages.entries.toList(growable: false)) {
+      if (entry.value.poll?.id != update.poll.id) continue;
+      _messages[entry.key] = entry.value.copyWith(poll: update.poll);
+      changed = true;
+    }
+    return changed;
   }
 
   bool applyPinned(TelegramMessagePinnedUpdate update) {

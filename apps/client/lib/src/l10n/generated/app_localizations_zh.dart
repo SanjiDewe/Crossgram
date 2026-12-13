@@ -10,7 +10,7 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
-  String get appTitle => 'Sanovabase';
+  String get appTitle => 'Crossgram';
 
   @override
   String get settings => '设置';
@@ -510,7 +510,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get disconnectDeviceDescription =>
-      '这将撤销 Sanovabase 会话并从该设备中删除本地 Telegram 数据库、加密密钥、缓存和令牌。发票和付款历史记录保留在后端。';
+      '这将撤销 Crossgram 会话并从该设备中删除本地 Telegram 数据库、加密密钥、缓存和令牌。发票和付款历史记录保留在后端。';
 
   @override
   String get accountDisconnected => '帐户已断开连接。';
@@ -527,7 +527,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get disconnectAndDeleteLocalData => '断开连接并删除本地数据';
 
   @override
-  String get disconnectBackendFailed => 'Sanovabase 无法确认已退出登录。请检查网络连接后重试。';
+  String get disconnectBackendFailed => 'Crossgram 无法确认已退出登录。请检查网络连接后重试。';
 
   @override
   String get disconnectTelegramCleanupFailed =>
@@ -738,15 +738,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get telegramSessionRecoveryMessage =>
-      'Sanovabase 无法打开此设备上的 Telegram 会话。云端聊天仍保存在你的 Telegram 账号中。你可以在此设置新会话；此设备上的聊天副本和临时文件将被删除。你的 Telegram 账号不会被删除。';
+      'Crossgram 无法打开此设备上的 Telegram 会话。云端聊天仍保存在你的 Telegram 账号中。你可以在此设置新会话；此设备上的聊天副本和临时文件将被删除。你的 Telegram 账号不会被删除。';
 
   @override
   String get telegramSessionRecoveryConfirmation =>
-      'Sanovabase 将删除此设备上保存的 Telegram 副本并准备新会话。你需要重新登录 Telegram。账号和云端聊天不会被删除。';
+      'Crossgram 将删除此设备上保存的 Telegram 副本并准备新会话。你需要重新登录 Telegram。账号和云端聊天不会被删除。';
 
   @override
   String get telegramSessionRecoveryFailed =>
-      'Sanovabase 无法准备新会话。请关闭其他 Sanovabase 窗口后重试。';
+      'Crossgram 无法准备新会话。请关闭其他 Crossgram 窗口后重试。';
 
   @override
   String get reconnectTelegram => '重新连接 Telegram';
@@ -857,6 +857,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get profileMedia => '媒体';
+
+  @override
+  String get aboutSection => 'About';
+
+  @override
+  String get developedBySanovabase => 'Developed by Sanovabase';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -864,7 +870,7 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   AppLocalizationsZhCn() : super('zh_CN');
 
   @override
-  String get appTitle => 'Sanovabase';
+  String get appTitle => 'Crossgram';
 
   @override
   String get settings => '设置';
@@ -1333,7 +1339,7 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get disconnectDeviceDescription =>
-      '这将撤销 Sanovabase 会话并从该设备中删除本地 Telegram 数据库、加密密钥、缓存和令牌。发票和付款历史记录保留在后端。';
+      '这将撤销 Crossgram 会话并从该设备中删除本地 Telegram 数据库、加密密钥、缓存和令牌。发票和付款历史记录保留在后端。';
 
   @override
   String get accountDisconnected => '帐户已断开连接。';
@@ -1350,7 +1356,7 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get disconnectAndDeleteLocalData => '断开连接并删除本地数据';
 
   @override
-  String get disconnectBackendFailed => 'Sanovabase 无法确认已退出登录。请检查网络连接后重试。';
+  String get disconnectBackendFailed => 'Crossgram 无法确认已退出登录。请检查网络连接后重试。';
 
   @override
   String get disconnectTelegramCleanupFailed =>
@@ -1561,15 +1567,15 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get telegramSessionRecoveryMessage =>
-      'Sanovabase 无法打开此设备上的 Telegram 会话。云端聊天仍保存在你的 Telegram 账号中。你可以在此设置新会话；此设备上的聊天副本和临时文件将被删除。你的 Telegram 账号不会被删除。';
+      'Crossgram 无法打开此设备上的 Telegram 会话。云端聊天仍保存在你的 Telegram 账号中。你可以在此设置新会话；此设备上的聊天副本和临时文件将被删除。你的 Telegram 账号不会被删除。';
 
   @override
   String get telegramSessionRecoveryConfirmation =>
-      'Sanovabase 将删除此设备上保存的 Telegram 副本并准备新会话。你需要重新登录 Telegram。账号和云端聊天不会被删除。';
+      'Crossgram 将删除此设备上保存的 Telegram 副本并准备新会话。你需要重新登录 Telegram。账号和云端聊天不会被删除。';
 
   @override
   String get telegramSessionRecoveryFailed =>
-      'Sanovabase 无法准备新会话。请关闭其他 Sanovabase 窗口后重试。';
+      'Crossgram 无法准备新会话。请关闭其他 Crossgram 窗口后重试。';
 
   @override
   String get reconnectTelegram => '重新连接 Telegram';
@@ -1680,6 +1686,12 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get profileMedia => '媒体';
+
+  @override
+  String get aboutSection => 'About';
+
+  @override
+  String get developedBySanovabase => 'Developed by Sanovabase';
 }
 
 /// The translations for Chinese, as used in Hong Kong (`zh_HK`).
@@ -1687,7 +1699,7 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
   AppLocalizationsZhHk() : super('zh_HK');
 
   @override
-  String get appTitle => 'Sanovabase';
+  String get appTitle => 'Crossgram';
 
   @override
   String get settings => '設定';
@@ -2156,7 +2168,7 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get disconnectDeviceDescription =>
-      '這將撤銷 Sanovabase 會話並從該裝置中刪除本機 Telegram 資料庫、加密金鑰、快取和令牌。發票和付款記錄保留在後端。';
+      '這將撤銷 Crossgram 會話並從該裝置中刪除本機 Telegram 資料庫、加密金鑰、快取和令牌。發票和付款記錄保留在後端。';
 
   @override
   String get accountDisconnected => '帳戶已中斷連線。';
@@ -2173,7 +2185,7 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
   String get disconnectAndDeleteLocalData => '斷開連接並刪除本地數據';
 
   @override
-  String get disconnectBackendFailed => 'Sanovabase 無法確認已登出。請檢查網絡連線後再試。';
+  String get disconnectBackendFailed => 'Crossgram 無法確認已登出。請檢查網絡連線後再試。';
 
   @override
   String get disconnectTelegramCleanupFailed =>
@@ -2384,15 +2396,15 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get telegramSessionRecoveryMessage =>
-      'Sanovabase 無法在此裝置開啟 Telegram 工作階段。雲端聊天仍會保留在你的 Telegram 帳戶。你可以在此設定新工作階段；此裝置上的聊天副本及暫存檔案會被移除。你的 Telegram 帳戶不會被刪除。';
+      'Crossgram 無法在此裝置開啟 Telegram 工作階段。雲端聊天仍會保留在你的 Telegram 帳戶。你可以在此設定新工作階段；此裝置上的聊天副本及暫存檔案會被移除。你的 Telegram 帳戶不會被刪除。';
 
   @override
   String get telegramSessionRecoveryConfirmation =>
-      'Sanovabase 會移除此裝置上儲存的 Telegram 副本，並準備新的工作階段。你需要重新登入 Telegram。帳戶及雲端聊天不會被刪除。';
+      'Crossgram 會移除此裝置上儲存的 Telegram 副本，並準備新的工作階段。你需要重新登入 Telegram。帳戶及雲端聊天不會被刪除。';
 
   @override
   String get telegramSessionRecoveryFailed =>
-      'Sanovabase 無法準備新工作階段。請關閉其他 Sanovabase 視窗後再試。';
+      'Crossgram 無法準備新工作階段。請關閉其他 Crossgram 視窗後再試。';
 
   @override
   String get reconnectTelegram => '重新連接 Telegram';
@@ -2503,6 +2515,12 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get profileMedia => '媒體';
+
+  @override
+  String get aboutSection => 'About';
+
+  @override
+  String get developedBySanovabase => 'Developed by Sanovabase';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -2510,7 +2528,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   AppLocalizationsZhTw() : super('zh_TW');
 
   @override
-  String get appTitle => 'Sanovabase';
+  String get appTitle => 'Crossgram';
 
   @override
   String get settings => '設定';
@@ -2979,7 +2997,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get disconnectDeviceDescription =>
-      '這將撤銷 Sanovabase 會話並從該裝置中刪除本機 Telegram 資料庫、加密金鑰、快取和令牌。發票和付款記錄保留在後端。';
+      '這將撤銷 Crossgram 會話並從該裝置中刪除本機 Telegram 資料庫、加密金鑰、快取和令牌。發票和付款記錄保留在後端。';
 
   @override
   String get accountDisconnected => '帳戶已中斷連線。';
@@ -2996,7 +3014,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get disconnectAndDeleteLocalData => '斷開連接並刪除本地數據';
 
   @override
-  String get disconnectBackendFailed => 'Sanovabase 無法確認已登出。請檢查網路連線後再試一次。';
+  String get disconnectBackendFailed => 'Crossgram 無法確認已登出。請檢查網路連線後再試一次。';
 
   @override
   String get disconnectTelegramCleanupFailed =>
@@ -3207,15 +3225,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get telegramSessionRecoveryMessage =>
-      'Sanovabase 無法在此裝置開啟 Telegram 工作階段。雲端聊天仍會保留在你的 Telegram 帳號中。你可以在此設定新的工作階段；此裝置上的聊天副本和暫存檔案會被移除。你的 Telegram 帳號不會被刪除。';
+      'Crossgram 無法在此裝置開啟 Telegram 工作階段。雲端聊天仍會保留在你的 Telegram 帳號中。你可以在此設定新的工作階段；此裝置上的聊天副本和暫存檔案會被移除。你的 Telegram 帳號不會被刪除。';
 
   @override
   String get telegramSessionRecoveryConfirmation =>
-      'Sanovabase 會移除此裝置上儲存的 Telegram 副本，並準備新的工作階段。你需要重新登入 Telegram。帳號和雲端聊天不會被刪除。';
+      'Crossgram 會移除此裝置上儲存的 Telegram 副本，並準備新的工作階段。你需要重新登入 Telegram。帳號和雲端聊天不會被刪除。';
 
   @override
   String get telegramSessionRecoveryFailed =>
-      'Sanovabase 無法準備新的工作階段。請關閉其他 Sanovabase 視窗後再試一次。';
+      'Crossgram 無法準備新的工作階段。請關閉其他 Crossgram 視窗後再試一次。';
 
   @override
   String get reconnectTelegram => '重新連接 Telegram';
@@ -3326,4 +3344,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get profileMedia => '媒體';
+
+  @override
+  String get aboutSection => 'About';
+
+  @override
+  String get developedBySanovabase => 'Developed by Sanovabase';
 }

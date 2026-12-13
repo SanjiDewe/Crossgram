@@ -1490,6 +1490,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
 
   static IconData _chatIcon(TelegramChatKind kind) => switch (kind) {
     TelegramChatKind.privateChat => Icons.person_outline,
+    TelegramChatKind.secretChat => Icons.lock_outline,
     TelegramChatKind.basicGroup => Icons.group_outlined,
     TelegramChatKind.supergroup => Icons.groups_outlined,
     TelegramChatKind.channel => Icons.campaign_outlined,
@@ -1509,6 +1510,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
       TelegramMediaKind.audio => l10n.mediaAudio,
       TelegramMediaKind.voiceNote => l10n.mediaVoiceMessage,
       TelegramMediaKind.animation => l10n.mediaAnimation,
+      TelegramMediaKind.sticker => 'Sticker',
     };
   }
 
@@ -1533,6 +1535,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
       TelegramMediaKind.audio => l10n.mediaAudio,
       TelegramMediaKind.voiceNote => l10n.mediaVoiceMessage,
       TelegramMediaKind.animation => l10n.mediaAnimation,
+      TelegramMediaKind.sticker => 'Sticker',
       null => l10n.noMessages,
     };
   }

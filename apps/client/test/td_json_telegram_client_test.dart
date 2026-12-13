@@ -10,6 +10,10 @@ import 'package:sanovabase_client/src/telegram/application/telegram_chat_media_s
 import 'package:sanovabase_client/src/telegram/application/telegram_chat_search_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_send_reconciliation.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
+import 'package:sanovabase_client/src/telegram/domain/telegram_story_models.dart';
+import 'package:sanovabase_client/src/telegram/domain/telegram_payment_models.dart';
+import 'package:sanovabase_client/src/telegram/domain/telegram_secret_chat_models.dart';
+import 'package:sanovabase_client/src/telegram/domain/telegram_sticker_models.dart';
 import 'package:sanovabase_client/src/telegram/infrastructure/td_json_event_receiver.dart';
 import 'package:sanovabase_client/src/telegram/infrastructure/td_json_ffi.dart';
 import 'package:sanovabase_client/src/telegram/infrastructure/td_json_request_router.dart';
@@ -327,28 +331,132 @@ void main() {
     await harness.close();
   });
 
-  test('unknown TDLib content remains a visible message projection', () async {
+  test(
+    'maps Telegram sticker messages and sends sticker input content',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      final messages = <TelegramMessageUpdate>[];
+      final subscription = harness.client.updates
+          .where((update) => update is TelegramMessageUpdate)
+          .cast<TelegramMessageUpdate>()
+          .listen(messages.add);
+
+      harness.update({
+        '@type': 'updateNewMessage',
+        'message': {
+          ..._textMessage(id: 91, isFromOffline: false),
+          'content': {
+            '@type': 'messageSticker',
+            'sticker': {
+              '@type': 'sticker',
+              'id': 501,
+              'set_id': 601,
+              'width': 512,
+              'height': 512,
+              'emoji': '🙂',
+              'is_animated': false,
+              'is_video': false,
+              'sticker': {
+                '@type': 'file',
+                'id': 701,
+                'size': 100,
+                'local': {'is_downloading_completed': false},
+              },
+            },
+          },
+        },
+      });
+      await _waitUntil(() => messages.length == 1);
+      expect(messages.single.messageId, 91);
+      expect(messages.single.media?.kind, TelegramMediaKind.sticker);
+      expect(messages.single.media?.fileId, 701);
+      expect(messages.single.media?.stickerSetId, 601);
+
+      final sending = harness.client.sendSticker(
+        chatId: const ChatId(55),
+        sticker: const TelegramSticker(
+          id: 501,
+          setId: 601,
+          emoji: '🙂',
+          width: 512,
+          height: 512,
+          fileId: 701,
+        ),
+        idempotencyKey: 'sticker-test',
+      );
+      final request = await harness.nextRequest('sendMessage');
+      expect(
+        request.body['input_message_content']['@type'],
+        'inputMessageSticker',
+      );
+      expect(request.body['input_message_content']['sticker']['id'], 701);
+      harness.respond(request, _textMessage(id: 92, isFromOffline: false));
+      expect((await sending).messageId, 92);
+
+      await subscription.cancel();
+      await harness.close();
+    },
+  );
+
+  test('loads installed sticker sets and custom emoji documents', () async {
     final harness = _Harness();
     await harness.start();
-    final messages = <TelegramMessageUpdate>[];
-    final subscription = harness.client.updates
-        .where((update) => update is TelegramMessageUpdate)
-        .cast<TelegramMessageUpdate>()
-        .listen(messages.add);
 
-    harness.update({
-      '@type': 'updateNewMessage',
-      'message': {
-        ..._textMessage(id: 91, isFromOffline: false),
-        'content': {'@type': 'messageSticker'},
-      },
+    final setsFuture = harness.client.loadInstalledStickerSets();
+    final setsRequest = await harness.nextRequest('getInstalledStickerSets');
+    harness.respond(setsRequest, {
+      '@type': 'stickerSets',
+      'total_count': 1,
+      'sets': [
+        {
+          'id': 601,
+          'title': 'Test set',
+          'short_name': 'test',
+          'is_installed': true,
+        },
+      ],
+      'sticker_set_ids': [601],
     });
-    await _waitUntil(() => messages.length == 1);
-    expect(messages.single.messageId, 91);
-    expect(messages.single.text, isEmpty);
-    expect(messages.single.unsupportedContentType, 'messageSticker');
+    final setRequest = await harness.nextRequest('getStickerSet');
+    harness.respond(setRequest, {
+      '@type': 'stickerSet',
+      'id': 601,
+      'title': 'Test set',
+      'short_name': 'test',
+      'is_installed': true,
+      'stickers': [
+        {
+          'id': 501,
+          'set_id': 601,
+          'width': 512,
+          'height': 512,
+          'emoji': '🙂',
+          'sticker': {'@type': 'file', 'id': 701},
+        },
+      ],
+    });
+    final sets = await setsFuture;
+    expect(sets.single.id, 601);
+    expect(sets.single.stickers.single.fileId, 701);
 
-    await subscription.cancel();
+    final customFuture = harness.client.loadCustomEmojiStickers(['9001']);
+    final customRequest = await harness.nextRequest('getCustomEmojiStickers');
+    expect(customRequest.body['custom_emoji_ids'], ['9001']);
+    harness.respond(customRequest, {
+      '@type': 'stickers',
+      'stickers': [
+        {
+          'id': 801,
+          'custom_emoji_id': '9001',
+          'width': 100,
+          'height': 100,
+          'emoji': '✨',
+          'sticker': {'@type': 'file', 'id': 802},
+        },
+      ],
+    });
+    expect((await customFuture).single.customEmojiId, '9001');
     await harness.close();
   });
 
@@ -2080,6 +2188,428 @@ void main() {
     await timeoutHarness.close();
   });
 
+  test('sets poll answers using TDLib option positions', () async {
+    final harness = _Harness();
+    await harness.start();
+
+    final answer = harness.client.setPollAnswer(
+      chatId: const ChatId(55),
+      messageId: 7001,
+      optionIds: const [0, 2],
+    );
+    final request = await harness.nextRequest('setPollAnswer');
+    expect(request.body['chat_id'], 55);
+    expect(request.body['message_id'], 7001);
+    expect(request.body['option_ids'], [0, 2]);
+    harness.respond(request, {'@type': 'ok'});
+    await answer;
+    await harness.close();
+  });
+
+  test(
+    'creates regular and quiz polls through TDLib inputMessagePoll',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+
+      final regular = harness.client.sendPoll(
+        chatId: const ChatId(55),
+        question: 'Which platform?',
+        options: const ['Windows', 'Android'],
+        idempotencyKey: 'poll-regular',
+        isAnonymous: false,
+        allowsMultipleAnswers: true,
+      );
+      final regularRequest = await harness.nextRequest('sendMessage');
+      final regularContent =
+          regularRequest.body['input_message_content'] as Map<String, dynamic>;
+      expect(regularContent['@type'], 'inputMessagePoll');
+      expect(regularContent['question']['text'], 'Which platform?');
+      expect(regularContent['options'], hasLength(2));
+      expect(regularContent['options'][0]['text']['text'], 'Windows');
+      expect(regularContent['is_anonymous'], isFalse);
+      expect(regularContent['allows_multiple_answers'], isTrue);
+      expect(regularContent['type']['@type'], 'inputPollTypeRegular');
+      harness.respond(
+        regularRequest,
+        _textMessage(id: 7101, isFromOffline: false),
+      );
+      await regular;
+
+      final sentBeforeQuiz = harness.native.sent.length;
+      final quiz = harness.client.sendPoll(
+        chatId: const ChatId(55),
+        question: 'Pick the answer',
+        options: const ['Correct', 'Wrong'],
+        idempotencyKey: 'poll-quiz',
+        isQuiz: true,
+        correctOptionId: 0,
+        explanation: 'The first option is correct.',
+      );
+      final quizRequest = await harness.nextRequest(
+        'sendMessage',
+        afterIndex: sentBeforeQuiz,
+      );
+      final quizContent =
+          quizRequest.body['input_message_content'] as Map<String, dynamic>;
+      expect(quizContent['type']['@type'], 'inputPollTypeQuiz');
+      expect(quizContent['type']['correct_option_ids'], [0]);
+      expect(
+        quizContent['type']['explanation']['text'],
+        'The first option is correct.',
+      );
+      harness.respond(
+        quizRequest,
+        _textMessage(id: 7102, isFromOffline: false),
+      );
+      await quiz;
+      await harness.close();
+    },
+  );
+
+  test('maps poll history content and live poll updates', () async {
+    final harness = _Harness();
+    await harness.start();
+    final updates = <TelegramUpdate>[];
+    final subscription = harness.client.updates.listen(updates.add);
+
+    harness.update({
+      '@type': 'updateNewMessage',
+      'message': _pollMessage(id: 7001),
+    });
+    await _waitUntil(
+      () => updates.whereType<TelegramMessageUpdate>().isNotEmpty,
+    );
+    final message = updates.whereType<TelegramMessageUpdate>().single;
+    expect(message.poll?.question, 'Which platform?');
+    expect(message.poll?.options.map((option) => option.text), [
+      'Windows',
+      'Android',
+    ]);
+    expect(message.poll?.isQuiz, isTrue);
+    expect(message.poll?.correctOptionIds, [0]);
+    expect(message.poll?.explanation, 'TDLib says Windows.');
+
+    harness.update({
+      '@type': 'updatePoll',
+      'poll': {
+        '@type': 'poll',
+        'id': 42,
+        'question': {
+          '@type': 'formattedText',
+          'text': 'Which platform?',
+          'entities': [],
+        },
+        'options': [
+          {
+            '@type': 'pollOption',
+            'id': '0',
+            'text': {
+              '@type': 'formattedText',
+              'text': 'Windows',
+              'entities': [],
+            },
+            'voter_count': 2,
+            'vote_percentage': 100,
+            'is_chosen': true,
+            'is_being_chosen': false,
+          },
+        ],
+        'total_voter_count': 2,
+        'is_anonymous': true,
+        'type': {'@type': 'pollTypeRegular', 'allow_multiple_answers': false},
+        'allows_multiple_answers': false,
+        'allows_revoting': true,
+        'can_be_closed': false,
+        'is_closed': false,
+      },
+    });
+    await _waitUntil(() => updates.whereType<TelegramPollUpdate>().isNotEmpty);
+    final pollUpdate = updates.whereType<TelegramPollUpdate>().single;
+    expect(pollUpdate.poll.id, 42);
+    expect(pollUpdate.poll.options.single.isChosen, isTrue);
+
+    await subscription.cancel();
+    await harness.close();
+  });
+
+  test('uses TDLib story lifecycle and photo/video upload contracts', () async {
+    final harness = _Harness();
+    await harness.start();
+
+    final opening = harness.client.openStory(
+      posterChatId: const ChatId(55),
+      storyId: 801,
+    );
+    final openRequest = await harness.nextRequest('openStory');
+    expect(openRequest.body['story_poster_chat_id'], 55);
+    expect(openRequest.body['story_id'], 801);
+    harness.respond(openRequest, {'@type': 'ok'});
+    await opening;
+
+    final posting = harness.client.postPhotoStory(
+      chatId: const ChatId(55),
+      filePath: r'C:\\tmp\\story.jpg',
+      privacy: TelegramStoryPrivacy.everyone,
+      activePeriod: 86400,
+      protectContent: true,
+      caption: 'Story caption',
+    );
+    final postRequest = await harness.nextRequest('postStory');
+    expect(postRequest.body['chat_id'], 55);
+    expect(postRequest.body['content']['@type'], 'inputStoryContentPhoto');
+    expect(postRequest.body['content']['photo']['path'], r'C:\\tmp\\story.jpg');
+    expect(
+      postRequest.body['privacy_settings']['@type'],
+      'storyPrivacySettingsEveryone',
+    );
+    expect(postRequest.body['active_period'], 86400);
+    expect(postRequest.body['protect_content'], isTrue);
+    harness.respond(postRequest, _story(id: 802));
+    expect((await posting).storyId, 802);
+
+    final storyRequestCount = harness.native.sent.length;
+    final videoPosting = harness.client.postVideoStory(
+      chatId: const ChatId(55),
+      filePath: r'C:\\tmp\\story.mp4',
+      durationSeconds: 12.5,
+      privacy: TelegramStoryPrivacy.everyone,
+      activePeriod: 86400,
+      protectContent: false,
+    );
+    final videoRequest = await harness.nextRequest(
+      'postStory',
+      afterIndex: storyRequestCount,
+    );
+    expect(videoRequest.body['content']['@type'], 'inputStoryContentVideo');
+    expect(
+      videoRequest.body['content']['video']['path'],
+      r'C:\\tmp\\story.mp4',
+    );
+    expect(videoRequest.body['content']['duration'], 12.5);
+    harness.respond(videoRequest, _story(id: 803));
+    expect((await videoPosting).storyId, 803);
+
+    final closing = harness.client.closeStory(
+      posterChatId: const ChatId(55),
+      storyId: 802,
+    );
+    final closeRequest = await harness.nextRequest('closeStory');
+    harness.respond(closeRequest, {'@type': 'ok'});
+    await closing;
+    await harness.close();
+  });
+
+  test(
+    'uses Telegram invoice, Stars, and secret-chat TDLib contracts',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+
+      final invoice = harness.client.sendInvoice(
+        chatId: const ChatId(55),
+        invoice: const TelegramInvoiceDraft(
+          currency: 'USD',
+          priceParts: [TelegramPricePart(label: 'Plan', amount: 100)],
+          title: 'Plan',
+          description: 'Telegram invoice',
+          payload: [1, 2, 3],
+        ),
+      );
+      final invoiceRequest = await harness.nextRequest('sendMessage');
+      expect(
+        invoiceRequest.body['input_message_content']['@type'],
+        'inputMessageInvoice',
+      );
+      expect(
+        invoiceRequest.body['input_message_content']['invoice']['currency'],
+        'USD',
+      );
+      harness.respond(
+        invoiceRequest,
+        _textMessage(id: 8201, isFromOffline: false),
+      );
+      await invoice;
+
+      final formFuture = harness.client.getPaymentForm(
+        chatId: const ChatId(55),
+        messageId: 8201,
+      );
+      final formRequest = await harness.nextRequest('getPaymentForm');
+      harness.respond(formRequest, {
+        '@type': 'paymentForm',
+        'id': 91,
+        'seller_bot_user_id': 901,
+        'type': {
+          '@type': 'paymentFormTypeStars',
+          'star_count': 50,
+          'payment_provider': {
+            '@type': 'paymentProviderOther',
+            'url': 'https://payments.example.test/checkout',
+            'tokenize_url': '',
+          },
+        },
+        'product_info': {
+          '@type': 'productInfo',
+          'title': 'Stars plan',
+          'description': '',
+          'photo': null,
+        },
+      });
+      final form = await formFuture;
+      expect(form.kind, 'paymentFormTypeStars');
+      expect(form.starCount, 50);
+      expect(form.providerUrl, 'https://payments.example.test/checkout');
+
+      final optionsFuture = harness.client.getStarPaymentOptions();
+      final optionsRequest = await harness.nextRequest('getStarPaymentOptions');
+      harness.respond(optionsRequest, {
+        '@type': 'starPaymentOptions',
+        'options': [
+          {
+            '@type': 'starPaymentOption',
+            'currency': 'USD',
+            'amount': 99,
+            'star_count': 100,
+            'store_product_id': 'stars-100',
+            'is_additional': false,
+          },
+        ],
+      });
+      expect((await optionsFuture).single.starCount, 100);
+
+      final createFuture = harness.client.createNewSecretChat(userId: 901);
+      final createRequest = await harness.nextRequest('createNewSecretChat');
+      harness.respond(createRequest, {
+        '@type': 'chat',
+        'id': -77,
+        'type': {
+          '@type': 'chatTypeSecret',
+          'secret_chat_id': 77,
+          'user_id': 901,
+        },
+      });
+      final secretRequest = await harness.nextRequest('getSecretChat');
+      harness.respond(secretRequest, _secretChat(id: 77));
+      expect((await createFuture).state, TelegramSecretChatState.pending);
+
+      final ttl = harness.client.setMessageTtl(chatId: -77, seconds: 60);
+      final ttlRequest = await harness.nextRequest(
+        'setChatMessageAutoDeleteTime',
+      );
+      expect(ttlRequest.body['chat_id'], -77);
+      expect(ttlRequest.body['message_auto_delete_time'], 60);
+      harness.respond(ttlRequest, {'@type': 'ok'});
+      await ttl;
+      await harness.close();
+    },
+  );
+
+  test(
+    'maps inline bot buttons and uses TDLib callback/Web App contracts',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      final updates = <TelegramUpdate>[];
+      final subscription = harness.client.updates.listen(updates.add);
+      final message = _textMessage(id: 8001, isFromOffline: false)
+        ..['sender_id'] = {'@type': 'messageSenderUser', 'user_id': 901}
+        ..['reply_markup'] = {
+          '@type': 'replyMarkupInlineKeyboard',
+          'rows': [
+            [
+              {
+                '@type': 'inlineKeyboardButton',
+                'text': 'Open',
+                'type': {
+                  '@type': 'inlineKeyboardButtonTypeWebApp',
+                  'url': 'https://bot.example/app',
+                },
+              },
+            ],
+          ],
+        };
+      harness.update({'@type': 'updateNewMessage', 'message': message});
+      await _waitUntil(
+        () => updates.whereType<TelegramMessageUpdate>().isNotEmpty,
+      );
+      final mapped = updates.whereType<TelegramMessageUpdate>().single;
+      expect(mapped.replyMarkup?.rows.single.single.text, 'Open');
+      expect(
+        mapped.replyMarkup?.rows.single.single.kind,
+        TelegramInlineButtonKind.webApp,
+      );
+
+      final answerFuture = harness.client.getCallbackQueryAnswer(
+        chatId: const ChatId(55),
+        messageId: 8001,
+        data: const [1, 2, 3],
+      );
+      final answerRequest = await harness.nextRequest('getCallbackQueryAnswer');
+      expect(answerRequest.body['payload'], {
+        '@type': 'callbackQueryPayloadData',
+        'data': 'AQID',
+      });
+      harness.respond(answerRequest, {
+        '@type': 'callbackQueryAnswer',
+        'text': 'Done',
+        'show_alert': true,
+        'url': '',
+      });
+      final answer = await answerFuture;
+      expect(answer.text, 'Done');
+      expect(answer.showAlert, isTrue);
+
+      final webAppFuture = harness.client.openWebApp(
+        chatId: const ChatId(55),
+        botUserId: 901,
+        url: 'https://bot.example/app',
+      );
+      final webAppRequest = await harness.nextRequest('openWebApp');
+      expect(webAppRequest.body['bot_user_id'], 901);
+      expect(webAppRequest.body['url'], 'https://bot.example/app');
+      harness.respond(webAppRequest, {
+        '@type': 'webAppInfo',
+        'launch_id': 1,
+        'url': {
+          '@type': 'webAppUrl',
+          'url': 'https://bot.example/app?tgWebAppData=redacted',
+          'require_same_origin': true,
+        },
+      });
+      expect(
+        await webAppFuture,
+        Uri.parse('https://bot.example/app?tgWebAppData=redacted'),
+      );
+
+      await subscription.cancel();
+      await harness.close();
+    },
+  );
+
+  test('maps TDLib call signaling updates without losing call id', () async {
+    final harness = _Harness();
+    await harness.start();
+    final updates = <TelegramUpdate>[];
+    final subscription = harness.client.updates.listen(updates.add);
+
+    harness.update({
+      '@type': 'updateNewCallSignalingData',
+      'call_id': 73,
+      'data': base64Encode(<int>[1, 2, 255]),
+    });
+
+    await _waitUntil(
+      () => updates.whereType<TelegramCallSignalingUpdate>().isNotEmpty,
+    );
+    final signaling = updates.whereType<TelegramCallSignalingUpdate>().single;
+    expect(signaling.callId, 73);
+    expect(signaling.data, [1, 2, 255]);
+
+    await subscription.cancel();
+    await harness.close();
+  });
+
   test(
     'getMe maps actual TDLib identity and destroy uses injected owner',
     () async {
@@ -2103,6 +2633,64 @@ void main() {
     },
   );
 }
+
+Map<String, dynamic> _story({required int id}) => {
+  '@type': 'story',
+  'id': id,
+  'poster_chat_id': 55,
+  'date': 1700000000,
+  'is_being_posted': false,
+  'is_being_edited': false,
+  'is_edited': false,
+  'is_posted_to_chat_page': false,
+  'is_visible_only_for_self': false,
+  'can_be_added_to_album': true,
+  'can_be_deleted': true,
+  'can_be_edited': true,
+  'can_be_forwarded': true,
+  'can_be_replied': true,
+  'can_set_privacy_settings': true,
+  'can_toggle_is_posted_to_chat_page': true,
+  'can_get_statistics': false,
+  'can_get_interactions': false,
+  'has_expired_viewers': false,
+  'repost_info': null,
+  'interaction_info': {
+    '@type': 'storyInteractionInfo',
+    'view_count': 0,
+    'forward_count': 0,
+    'reaction_count': 0,
+    'recent_viewer_user_ids': <int>[],
+  },
+  'chosen_reaction_type': null,
+  'privacy_settings': {
+    '@type': 'storyPrivacySettingsEveryone',
+    'except_user_ids': <int>[],
+  },
+  'content': {
+    '@type': 'storyContentPhoto',
+    'photo': {
+      '@type': 'photo',
+      'has_stickers': false,
+      'minithumbnail': null,
+      'sizes': <Object?>[],
+    },
+  },
+  'areas': <Object?>[],
+  'caption': {'@type': 'formattedText', 'text': '', 'entities': <Object?>[]},
+  'music': null,
+  'album_ids': <int>[],
+};
+
+Map<String, dynamic> _secretChat({required int id}) => {
+  '@type': 'secretChat',
+  'id': id,
+  'user_id': 901,
+  'state': {'@type': 'secretChatStatePending'},
+  'is_outbound': true,
+  'key_hash': <int>[],
+  'layer': 144,
+};
 
 Map<String, dynamic> _textMessage({
   required int id,
@@ -2156,6 +2744,65 @@ Map<String, dynamic> _photoMessage({
       'text': 'photo caption',
       'entities': <Object?>[],
     },
+  },
+};
+
+Map<String, dynamic> _pollMessage({required int id}) => {
+  'id': id,
+  'chat_id': 55,
+  'date': 1700000000,
+  'is_outgoing': false,
+  'is_from_offline': false,
+  'sending_state': null,
+  'content': {
+    '@type': 'messagePoll',
+    'poll': {
+      '@type': 'poll',
+      'id': 42,
+      'question': {
+        '@type': 'formattedText',
+        'text': 'Which platform?',
+        'entities': [],
+      },
+      'options': [
+        {
+          '@type': 'pollOption',
+          'id': '0',
+          'text': {'@type': 'formattedText', 'text': 'Windows', 'entities': []},
+          'voter_count': 1,
+          'vote_percentage': 50,
+          'is_chosen': false,
+          'is_being_chosen': false,
+        },
+        {
+          '@type': 'pollOption',
+          'id': '1',
+          'text': {'@type': 'formattedText', 'text': 'Android', 'entities': []},
+          'voter_count': 1,
+          'vote_percentage': 50,
+          'is_chosen': false,
+          'is_being_chosen': false,
+        },
+      ],
+      'total_voter_count': 2,
+      'is_anonymous': true,
+      'type': {
+        '@type': 'pollTypeQuiz',
+        'correct_option_ids': [0],
+        'explanation': {
+          '@type': 'formattedText',
+          'text': 'TDLib says Windows.',
+          'entities': [],
+        },
+      },
+      'allows_multiple_answers': false,
+      'allows_revoting': true,
+      'can_be_closed': false,
+      'is_closed': false,
+    },
+    'is_anonymous': true,
+    'allow_multiple_answers': false,
+    'is_closed': false,
   },
 };
 

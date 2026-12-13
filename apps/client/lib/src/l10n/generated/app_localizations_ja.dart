@@ -10,7 +10,7 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
-  String get appTitle => 'Sanovabase';
+  String get appTitle => 'Crossgram';
 
   @override
   String get settings => '設定';
@@ -512,7 +512,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get disconnectDeviceDescription =>
-      'これにより、Sanovabase セッションが取り消され、ローカル Telegram データベース、暗号化キー、キャッシュ、およびトークンがこのデバイスから削除されます。請求書と支払いの履歴はバックエンドに残ります。';
+      'これにより、Crossgram セッションが取り消され、ローカル Telegram データベース、暗号化キー、キャッシュ、およびトークンがこのデバイスから削除されます。請求書と支払いの履歴はバックエンドに残ります。';
 
   @override
   String get accountDisconnected => 'アカウントが切断されました。';
@@ -530,7 +530,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get disconnectBackendFailed =>
-      'Sanovabaseでログアウトを確認できませんでした。インターネット接続を確認して、もう一度お試しください。';
+      'Crossgramでログアウトを確認できませんでした。インターネット接続を確認して、もう一度お試しください。';
 
   @override
   String get disconnectTelegramCleanupFailed =>
@@ -753,7 +753,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get telegramSessionRecoveryFailed =>
-      '新しいセッションを準備できませんでした。ほかのSanovabaseウィンドウを閉じて、もう一度お試しください。';
+      '新しいセッションを準備できませんでした。ほかのCrossgramウィンドウを閉じて、もう一度お試しください。';
 
   @override
   String get reconnectTelegram => 'Telegramを再接続';
@@ -865,4 +865,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get profileMedia => 'メディア';
+
+  @override
+  String get aboutSection => 'About';
+
+  @override
+  String get developedBySanovabase => 'Developed by Sanovabase';
 }

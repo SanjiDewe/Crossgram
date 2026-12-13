@@ -52,6 +52,12 @@ $telegramApiHash = Read-Host 'Telegram API Hash'
 
 Replace the TDLib path with the actual extracted directory. Obtain the Telegram API ID/hash from the Telegram developer portal; they are not the Admin Bot credentials. Re-enter both values whenever you start a new Flutter process because `dart-define` values are not persisted by PowerShell. First launch compiles the Windows app and can take several minutes. Once the window opens, the app should proceed from TDLib initialization to its Telegram authorization screen. A blank or stuck initialization screen is not a successful login; check the terminal for a non-secret error and confirm the DLL directory and both compile-time values.
 
+For the verified Calls Release build, use
+[`windows/cmake/build_windows_v145.ps1`](windows/cmake/build_windows_v145.ps1).
+The standard Flutter CLI currently selects the older VS2022/v143 installation
+on this machine; the script explicitly discovers VS2026/v145, validates the
+configured Ninja cache, and refuses a toolchain fallback.
+
 After Telegram authorization succeeds, first-run onboarding opens the Sanovabase OIDC sign-in in the system browser. Approve the same Telegram account used in TDLib; the app verifies that both identities match before linking the backend session.
 
 The application stores its TDLib session and database locally. Closing/reopening should reuse the local authorization session when TDLib login has completed; do not delete app data to troubleshoot unless you intentionally want to erase that local session.

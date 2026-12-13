@@ -8,17 +8,22 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../l10n/app_localizations_context.dart';
 import '../../../app/sanovabase_composition_root.dart';
 import '../../../telegram/application/telegram_message_actions_port.dart';
+import '../../../telegram/application/telegram_bot_port.dart';
 import '../../../telegram/application/telegram_chat_activity_port.dart';
 import '../../../telegram/application/telegram_chat_media_search_port.dart';
 import '../../../telegram/application/telegram_message_retry_port.dart';
 import '../../../telegram/application/telegram_message_capabilities_port.dart';
 import '../../../telegram/application/telegram_message_reactions_port.dart';
+import '../../../telegram/application/telegram_poll_port.dart';
 import '../../../telegram/application/telegram_chat_send_capabilities_port.dart';
 import '../../../telegram/application/telegram_media_port.dart';
+import '../../../telegram/application/telegram_sticker_port.dart';
 import '../../../telegram/application/telegram_user_presence_port.dart';
 import '../../../telegram/application/telegram_peer_profile_port.dart';
 import '../../../telegram/application/telegram_send_reconciliation.dart';
 import '../../../telegram/domain/telegram_models.dart';
+import '../../../telegram/domain/telegram_sticker_models.dart';
+import '../../../telegram/infrastructure/telegram_calls_coordinator.dart';
 import '../../translation/application/outgoing_translation_controller.dart';
 import '../../translation/domain/translation_language_catalog.dart';
 import '../../translation/presentation/preferences_screen.dart';
@@ -32,6 +37,9 @@ import 'chat_list_screen.dart';
 import 'chat_screen.dart';
 import 'camera_media_capture_dialog.dart';
 import 'telegram_peer_profile_screen.dart';
+import 'telegram_web_app_screen.dart';
+import 'telegram_native_features_screen.dart';
+import 'telegram_sticker_picker_dialog.dart';
 
 class ComposedChatScreen extends StatefulWidget {
   const ComposedChatScreen({
@@ -64,6 +72,8 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   TelegramUserPresence? _presence;
   int? _presenceUserId;
   StreamSubscription<TelegramUpdate>? _permissionsSubscription;
+  StreamSubscription<TelegramCallRuntimeEvent>? _callsSubscription;
+  TelegramCall? _call;
   Timer? _typingActivityTimer;
   bool _typingActivityActive = false;
 
@@ -91,6 +101,12 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         }
       },
     );
+    _callsSubscription = widget.composition.calls.events.listen((event) {
+      final peerUserId = widget.initialThread.summary.peerUserId;
+      if (peerUserId == null || event.call?.userId != peerUserId) return;
+      if (!mounted) return;
+      setState(() => _call = event.call);
+    });
     unawaited(
       _loadUserPresence(
         widget.initialThread.summary.isSavedMessages
@@ -111,6 +127,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       }
     }
     unawaited(_permissionsSubscription?.cancel());
+    unawaited(_callsSubscription?.cancel());
     super.dispose();
   }
 
@@ -195,6 +212,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     builder: (context, _) {
       final state = widget.runtime.presentationState;
       final thread = _findThread(state) ?? widget.initialThread;
+      final isSecretChat = thread.summary.kind == TelegramChatKind.secretChat;
       final l10n = appLocalizationsOf(context);
       return ChatScreen(
         title: thread.summary.isSavedMessages
@@ -218,7 +236,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         activity: widget.runtime.chatActivityFor(_chatId),
         sendTranslationsDirectly: widget.composition.preferences.sendDirectly,
         autoplayVideo: widget.composition.preferences.autoplayVideo,
-        onTranslateAndSend: _operationInProgress
+        onTranslateAndSend: isSecretChat || _operationInProgress
             ? null
             : _translateAndSendDraft,
         connectionState: state.connectionState,
@@ -237,6 +255,10 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
                   mediaMessages: thread.messages,
                 ),
               ),
+        onStartCall: _canCall(thread)
+            ? () => unawaited(_startCall(thread))
+            : null,
+        callLabel: _call == null ? 'Call' : _callStatusLabel(_call!.state),
         onSendText: _operationInProgress
             ? null
             : (text) => unawaited(_sendPlainText(text)),
@@ -276,10 +298,10 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
             unawaited(_cancelMediaDownload(fileId)),
         onOpenMedia: (path) => unawaited(launchUrl(Uri.file(path))),
         onOpenTelegramProfile: _openTelegramProfile,
-        onTranslateDraft: _operationInProgress
+        onTranslateDraft: isSecretChat || _operationInProgress
             ? null
             : (text) => unawaited(_translateDraft(text)),
-        onTranslateMessage: _operationInProgress
+        onTranslateMessage: isSecretChat || _operationInProgress
             ? null
             : (message) => unawaited(_translateMessage(message)),
         onReplyText: _messageActions == null || _operationInProgress
@@ -305,6 +327,18 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
             ? null
             : (message, reaction, selected) =>
                   _setMessageReaction(message, reaction, selected),
+        onVotePoll: _pollPort == null || _operationInProgress
+            ? null
+            : (message, optionIds) => _setPollAnswer(message, optionIds),
+        onCreatePoll: _pollPort == null || _operationInProgress
+            ? null
+            : () => unawaited(_openPollComposer()),
+        onOpenStickerPicker: _stickerPort == null || _operationInProgress
+            ? null
+            : () => unawaited(_openStickerPicker()),
+        onInlineButton: _botPort == null || _operationInProgress
+            ? null
+            : (message, button) => _pressInlineButton(message, button),
         loadMessageCapabilities: _messageCapabilities == null
             ? null
             : (message) => _messageCapabilities!.getMessageCapabilities(
@@ -321,6 +355,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         onCancelVoiceTranslation: () => unawaited(_cancelVoiceTranslation()),
         voiceTranslationRecording: _voiceTranslationRecording,
         onOpenSettings: () => unawaited(_openPreferences()),
+        onOpenNativeFeatures: () => unawaited(_openNativeFeatures()),
         operationInProgress: _operationInProgress,
         onCancelOperation: _cancelOperation == null
             ? null
@@ -328,6 +363,69 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       );
     },
   );
+
+  bool _canCall(ChatThreadPresentation thread) =>
+      widget.composition.calls.isAvailable &&
+      thread.summary.kind == TelegramChatKind.privateChat &&
+      thread.summary.peerUserId != null;
+
+  Future<void> _startCall(ChatThreadPresentation thread) async {
+    final userId = thread.summary.peerUserId;
+    if (userId == null) return;
+    try {
+      final current = _call;
+      final int callId;
+      if (current != null && current.userId == userId) {
+        if (current.state == TelegramCallState.pending && !current.isOutgoing) {
+          await widget.composition.calls.acceptIncoming(
+            callId: current.id,
+            protocol: TelegramCallsCoordinator.defaultProtocol,
+          );
+          callId = current.id;
+        } else {
+          throw StateError(
+            'A call is already active or connecting for this conversation',
+          );
+        }
+      } else {
+        callId = await widget.composition.calls.createOutgoing(
+          userId: userId,
+          protocol: TelegramCallsCoordinator.defaultProtocol,
+        );
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Calling ${thread.summary.title} (#$callId)…')),
+      );
+    } on Object catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Call could not start: $error')));
+    }
+  }
+
+  Future<void> _openNativeFeatures() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => TelegramNativeFeaturesScreen(
+          client: widget.composition.telegramClient,
+          chatId: _chatId,
+          peerUserId: widget.initialThread.summary.peerUserId,
+        ),
+      ),
+    );
+  }
+
+  static String _callStatusLabel(TelegramCallState state) => switch (state) {
+    TelegramCallState.pending => 'Incoming call',
+    TelegramCallState.exchangingKey => 'Connecting call',
+    TelegramCallState.ready => 'Call connected',
+    TelegramCallState.hangingUp => 'Ending call',
+    TelegramCallState.discarded => 'Call ended',
+    TelegramCallState.error => 'Call failed',
+    _ => 'Call',
+  };
 
   ChatThreadPresentation? _findThread(ChatListPresentationState state) {
     for (final thread in state.threads) {
@@ -447,6 +545,29 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       ? widget.composition.telegramClient as TelegramMessageReactionsPort
       : null;
 
+  TelegramStickerPort? get _stickerPort =>
+      widget.composition.telegramClient is TelegramStickerPort
+      ? widget.composition.telegramClient as TelegramStickerPort
+      : null;
+
+  Future<void> _openStickerPicker() async {
+    final port = _stickerPort;
+    if (port == null || !mounted) return;
+    final sticker = await showDialog<TelegramSticker>(
+      context: context,
+      builder: (_) => TelegramStickerPickerDialog(port: port),
+    );
+    if (sticker == null || !mounted) return;
+    await _runOperation(() async {
+      await port.sendSticker(
+        chatId: _chatId,
+        sticker: sticker,
+        idempotencyKey:
+            'sticker:${_chatId.value}:${sticker.fileId}:${DateTime.now().microsecondsSinceEpoch}',
+      );
+    });
+  }
+
   Future<void> _setMessageReaction(
     LocalMessageState message,
     TelegramAvailableReaction reaction,
@@ -458,6 +579,107 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       reaction: reaction,
       selected: selected,
     );
+  }
+
+  TelegramPollPort? get _pollPort =>
+      widget.composition.telegramClient is TelegramPollPort
+      ? widget.composition.telegramClient as TelegramPollPort
+      : null;
+
+  Future<void> _setPollAnswer(
+    LocalMessageState message,
+    List<int> optionIds,
+  ) async {
+    await _pollPort!.setPollAnswer(
+      chatId: _chatId,
+      messageId: message.identity.messageId,
+      optionIds: optionIds,
+    );
+  }
+
+  Future<void> _openPollComposer() async {
+    final result = await showDialog<_PollDraft>(
+      context: context,
+      builder: (_) => const _PollComposerDialog(),
+    );
+    if (result == null || !mounted) return;
+    await _runOperation(() async {
+      await _pollPort!.sendPoll(
+        chatId: _chatId,
+        question: result.question,
+        options: result.options,
+        isAnonymous: result.isAnonymous,
+        allowsMultipleAnswers: result.allowsMultipleAnswers,
+        allowsRevoting: result.allowsRevoting,
+        isQuiz: result.isQuiz,
+        correctOptionId: result.correctOptionId,
+        explanation: result.explanation,
+        idempotencyKey:
+            'poll-${_chatId.value}-${DateTime.now().microsecondsSinceEpoch}',
+      );
+    });
+  }
+
+  TelegramBotPort? get _botPort =>
+      widget.composition.telegramClient is TelegramBotPort
+      ? widget.composition.telegramClient as TelegramBotPort
+      : null;
+
+  Future<void> _pressInlineButton(
+    LocalMessageState message,
+    TelegramInlineButton button,
+  ) async {
+    final url = button.url;
+    if (button.kind == TelegramInlineButtonKind.url) {
+      final uri = Uri.tryParse(url ?? '');
+      if (uri == null || uri.scheme != 'https' || !await launchUrl(uri)) {
+        if (mounted) _showBotFeedback('This link is not available.');
+      }
+      return;
+    }
+    if (button.kind == TelegramInlineButtonKind.webApp) {
+      final botUserId = message.sender?.id;
+      if (botUserId == null || url == null) return;
+      try {
+        final uri = await _botPort!.openWebApp(
+          chatId: _chatId,
+          botUserId: botUserId,
+          url: url,
+        );
+        if (mounted) {
+          await Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => TelegramWebAppScreen(uri: uri),
+            ),
+          );
+        }
+      } on Object {
+        if (mounted) _showBotFeedback('Web App could not open.');
+      }
+      return;
+    }
+    final data = button.data;
+    if (data == null) return;
+    try {
+      final answer = await _botPort!.getCallbackQueryAnswer(
+        chatId: _chatId,
+        messageId: message.identity.messageId,
+        data: data,
+      );
+      if (answer.url case final answerUrl?) {
+        final uri = Uri.tryParse(answerUrl);
+        if (uri != null && uri.scheme == 'https') await launchUrl(uri);
+      }
+      if (answer.text.isNotEmpty && mounted) _showBotFeedback(answer.text);
+    } on Object {
+      if (mounted) _showBotFeedback('Bot action failed.');
+    }
+  }
+
+  void _showBotFeedback(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   TelegramChatSendCapabilitiesPort? get _chatSendCapabilities =>
@@ -684,6 +906,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   }
 
   Future<void> _translateDraft(String text) async {
+    if (_isSecretChat) return;
     if (!await _maySendText()) return;
     await _runOperation(() async {
       await _outgoing.translate(text);
@@ -706,6 +929,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   }
 
   Future<bool> _translateAndSendDraft(String text) async {
+    if (_isSecretChat) return false;
     if (!await _maySendText()) return false;
     var sentOrUncertain = false;
     await _runOperation(() async {
@@ -721,6 +945,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   }
 
   Future<void> _translateMessage(LocalMessageState message) async {
+    if (_isSecretChat) return;
     if (_operationInProgress || !mounted) return;
     var query = '';
     var targetLanguage = widget.composition.preferences
@@ -872,6 +1097,9 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       ),
     );
   }
+
+  bool get _isSecretChat =>
+      widget.initialThread.summary.kind == TelegramChatKind.secretChat;
 
   Future<void> _replyText(String text, LocalMessageState message) async {
     if (!await _maySendText()) return;
@@ -1293,4 +1521,169 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         ),
       );
   }
+}
+
+final class _PollDraft {
+  const _PollDraft({
+    required this.question,
+    required this.options,
+    required this.isAnonymous,
+    required this.allowsMultipleAnswers,
+    required this.allowsRevoting,
+    required this.isQuiz,
+    required this.correctOptionId,
+    required this.explanation,
+  });
+
+  final String question;
+  final List<String> options;
+  final bool isAnonymous;
+  final bool allowsMultipleAnswers;
+  final bool allowsRevoting;
+  final bool isQuiz;
+  final int? correctOptionId;
+  final String explanation;
+}
+
+final class _PollComposerDialog extends StatefulWidget {
+  const _PollComposerDialog();
+
+  @override
+  State<_PollComposerDialog> createState() => _PollComposerDialogState();
+}
+
+final class _PollComposerDialogState extends State<_PollComposerDialog> {
+  final _question = TextEditingController();
+  final _options = List.generate(4, (_) => TextEditingController());
+  final _explanation = TextEditingController();
+  bool _anonymous = true;
+  bool _multiple = false;
+  bool _revoting = false;
+  bool _quiz = false;
+  int _correct = 0;
+  String? _error;
+
+  @override
+  void dispose() {
+    _question.dispose();
+    for (final option in _options) {
+      option.dispose();
+    }
+    _explanation.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final question = _question.text.trim();
+    final options = _options
+        .map((controller) => controller.text.trim())
+        .where((value) => value.isNotEmpty)
+        .toList(growable: false);
+    if (question.isEmpty || options.length < 2) {
+      setState(() => _error = 'Enter a question and at least two options.');
+      return;
+    }
+    if (_quiz && _correct >= options.length) {
+      setState(() => _error = 'Choose a valid correct answer.');
+      return;
+    }
+    Navigator.of(context).pop(
+      _PollDraft(
+        question: question,
+        options: options,
+        isAnonymous: _anonymous,
+        allowsMultipleAnswers: _multiple && !_quiz,
+        allowsRevoting: _revoting && !_quiz,
+        isQuiz: _quiz,
+        correctOptionId: _quiz ? _correct : null,
+        explanation: _explanation.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Create poll'),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _question,
+            autofocus: true,
+            maxLength: 255,
+            decoration: const InputDecoration(labelText: 'Question'),
+          ),
+          for (var index = 0; index < _options.length; index++)
+            TextField(
+              controller: _options[index],
+              maxLength: 100,
+              decoration: InputDecoration(labelText: 'Option ${index + 1}'),
+            ),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Anonymous'),
+            value: _anonymous,
+            onChanged: (value) => setState(() => _anonymous = value ?? true),
+          ),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Allow multiple answers'),
+            value: _multiple,
+            onChanged: _quiz
+                ? null
+                : (value) => setState(() => _multiple = value ?? false),
+          ),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Allow revoting'),
+            value: _revoting,
+            onChanged: _quiz
+                ? null
+                : (value) => setState(() => _revoting = value ?? false),
+          ),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Quiz'),
+            value: _quiz,
+            onChanged: (value) => setState(() => _quiz = value ?? false),
+          ),
+          if (_quiz) ...[
+            DropdownButtonFormField<int>(
+              initialValue: _correct,
+              decoration: const InputDecoration(labelText: 'Correct answer'),
+              items: [
+                for (var index = 0; index < _options.length; index++)
+                  DropdownMenuItem(
+                    value: index,
+                    child: Text('Option ${index + 1}'),
+                  ),
+              ],
+              onChanged: (value) => setState(() => _correct = value ?? 0),
+            ),
+            TextField(
+              controller: _explanation,
+              maxLength: 200,
+              decoration: const InputDecoration(labelText: 'Explanation'),
+            ),
+          ],
+          if (_error case final error?)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                error,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(onPressed: _submit, child: const Text('Create')),
+    ],
+  );
 }

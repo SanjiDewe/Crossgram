@@ -10,7 +10,7 @@ class AppLocalizationsId extends AppLocalizations {
   AppLocalizationsId([String locale = 'id']) : super(locale);
 
   @override
-  String get appTitle => 'Sanovabase';
+  String get appTitle => 'Crossgram';
 
   @override
   String get settings => 'Pengaturan';
@@ -526,7 +526,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get disconnectDeviceDescription =>
-      'Anda akan keluar dari Sanovabase dan menghapus salinan chat serta file sementara dari perangkat ini. Chat cloud, invoice, dan riwayat pembayaran di akun Anda tetap tersimpan. Anda perlu masuk lagi untuk memakai aplikasi.';
+      'Anda akan keluar dari Crossgram dan menghapus salinan chat serta file sementara dari perangkat ini. Chat cloud, invoice, dan riwayat pembayaran di akun Anda tetap tersimpan. Anda perlu masuk lagi untuk memakai aplikasi.';
 
   @override
   String get accountDisconnected => 'Akun terputus.';
@@ -544,7 +544,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get disconnectBackendFailed =>
-      'Sanovabase belum dapat mengonfirmasi proses keluar. Periksa koneksi internet lalu coba lagi.';
+      'Crossgram belum dapat mengonfirmasi proses keluar. Periksa koneksi internet lalu coba lagi.';
 
   @override
   String get disconnectTelegramCleanupFailed =>
@@ -768,15 +768,15 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get telegramSessionRecoveryMessage =>
-      'Sanovabase tidak dapat membuka sesi Telegram di perangkat ini. Chat cloud tetap tersimpan di akun Telegram Anda. Anda dapat menyiapkan ulang sesi di perangkat ini; salinan chat dan file sementara lokal akan dihapus. Akun Telegram Anda tidak akan dihapus.';
+      'Crossgram tidak dapat membuka sesi Telegram di perangkat ini. Chat cloud tetap tersimpan di akun Telegram Anda. Anda dapat menyiapkan ulang sesi di perangkat ini; salinan chat dan file sementara lokal akan dihapus. Akun Telegram Anda tidak akan dihapus.';
 
   @override
   String get telegramSessionRecoveryConfirmation =>
-      'Sanovabase akan menghapus salinan data Telegram di perangkat ini dan menyiapkan sesi baru. Anda perlu masuk kembali ke Telegram. Tindakan ini tidak menghapus akun atau chat cloud Anda.';
+      'Crossgram akan menghapus salinan data Telegram di perangkat ini dan menyiapkan sesi baru. Anda perlu masuk kembali ke Telegram. Tindakan ini tidak menghapus akun atau chat cloud Anda.';
 
   @override
   String get telegramSessionRecoveryFailed =>
-      'Sanovabase belum dapat menyiapkan ulang sesi. Tutup jendela Sanovabase lain yang sedang terbuka, lalu coba lagi.';
+      'Crossgram belum dapat menyiapkan ulang sesi. Tutup jendela Crossgram lain yang sedang terbuka, lalu coba lagi.';
 
   @override
   String get reconnectTelegram => 'Hubungkan kembali Telegram';
@@ -891,4 +891,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get profileMedia => 'Media';
+
+  @override
+  String get aboutSection => 'About';
+
+  @override
+  String get developedBySanovabase => 'Developed by Sanovabase';
 }

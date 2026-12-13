@@ -10,7 +10,7 @@ class AppLocalizationsRu extends AppLocalizations {
   AppLocalizationsRu([String locale = 'ru']) : super(locale);
 
   @override
-  String get appTitle => 'Sanovabase';
+  String get appTitle => 'Crossgram';
 
   @override
   String get settings => 'Настройки';
@@ -528,7 +528,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get disconnectDeviceDescription =>
-      'Это отменяет сеанс Sanovabase и удаляет локальную базу данных Telegram, ключ шифрования, кеш и токены с этого устройства. История счетов и платежей остается на сервере.';
+      'Это отменяет сеанс Crossgram и удаляет локальную базу данных Telegram, ключ шифрования, кеш и токены с этого устройства. История счетов и платежей остается на сервере.';
 
   @override
   String get accountDisconnected => 'Аккаунт отключен.';
@@ -547,7 +547,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get disconnectBackendFailed =>
-      'Sanovabase не удалось подтвердить выход. Проверьте подключение к интернету и попробуйте снова.';
+      'Crossgram не удалось подтвердить выход. Проверьте подключение к интернету и попробуйте снова.';
 
   @override
   String get disconnectTelegramCleanupFailed =>
@@ -773,15 +773,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get telegramSessionRecoveryMessage =>
-      'Sanovabase не удаётся открыть сеанс Telegram на этом устройстве. Облачные чаты останутся в вашем аккаунте Telegram. Здесь можно настроить новый сеанс; локальная копия чатов и временные файлы на этом устройстве будут удалены. Аккаунт Telegram не будет удалён.';
+      'Crossgram не удаётся открыть сеанс Telegram на этом устройстве. Облачные чаты останутся в вашем аккаунте Telegram. Здесь можно настроить новый сеанс; локальная копия чатов и временные файлы на этом устройстве будут удалены. Аккаунт Telegram не будет удалён.';
 
   @override
   String get telegramSessionRecoveryConfirmation =>
-      'Sanovabase удалит копию Telegram с этого устройства и подготовит новый сеанс. Вам потребуется снова войти в Telegram. Аккаунт и облачные чаты не будут удалены.';
+      'Crossgram удалит копию Telegram с этого устройства и подготовит новый сеанс. Вам потребуется снова войти в Telegram. Аккаунт и облачные чаты не будут удалены.';
 
   @override
   String get telegramSessionRecoveryFailed =>
-      'Не удалось подготовить новый сеанс. Закройте другие окна Sanovabase и попробуйте снова.';
+      'Не удалось подготовить новый сеанс. Закройте другие окна Crossgram и попробуйте снова.';
 
   @override
   String get reconnectTelegram => 'Подключить Telegram повторно';
@@ -896,4 +896,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get profileMedia => 'Медиа';
+
+  @override
+  String get aboutSection => 'About';
+
+  @override
+  String get developedBySanovabase => 'Developed by Sanovabase';
 }

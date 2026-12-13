@@ -257,6 +257,15 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
               ],
             ),
           ],
+          const SizedBox(height: 28),
+          Text(
+            l10n.aboutSection,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          Text(l10n.appTitle, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(l10n.developedBySanovabase),
         ],
       ),
     );
