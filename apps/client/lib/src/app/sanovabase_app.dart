@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'sanovabase_composition_root.dart';
 import 'application_language_controller.dart';
+import 'settings_hub_screen.dart';
 
 import 'package:sanovabase_client/src/l10n/app_localizations_context.dart';
 
@@ -14,6 +15,7 @@ import '../features/payment/presentation/payment_purchase_screen.dart';
 import 'package:sanovabase_client/src/features/chat/presentation/chat_list_screen.dart';
 import 'package:sanovabase_client/src/features/chat/presentation/composed_chat_screen.dart';
 import 'package:sanovabase_client/src/features/chat/presentation/telegram_calls_overlay.dart';
+import 'package:sanovabase_client/src/features/chat/presentation/telegram_settings_screen.dart';
 import 'package:sanovabase_client/src/features/auth/application/telegram_login_presenter.dart';
 import 'package:sanovabase_client/src/features/auth/presentation/telegram_login_screen.dart';
 import 'package:sanovabase_client/src/features/auth/application/account_unlink_controller.dart';
@@ -210,35 +212,49 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
                     ),
               onOpenSettings:
                   widget.onOpenSettings ??
-                  () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => PreferencesScreen(
-                        preferences: widget.composition!.preferences,
-                        applicationLanguage: widget.applicationLanguage,
-                        subscription: runtime.presentationState.subscription,
-                        onRefreshSubscription: runtime.refreshSubscription,
-                        onSave: widget.composition!.persistPreferences,
-                        onOpenSupportTelegram:
-                            widget.composition!.openSupportTelegram,
-                        onOpenSupportEmail:
-                            widget.composition!.openSupportEmail,
-                        onOpenPaymentPurchase: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => PaymentPurchaseScreen(
-                              loadOptions:
-                                  widget.composition!.loadPaymentOptions,
-                              issueInvoice:
-                                  widget.composition!.issuePaymentInvoice,
-                              onIssued: runtime.refreshBackendMetadata,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                  () => _openSettingsHub(
+                    context,
+                    state: runtime.presentationState,
                   ),
             ),
           );
         },
+      ),
+    );
+  }
+
+  Future<void> _openSettingsHub(
+    BuildContext context, {
+    required ChatListPresentationState state,
+  }) async {
+    final composition = widget.composition;
+    if (composition == null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => SettingsHubScreen(
+          telegramSettingsBuilder: (_) => TelegramSettingsScreen(
+            account: state.account,
+            connectionState: state.connectionState,
+          ),
+          applicationSettingsBuilder: (_) => PreferencesScreen(
+            preferences: composition.preferences,
+            applicationLanguage: widget.applicationLanguage,
+            subscription: state.subscription,
+            onRefreshSubscription: composition.runtime.refreshSubscription,
+            onSave: composition.persistPreferences,
+            onOpenSupportTelegram: composition.openSupportTelegram,
+            onOpenSupportEmail: composition.openSupportEmail,
+            onOpenPaymentPurchase: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => PaymentPurchaseScreen(
+                  loadOptions: composition.loadPaymentOptions,
+                  issueInvoice: composition.issuePaymentInvoice,
+                  onIssued: composition.runtime.refreshBackendMetadata,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
