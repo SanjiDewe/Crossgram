@@ -335,6 +335,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get sendMessage => 'Nachricht senden';
 
   @override
+  String get sendMessagesDisabledByAdmins =>
+      'Sending messages is disabled by the group administrators.';
+
+  @override
   String get voiceTranslation => 'Sprachübersetzung';
 
   @override

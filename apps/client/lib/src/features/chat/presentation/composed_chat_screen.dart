@@ -179,7 +179,14 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     if (port == null) return;
     try {
       final capabilities = await port.getChatSendCapabilities(_chatId);
-      if (mounted) setState(() => _sendCapabilities = capabilities);
+      if (mounted) {
+        setState(() => _sendCapabilities = capabilities);
+        if (!capabilities.canSendText && _typingActivityActive) {
+          _typingActivityTimer?.cancel();
+          _typingActivityActive = false;
+          unawaited(_setChatActivity(null));
+        }
+      }
     } on Object {
       if (mounted &&
           widget.initialThread.summary.kind != TelegramChatKind.privateChat) {
@@ -215,6 +222,12 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       final state = widget.runtime.presentationState;
       final thread = _findThread(state) ?? widget.initialThread;
       final isSecretChat = thread.summary.kind == TelegramChatKind.secretChat;
+      final sendCapabilities = _sendCapabilities;
+      final sendRestricted =
+          sendCapabilities != null &&
+          !sendCapabilities.canSendText &&
+          !sendCapabilities.canSendAnyMedia &&
+          !sendCapabilities.canSendVoiceNote;
       final l10n = appLocalizationsOf(context);
       return ChatScreen(
         title: thread.summary.isSavedMessages
@@ -230,6 +243,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         canSendVoiceNote:
             thread.summary.kind == TelegramChatKind.privateChat ||
             (_sendCapabilities?.canSendVoiceNote ?? false),
+        sendRestricted: sendRestricted,
         avatarLocalPath: thread.summary.avatarLocalPath,
         presence: _presenceUserId == thread.summary.peerUserId
             ? _presence

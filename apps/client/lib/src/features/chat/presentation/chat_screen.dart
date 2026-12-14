@@ -78,6 +78,7 @@ class ChatScreen extends StatefulWidget {
     this.canSendText = true,
     this.canSendMedia = true,
     this.canSendVoiceNote = true,
+    this.sendRestricted = false,
   });
 
   final String title;
@@ -158,6 +159,7 @@ class ChatScreen extends StatefulWidget {
   final bool canSendText;
   final bool canSendMedia;
   final bool canSendVoiceNote;
+  final bool sendRestricted;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -727,7 +729,9 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ),
               ),
-            if (!selectionMode)
+            if (!selectionMode && widget.sendRestricted)
+              const _SendRestrictedBar()
+            else if (!selectionMode)
               _Composer(
                 controller: _draftController,
                 canSend: canSend,
@@ -2436,6 +2440,36 @@ class _MediaMessageContent extends StatelessWidget {
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
     return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
+}
+
+class _SendRestrictedBar extends StatelessWidget {
+  const _SendRestrictedBar();
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+      child: Material(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(22),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          child: Row(
+            children: [
+              Icon(Icons.lock_outline, size: 19),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  appLocalizationsOf(context).sendMessagesDisabledByAdmins,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _Composer extends StatelessWidget {

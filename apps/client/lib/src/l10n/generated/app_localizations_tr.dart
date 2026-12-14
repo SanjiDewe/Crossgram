@@ -331,6 +331,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get sendMessage => 'Mesaj gönder';
 
   @override
+  String get sendMessagesDisabledByAdmins =>
+      'Sending messages is disabled by the group administrators.';
+
+  @override
   String get voiceTranslation => 'Sesli çeviri';
 
   @override

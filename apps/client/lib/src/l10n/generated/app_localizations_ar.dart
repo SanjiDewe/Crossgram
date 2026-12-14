@@ -331,6 +331,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sendMessage => 'إرسال رسالة';
 
   @override
+  String get sendMessagesDisabledByAdmins =>
+      'Sending messages is disabled by the group administrators.';
+
+  @override
   String get voiceTranslation => 'ترجمة صوتية';
 
   @override
