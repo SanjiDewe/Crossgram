@@ -73,6 +73,7 @@ class ChatScreen extends StatefulWidget {
     this.onRetryHistory,
     this.loadMessageCapabilities,
     this.loadSenderRole,
+    this.resolveServiceMessageText,
     this.canSendText = true,
     this.canSendMedia = true,
     this.canSendVoiceNote = true,
@@ -146,6 +147,12 @@ class ChatScreen extends StatefulWidget {
   loadMessageCapabilities;
   final Future<TelegramChatMemberInfo> Function(LocalMessageState)?
   loadSenderRole;
+  final Future<String?> Function(
+    TelegramServiceMessage service,
+    String locale,
+    String? subjectName,
+  )?
+  resolveServiceMessageText;
   final bool canSendText;
   final bool canSendMedia;
   final bool canSendVoiceNote;
@@ -163,6 +170,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final Map<MessageIdentity, GlobalKey> _messageKeys = {};
   final Map<MessageIdentity, TelegramChatMemberInfo> _senderRoles = {};
   final Set<MessageIdentity> _senderRoleLookups = {};
+  final Map<String, Future<String?>> _serviceMessageTexts = {};
   final Set<int> _visibleMediaFileIds = <int>{};
   int _targetRevealAttempts = 0;
 
@@ -279,6 +287,44 @@ class _ChatScreenState extends State<ChatScreen> {
       });
     }
     widget.onVisibleMediaChanged!(visible);
+  }
+
+  Widget _serviceMessageBubble(
+    LocalMessageState message,
+    TelegramServiceMessage service,
+  ) {
+    final resolver = widget.resolveServiceMessageText;
+    if (resolver == null) return const SizedBox.shrink();
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final key =
+        '${message.identity.chatId.value}:${message.identity.messageId}'
+        ':$locale:${service.isCurrentUser}';
+    final future = _serviceMessageTexts.putIfAbsent(
+      key,
+      () => resolver(service, locale, message.sender?.displayName),
+    );
+    return FutureBuilder<String?>(
+      future: future,
+      builder: (context, snapshot) {
+        final text = snapshot.data;
+        if (text == null || text.isEmpty) return const SizedBox.shrink();
+        return Center(
+          child: Container(
+            margin: const EdgeInsets.symmetric(vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(
+              text,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelMedium,
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -572,6 +618,16 @@ class _ChatScreenState extends State<ChatScreen> {
                                 ),
                               );
                             }
+                          }
+                          if (message.serviceMessage case final service?) {
+                            return KeyedSubtree(
+                              key: messageKey,
+                              child: _withMessageDateDivider(
+                                message: message,
+                                index: index,
+                                child: _serviceMessageBubble(message, service),
+                              ),
+                            );
                           }
                           return KeyedSubtree(
                             key: messageKey,

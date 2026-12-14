@@ -15,6 +15,7 @@ import '../application/telegram_chat_list_pagination_port.dart';
 import '../application/telegram_chat_folder_port.dart';
 import '../application/telegram_chat_send_capabilities_port.dart';
 import '../application/telegram_chat_member_port.dart';
+import '../application/telegram_service_message_text_port.dart';
 import '../application/telegram_chat_search_port.dart';
 import '../application/telegram_chat_media_search_port.dart';
 import '../application/telegram_client_port.dart';
@@ -67,6 +68,7 @@ final class TdJsonTelegramClient
         TelegramMessageSearchPaginationPort,
         TelegramChatSendCapabilitiesPort,
         TelegramChatMemberPort,
+        TelegramServiceMessageTextPort,
         TelegramAuthorizationPort,
         TelegramBotPort,
         TelegramMessageActionsPort,
@@ -3190,6 +3192,7 @@ final class TdJsonTelegramClient
       replyToMessageId: _replyToMessageId(message['reply_to']),
       poll: poll,
       replyMarkup: replyMarkup,
+      serviceMessage: _mapServiceMessage(content, message['sender_id']),
     );
   }
 
@@ -3362,6 +3365,7 @@ final class TdJsonTelegramClient
           reactions: _mapMessageReactions(message['interaction_info']),
           isPinned: message['is_pinned'] == true,
           replyToMessageId: _replyToMessageId(message['reply_to']),
+          serviceMessage: _mapServiceMessage(content, message['sender_id']),
         ),
       ),
     );
@@ -4124,6 +4128,58 @@ final class TdJsonTelegramClient
       default:
         return null;
     }
+  }
+
+  TelegramServiceMessage? _mapServiceMessage(
+    Map<String, dynamic> content,
+    Object? senderId,
+  ) {
+    if (content['@type'] != 'messageChatJoinByLink') return null;
+    final sender = senderId is Map<String, dynamic> ? senderId : null;
+    final senderUserId = sender?['user_id'];
+    return TelegramServiceMessage(
+      kind: TelegramServiceMessageKind.joinedByInviteLink,
+      isCurrentUser:
+          senderUserId is int &&
+          _ownUserId != null &&
+          senderUserId == _ownUserId,
+    );
+  }
+
+  @override
+  Future<String?> resolveServiceMessageText({
+    required TelegramServiceMessage service,
+    required String locale,
+    String? subjectName,
+  }) async {
+    final key = service.isCurrentUser ? 'ActionInviteYou' : 'ActionInviteUser';
+    final languagePackId = locale.split(RegExp('[-_]')).first;
+    final response = await _request({
+      '@type': 'getLanguagePackStrings',
+      'language_pack_id': languagePackId,
+      'keys': [key],
+    });
+    final values = response['strings'];
+    if (values is! List<Object?>) return null;
+    for (final item in values) {
+      if (item is! Map<String, dynamic> || item['key'] != key) continue;
+      final value = item['value'];
+      if (value is! Map<String, dynamic>) return null;
+      final text = _nonEmptyString(value['value']);
+      if (text == null) return null;
+      return service.isCurrentUser
+          ? text
+          : _replaceTelegramPlaceholder(text, subjectName);
+    }
+    return null;
+  }
+
+  static String _replaceTelegramPlaceholder(String value, String? subject) {
+    final name = subject ?? '';
+    return value
+        .replaceAll('%1\$s', name)
+        .replaceAll('%@', name)
+        .replaceAll('un1', name);
   }
 
   static TelegramStickerSet _mapStickerSet(Map<String, dynamic> raw) {

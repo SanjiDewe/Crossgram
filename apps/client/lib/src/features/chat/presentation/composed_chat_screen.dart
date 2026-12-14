@@ -21,6 +21,7 @@ import '../../../telegram/application/telegram_sticker_port.dart';
 import '../../../telegram/application/telegram_user_presence_port.dart';
 import '../../../telegram/application/telegram_peer_profile_port.dart';
 import '../../../telegram/application/telegram_chat_member_port.dart';
+import '../../../telegram/application/telegram_service_message_text_port.dart';
 import '../../../telegram/application/telegram_send_reconciliation.dart';
 import '../../../telegram/domain/telegram_models.dart';
 import '../../../telegram/domain/telegram_sticker_models.dart';
@@ -351,6 +352,17 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
                       .getChatMemberInfo(
                         chatId: _chatId,
                         sender: message.sender!,
+                      )
+            : null,
+        resolveServiceMessageText:
+            widget.composition.telegramClient is TelegramServiceMessageTextPort
+            ? (service, locale, subjectName) =>
+                  (widget.composition.telegramClient
+                          as TelegramServiceMessageTextPort)
+                      .resolveServiceMessageText(
+                        service: service,
+                        locale: locale,
+                        subjectName: subjectName,
                       )
             : null,
         onSendVoiceNote: _operationInProgress

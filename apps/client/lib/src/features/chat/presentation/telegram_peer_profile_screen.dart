@@ -152,6 +152,7 @@ final class _TelegramPeerProfileScreenState
         mediaAlbumId: update.mediaAlbumId,
         canRetry: update.canRetry,
         reactions: update.reactions,
+        serviceMessage: update.serviceMessage,
       );
 
   @override
