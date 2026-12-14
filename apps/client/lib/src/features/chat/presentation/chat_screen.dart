@@ -553,7 +553,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                 onSelect: () =>
                                     unawaited(_selectMessageFromTap(message)),
                                 showSender:
-                                    !message.isOutgoing &&
+                                    message.sender != null &&
                                     (widget.chatKind ==
                                             TelegramChatKind.basicGroup ||
                                         widget.chatKind ==
@@ -1230,15 +1230,41 @@ class _MediaAlbumBubble extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (!outgoing && sender?.displayName != null)
+              if (sender != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(7, 2, 7, 5),
-                  child: Text(
-                    sender!.displayName!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircleAvatar(
+                        radius: 11,
+                        backgroundImage:
+                            sender.avatarLocalPath == null ||
+                                sender.avatarLocalPath!.isEmpty
+                            ? null
+                            : FileImage(File(sender.avatarLocalPath!)),
+                        onBackgroundImageError:
+                            sender.avatarLocalPath == null ||
+                                sender.avatarLocalPath!.isEmpty
+                            ? null
+                            : (_, _) {},
+                        child:
+                            sender.avatarLocalPath == null ||
+                                sender.avatarLocalPath!.isEmpty
+                            ? const Icon(Icons.person, size: 14)
+                            : null,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          sender.displayName ?? '#${sender.id}',
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               Wrap(
