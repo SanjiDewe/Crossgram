@@ -229,13 +229,13 @@ jobs:
           IOS_SIM_APP=apps/client/build/ios/iphonesimulator/Runner.app
           IOS_DEVICE_APP=apps/client/build/ios/iphoneos/Runner.app
           MACOS_PRODUCTS_DIR=apps/client/build/macos/Build/Products/Debug
-          mapfile -t MACOS_APPS < <(find "$MACOS_PRODUCTS_DIR" -maxdepth 1 -type d -name '*.app' -print)
-          if [[ ${#MACOS_APPS[@]} -ne 1 ]]; then
-            echo "::error::Expected exactly one macOS .app bundle under $MACOS_PRODUCTS_DIR; found ${#MACOS_APPS[@]}" >&2
-            printf '%s\n' "${MACOS_APPS[@]}" >&2
+          MACOS_APP_COUNT="$(find "$MACOS_PRODUCTS_DIR" -maxdepth 1 -type d -name '*.app' -print | wc -l | tr -d ' ')"
+          if [[ "$MACOS_APP_COUNT" -ne 1 ]]; then
+            echo "::error::Expected exactly one macOS .app bundle under $MACOS_PRODUCTS_DIR; found $MACOS_APP_COUNT" >&2
+            find "$MACOS_PRODUCTS_DIR" -maxdepth 1 -type d -name '*.app' -print >&2
             exit 1
           fi
-          MACOS_APP="${MACOS_APPS[0]}"
+          MACOS_APP="$(find "$MACOS_PRODUCTS_DIR" -maxdepth 1 -type d -name '*.app' -print -quit)"
           printf 'iOS simulator app: %s\niOS device app: %s\nmacOS app: %s\n' \
             "$IOS_SIM_APP" "$IOS_DEVICE_APP" "$MACOS_APP" \
             | tee artifacts/apple-app-paths.txt
@@ -330,13 +330,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          mapfile -t MACOS_APPS < <(find build/macos/Build/Products/Debug -maxdepth 1 -type d -name '*.app' -print)
-          if [[ ${#MACOS_APPS[@]} -ne 1 ]]; then
-            echo "Expected exactly one macOS .app bundle for Dart FFI smoke test; found ${#MACOS_APPS[@]}" >&2
-            printf '%s\n' "${MACOS_APPS[@]}" >&2
+          MACOS_APP_COUNT="$(find build/macos/Build/Products/Debug -maxdepth 1 -type d -name '*.app' -print | wc -l | tr -d ' ')"
+          if [[ "$MACOS_APP_COUNT" -ne 1 ]]; then
+            echo "Expected exactly one macOS .app bundle for Dart FFI smoke test; found $MACOS_APP_COUNT" >&2
+            find build/macos/Build/Products/Debug -maxdepth 1 -type d -name '*.app' -print >&2
             exit 1
           fi
-          MACOS_APP="${MACOS_APPS[0]}"
+          MACOS_APP="$(find build/macos/Build/Products/Debug -maxdepth 1 -type d -name '*.app' -print -quit)"
           FRAMEWORK_BINARY="$MACOS_APP/Contents/Frameworks/libtdjson.framework/libtdjson"
           test -s "$FRAMEWORK_BINARY"
           dart run tool/tdlib_native_loader_smoke.dart "$FRAMEWORK_BINARY" \
