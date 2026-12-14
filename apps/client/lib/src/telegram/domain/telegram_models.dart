@@ -228,6 +228,8 @@ enum TelegramCallState {
   unknown,
 }
 
+enum TelegramCallAvailability { allowed, restricted, unknown }
+
 enum TelegramCallServerKind { telegramReflector, webrtc, unknown }
 
 final class TelegramCallProtocol {

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/security/secure_secret_store.dart';
 import '../../features/chat/domain/chat_id.dart';
 import '../application/telegram_call_port.dart';
+import '../application/telegram_call_availability_port.dart';
 import '../application/telegram_authorization_port.dart';
 import '../application/telegram_bot_port.dart';
 import '../application/telegram_chat_actions_port.dart';
@@ -80,6 +81,7 @@ final class TdJsonTelegramClient
         TelegramSecretChatPort,
         TelegramPaymentPort,
         TelegramCallPort,
+        TelegramCallAvailabilityPort,
         TelegramMessageRetryPort,
         TelegramMessageCapabilitiesPort,
         TelegramMessageViewPort,
@@ -783,6 +785,24 @@ final class TdJsonTelegramClient
     });
     return _asInt(response['id']) ??
         (throw StateError('TDLib createCall returned no call id'));
+  }
+
+  @override
+  Future<TelegramCallAvailability> getCallAvailability({
+    required int userId,
+  }) async {
+    if (userId <= 0) throw ArgumentError.value(userId, 'userId');
+    final fullInfo = await _request({
+      '@type': 'getUserFullInfo',
+      'user_id': userId,
+    });
+    final canBeCalled = fullInfo['can_be_called'];
+    if (canBeCalled is bool) {
+      return canBeCalled
+          ? TelegramCallAvailability.allowed
+          : TelegramCallAvailability.restricted;
+    }
+    return TelegramCallAvailability.unknown;
   }
 
   @override

@@ -26,6 +26,7 @@ import '../../../telegram/application/telegram_send_reconciliation.dart';
 import '../../../telegram/domain/telegram_models.dart';
 import '../../../telegram/domain/telegram_sticker_models.dart';
 import '../../../telegram/infrastructure/telegram_calls_coordinator.dart';
+import '../../../telegram/application/telegram_call_availability_port.dart';
 import '../../translation/application/outgoing_translation_controller.dart';
 import '../../translation/domain/translation_language_catalog.dart';
 import '../../translation/presentation/preferences_screen.dart';
@@ -412,6 +413,19 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     final userId = thread.summary.peerUserId;
     if (userId == null) return;
     try {
+      final availabilityPort =
+          widget.composition.telegramClient is TelegramCallAvailabilityPort
+          ? widget.composition.telegramClient as TelegramCallAvailabilityPort
+          : null;
+      if (availabilityPort != null) {
+        final availability = await availabilityPort.getCallAvailability(
+          userId: userId,
+        );
+        if (availability == TelegramCallAvailability.restricted) {
+          await _showCallRestrictionDialog(thread.summary.title);
+          return;
+        }
+      }
       final current = _call;
       final int callId;
       if (current != null && current.userId == userId) {
@@ -442,6 +456,29 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         context,
       ).showSnackBar(SnackBar(content: Text('Call could not start: $error')));
     }
+  }
+
+  Future<void> _showCallRestrictionDialog(String title) async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Invite via Link'),
+        content: Text(
+          '$title restricts who can call them. Send them an invite link to a call instead.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Send Invite Link'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _openNativeFeatures() async {
