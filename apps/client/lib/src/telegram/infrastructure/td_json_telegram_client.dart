@@ -14,6 +14,7 @@ import '../application/telegram_chat_history_port.dart';
 import '../application/telegram_chat_list_pagination_port.dart';
 import '../application/telegram_chat_folder_port.dart';
 import '../application/telegram_chat_send_capabilities_port.dart';
+import '../application/telegram_chat_member_port.dart';
 import '../application/telegram_chat_search_port.dart';
 import '../application/telegram_chat_media_search_port.dart';
 import '../application/telegram_client_port.dart';
@@ -65,6 +66,7 @@ final class TdJsonTelegramClient
         TelegramExpandedSearchPort,
         TelegramMessageSearchPaginationPort,
         TelegramChatSendCapabilitiesPort,
+        TelegramChatMemberPort,
         TelegramAuthorizationPort,
         TelegramBotPort,
         TelegramMessageActionsPort,
@@ -1163,6 +1165,36 @@ final class TdJsonTelegramClient
       return _nonEmptyString(local['path']);
     }
     return null;
+  }
+
+  @override
+  Future<TelegramChatMemberInfo> getChatMemberInfo({
+    required ChatId chatId,
+    required TelegramMessageSender sender,
+  }) async {
+    final memberId = sender.kind == TelegramSenderKind.user
+        ? {'@type': 'messageSenderUser', 'user_id': sender.id}
+        : {'@type': 'messageSenderChat', 'chat_id': sender.id};
+    final member = await _request({
+      '@type': 'getChatMember',
+      'chat_id': chatId.value,
+      'member_id': memberId,
+    });
+    final status = member['status'];
+    if (status is! Map<String, dynamic>) {
+      throw const TdJsonProtocolException('member_status_missing');
+    }
+    final role = switch (status['@type']) {
+      'chatMemberStatusCreator' => TelegramChatMemberRole.owner,
+      'chatMemberStatusAdministrator' => TelegramChatMemberRole.administrator,
+      'chatMemberStatusMember' => TelegramChatMemberRole.member,
+      'chatMemberStatusRestricted' => TelegramChatMemberRole.restricted,
+      'chatMemberStatusLeft' => TelegramChatMemberRole.left,
+      'chatMemberStatusBanned' => TelegramChatMemberRole.banned,
+      _ => TelegramChatMemberRole.unknown,
+    };
+    final customTitle = _nonEmptyString(status['custom_title']);
+    return TelegramChatMemberInfo(role: role, customTitle: customTitle);
   }
 
   @override

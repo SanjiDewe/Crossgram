@@ -20,6 +20,7 @@ import '../../../telegram/application/telegram_media_port.dart';
 import '../../../telegram/application/telegram_sticker_port.dart';
 import '../../../telegram/application/telegram_user_presence_port.dart';
 import '../../../telegram/application/telegram_peer_profile_port.dart';
+import '../../../telegram/application/telegram_chat_member_port.dart';
 import '../../../telegram/application/telegram_send_reconciliation.dart';
 import '../../../telegram/domain/telegram_models.dart';
 import '../../../telegram/domain/telegram_sticker_models.dart';
@@ -343,6 +344,15 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
                 chatId: _chatId,
                 messageId: message.identity.messageId,
               ),
+        loadSenderRole:
+            widget.composition.telegramClient is TelegramChatMemberPort
+            ? (message) =>
+                  (widget.composition.telegramClient as TelegramChatMemberPort)
+                      .getChatMemberInfo(
+                        chatId: _chatId,
+                        sender: message.sender!,
+                      )
+            : null,
         onSendVoiceNote: _operationInProgress
             ? null
             : () => unawaited(_recordAndSendVoiceNote()),

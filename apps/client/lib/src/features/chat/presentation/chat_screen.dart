@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../src/telegram/domain/telegram_models.dart';
 import '../../../../src/telegram/application/telegram_message_capabilities_port.dart';
+import '../../../../src/telegram/application/telegram_chat_member_port.dart';
 import '../application/chat_history_state.dart';
 import '../application/chat_message_reducer.dart';
 import '../../../l10n/app_localizations_context.dart';
@@ -71,6 +72,7 @@ class ChatScreen extends StatefulWidget {
     this.onCaptureMedia,
     this.onRetryHistory,
     this.loadMessageCapabilities,
+    this.loadSenderRole,
     this.canSendText = true,
     this.canSendMedia = true,
     this.canSendVoiceNote = true,
@@ -142,6 +144,8 @@ class ChatScreen extends StatefulWidget {
   final VoidCallback? onRetryHistory;
   final Future<TelegramMessageCapabilities> Function(LocalMessageState)?
   loadMessageCapabilities;
+  final Future<TelegramChatMemberInfo> Function(LocalMessageState)?
+  loadSenderRole;
   final bool canSendText;
   final bool canSendMedia;
   final bool canSendVoiceNote;
@@ -157,6 +161,8 @@ class _ChatScreenState extends State<ChatScreen> {
   final Set<MessageIdentity> _selectedMessages = {};
   final Set<MessageIdentity> _nonCopyableSelectedMessages = {};
   final Map<MessageIdentity, GlobalKey> _messageKeys = {};
+  final Map<MessageIdentity, TelegramChatMemberInfo> _senderRoles = {};
+  final Set<MessageIdentity> _senderRoleLookups = {};
   final Set<int> _visibleMediaFileIds = <int>{};
   int _targetRevealAttempts = 0;
 
@@ -165,6 +171,7 @@ class _ChatScreenState extends State<ChatScreen> {
     super.initState();
     _scheduleTargetReveal();
     WidgetsBinding.instance.addPostFrameCallback((_) => _probeVisibleMedia());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadSenderRoles());
   }
 
   @override
@@ -181,6 +188,34 @@ class _ChatScreenState extends State<ChatScreen> {
     _selectedMessages.retainAll(available);
     _nonCopyableSelectedMessages.retainAll(_selectedMessages);
     WidgetsBinding.instance.addPostFrameCallback((_) => _probeVisibleMedia());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadSenderRoles());
+  }
+
+  void _loadSenderRoles() {
+    final loader = widget.loadSenderRole;
+    if (loader == null) return;
+    final group =
+        widget.chatKind == TelegramChatKind.basicGroup ||
+        widget.chatKind == TelegramChatKind.supergroup ||
+        widget.chatKind == TelegramChatKind.channel;
+    if (!group) return;
+    for (final message in widget.messages) {
+      if (message.sender == null ||
+          _senderRoles.containsKey(message.identity) ||
+          !_senderRoleLookups.add(message.identity)) {
+        continue;
+      }
+      unawaited(
+        loader(message)
+            .then((info) {
+              if (!mounted) return;
+              setState(() => _senderRoles[message.identity] = info);
+            })
+            .catchError((_) {
+              _senderRoleLookups.remove(message.identity);
+            }),
+      );
+    }
   }
 
   bool _onScrollNotification(ScrollNotification notification) {
@@ -518,6 +553,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                       'album-${message.identity.chatId.value}-$albumId',
                                     ),
                                     messages: album,
+                                    senderRole: _senderRoles[message.identity],
                                     selectionMode: selectionMode,
                                     onSelect: () =>
                                         _selectMessageFromTap(message),
@@ -545,6 +581,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               child: _MessageBubble(
                                 key: ValueKey(message.identity),
                                 message: message,
+                                senderRole: _senderRoles[message.identity],
                                 replyToText: _replyPreviewText(message),
                                 isSelected: _selectedMessages.contains(
                                   message.identity,
@@ -1185,6 +1222,7 @@ class _MediaAlbumBubble extends StatelessWidget {
     this.onDownloadMedia,
     this.onCancelMediaDownload,
     required this.autoplayVideo,
+    this.senderRole,
   });
 
   final List<LocalMessageState> messages;
@@ -1194,6 +1232,7 @@ class _MediaAlbumBubble extends StatelessWidget {
   final ValueChanged<TelegramMediaAttachment>? onDownloadMedia;
   final ValueChanged<int>? onCancelMediaDownload;
   final bool autoplayVideo;
+  final TelegramChatMemberInfo? senderRole;
 
   @override
   Widget build(BuildContext context) {
@@ -1264,6 +1303,10 @@ class _MediaAlbumBubble extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (senderRole case final role?) ...[
+                        const SizedBox(width: 6),
+                        _SenderRoleBadge(info: role),
+                      ],
                     ],
                   ),
                 ),
@@ -1392,6 +1435,7 @@ class _MessageBubble extends StatelessWidget {
     this.onCancelMediaDownload,
     this.onOpenMedia,
     this.autoplayVideo = true,
+    this.senderRole,
     this.onOpenTelegramProfile,
     this.onRetryMessage,
     this.onToggleReaction,
@@ -1411,6 +1455,7 @@ class _MessageBubble extends StatelessWidget {
   final ValueChanged<int>? onCancelMediaDownload;
   final ValueChanged<String>? onOpenMedia;
   final bool autoplayVideo;
+  final TelegramChatMemberInfo? senderRole;
   final Future<void> Function({int? userId, String? username})?
   onOpenTelegramProfile;
   final ValueChanged<LocalMessageState>? onRetryMessage;
@@ -1543,6 +1588,10 @@ class _MessageBubble extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (senderRole case final role?) ...[
+                          const SizedBox(width: 6),
+                          _SenderRoleBadge(info: role),
+                        ],
                       ],
                     ),
                   ),
@@ -1770,6 +1819,45 @@ class _MessageBubble extends StatelessWidget {
         TelegramMediaKind.animation => l10n.mediaAnimation,
         TelegramMediaKind.sticker => 'Sticker',
       };
+}
+
+final class _SenderRoleBadge extends StatelessWidget {
+  const _SenderRoleBadge({required this.info});
+
+  final TelegramChatMemberInfo info;
+
+  @override
+  Widget build(BuildContext context) {
+    final label =
+        info.customTitle ??
+        switch (info.role) {
+          TelegramChatMemberRole.owner => 'Owner',
+          TelegramChatMemberRole.administrator => 'Admin',
+          TelegramChatMemberRole.member => 'Member',
+          TelegramChatMemberRole.restricted => 'Restricted',
+          TelegramChatMemberRole.left => 'Left',
+          TelegramChatMemberRole.banned => 'Banned',
+          TelegramChatMemberRole.unknown => null,
+        };
+    if (label == null) return const SizedBox.shrink();
+    final colors = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.secondaryContainer,
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: colors.onSecondaryContainer,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 final class _PollMessageContent extends StatelessWidget {

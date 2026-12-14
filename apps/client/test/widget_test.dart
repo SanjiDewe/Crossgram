@@ -15,6 +15,7 @@ import 'package:sanovabase_client/src/features/chat/presentation/telegram_format
 import 'package:sanovabase_client/src/features/payment/infrastructure/backend_payment_api.dart';
 import 'package:sanovabase_client/src/features/subscription/infrastructure/backend_subscription_api.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
+import 'package:sanovabase_client/src/telegram/application/telegram_chat_member_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_message_capabilities_port.dart';
 
 final class WidgetUnlink implements AccountUnlinkPort {
@@ -110,6 +111,37 @@ void main() {
     );
     expect(find.text('QA Sender'), findsOneWidget);
     expect(find.text('hello'), findsOneWidget);
+  });
+
+  testWidgets('group message shows the TDLib member role', (
+    WidgetTester tester,
+  ) async {
+    const message = LocalMessageState(
+      identity: MessageIdentity(chatId: ChatId(500), messageId: 502),
+      originalText: 'owner message',
+      isOutgoing: false,
+      delivery: TelegramUpdateDelivery.synchronized,
+      sender: TelegramMessageSender(
+        kind: TelegramSenderKind.user,
+        id: 9002,
+        displayName: 'Group Owner',
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'QA group',
+          chatKind: TelegramChatKind.supergroup,
+          connectionState: TelegramConnectionState.ready,
+          messages: const [message],
+          loadSenderRole: (_) async =>
+              const TelegramChatMemberInfo(role: TelegramChatMemberRole.owner),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Owner'), findsOneWidget);
   });
 
   testWidgets('search result message ID is revealed in the conversation', (
