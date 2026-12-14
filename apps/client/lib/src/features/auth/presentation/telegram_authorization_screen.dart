@@ -184,6 +184,11 @@ class _TelegramAuthorizationScreenState
                 showFlag: true,
                 showDropDownButton: true,
                 headerText: l10n.selectCountry,
+                dialogSize: const Size(420, 560),
+                dialogItemPadding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 6,
+                ),
                 searchDecoration: flutter_material.InputDecoration(
                   hintText: l10n.searchCountry,
                 ),
@@ -333,15 +338,42 @@ class _TelegramAuthorizationScreenState
     if (state is TelegramAuthorizationWaitOtherDevice) {
       return [
         Center(
-          child: SizedBox.square(
-            dimension: 240,
-            child: QrImageView(
-              key: const ValueKey('telegram-login-qr'),
-              data: state.link.toString(),
-              version: QrVersions.auto,
-              backgroundColor: Colors.white,
-              errorCorrectionLevel: QrErrorCorrectLevel.Q,
-              semanticsLabel: appLocalizationsOf(context).qrScanInstruction,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x22000000),
+                  blurRadius: 18,
+                  offset: Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox.square(
+                    dimension: 240,
+                    child: QrImageView(
+                      key: const ValueKey('telegram-login-qr'),
+                      data: state.link.toString(),
+                      version: QrVersions.auto,
+                      backgroundColor: Colors.white,
+                      errorCorrectionLevel: QrErrorCorrectLevel.H,
+                      semanticsLabel: appLocalizationsOf(context)
+                          .qrScanInstruction,
+                    ),
+                  ),
+                  const CircleAvatar(
+                    radius: 22,
+                    backgroundColor: Color(0xFF2AABEE),
+                    child: Icon(Icons.telegram, color: Colors.white, size: 28),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
