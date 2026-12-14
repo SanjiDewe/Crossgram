@@ -19,7 +19,7 @@ final class FilesystemLocalTelegramSessionDestroyer
     implements LocalTelegramSessionDestroyer {
   FilesystemLocalTelegramSessionDestroyer(this._secrets);
 
-  final SecureSecretStore _secrets;
+  final SecretStorePort _secrets;
 
   @override
   Future<LocalTelegramDeletionResult> destroy(

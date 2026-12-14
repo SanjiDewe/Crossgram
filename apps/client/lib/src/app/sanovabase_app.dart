@@ -21,6 +21,7 @@ import 'package:sanovabase_client/src/features/auth/presentation/telegram_login_
 import 'package:sanovabase_client/src/features/auth/application/account_unlink_controller.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_peer_profile_port.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
+import 'package:sanovabase_client/src/telegram/domain/telegram_account_profile.dart';
 
 class SanovabaseApp extends StatefulWidget {
   const SanovabaseApp({
@@ -33,6 +34,10 @@ class SanovabaseApp extends StatefulWidget {
     this.deepLinkListener,
     this.chatState = const ChatListPresentationState.disconnected(),
     this.applicationLanguage,
+    this.accounts = const [],
+    this.activeAccountKey,
+    this.onSwitchAccount,
+    this.onAddAccount,
   });
 
   final TelegramLoginPresenter? loginPresenter;
@@ -43,6 +48,10 @@ class SanovabaseApp extends StatefulWidget {
   final TelegramDeepLinkListener? deepLinkListener;
   final ChatListPresentationState chatState;
   final ApplicationLanguageController? applicationLanguage;
+  final List<TelegramAccountProfile> accounts;
+  final String? activeAccountKey;
+  final Future<void> Function(String accountKey)? onSwitchAccount;
+  final VoidCallback? onAddAccount;
 
   @override
   State<SanovabaseApp> createState() => _SanovabaseAppState();
@@ -187,6 +196,10 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
                       onAuthenticated: null,
                     ),
               onOpenSettings: widget.onOpenSettings,
+              onOpenAccountSwitcher: widget.onSwitchAccount == null
+                  ? null
+                  : () => _openAccountSwitcher(context),
+              onAddAccount: widget.onAddAccount,
             );
           }
           return AnimatedBuilder(
@@ -216,6 +229,10 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
                     context,
                     state: runtime.presentationState,
                   ),
+              onOpenAccountSwitcher: widget.onSwitchAccount == null
+                  ? null
+                  : () => _openAccountSwitcher(context),
+              onAddAccount: widget.onAddAccount,
             ),
           );
         },
@@ -259,6 +276,57 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
     );
   }
 
+  Future<void> _openAccountSwitcher(BuildContext context) async {
+    final switchAccount = widget.onSwitchAccount;
+    if (switchAccount == null) return;
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ListTile(
+              title: Text('Telegram accounts'),
+              subtitle: Text('Switch account without deleting its data'),
+            ),
+            ...widget.accounts.map(
+              (account) => ListTile(
+                leading: CircleAvatar(
+                  child: Text(
+                    account.displayName.isEmpty
+                        ? '?'
+                        : account.displayName.substring(0, 1).toUpperCase(),
+                  ),
+                ),
+                title: Text(account.displayName),
+                subtitle: Text('@${account.username ?? account.userId}'),
+                trailing: account.accountKey == widget.activeAccountKey
+                    ? const Icon(Icons.check)
+                    : null,
+                onTap: () => Navigator.of(sheetContext).pop(account.accountKey),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.person_add_alt_1),
+              title: const Text('Add account'),
+              subtitle: const Text(
+                'The account is kept isolated from the current one',
+              ),
+              onTap: () => Navigator.of(sheetContext).pop('__add__'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!context.mounted || selected == null) return;
+    if (selected == '__add__') {
+      widget.onAddAccount?.call();
+      return;
+    }
+    await switchAccount(selected);
+  }
+
   Widget _chatList(
     BuildContext context, {
     required ChatListPresentationState state,
@@ -266,11 +334,15 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
     required AccountUnlinkPort? accountUnlink,
     required VoidCallback? onConnectBackend,
     required VoidCallback? onOpenSettings,
+    required VoidCallback? onOpenAccountSwitcher,
+    required VoidCallback? onAddAccount,
   }) => ChatListScreen(
     state: state,
     accountUnlink: accountUnlink,
     onConnectBackend: onConnectBackend,
     onOpenSettings: onOpenSettings,
+    onOpenAccountSwitcher: onOpenAccountSwitcher,
+    onAddAccount: onAddAccount,
     onUnlinked: widget.onUnlinked,
     onLoadMoreChats: widget.composition == null
         ? null

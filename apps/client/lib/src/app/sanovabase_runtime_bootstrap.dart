@@ -23,6 +23,9 @@ import '../telegram/infrastructure/tdlib_encryption_key_manager.dart';
 import 'client_runtime_configuration.dart';
 import 'application_language_controller.dart';
 import 'sanovabase_composition_root.dart';
+import 'telegram_account_storage_layout.dart';
+import 'telegram_account_registry.dart';
+import '../telegram/domain/telegram_account_profile.dart';
 
 typedef ApplicationSupportDirectoryLoader = Future<Directory> Function();
 typedef TelegramRuntimeFactory =
@@ -52,7 +55,23 @@ final class SanovabaseRuntimeBootstrap {
   final TransientWavVoiceRecorder? _voiceRecorder;
   final TelegramVoiceNoteRecorderPort? _telegramVoiceNoteRecorder;
 
-  Future<SanovabaseRuntimeSession> start() async {
+  SecureStoragePort get secureStorage =>
+      _secureStorage ?? FlutterSecureStoragePort();
+
+  Future<TelegramAccountRegistrySnapshot> loadAccountRegistry() =>
+      TelegramAccountRegistry(secureStorage).load();
+
+  Future<TelegramAccountRegistrySnapshot> registerAccount(
+    TelegramAccountProfile account, {
+    bool makeActive = true,
+  }) =>
+      TelegramAccountRegistry(secureStorage)
+          .upsert(account, makeActive: makeActive);
+
+  Future<TelegramAccountRegistrySnapshot> activateAccount(String accountKey) =>
+      TelegramAccountRegistry(secureStorage).setActive(accountKey);
+
+  Future<SanovabaseRuntimeSession> start({String? accountKey}) async {
     final configuration =
         (_configuration ?? ClientRuntimeConfiguration.fromEnvironment())
             .validated();
@@ -60,12 +79,13 @@ final class SanovabaseRuntimeBootstrap {
     final tdlibDirectory = Directory(
       '${supportDirectory.path}${Platform.pathSeparator}tdlib',
     );
-    final databaseDirectory = Directory(
-      '${tdlibDirectory.path}${Platform.pathSeparator}database',
-    );
-    final filesDirectory = Directory(
-      '${tdlibDirectory.path}${Platform.pathSeparator}files',
-    );
+    final layout = TelegramAccountStorageLayout(tdlibDirectory);
+    final databaseDirectory = accountKey == null
+        ? layout.legacyDatabase
+        : layout.database(accountKey);
+    final filesDirectory = accountKey == null
+        ? layout.legacyFiles
+        : layout.files(accountKey);
     await tdlibDirectory.create(recursive: true);
     await databaseDirectory.create(recursive: true);
     await filesDirectory.create(recursive: true);
@@ -74,14 +94,22 @@ final class SanovabaseRuntimeBootstrap {
     final applicationLanguage = ApplicationLanguageController(storage);
     await applicationLanguage.load();
     final secrets = SecureSecretStore(storage);
+    final tdlibSecrets = accountKey == null
+        ? secrets
+        : SecureSecretStore(
+            storage,
+            namespace: 'crossgram.account.$accountKey',
+          );
     final preferencesRepository = TranslationPreferencesRepository(storage);
     final preferences = await preferencesRepository.load(
       defaultTargetLanguage: configuration.defaultTargetLanguage,
     );
-    final keyManager = TdlibEncryptionKeyManager(secrets);
-    final keyLockFile = File(
-      '${tdlibDirectory.path}${Platform.pathSeparator}encryption-key.lock',
-    );
+    final keyManager = TdlibEncryptionKeyManager(tdlibSecrets);
+    final keyLockFile = accountKey == null
+        ? File(
+            '${tdlibDirectory.path}${Platform.pathSeparator}encryption-key.lock',
+          )
+        : layout.encryptionLock(accountKey);
     late final List<int> encryptionKey;
     try {
       encryptionKey = await keyManager.loadOrCreate(
@@ -98,7 +126,7 @@ final class SanovabaseRuntimeBootstrap {
     }
     final telegram =
         _telegramFactory?.call(secrets) ??
-        _createNativeTelegramRuntime(secrets);
+        _createNativeTelegramRuntime(tdlibSecrets);
     final transport = IoJsonHttpTransport();
     final recorder = _voiceRecorder ?? TransientWavVoiceRecorder();
     final telegramVoiceNoteRecorder =
@@ -113,6 +141,7 @@ final class SanovabaseRuntimeBootstrap {
         authorizationLauncher: const UrlLauncherAuthorizationLauncher(),
         redirectUri: configuration.redirectUri,
         secureStorage: storage,
+        secretStore: accountKey == null ? null : tdlibSecrets,
         voiceRecorder: recorder,
         telegramVoiceNoteRecorder: telegramVoiceNoteRecorder,
         defaultTargetLanguage: configuration.defaultTargetLanguage,
@@ -148,6 +177,7 @@ final class SanovabaseRuntimeBootstrap {
         transport: transport,
         recorder: recorder,
         telegramVoiceNoteRecorder: telegramVoiceNoteRecorder,
+        accountKey: accountKey,
       );
     } on Object {
       transport.close();
@@ -160,28 +190,36 @@ final class SanovabaseRuntimeBootstrap {
 
   /// Resets the local Telegram copy after the user confirms the action.
   /// Backend credentials and account history are intentionally left intact.
-  Future<void> resetLocalTelegramSession() async {
+  Future<void> resetLocalTelegramSession({String? accountKey}) async {
     final supportDirectory = await _supportDirectoryLoader();
     final tdlibDirectory = Directory(
       '${supportDirectory.path}${Platform.pathSeparator}tdlib',
     );
-    await TdlibEncryptionKeyManager(
-      SecureSecretStore(_secureStorage ?? FlutterSecureStoragePort()),
-    ).resetLocalData(
-      databaseDirectory: Directory(
-        '${tdlibDirectory.path}${Platform.pathSeparator}database',
-      ),
-      filesDirectory: Directory(
-        '${tdlibDirectory.path}${Platform.pathSeparator}files',
-      ),
-      creationLockFile: File(
-        '${tdlibDirectory.path}${Platform.pathSeparator}encryption-key.lock',
-      ),
+    final layout = TelegramAccountStorageLayout(tdlibDirectory);
+    final storage = _secureStorage ?? FlutterSecureStoragePort();
+    final secrets = accountKey == null
+        ? SecureSecretStore(storage)
+        : SecureSecretStore(
+            storage,
+            namespace: 'crossgram.account.$accountKey',
+          );
+    await TdlibEncryptionKeyManager(secrets).resetLocalData(
+      databaseDirectory: accountKey == null
+          ? layout.legacyDatabase
+          : layout.database(accountKey),
+      filesDirectory: accountKey == null
+          ? layout.legacyFiles
+          : layout.files(accountKey),
+      creationLockFile: accountKey == null
+          ? File(
+              '${tdlibDirectory.path}${Platform.pathSeparator}encryption-key.lock',
+            )
+          : layout.encryptionLock(accountKey),
     );
   }
 
   static ({TelegramClientPort client, TelegramAuthorizationPort authorization})
-  _createNativeTelegramRuntime(SecureSecretStore secrets) {
+  _createNativeTelegramRuntime(SecretStorePort secrets) {
     final client = TdJsonTelegramClient.native(
       sessionDestroyer: FilesystemLocalTelegramSessionDestroyer(secrets),
     );
@@ -213,6 +251,7 @@ final class SanovabaseRuntimeSession {
     required IoJsonHttpTransport transport,
     required TransientWavVoiceRecorder recorder,
     required TelegramVoiceNoteRecorderPort telegramVoiceNoteRecorder,
+    this.accountKey,
   }) : _transport = transport,
        _recorder = recorder,
        _telegramVoiceNoteRecorder = telegramVoiceNoteRecorder;
@@ -224,6 +263,7 @@ final class SanovabaseRuntimeSession {
   final IoJsonHttpTransport _transport;
   final TransientWavVoiceRecorder _recorder;
   final TelegramVoiceNoteRecorderPort _telegramVoiceNoteRecorder;
+  final String? accountKey;
   bool _closed = false;
 
   Future<void> close() async {

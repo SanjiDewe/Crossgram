@@ -107,6 +107,8 @@ class ChatListScreen extends StatelessWidget {
     this.onReconnect,
     this.onConnectBackend,
     this.onOpenSettings,
+    this.onOpenAccountSwitcher,
+    this.onAddAccount,
     this.accountUnlink,
     this.onUnlinked,
     this.chatBuilder,
@@ -131,6 +133,8 @@ class ChatListScreen extends StatelessWidget {
   final VoidCallback? onReconnect;
   final VoidCallback? onConnectBackend;
   final VoidCallback? onOpenSettings;
+  final VoidCallback? onOpenAccountSwitcher;
+  final VoidCallback? onAddAccount;
   final AccountUnlinkPort? accountUnlink;
   final VoidCallback? onUnlinked;
   final Widget Function(BuildContext context, ChatThreadPresentation thread)?
@@ -201,6 +205,12 @@ class ChatListScreen extends StatelessWidget {
             tooltip: l10n.settings,
             icon: const Icon(Icons.settings_outlined),
           ),
+          if (onOpenAccountSwitcher != null)
+            IconButton(
+              onPressed: onOpenAccountSwitcher,
+              tooltip: 'Telegram accounts',
+              icon: const Icon(Icons.account_circle_outlined),
+            ),
         ],
       ),
       body: isDisconnected
