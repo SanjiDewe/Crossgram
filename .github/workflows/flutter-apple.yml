@@ -221,6 +221,49 @@ jobs:
             exit 1
           fi
 
+      - name: Build Firebase XCTest package for physical iOS devices
+        id: firebase-ios-package
+        if: steps.flutter-build.outcome == 'success'
+        working-directory: apps/client
+        run: |
+          set -euo pipefail
+          DERIVED_DATA="$GITHUB_WORKSPACE/apps/client/build/ios/firebase-xctest"
+          mkdir -p artifacts/firebase-ios
+          xcodebuild build-for-testing \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Debug \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$DERIVED_DATA" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            2>&1 | tee artifacts/firebase-ios/xcodebuild.log
+
+          PRODUCTS="$DERIVED_DATA/Build/Products"
+          DEVICE_PRODUCTS="$PRODUCTS/Debug-iphoneos"
+          TEST_RUN="$(find "$PRODUCTS" -maxdepth 1 -type f -name 'Runner_iphoneos*.xctestrun' -print -quit)"
+          test -d "$DEVICE_PRODUCTS"
+          test -s "$TEST_RUN"
+          test -d "$DEVICE_PRODUCTS/Runner.app"
+          test -d "$DEVICE_PRODUCTS/RunnerTests.xctest"
+
+          PACKAGE="$GITHUB_WORKSPACE/apps/client/artifacts/firebase-ios/crossgram-ios-xctest.zip"
+          (
+            cd "$PRODUCTS"
+            zip -r "$PACKAGE" \
+              "$(basename "$DEVICE_PRODUCTS")" \
+              "$(basename "$TEST_RUN")"
+          )
+          printf 'Derived data: %s\nProducts: %s\nTest package: %s\n' \
+            "$DERIVED_DATA" "$PRODUCTS" "$PACKAGE" \
+            | tee artifacts/firebase-ios/package-manifest.txt
+          codesign --verify --deep --verbose "$DEVICE_PRODUCTS/Runner.app" \
+            > artifacts/firebase-ios/codesign-runner.log 2>&1 || {
+              echo 'Runner.app is not signed in this CI artifact; Firebase Test Lab signing is still required.' \
+                | tee artifacts/firebase-ios/codesign-status.txt
+            }
+
       - name: Validate packaged Apple frameworks and runtime loader
         id: validate-apps
         if: steps.flutter-build.outcome == 'success'
@@ -416,6 +459,7 @@ jobs:
             apps/client/build/ios/iphoneos/Runner.app/
             apps/client/build/macos/Build/Products/Debug/*.app/
             apps/client/artifacts/
+            apps/client/artifacts/firebase-ios/
             artifacts/
           if-no-files-found: warn
           retention-days: 14
