@@ -2531,119 +2531,154 @@ class _Composer extends StatelessWidget {
           ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-            child: Row(
-              children: [
-                Tooltip(
-                  message:
-                      '${l10n.mediaVoiceMessage} · ${l10n.voiceTranslation}',
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: canSendVoiceNote ? onSendVoiceNote : null,
-                    onLongPressStart: canSendVoiceTranslation
-                        ? (_) => onStartVoiceTranslation?.call()
-                        : null,
-                    onLongPressEnd: canSendVoiceTranslation
-                        ? (_) => onFinishVoiceTranslation?.call()
-                        : null,
-                    onLongPressCancel: onCancelVoiceTranslation,
-                    child: SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: Semantics(
-                        button: true,
-                        label: l10n.mediaVoiceMessage,
-                        hint: l10n.voiceTranslation,
-                        child: Icon(
-                          isVoiceTranslationRecording
-                              ? Icons.mic
-                              : Icons.mic_none,
-                          color: isVoiceTranslationRecording
-                              ? Theme.of(context).colorScheme.error
-                              : null,
-                        ),
-                      ),
+            child: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: controller,
+              builder: (context, value, _) {
+                final hasText = value.text.trim().isNotEmpty;
+                return Row(
+                  children: [
+                    IconButton(
+                      onPressed:
+                          canSendMedia || canSend || onOpenStickerPicker != null
+                          ? () => _showAttachmentMenu(context)
+                          : null,
+                      tooltip: l10n.attachMedia,
+                      icon: const Icon(Icons.attach_file),
                     ),
-                  ),
-                ),
-                IconButton(
-                  onPressed: canSendMedia ? onSendMedia : null,
-                  tooltip: l10n.attachMedia,
-                  icon: const Icon(Icons.attach_file),
-                ),
-                IconButton(
-                  onPressed: canSendMedia ? onCaptureMedia : null,
-                  tooltip: l10n.camera,
-                  icon: const Icon(Icons.photo_camera_outlined),
-                ),
-                IconButton(
-                  onPressed: canSend ? onCreatePoll : null,
-                  tooltip: 'Create poll',
-                  icon: const Icon(Icons.poll_outlined),
-                ),
-                IconButton(
-                  onPressed: canSend ? onOpenStickerPicker : null,
-                  tooltip: 'Stickers and custom emoji',
-                  icon: const Icon(Icons.sticky_note_2_outlined),
-                ),
-                Expanded(
-                  child: Shortcuts(
-                    shortcuts: const <ShortcutActivator, Intent>{
-                      SingleActivator(LogicalKeyboardKey.enter):
-                          _SubmitDraftIntent(),
-                    },
-                    child: Actions(
-                      actions: <Type, Action<Intent>>{
-                        _SubmitDraftIntent: CallbackAction<_SubmitDraftIntent>(
-                          onInvoke: (_) {
-                            _submitConfigured();
-                            return null;
+                    Expanded(
+                      child: Shortcuts(
+                        shortcuts: const <ShortcutActivator, Intent>{
+                          SingleActivator(LogicalKeyboardKey.enter):
+                              _SubmitDraftIntent(),
+                        },
+                        child: Actions(
+                          actions: <Type, Action<Intent>>{
+                            _SubmitDraftIntent:
+                                CallbackAction<_SubmitDraftIntent>(
+                                  onInvoke: (_) {
+                                    _submitConfigured();
+                                    return null;
+                                  },
+                                ),
                           },
-                        ),
-                      },
-                      child: TextField(
-                        controller: controller,
-                        enabled: canSend,
-                        minLines: 1,
-                        maxLines: 5,
-                        textInputAction: TextInputAction.send,
-                        onChanged: onDraftChanged,
-                        onSubmitted: (_) => _submitConfigured(),
-                        decoration: InputDecoration(
-                          hintText: l10n.sendMessage,
-                          border: InputBorder.none,
+                          child: TextField(
+                            controller: controller,
+                            enabled: canSend,
+                            minLines: 1,
+                            maxLines: 5,
+                            textInputAction: TextInputAction.send,
+                            onChanged: onDraftChanged,
+                            onSubmitted: (_) => _submitConfigured(),
+                            decoration: InputDecoration(
+                              hintText: l10n.sendMessage,
+                              border: InputBorder.none,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-                IconButton(
-                  onPressed:
-                      canSend &&
-                          (sendTranslationsDirectly
-                              ? onTranslateAndSend != null
-                              : onTranslateDraft != null)
-                      ? () => _submitConfigured(translate: true)
-                      : null,
-                  tooltip: l10n.translateMessage,
-                  icon: const Icon(Icons.translate),
-                ),
-                IconButton.filled(
-                  onPressed:
-                      canSend &&
-                          (sendTranslationsDirectly
-                              ? onTranslateAndSend != null
-                              : onSendText != null)
-                      ? _submitConfigured
-                      : null,
-                  tooltip: l10n.sendMessage,
-                  icon: const Icon(Icons.send),
-                ),
-              ],
+                    if (hasText)
+                      IconButton(
+                        onPressed:
+                            canSend &&
+                                (sendTranslationsDirectly
+                                    ? onTranslateAndSend != null
+                                    : onTranslateDraft != null)
+                            ? () => _submitConfigured(translate: true)
+                            : null,
+                        tooltip: l10n.translateMessage,
+                        icon: const Icon(Icons.translate),
+                      ),
+                    Tooltip(
+                      message: hasText
+                          ? l10n.sendMessage
+                          : '${l10n.mediaVoiceMessage} · ${l10n.voiceTranslation}',
+                      child: GestureDetector(
+                        onLongPressStart: !hasText && canSendVoiceTranslation
+                            ? (_) => onStartVoiceTranslation?.call()
+                            : null,
+                        onLongPressEnd: !hasText && canSendVoiceTranslation
+                            ? (_) => onFinishVoiceTranslation?.call()
+                            : null,
+                        onLongPressCancel: onCancelVoiceTranslation,
+                        child: IconButton.filled(
+                          onPressed: hasText
+                              ? canSend &&
+                                        (sendTranslationsDirectly
+                                            ? onTranslateAndSend != null
+                                            : onSendText != null)
+                                    ? _submitConfigured
+                                    : null
+                              : canSendVoiceNote
+                              ? onSendVoiceNote
+                              : null,
+                          icon: Icon(
+                            hasText ? Icons.send : Icons.mic_none,
+                            color: isVoiceTranslationRecording
+                                ? Theme.of(context).colorScheme.error
+                                : null,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),
       ),
     );
+  }
+
+  Future<void> _showAttachmentMenu(BuildContext context) async {
+    final action = await showModalBottomSheet<_AttachmentAction>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (canSendMedia && onSendMedia != null)
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: Text(appLocalizationsOf(context).attachMedia),
+                onTap: () => Navigator.pop(context, _AttachmentAction.media),
+              ),
+            if (canSendMedia && onCaptureMedia != null)
+              ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: Text(appLocalizationsOf(context).camera),
+                onTap: () => Navigator.pop(context, _AttachmentAction.camera),
+              ),
+            if (canSend && onCreatePoll != null)
+              ListTile(
+                leading: const Icon(Icons.poll_outlined),
+                title: const Text('Create poll'),
+                onTap: () => Navigator.pop(context, _AttachmentAction.poll),
+              ),
+            if (canSend && onOpenStickerPicker != null)
+              ListTile(
+                leading: const Icon(Icons.sticky_note_2_outlined),
+                title: const Text('Stickers and custom emoji'),
+                onTap: () => Navigator.pop(context, _AttachmentAction.sticker),
+              ),
+          ],
+        ),
+      ),
+    );
+    switch (action) {
+      case _AttachmentAction.media:
+        onSendMedia?.call();
+      case _AttachmentAction.camera:
+        onCaptureMedia?.call();
+      case _AttachmentAction.poll:
+        onCreatePoll?.call();
+      case _AttachmentAction.sticker:
+        onOpenStickerPicker?.call();
+      case null:
+        return;
+    }
   }
 
   void _submit(ValueChanged<String> callback, {required bool clear}) {
@@ -2665,6 +2700,8 @@ class _Composer extends StatelessWidget {
     }
   }
 }
+
+enum _AttachmentAction { media, camera, poll, sticker }
 
 final class _SubmitDraftIntent extends Intent {
   const _SubmitDraftIntent();
