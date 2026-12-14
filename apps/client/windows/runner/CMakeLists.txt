@@ -75,7 +75,7 @@ add_custom_command(TARGET ${BINARY_NAME} POST_BUILD
     "$<TARGET_FILE_DIR:${BINARY_NAME}>/${SANOVABASE_ZLIB_DLL_NAME}"
   ${SANOVABASE_CALLS_PACKAGE_COMMANDS}
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
-    "${CMAKE_BINARY_DIR}/plugins/flutter_local_notifications_windows/shared/flutter_local_notifications_windows.dll"
+    "$<TARGET_FILE:flutter_local_notifications_windows>"
     "$<TARGET_FILE_DIR:${BINARY_NAME}>/flutter_local_notifications_windows.dll"
   COMMENT "Packaging validated TDLib Windows runtime"
   VERBATIM

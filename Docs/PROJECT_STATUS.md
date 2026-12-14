@@ -49,6 +49,8 @@ The Calls Windows native build requires MSVC PlatformToolset v145. The dedicated
 refuses a v143 fallback. The local Windows build now produces the executable
 when the TDLib, Telegram Calls, runtime DLLs, and compile-time API configuration
 are supplied. An authenticated Windows Telegram E2E run is not yet recorded.
+The supported one-command entry point is
+[`apps/client/tool/run_windows.ps1`](../apps/client/tool/run_windows.ps1).
 
 ## Feature readiness boundary
 
