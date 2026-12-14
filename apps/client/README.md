@@ -82,13 +82,13 @@ and test APKs. The workflow validates both `libflutter.so` and `libtdjson.so`
 for the target ABIs; the native libraries are generated on CI and are not
 expected in the tracked checkout.
 
-The validated checkpoint is branch `Crossgram-AndroidTest-Firebase`, commit
+The validated Android baseline is branch `Crossgram-AndroidTest-Firebase`, commit
 `79cd181`, workflow run `49118199168`. Its artifact was tested on a physical
 Pixel 8a (`akita`), Android API 34, with one passing test:
 `Flutter FFI loads the packaged TDLib JSON C API`. This proves installation,
 instrumentation startup, and ARM64 TDLib/Flutter loading for that scenario; it
 does not prove Telegram account authorization, real message E2E, or release
-readiness. See [`../../Docs/ANDROID_FIREBASE_E2E_REPORT.md`](../../Docs/ANDROID_FIREBASE_E2E_REPORT.md)
-and [`../../Docs/CODEX_HANDOFF.md`](../../Docs/CODEX_HANDOFF.md).
+readiness. See [`../../docs/ANDROID_FIREBASE_E2E_REPORT.md`](../../docs/ANDROID_FIREBASE_E2E_REPORT.md)
+and [`../../docs/CODEX_HANDOFF.md`](../../docs/CODEX_HANDOFF.md).
 
-Current platform and CI evidence is maintained in [`../../Docs/CODEX_HANDOFF.md`](../../Docs/CODEX_HANDOFF.md); Telegram feature coverage and remaining gaps are tracked in [`../../Docs/SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md`](../../Docs/SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md). The dated [6 December audit](../../Docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md) is historical. The native TDLib workflow and its cache strategy are documented in [`../../Docs/TDLIB_ANDROID_BUILD_LOCK.md`](../../Docs/TDLIB_ANDROID_BUILD_LOCK.md).
+Current platform and CI evidence is maintained in [`../../docs/CODEX_HANDOFF.md`](../../docs/CODEX_HANDOFF.md); Telegram feature coverage and remaining gaps are tracked in [`../../docs/SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md`](../../docs/SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md). The native TDLib workflow and its cache strategy are documented in [`../../docs/TDLIB_ANDROID_BUILD_LOCK.md`](../../docs/TDLIB_ANDROID_BUILD_LOCK.md).

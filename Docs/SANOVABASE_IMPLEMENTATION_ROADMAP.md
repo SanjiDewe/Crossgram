@@ -3,7 +3,7 @@
 Updated: 10 December 2026
 Product source: [Canonical specification](SANOVABASE_CANONICAL_SPEC.md)
 
-This is a forward-looking implementation plan, not a live CI dashboard. For current source and workflow evidence, use the [capability gap map](SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md) and [CI handoff](CODEX_HANDOFF.md). The 6 December [development audit](DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md) is a historical snapshot.
+This is a forward-looking implementation plan, not a live CI dashboard. For current source and workflow evidence, use the [capability gap map](SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md), [project status](PROJECT_STATUS.md), and [CI handoff](CODEX_HANDOFF.md). Older development audits are retained locally under `docs/artifak/`.
 
 ## Current checkpoint — 9 December 2026
 
@@ -63,7 +63,7 @@ latest verification section as the authoritative current evidence.
 - **Local chat UX work (8 December):** the header now distinguishes TDLib connection state from Telegram user presence, obtains private-chat presence from `getUser` plus `updateUserStatus`, and obtains group/channel member counts through TDLib group metadata. Group message sender rows now use TDLib user names and downloaded local profile photos when available. Telegram mention entities are clickable. Direct translation mode routes Enter and Send through translation and clears the submitted source draft only after a sent or uncertain send result. Translation target selection is a searchable picker with the documented Qwen-MT Flash/Plus 92-language catalog; app locale remains a separate preference. Profile title, error, username, bio, description, and peer-type labels now use the supported localization catalog. Current local test and analyzer results are recorded in the capability gap map; Windows E2E and platform builds remain unverified for this snapshot. See the capability gap map for privacy/metadata limits.
 - **Profile parity verification (9 December):** the profile hero/detail surface is covered by a widget test using an isolated peer-profile port. The adapter also verifies loading a private supergroup profile directly from a TDLib chat ID, and the chat header has a widget test for opening the internal profile route. These tests verify localized labels and do not require a Telegram account or network connection.
 - **Chat list and media surface verification (9 December):** the root list uses a scroll controller to request the next TDLib chat page near the viewport end, avoiding a Telegram-like list appearing truncated after the first page. Archived, search, and folder views remain scoped and keep their explicit paging controls. Photo and fallback video surfaces use bounded natural aspect ratios from TDLib metadata instead of square placeholders. The latest targeted adapter, profile, and widget suites pass; the full suite and platform builds remain separate gates.
-- Backend deployment health, platform CI, real-device E2E, payment-provider configuration, and signing/release validation are separate readiness gates. The current evidence and distinctions are in the [development audit](DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md).
+- Backend deployment health, platform CI, real-device E2E, payment-provider configuration, and signing/release validation are separate readiness gates. The current evidence and distinctions are in [project status](PROJECT_STATUS.md) and the [CI handoff](CODEX_HANDOFF.md).
 
 ## Approved multi-chat communication scope
 
