@@ -263,10 +263,13 @@ jobs:
             local label="$1"
             local app="$2"
             local contents_dir="$3"
-            local plist="$app/Info.plist"
+            local plist="$4"
             local executable_name
             executable_name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")"
             local main_binary="$app/$executable_name"
+            if [[ "$label" == "macos" ]]; then
+              main_binary="$contents_dir/$executable_name"
+            fi
             local output="artifacts/${label}-linked-libraries.txt"
             local found=0
             : > "$output"
@@ -296,9 +299,9 @@ jobs:
               | tee -a "$output"
           }
 
-          inspect_linkage "ios-simulator" "$IOS_SIM_APP" "$IOS_SIM_APP"
-          inspect_linkage "ios-device" "$IOS_DEVICE_APP" "$IOS_DEVICE_APP"
-          inspect_linkage "macos" "$MACOS_APP" "$MACOS_APP/Contents/MacOS"
+          inspect_linkage "ios-simulator" "$IOS_SIM_APP" "$IOS_SIM_APP" "$IOS_SIM_APP/Info.plist"
+          inspect_linkage "ios-device" "$IOS_DEVICE_APP" "$IOS_DEVICE_APP" "$IOS_DEVICE_APP/Info.plist"
+          inspect_linkage "macos" "$MACOS_APP" "$MACOS_APP/Contents/MacOS" "$MACOS_APP/Contents/Info.plist"
 
           cat > .ci/tdjson-loader-smoke.swift <<'SWIFT'
           import Darwin
