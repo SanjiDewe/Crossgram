@@ -92,3 +92,12 @@ readiness. See [`../../docs/ANDROID_FIREBASE_E2E_REPORT.md`](../../docs/ANDROID_
 and [`../../docs/CODEX_HANDOFF.md`](../../docs/CODEX_HANDOFF.md).
 
 Current platform and CI evidence is maintained in [`../../docs/CODEX_HANDOFF.md`](../../docs/CODEX_HANDOFF.md); Telegram feature coverage and remaining gaps are tracked in [`../../docs/SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md`](../../docs/SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md). The native TDLib workflow and its cache strategy are documented in [`../../docs/TDLIB_ANDROID_BUILD_LOCK.md`](../../docs/TDLIB_ANDROID_BUILD_LOCK.md).
+
+## Apple CI and real-device status
+
+Apple native, Flutter, simulator, and XCTest packaging validation passed in
+[run 49237309223](https://github.com/SanjiDewe/Crossgram/actions/runs/49237309223)
+at commit `5d14ea6`. The XCTest artifact is unsigned, so physical iOS and real
+macOS testing remain **PENDING**. See
+[`../../docs/APPLE_REAL_DEVICE_TEST_STATUS.md`](../../docs/APPLE_REAL_DEVICE_TEST_STATUS.md)
+for signing prerequisites and the non-blocking test plan.

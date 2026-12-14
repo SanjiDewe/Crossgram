@@ -15,7 +15,7 @@ Sanovabase is a cross-platform Telegram communication client with optional AI tr
 
 ## Current status
 
-**Current platform checkpoint (14 December 2026):** Android has a successful physical Pixel 8a/API 34 Firebase Test Lab native-loader validation. Apple native and Flutter builds passed in run `49225496614`; the newer XCTest packaging run must be checked for its final status before an iOS Firebase test is claimed. See the [project status](docs/PROJECT_STATUS.md), [CI handoff](docs/CODEX_HANDOFF.md), and [Android Firebase report](docs/ANDROID_FIREBASE_E2E_REPORT.md).
+**Current platform checkpoint (14 December 2026):** Android has a successful physical Pixel 8a/API 34 Firebase Test Lab native-loader validation. Apple CI run `49237309223` passed native, Flutter, simulator, and XCTest packaging validation, but the artifact is unsigned; real-device iOS and macOS testing remains explicitly pending. See the [project status](docs/PROJECT_STATUS.md), [Apple real-device status](docs/APPLE_REAL_DEVICE_TEST_STATUS.md), and [Android Firebase report](docs/ANDROID_FIREBASE_E2E_REPORT.md).
 
 The backend is deployed at the Hostless URL and `/health` returned HTTP 200 in the Owner's reported check. That confirms process availability only. Current local Flutter test and analyzer results are recorded in the [capability gap map](docs/SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md); they do not prove a Windows/iOS/macOS release build or real-account Telegram E2E. The Windows runtime still requires Telegram API ID/hash passed as compile-time `dart-define` values. Treat real-account messaging, group/channel, Saved Messages, voice-note, notification, and release readiness as pending until current authorized E2E and operational evidence is recorded.
 

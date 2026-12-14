@@ -75,7 +75,9 @@ Branch: `codex/telegram-native-features`
   available Visual Studio `v143` toolset because this project requires `v145`.
 - `flutter build apk --debug`: started but was interrupted after prolonged
   Gradle activity without a terminal result; no Android build is claimed.
-- iOS/macOS builds: not run because this is a Windows environment.
+- Local iOS/macOS builds were not run on the Windows workstation. Hosted Apple
+  CI later passed native, Flutter, simulator, and XCTest packaging validation
+  in run `49237309223`; physical iOS and real macOS testing remain pending.
 
 No Telegram message processing, TDLib integration contract, authentication
 protocol, database, API contract, billing, security, or privacy implementation
