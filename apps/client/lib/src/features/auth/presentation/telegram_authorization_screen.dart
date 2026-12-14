@@ -84,7 +84,6 @@ class _TelegramAuthorizationScreenState
     final l10n = appLocalizationsOf(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(appLocalizationsOf(context).phoneConnectTitle),
         leading: state is TelegramAuthorizationWaitOtherDevice
             ? IconButton(
                 tooltip: l10n.usePhoneNumber,
