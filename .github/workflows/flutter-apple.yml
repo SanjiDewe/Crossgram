@@ -242,17 +242,17 @@ jobs:
 
           PRODUCTS="$DERIVED_DATA/Build/Products"
           DEVICE_PRODUCTS="$PRODUCTS/Debug-iphoneos"
-          TEST_RUN="$(find "$PRODUCTS" -maxdepth 1 -type f -name 'Runner_iphoneos*.xctestrun' -print -quit)"
+          TEST_RUN="$(find "$DEVICE_PRODUCTS" -maxdepth 1 -type f -name 'Runner_iphoneos*.xctestrun' -print -quit)"
           test -d "$DEVICE_PRODUCTS"
           test -s "$TEST_RUN"
           test -d "$DEVICE_PRODUCTS/Runner.app"
-          test -d "$DEVICE_PRODUCTS/RunnerTests.xctest"
+          test -d "$DEVICE_PRODUCTS/Runner.app/PlugIns/RunnerTests.xctest"
 
           PACKAGE="$GITHUB_WORKSPACE/apps/client/artifacts/firebase-ios/crossgram-ios-xctest.zip"
           (
-            cd "$PRODUCTS"
+            cd "$DEVICE_PRODUCTS"
             zip -r "$PACKAGE" \
-              "$(basename "$DEVICE_PRODUCTS")" \
+              Runner.app \
               "$(basename "$TEST_RUN")"
           )
           printf 'Derived data: %s\nProducts: %s\nTest package: %s\n' \
