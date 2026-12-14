@@ -887,7 +887,7 @@ void main() {
   );
 
   test(
-    'paginates older history by TDLib message ID in chronological order',
+    'automatically loads all history pages in chronological order',
     () async {
       final client = RuntimeTelegramClient()
         ..history = [
@@ -926,45 +926,14 @@ void main() {
         runtime.presentationState.threads.single.messages.map(
           (message) => message.identity.messageId,
         ),
-        [4, 5],
-      );
-      expect(runtime.historyStateFor(const ChatId(9)).hasOlderMessages, isTrue);
-
-      await runtime.loadOlderChatHistory(const ChatId(9), limit: 2);
-      expect(client.historyCursors, [0, 4]);
-      expect(
-        runtime.presentationState.threads.single.messages.map(
-          (message) => message.identity.messageId,
-        ),
-        [3, 4, 5],
-      );
-
-      await runtime.loadOlderChatHistory(const ChatId(9), limit: 2);
-      expect(client.historyCursors, [0, 4, 3]);
-      expect(
-        runtime.presentationState.threads.single.messages.map(
-          (message) => message.identity.messageId,
-        ),
-        [2, 3, 4, 5],
-      );
-
-      await runtime.loadOlderChatHistory(const ChatId(9), limit: 2);
-      expect(client.historyCursors, [0, 4, 3, 2]);
-      expect(
-        runtime.presentationState.threads.single.messages.map(
-          (message) => message.identity.messageId,
-        ),
         [1, 2, 3, 4, 5],
       );
-
-      await runtime.loadOlderChatHistory(const ChatId(9), limit: 2);
       expect(client.historyCursors, [0, 4, 3, 2, 1]);
-      expect(
-        runtime.historyStateFor(const ChatId(9)).hasOlderMessages,
-        isFalse,
-      );
-      await runtime.loadOlderChatHistory(const ChatId(9), limit: 2);
       expect(client.historyCalls, 5);
+      expect(
+        runtime.historyStateFor(const ChatId(9)).phase,
+        ChatHistoryPhase.loaded,
+      );
       await runtime.close();
     },
   );
@@ -1124,86 +1093,70 @@ void main() {
     },
   );
 
-  test('only one older-history request can run per chat at a time', () async {
-    final client = RuntimeTelegramClient()
-      ..history = const [
-        TelegramMessageUpdate(
-          chatId: ChatId(9),
-          messageId: 399,
-          text: 'oldest',
-          isOutgoing: false,
-          delivery: TelegramUpdateDelivery.synchronized,
+  test(
+    'automatic history load does not reload an already loaded chat',
+    () async {
+      final client = RuntimeTelegramClient()
+        ..history = const [
+          TelegramMessageUpdate(
+            chatId: ChatId(9),
+            messageId: 399,
+            text: 'oldest',
+            isOutgoing: false,
+            delivery: TelegramUpdateDelivery.synchronized,
+          ),
+          TelegramMessageUpdate(
+            chatId: ChatId(9),
+            messageId: 401,
+            text: 'newest',
+            isOutgoing: false,
+            delivery: TelegramUpdateDelivery.synchronized,
+          ),
+          TelegramMessageUpdate(
+            chatId: ChatId(9),
+            messageId: 400,
+            text: 'older',
+            isOutgoing: false,
+            delivery: TelegramUpdateDelivery.synchronized,
+          ),
+        ];
+      final preferences = TranslationPreferences(
+        defaultTargetLanguage: 'English',
+      );
+      final messages = ChatMessageReducer();
+      final runtime = TelegramRuntimeController(
+        telegramClient: client,
+        incomingTranslation: IncomingTranslationController(
+          preferences: preferences,
+          translationApi: NoopTranslationApi(),
+          messages: messages,
+          requestKeyFactory: () => 'history-concurrency-runtime',
         ),
-        TelegramMessageUpdate(
-          chatId: ChatId(9),
-          messageId: 401,
-          text: 'newest',
-          isOutgoing: false,
-          delivery: TelegramUpdateDelivery.synchronized,
-        ),
-        TelegramMessageUpdate(
-          chatId: ChatId(9),
-          messageId: 400,
-          text: 'older',
-          isOutgoing: false,
-          delivery: TelegramUpdateDelivery.synchronized,
-        ),
-      ];
-    final preferences = TranslationPreferences(
-      defaultTargetLanguage: 'English',
-    );
-    final messages = ChatMessageReducer();
-    final runtime = TelegramRuntimeController(
-      telegramClient: client,
-      incomingTranslation: IncomingTranslationController(
-        preferences: preferences,
-        translationApi: NoopTranslationApi(),
         messages: messages,
-        requestKeyFactory: () => 'history-concurrency-runtime',
-      ),
-      messages: messages,
-      preferences: preferences,
-    );
-    await runtime.start(configuration());
-    client.updatesController.add(
-      const TelegramConnectionUpdate(TelegramConnectionState.ready),
-    );
-    await Future<void>.delayed(const Duration(milliseconds: 20));
-    await runtime.loadChatHistory(const ChatId(9), limit: 2);
+        preferences: preferences,
+      );
+      await runtime.start(configuration());
+      client.updatesController.add(
+        const TelegramConnectionUpdate(TelegramConnectionState.ready),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await runtime.loadChatHistory(const ChatId(9), limit: 2);
 
-    final pendingPage = Completer<List<TelegramMessageUpdate>>();
-    client.nextHistoryResponse = pendingPage;
-    final firstRequest = runtime.loadOlderChatHistory(
-      const ChatId(9),
-      limit: 2,
-    );
-    final duplicateRequest = runtime.loadOlderChatHistory(
-      const ChatId(9),
-      limit: 2,
-    );
-    expect(client.historyCalls, 2);
-    expect(runtime.historyStateFor(const ChatId(9)).isLoadingOlder, isTrue);
-    pendingPage.complete(const [
-      TelegramMessageUpdate(
-        chatId: ChatId(9),
-        messageId: 399,
-        text: 'oldest',
-        isOutgoing: false,
-        delivery: TelegramUpdateDelivery.synchronized,
-      ),
-      TelegramMessageUpdate(
-        chatId: ChatId(9),
-        messageId: 400,
-        text: 'older',
-        isOutgoing: false,
-        delivery: TelegramUpdateDelivery.synchronized,
-      ),
-    ]);
-    await Future.wait([firstRequest, duplicateRequest]);
-    expect(client.historyCalls, 2);
-    expect(runtime.historyStateFor(const ChatId(9)).hasOlderMessages, isTrue);
-    await runtime.close();
-  });
+      final callsBefore = client.historyCalls;
+      final firstRequest = runtime.loadChatHistory(const ChatId(9), limit: 2);
+      final duplicateRequest = runtime.loadChatHistory(
+        const ChatId(9),
+        limit: 2,
+      );
+      await Future.wait([firstRequest, duplicateRequest]);
+      expect(client.historyCalls, callsBefore);
+      expect(
+        runtime.historyStateFor(const ChatId(9)).phase,
+        ChatHistoryPhase.loaded,
+      );
+      await runtime.close();
+    },
+  );
 
   test(
     'backend metadata failure does not prevent local TDLib history',

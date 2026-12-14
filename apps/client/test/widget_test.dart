@@ -830,10 +830,9 @@ void main() {
     expect(retryCalls, 1);
   });
 
-  testWidgets('older messages have an explicit pagination action', (
+  testWidgets('older message pagination control is not shown', (
     WidgetTester tester,
   ) async {
-    var loadCalls = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: ChatScreen(
@@ -847,17 +846,12 @@ void main() {
               delivery: TelegramUpdateDelivery.synchronized,
             ),
           ],
-          historyState: const ChatHistoryState(
-            phase: ChatHistoryPhase.loaded,
-            hasOlderMessages: true,
-          ),
-          onLoadOlderHistory: () => loadCalls++,
+          historyState: const ChatHistoryState(phase: ChatHistoryPhase.loaded),
         ),
       ),
     );
 
-    await tester.tap(find.text('Load older messages'));
-    expect(loadCalls, 1);
+    expect(find.text('Load older messages'), findsNothing);
   });
 
   testWidgets('opens archived chats from a separate archive folder', (

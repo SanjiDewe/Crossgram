@@ -5,12 +5,7 @@ enum ChatHistoryPhase { notStarted, loading, loaded, failed }
 /// Message content remains in the in-memory reducer and TDLib's local database;
 /// this object holds only loading and pagination metadata.
 final class ChatHistoryState {
-  const ChatHistoryState({
-    required this.phase,
-    this.hasOlderMessages = false,
-    this.isLoadingOlder = false,
-    this.olderLoadFailed = false,
-  });
+  const ChatHistoryState({required this.phase});
 
   const ChatHistoryState.notStarted()
     : this(phase: ChatHistoryPhase.notStarted);
@@ -20,19 +15,4 @@ final class ChatHistoryState {
   const ChatHistoryState.failed() : this(phase: ChatHistoryPhase.failed);
 
   final ChatHistoryPhase phase;
-  final bool hasOlderMessages;
-  final bool isLoadingOlder;
-  final bool olderLoadFailed;
-
-  ChatHistoryState copyWith({
-    ChatHistoryPhase? phase,
-    bool? hasOlderMessages,
-    bool? isLoadingOlder,
-    bool? olderLoadFailed,
-  }) => ChatHistoryState(
-    phase: phase ?? this.phase,
-    hasOlderMessages: hasOlderMessages ?? this.hasOlderMessages,
-    isLoadingOlder: isLoadingOlder ?? this.isLoadingOlder,
-    olderLoadFailed: olderLoadFailed ?? this.olderLoadFailed,
-  );
 }

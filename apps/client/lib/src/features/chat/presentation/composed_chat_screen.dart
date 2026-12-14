@@ -245,8 +245,6 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         historyState: widget.runtime.historyStateFor(_chatId),
         onRetryHistory: () =>
             unawaited(widget.runtime.loadChatHistory(_chatId)),
-        onLoadOlderHistory: () =>
-            unawaited(widget.runtime.loadOlderChatHistory(_chatId)),
         onOpenChatProfile: thread.summary.isSavedMessages
             ? null
             : () => unawaited(
