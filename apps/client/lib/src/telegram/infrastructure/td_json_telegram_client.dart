@@ -11,6 +11,7 @@ import '../application/telegram_bot_port.dart';
 import '../application/telegram_chat_actions_port.dart';
 import '../application/telegram_chat_activity_port.dart';
 import '../application/telegram_chat_history_port.dart';
+import '../application/telegram_chat_pinned_message_port.dart';
 import '../application/telegram_chat_list_pagination_port.dart';
 import '../application/telegram_chat_folder_port.dart';
 import '../application/telegram_chat_send_capabilities_port.dart';
@@ -61,6 +62,7 @@ final class TdJsonTelegramClient
         TelegramChatActionsPort,
         TelegramChatActivityPort,
         TelegramChatHistoryPort,
+        TelegramChatPinnedMessagePort,
         TelegramChatListPaginationPort,
         TelegramChatFolderPort,
         TelegramChatSearchPort,
@@ -2129,6 +2131,24 @@ final class TdJsonTelegramClient
       }
     }
     return List<TelegramMessageUpdate>.unmodifiable(result);
+  }
+
+  @override
+  Future<TelegramMessageUpdate?> loadPinnedMessage({
+    required ChatId chatId,
+  }) async {
+    final response = await _request({
+      '@type': 'getChatPinnedMessage',
+      'chat_id': chatId.value,
+    });
+    final value = response['message'];
+    if (value is! Map<String, dynamic>) return null;
+    final mapped = _mapMessage(
+      value,
+      delivery: TelegramUpdateDelivery.synchronized,
+    );
+    if (mapped == null || mapped.chatId != chatId) return null;
+    return mapped.copyWith(isPinned: true);
   }
 
   @override

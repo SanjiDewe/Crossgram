@@ -236,6 +236,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
             : null,
         memberCount: thread.summary.memberCount,
         activity: widget.runtime.chatActivityFor(_chatId),
+        showTypingIndicator: thread.summary.kind != TelegramChatKind.channel,
         sendTranslationsDirectly: widget.composition.preferences.sendDirectly,
         autoplayVideo: widget.composition.preferences.autoplayVideo,
         onTranslateAndSend: isSecretChat || _operationInProgress
@@ -262,7 +263,11 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         onSendText: _operationInProgress
             ? null
             : (text) => unawaited(_sendPlainText(text)),
-        onDraftChanged: _operationInProgress ? null : _onDraftChanged,
+        onDraftChanged:
+            _operationInProgress ||
+                thread.summary.kind == TelegramChatKind.channel
+            ? null
+            : _onDraftChanged,
         onSendMedia: _operationInProgress
             ? null
             : () => unawaited(_pickAndSendMedia()),

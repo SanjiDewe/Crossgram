@@ -763,6 +763,29 @@ final class TelegramMessageUpdate extends TelegramUpdate {
   /// True only when TDLib identifies the containing chat as a secret chat.
   /// Secret messages must never enter translation or backend pipelines.
   final bool isSecretChat;
+
+  TelegramMessageUpdate copyWith({bool? isPinned}) => TelegramMessageUpdate(
+    chatId: chatId,
+    messageId: messageId,
+    text: text,
+    isOutgoing: isOutgoing,
+    delivery: delivery,
+    media: media,
+    entities: entities,
+    unsupportedContentType: unsupportedContentType,
+    sender: sender,
+    dateUnixSeconds: dateUnixSeconds,
+    status: status,
+    mediaAlbumId: mediaAlbumId,
+    canRetry: canRetry,
+    reactions: reactions,
+    isPinned: isPinned ?? this.isPinned,
+    replyToMessageId: replyToMessageId,
+    poll: poll,
+    replyMarkup: replyMarkup,
+    serviceMessage: serviceMessage,
+    isSecretChat: isSecretChat,
+  );
 }
 
 enum TelegramServiceMessageKind { joinedByInviteLink }

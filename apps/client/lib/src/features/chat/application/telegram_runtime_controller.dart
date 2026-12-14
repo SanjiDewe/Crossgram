@@ -8,6 +8,7 @@ import 'dart:developer' as developer;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../telegram/application/telegram_chat_history_port.dart';
+import '../../../telegram/application/telegram_chat_pinned_message_port.dart';
 import '../../../telegram/application/telegram_chat_actions_port.dart';
 import '../../../telegram/application/telegram_chat_list_pagination_port.dart';
 import '../../../telegram/application/telegram_chat_folder_port.dart';
@@ -697,6 +698,16 @@ final class TelegramRuntimeController extends ChangeNotifier {
         // followed by one empty request to distinguish a full final page.
         if (messages.length < limit) break;
         fromMessageId = oldest;
+      }
+
+      if (_telegramClient is TelegramChatPinnedMessagePort) {
+        final pinned = await (_telegramClient as TelegramChatPinnedMessagePort)
+            .loadPinnedMessage(chatId: chatId);
+        if (pinned != null) {
+          _applyHistoryPage(chatId, [pinned]);
+          _refreshThreadMessages(chatId);
+          notifyListeners();
+        }
       }
 
       _historyStates[chatId] = const ChatHistoryState(

@@ -31,6 +31,7 @@ class ChatScreen extends StatefulWidget {
     this.avatarLocalPath,
     this.presence,
     this.activity,
+    this.showTypingIndicator = true,
     this.memberCount,
     this.onTranslateAndSend,
     this.sendTranslationsDirectly = false,
@@ -83,6 +84,7 @@ class ChatScreen extends StatefulWidget {
   final String? avatarLocalPath;
   final TelegramUserPresence? presence;
   final TelegramChatActivityKind? activity;
+  final bool showTypingIndicator;
   final int? memberCount;
   final Future<bool> Function(String)? onTranslateAndSend;
   final bool sendTranslationsDirectly;
@@ -567,7 +569,9 @@ class _ChatScreenState extends State<ChatScreen> {
                           12,
                           12,
                           12,
-                          widget.activity == TelegramChatActivityKind.typing
+                          widget.showTypingIndicator &&
+                                  widget.activity ==
+                                      TelegramChatActivityKind.typing
                               ? 56
                               : 12,
                         ),
@@ -682,7 +686,8 @@ class _ChatScreenState extends State<ChatScreen> {
                         },
                       ),
                     ),
-                  if (widget.activity == TelegramChatActivityKind.typing)
+                  if (widget.showTypingIndicator &&
+                      widget.activity == TelegramChatActivityKind.typing)
                     const Positioned(
                       left: 16,
                       bottom: 8,
@@ -910,7 +915,8 @@ class _ChatScreenState extends State<ChatScreen> {
     if (widget.connectionState != TelegramConnectionState.ready) {
       return _connectionLabel(widget.connectionState, l10n);
     }
-    if (widget.activity == TelegramChatActivityKind.typing) {
+    if (widget.showTypingIndicator &&
+        widget.activity == TelegramChatActivityKind.typing) {
       return l10n.activityTyping;
     }
     if (widget.activity == TelegramChatActivityKind.recordingVoiceNote) {
