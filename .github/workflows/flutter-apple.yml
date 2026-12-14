@@ -242,11 +242,21 @@ jobs:
 
           PRODUCTS="$DERIVED_DATA/Build/Products"
           DEVICE_PRODUCTS="$PRODUCTS/Debug-iphoneos"
-          TEST_RUN="$(find "$DEVICE_PRODUCTS" -maxdepth 1 -type f -name 'Runner_iphoneos*.xctestrun' -print -quit)"
+          TEST_RUN="$(find "$DERIVED_DATA" -type f -name '*.xctestrun' -print -quit)"
           test -d "$DEVICE_PRODUCTS"
-          test -s "$TEST_RUN"
+          if [[ -z "$TEST_RUN" || ! -s "$TEST_RUN" ]]; then
+            echo '::error::Xcode did not produce an .xctestrun descriptor under derived data.' >&2
+            find "$DERIVED_DATA" -type f -maxdepth 6 -print >&2
+            exit 1
+          fi
           test -d "$DEVICE_PRODUCTS/Runner.app"
           test -d "$DEVICE_PRODUCTS/Runner.app/PlugIns/RunnerTests.xctest"
+
+          TEST_RUN_NAME="$(basename "$TEST_RUN")"
+          if [[ "$TEST_RUN" != "$DEVICE_PRODUCTS/$TEST_RUN_NAME" ]]; then
+            cp "$TEST_RUN" "$DEVICE_PRODUCTS/$TEST_RUN_NAME"
+            TEST_RUN="$DEVICE_PRODUCTS/$TEST_RUN_NAME"
+          fi
 
           PACKAGE="$GITHUB_WORKSPACE/apps/client/artifacts/firebase-ios/crossgram-ios-xctest.zip"
           (
