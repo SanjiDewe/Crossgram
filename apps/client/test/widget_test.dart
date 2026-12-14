@@ -61,6 +61,28 @@ final class _WidgetLanguageStorage implements SecureStoragePort {
 }
 
 void main() {
+  testWidgets('shows realtime typing status below the profile and in chat', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ChatScreen(
+          title: 'Typing user',
+          connectionState: TelegramConnectionState.ready,
+          messages: [],
+          activity: TelegramChatActivityKind.typing,
+        ),
+      ),
+    );
+
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is Text && widget.data?.startsWith('typing') == true,
+      ),
+      findsNWidgets(2),
+    );
+  });
+
   testWidgets('group message shows TDLib sender identity', (
     WidgetTester tester,
   ) async {

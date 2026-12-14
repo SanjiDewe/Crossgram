@@ -472,16 +472,23 @@ class _ChatScreenState extends State<ChatScreen> {
                 widget.messages.isNotEmpty)
               const LinearProgressIndicator(),
             Expanded(
-              child: widget.messages.isEmpty
-                  ? _emptyHistoryState(l10n)
-                  : NotificationListener<ScrollNotification>(
+              child: Stack(
+                children: [
+                  if (widget.messages.isEmpty)
+                    _emptyHistoryState(l10n)
+                  else
+                    NotificationListener<ScrollNotification>(
                       onNotification: _onScrollNotification,
                       child: ListView.builder(
                         controller: _messagesController,
                         reverse: true,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 12,
+                        padding: EdgeInsets.fromLTRB(
+                          12,
+                          12,
+                          12,
+                          widget.activity == TelegramChatActivityKind.typing
+                              ? 56
+                              : 12,
                         ),
                         itemCount: widget.messages.length,
                         itemBuilder: (context, reverseIndex) {
@@ -582,6 +589,14 @@ class _ChatScreenState extends State<ChatScreen> {
                         },
                       ),
                     ),
+                  if (widget.activity == TelegramChatActivityKind.typing)
+                    const Positioned(
+                      left: 16,
+                      bottom: 8,
+                      child: _TypingIndicatorBubble(),
+                    ),
+                ],
+              ),
             ),
             if (widget.operationInProgress) ...[
               const LinearProgressIndicator(),
@@ -1118,6 +1133,33 @@ class _ChatScreenState extends State<ChatScreen> {
           reaction.kind == selected.kind && reaction.value == selected.value,
     );
     await toggle(message, selected, current.isEmpty || !current.first.isChosen);
+  }
+}
+
+class _TypingIndicatorBubble extends StatelessWidget {
+  const _TypingIndicatorBubble();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final label = appLocalizationsOf(context).activityTyping;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: colors.shadow.withValues(alpha: .16),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        child: Text(label, style: Theme.of(context).textTheme.labelMedium),
+      ),
+    );
   }
 }
 
