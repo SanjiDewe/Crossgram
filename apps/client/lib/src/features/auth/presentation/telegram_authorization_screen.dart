@@ -100,48 +100,65 @@ class _TelegramAuthorizationScreenState
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Icon(Icons.telegram, size: 56),
-                  const SizedBox(height: 20),
-                  Text(
-                    _title(state, l10n),
-                    style: Theme.of(context).textTheme.headlineSmall,
-                    textAlign: TextAlign.center,
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                reverseDuration: const Duration(milliseconds: 160),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: ScaleTransition(
+                    scale: Tween<double>(begin: .98, end: 1).animate(animation),
+                    child: child,
                   ),
-                  const SizedBox(height: 12),
-                  Text(_description(state, l10n), textAlign: TextAlign.center),
-                  const SizedBox(height: 24),
-                  ..._fields(state),
-                  if (view.errorCode != null) ...[
-                    const SizedBox(height: 12),
+                ),
+                child: Column(
+                  key: ValueKey(state.runtimeType),
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Icon(Icons.telegram, size: 56),
+                    const SizedBox(height: 20),
                     Text(
-                      _safeError(view.errorCode!, l10n),
-                      key: const ValueKey('tdlib-authorization-error'),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
+                      _title(state, l10n),
+                      style: Theme.of(context).textTheme.headlineSmall,
                       textAlign: TextAlign.center,
                     ),
-                    if (view.errorCode!.startsWith('tdlib_')) ...[
-                      const SizedBox(height: 6),
-                      SelectableText(
-                        view.errorCode!,
-                        key: const ValueKey('tdlib-authorization-error-code'),
+                    const SizedBox(height: 12),
+                    Text(
+                      _description(state, l10n),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 24),
+                    ..._fields(state),
+                    if (view.errorCode != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        _safeError(view.errorCode!, l10n),
+                        key: const ValueKey('tdlib-authorization-error'),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
                         textAlign: TextAlign.center,
                       ),
+                      if (view.errorCode!.startsWith('tdlib_')) ...[
+                        const SizedBox(height: 6),
+                        SelectableText(
+                          view.errorCode!,
+                          key: const ValueKey('tdlib-authorization-error-code'),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ],
+                    if (view.busy ||
+                        state is TelegramAuthorizationInitializing) ...[
+                      const SizedBox(height: 20),
+                      const Center(child: CircularProgressIndicator()),
+                    ],
+                    ..._actions(state, busy: view.busy),
                   ],
-                  if (view.busy ||
-                      state is TelegramAuthorizationInitializing) ...[
-                    const SizedBox(height: 20),
-                    const Center(child: CircularProgressIndicator()),
-                  ],
-                  ..._actions(state, busy: view.busy),
-                ],
+                ),
               ),
             ),
           ),
@@ -383,7 +400,7 @@ class _TelegramAuthorizationScreenState
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 20),
-        FilledButton.icon(
+        TextButton.icon(
           onPressed: busy || widget.openExternalLink == null
               ? null
               : () => widget.openExternalLink!(state.link),
@@ -412,7 +429,7 @@ class _TelegramAuthorizationScreenState
       ),
       if (state is TelegramAuthorizationWaitPhoneNumber) ...[
         const SizedBox(height: 8),
-        OutlinedButton.icon(
+        TextButton.icon(
           onPressed: busy
               ? null
               : widget.controller.requestQrCodeAuthentication,
