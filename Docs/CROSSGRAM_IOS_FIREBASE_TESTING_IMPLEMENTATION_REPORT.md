@@ -161,3 +161,23 @@ Regression test Android belum dijalankan setelah patch karena perubahan hanya be
 ## Kesimpulan
 
 Perbaikan Phase B sudah diterapkan lokal dan mengatasi akar masalah yang terbukti tanpa mengubah nama aplikasi Crossgram. Validasi berikutnya harus dilakukan oleh GitHub Actions macOS. Phase C/D belum terverifikasi setelah patch, dan Phase E belum dapat dijalankan karena Firebase Test Lab iOS membutuhkan XCTest package serta signing/provisioning yang belum tersedia. Android baseline tidak disentuh.
+
+## 8. Follow-up CI run 49130143717
+
+Run `49130143717` mengonfirmasi perbaikan nama bundle sudah benar:
+
+```text
+✓ Built build/macos/Build/Products/Debug/Crossgram.app
+```
+
+Namun validator gagal sebelum pemeriksaan framework selesai dengan:
+
+```text
+/Users/runner/work/_temp/...sh: line 5: mapfile: command not found
+find: stdout: Broken pipe
+Process completed with exit code 127
+```
+
+Penyebabnya adalah `macos-15-arm64` menggunakan Bash 3.2, yang tidak menyediakan builtin `mapfile`. Ini bukan kegagalan TDLib, linkage, atau FFI.
+
+Perbaikan lanjutan pada `.github/workflows/flutter-apple.yml` mengganti `mapfile` dengan konstruksi yang kompatibel Bash 3.2: menghitung jumlah bundle memakai `find | wc -l` lalu mengambil satu path dengan `find -print -quit`. Perbaikan tersebut belum dijalankan oleh CI pada saat laporan ini diperbarui.
