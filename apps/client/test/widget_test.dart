@@ -248,6 +248,8 @@ void main() {
     );
 
     await tester.tap(find.byTooltip('Attach media'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Photo or Video'));
     expect(called, 1);
   });
 
