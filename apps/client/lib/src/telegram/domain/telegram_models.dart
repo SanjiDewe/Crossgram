@@ -228,6 +228,8 @@ enum TelegramCallState {
   unknown,
 }
 
+enum TelegramCallAvailability { allowed, restricted, unknown }
+
 enum TelegramCallServerKind { telegramReflector, webrtc, unknown }
 
 final class TelegramCallProtocol {
@@ -734,6 +736,7 @@ final class TelegramMessageUpdate extends TelegramUpdate {
     this.replyToMessageId,
     this.poll,
     this.replyMarkup,
+    this.serviceMessage,
     this.isSecretChat = false,
   });
 
@@ -757,10 +760,46 @@ final class TelegramMessageUpdate extends TelegramUpdate {
   final int? replyToMessageId;
   final TelegramPoll? poll;
   final TelegramReplyMarkup? replyMarkup;
+  final TelegramServiceMessage? serviceMessage;
 
   /// True only when TDLib identifies the containing chat as a secret chat.
   /// Secret messages must never enter translation or backend pipelines.
   final bool isSecretChat;
+
+  TelegramMessageUpdate copyWith({bool? isPinned}) => TelegramMessageUpdate(
+    chatId: chatId,
+    messageId: messageId,
+    text: text,
+    isOutgoing: isOutgoing,
+    delivery: delivery,
+    media: media,
+    entities: entities,
+    unsupportedContentType: unsupportedContentType,
+    sender: sender,
+    dateUnixSeconds: dateUnixSeconds,
+    status: status,
+    mediaAlbumId: mediaAlbumId,
+    canRetry: canRetry,
+    reactions: reactions,
+    isPinned: isPinned ?? this.isPinned,
+    replyToMessageId: replyToMessageId,
+    poll: poll,
+    replyMarkup: replyMarkup,
+    serviceMessage: serviceMessage,
+    isSecretChat: isSecretChat,
+  );
+}
+
+enum TelegramServiceMessageKind { joinedByInviteLink }
+
+final class TelegramServiceMessage {
+  const TelegramServiceMessage({
+    required this.kind,
+    required this.isCurrentUser,
+  });
+
+  final TelegramServiceMessageKind kind;
+  final bool isCurrentUser;
 }
 
 final class TelegramPollUpdate extends TelegramUpdate {

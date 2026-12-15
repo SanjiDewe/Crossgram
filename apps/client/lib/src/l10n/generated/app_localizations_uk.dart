@@ -332,6 +332,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get sendMessage => 'Надіслати повідомлення';
 
   @override
+  String get sendMessagesDisabledByAdmins =>
+      'Sending messages is disabled by the group administrators.';
+
+  @override
   String get voiceTranslation => 'Голосовий переклад';
 
   @override

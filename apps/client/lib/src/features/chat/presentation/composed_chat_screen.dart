@@ -20,10 +20,13 @@ import '../../../telegram/application/telegram_media_port.dart';
 import '../../../telegram/application/telegram_sticker_port.dart';
 import '../../../telegram/application/telegram_user_presence_port.dart';
 import '../../../telegram/application/telegram_peer_profile_port.dart';
+import '../../../telegram/application/telegram_chat_member_port.dart';
+import '../../../telegram/application/telegram_service_message_text_port.dart';
 import '../../../telegram/application/telegram_send_reconciliation.dart';
 import '../../../telegram/domain/telegram_models.dart';
 import '../../../telegram/domain/telegram_sticker_models.dart';
 import '../../../telegram/infrastructure/telegram_calls_coordinator.dart';
+import '../../../telegram/application/telegram_call_availability_port.dart';
 import '../../translation/application/outgoing_translation_controller.dart';
 import '../../translation/domain/translation_language_catalog.dart';
 import '../../translation/presentation/preferences_screen.dart';
@@ -177,7 +180,14 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     if (port == null) return;
     try {
       final capabilities = await port.getChatSendCapabilities(_chatId);
-      if (mounted) setState(() => _sendCapabilities = capabilities);
+      if (mounted) {
+        setState(() => _sendCapabilities = capabilities);
+        if (!capabilities.canSendText && _typingActivityActive) {
+          _typingActivityTimer?.cancel();
+          _typingActivityActive = false;
+          unawaited(_setChatActivity(null));
+        }
+      }
     } on Object {
       if (mounted &&
           widget.initialThread.summary.kind != TelegramChatKind.privateChat) {
@@ -213,6 +223,12 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       final state = widget.runtime.presentationState;
       final thread = _findThread(state) ?? widget.initialThread;
       final isSecretChat = thread.summary.kind == TelegramChatKind.secretChat;
+      final sendCapabilities = _sendCapabilities;
+      final sendRestricted =
+          sendCapabilities != null &&
+          !sendCapabilities.canSendText &&
+          !sendCapabilities.canSendAnyMedia &&
+          !sendCapabilities.canSendVoiceNote;
       final l10n = appLocalizationsOf(context);
       return ChatScreen(
         title: thread.summary.isSavedMessages
@@ -228,12 +244,14 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         canSendVoiceNote:
             thread.summary.kind == TelegramChatKind.privateChat ||
             (_sendCapabilities?.canSendVoiceNote ?? false),
+        sendRestricted: sendRestricted,
         avatarLocalPath: thread.summary.avatarLocalPath,
         presence: _presenceUserId == thread.summary.peerUserId
             ? _presence
             : null,
         memberCount: thread.summary.memberCount,
         activity: widget.runtime.chatActivityFor(_chatId),
+        showTypingIndicator: thread.summary.kind != TelegramChatKind.channel,
         sendTranslationsDirectly: widget.composition.preferences.sendDirectly,
         autoplayVideo: widget.composition.preferences.autoplayVideo,
         onTranslateAndSend: isSecretChat || _operationInProgress
@@ -260,7 +278,11 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         onSendText: _operationInProgress
             ? null
             : (text) => unawaited(_sendPlainText(text)),
-        onDraftChanged: _operationInProgress ? null : _onDraftChanged,
+        onDraftChanged:
+            _operationInProgress ||
+                thread.summary.kind == TelegramChatKind.channel
+            ? null
+            : _onDraftChanged,
         onSendMedia: _operationInProgress
             ? null
             : () => unawaited(_pickAndSendMedia()),
@@ -345,6 +367,26 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
                 chatId: _chatId,
                 messageId: message.identity.messageId,
               ),
+        loadSenderRole:
+            widget.composition.telegramClient is TelegramChatMemberPort
+            ? (message) =>
+                  (widget.composition.telegramClient as TelegramChatMemberPort)
+                      .getChatMemberInfo(
+                        chatId: _chatId,
+                        sender: message.sender!,
+                      )
+            : null,
+        resolveServiceMessageText:
+            widget.composition.telegramClient is TelegramServiceMessageTextPort
+            ? (service, locale, subjectName) =>
+                  (widget.composition.telegramClient
+                          as TelegramServiceMessageTextPort)
+                      .resolveServiceMessageText(
+                        service: service,
+                        locale: locale,
+                        subjectName: subjectName,
+                      )
+            : null,
         onSendVoiceNote: _operationInProgress
             ? null
             : () => unawaited(_recordAndSendVoiceNote()),
@@ -373,6 +415,19 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     final userId = thread.summary.peerUserId;
     if (userId == null) return;
     try {
+      final availabilityPort =
+          widget.composition.telegramClient is TelegramCallAvailabilityPort
+          ? widget.composition.telegramClient as TelegramCallAvailabilityPort
+          : null;
+      if (availabilityPort != null) {
+        final availability = await availabilityPort.getCallAvailability(
+          userId: userId,
+        );
+        if (availability == TelegramCallAvailability.restricted) {
+          await _showCallRestrictionDialog(thread.summary.title);
+          return;
+        }
+      }
       final current = _call;
       final int callId;
       if (current != null && current.userId == userId) {
@@ -403,6 +458,29 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         context,
       ).showSnackBar(SnackBar(content: Text('Call could not start: $error')));
     }
+  }
+
+  Future<void> _showCallRestrictionDialog(String title) async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Invite via Link'),
+        content: Text(
+          '$title restricts who can call them. Send them an invite link to a call instead.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Send Invite Link'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _openNativeFeatures() async {

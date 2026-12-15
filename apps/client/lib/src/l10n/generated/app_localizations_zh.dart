@@ -325,6 +325,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sendMessage => '发送消息';
 
   @override
+  String get sendMessagesDisabledByAdmins =>
+      'Sending messages is disabled by the group administrators.';
+
+  @override
   String get voiceTranslation => '语音翻译';
 
   @override

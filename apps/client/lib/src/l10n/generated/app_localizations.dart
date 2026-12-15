@@ -734,6 +734,12 @@ abstract class AppLocalizations {
   /// **'Send message'**
   String get sendMessage;
 
+  /// No description provided for @sendMessagesDisabledByAdmins.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending messages is disabled by the group administrators.'**
+  String get sendMessagesDisabledByAdmins;
+
   /// No description provided for @voiceTranslation.
   ///
   /// In en, this message translates to:

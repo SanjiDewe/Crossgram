@@ -326,6 +326,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sendMessage => '메시지 보내기';
 
   @override
+  String get sendMessagesDisabledByAdmins =>
+      'Sending messages is disabled by the group administrators.';
+
+  @override
   String get voiceTranslation => '음성 번역';
 
   @override

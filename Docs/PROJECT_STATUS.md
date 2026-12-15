@@ -35,19 +35,22 @@ readiness.
 
 ### Apple
 
-The Apple native and Flutter build jobs passed in run `49225496614`. The current
-workflow also packages an unsigned XCTest bundle for physical-device Firebase
-execution. Run `49230934275` was the latest package-validation run observed when
-this document was updated; its final result must be checked in GitHub Actions
-before claiming that the Firebase XCTest artifact is ready. No iOS Firebase
-device test is claimed here.
+The Apple native and Flutter build jobs passed in [run
+49237309223](https://github.com/SanjiDewe/Crossgram/actions/runs/49237309223) at
+commit `5d14ea6`. The workflow produced and validated an unsigned XCTest
+package, but no physical iOS or real Mac test has been executed. The Apple
+real-device status is explicitly **PENDING**; see
+[`APPLE_REAL_DEVICE_TEST_STATUS.md`](APPLE_REAL_DEVICE_TEST_STATUS.md).
 
 ### Windows
 
 The Calls Windows native build requires MSVC PlatformToolset v145. The dedicated
 `windows/cmake/build_windows_v145.ps1` path discovers the v145 toolchain and
-refuses a v143 fallback. The standard Flutter Windows command may still select
-Visual Studio 2022/v143 if the Visual Studio 2026 CMake component is unavailable.
+refuses a v143 fallback. The local Windows build now produces the executable
+when the TDLib, Telegram Calls, runtime DLLs, and compile-time API configuration
+are supplied. An authenticated Windows Telegram E2E run is not yet recorded.
+The supported one-command entry point is
+[`apps/client/tool/run_windows.ps1`](../apps/client/tool/run_windows.ps1).
 
 ## Feature readiness boundary
 
@@ -61,6 +64,7 @@ gates; contracts or UI models alone do not make them complete.
 ## Documentation map
 
 - [CI handoff](CODEX_HANDOFF.md)
+- [Apple real-device test status](APPLE_REAL_DEVICE_TEST_STATUS.md)
 - [Android Firebase report](ANDROID_FIREBASE_E2E_REPORT.md)
 - [Capability gap map](SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md)
 - [Implementation roadmap](SANOVABASE_IMPLEMENTATION_ROADMAP.md)

@@ -33,6 +33,7 @@ class ChatScreen extends StatefulWidget {
     this.avatarLocalPath,
     this.presence,
     this.activity,
+    this.showTypingIndicator = true,
     this.memberCount,
     this.onTranslateAndSend,
     this.sendTranslationsDirectly = false,
@@ -76,15 +77,19 @@ class ChatScreen extends StatefulWidget {
     this.onCaptureMedia,
     this.onRetryHistory,
     this.loadMessageCapabilities,
+    this.loadSenderRole,
+    this.resolveServiceMessageText,
     this.canSendText = true,
     this.canSendMedia = true,
     this.canSendVoiceNote = true,
+    this.sendRestricted = false,
   });
 
   final String title;
   final String? avatarLocalPath;
   final TelegramUserPresence? presence;
   final TelegramChatActivityKind? activity;
+  final bool showTypingIndicator;
   final int? memberCount;
   final Future<bool> Function(String)? onTranslateAndSend;
   final bool sendTranslationsDirectly;
@@ -149,9 +154,18 @@ class ChatScreen extends StatefulWidget {
   final VoidCallback? onRetryHistory;
   final Future<TelegramMessageCapabilities> Function(LocalMessageState)?
   loadMessageCapabilities;
+  final Future<TelegramChatMemberInfo> Function(LocalMessageState)?
+  loadSenderRole;
+  final Future<String?> Function(
+    TelegramServiceMessage service,
+    String locale,
+    String? subjectName,
+  )?
+  resolveServiceMessageText;
   final bool canSendText;
   final bool canSendMedia;
   final bool canSendVoiceNote;
+  final bool sendRestricted;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -164,6 +178,9 @@ class _ChatScreenState extends State<ChatScreen> {
   final Set<MessageIdentity> _selectedMessages = {};
   final Set<MessageIdentity> _nonCopyableSelectedMessages = {};
   final Map<MessageIdentity, GlobalKey> _messageKeys = {};
+  final Map<MessageIdentity, TelegramChatMemberInfo> _senderRoles = {};
+  final Set<MessageIdentity> _senderRoleLookups = {};
+  final Map<String, Future<String?>> _serviceMessageTexts = {};
   final Set<int> _visibleMediaFileIds = <int>{};
   int _targetRevealAttempts = 0;
 
@@ -172,6 +189,7 @@ class _ChatScreenState extends State<ChatScreen> {
     super.initState();
     _scheduleTargetReveal();
     WidgetsBinding.instance.addPostFrameCallback((_) => _probeVisibleMedia());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadSenderRoles());
   }
 
   @override
@@ -188,6 +206,34 @@ class _ChatScreenState extends State<ChatScreen> {
     _selectedMessages.retainAll(available);
     _nonCopyableSelectedMessages.retainAll(_selectedMessages);
     WidgetsBinding.instance.addPostFrameCallback((_) => _probeVisibleMedia());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadSenderRoles());
+  }
+
+  void _loadSenderRoles() {
+    final loader = widget.loadSenderRole;
+    if (loader == null) return;
+    final group =
+        widget.chatKind == TelegramChatKind.basicGroup ||
+        widget.chatKind == TelegramChatKind.supergroup ||
+        widget.chatKind == TelegramChatKind.channel;
+    if (!group) return;
+    for (final message in widget.messages) {
+      if (message.sender == null ||
+          _senderRoles.containsKey(message.identity) ||
+          !_senderRoleLookups.add(message.identity)) {
+        continue;
+      }
+      unawaited(
+        loader(message)
+            .then((info) {
+              if (!mounted) return;
+              setState(() => _senderRoles[message.identity] = info);
+            })
+            .catchError((_) {
+              _senderRoleLookups.remove(message.identity);
+            }),
+      );
+    }
   }
 
   bool _onScrollNotification(ScrollNotification notification) {
@@ -251,6 +297,44 @@ class _ChatScreenState extends State<ChatScreen> {
       });
     }
     widget.onVisibleMediaChanged!(visible);
+  }
+
+  Widget _serviceMessageBubble(
+    LocalMessageState message,
+    TelegramServiceMessage service,
+  ) {
+    final resolver = widget.resolveServiceMessageText;
+    if (resolver == null) return const SizedBox.shrink();
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final key =
+        '${message.identity.chatId.value}:${message.identity.messageId}'
+        ':$locale:${service.isCurrentUser}';
+    final future = _serviceMessageTexts.putIfAbsent(
+      key,
+      () => resolver(service, locale, message.sender?.displayName),
+    );
+    return FutureBuilder<String?>(
+      future: future,
+      builder: (context, snapshot) {
+        final text = snapshot.data;
+        if (text == null || text.isEmpty) return const SizedBox.shrink();
+        return Center(
+          child: Container(
+            margin: const EdgeInsets.symmetric(vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(
+              text,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelMedium,
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -493,7 +577,9 @@ class _ChatScreenState extends State<ChatScreen> {
                           12,
                           12,
                           12,
-                          widget.activity == TelegramChatActivityKind.typing
+                          widget.showTypingIndicator &&
+                                  widget.activity ==
+                                      TelegramChatActivityKind.typing
                               ? 56
                               : 12,
                         ),
@@ -525,6 +611,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                       'album-${message.identity.chatId.value}-$albumId',
                                     ),
                                     messages: album,
+                                    senderRole: _senderRoles[message.identity],
                                     selectionMode: selectionMode,
                                     onSelect: () =>
                                         _selectMessageFromTap(message),
@@ -544,6 +631,16 @@ class _ChatScreenState extends State<ChatScreen> {
                               );
                             }
                           }
+                          if (message.serviceMessage case final service?) {
+                            return KeyedSubtree(
+                              key: messageKey,
+                              child: _withMessageDateDivider(
+                                message: message,
+                                index: index,
+                                child: _serviceMessageBubble(message, service),
+                              ),
+                            );
+                          }
                           return KeyedSubtree(
                             key: messageKey,
                             child: _withMessageDateDivider(
@@ -552,6 +649,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               child: _MessageBubble(
                                 key: ValueKey(message.identity),
                                 message: message,
+                                senderRole: _senderRoles[message.identity],
                                 replyToText: _replyPreviewText(message),
                                 isSelected: _selectedMessages.contains(
                                   message.identity,
@@ -563,7 +661,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                 customEmojiMediaPort:
                                     widget.customEmojiMediaPort,
                                 showSender:
-                                    !message.isOutgoing &&
+                                    message.sender != null &&
                                     (widget.chatKind ==
                                             TelegramChatKind.basicGroup ||
                                         widget.chatKind ==
@@ -594,7 +692,8 @@ class _ChatScreenState extends State<ChatScreen> {
                         },
                       ),
                     ),
-                  if (widget.activity == TelegramChatActivityKind.typing)
+                  if (widget.showTypingIndicator &&
+                      widget.activity == TelegramChatActivityKind.typing)
                     const Positioned(
                       left: 16,
                       bottom: 8,
@@ -634,7 +733,9 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ),
               ),
-            if (!selectionMode)
+            if (!selectionMode && widget.sendRestricted)
+              const _SendRestrictedBar()
+            else if (!selectionMode)
               _Composer(
                 controller: _draftController,
                 canSend: canSend,
@@ -822,7 +923,8 @@ class _ChatScreenState extends State<ChatScreen> {
     if (widget.connectionState != TelegramConnectionState.ready) {
       return _connectionLabel(widget.connectionState, l10n);
     }
-    if (widget.activity == TelegramChatActivityKind.typing) {
+    if (widget.showTypingIndicator &&
+        widget.activity == TelegramChatActivityKind.typing) {
       return l10n.activityTyping;
     }
     if (widget.activity == TelegramChatActivityKind.recordingVoiceNote) {
@@ -1190,6 +1292,7 @@ class _MediaAlbumBubble extends StatelessWidget {
     this.onDownloadMedia,
     this.onCancelMediaDownload,
     required this.autoplayVideo,
+    this.senderRole,
   });
 
   final List<LocalMessageState> messages;
@@ -1199,6 +1302,7 @@ class _MediaAlbumBubble extends StatelessWidget {
   final ValueChanged<TelegramMediaAttachment>? onDownloadMedia;
   final ValueChanged<int>? onCancelMediaDownload;
   final bool autoplayVideo;
+  final TelegramChatMemberInfo? senderRole;
 
   @override
   Widget build(BuildContext context) {
@@ -1235,15 +1339,45 @@ class _MediaAlbumBubble extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (!outgoing && sender?.displayName != null)
+              if (sender != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(7, 2, 7, 5),
-                  child: Text(
-                    sender!.displayName!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircleAvatar(
+                        radius: 11,
+                        backgroundImage:
+                            sender.avatarLocalPath == null ||
+                                sender.avatarLocalPath!.isEmpty
+                            ? null
+                            : FileImage(File(sender.avatarLocalPath!)),
+                        onBackgroundImageError:
+                            sender.avatarLocalPath == null ||
+                                sender.avatarLocalPath!.isEmpty
+                            ? null
+                            : (_, _) {},
+                        child:
+                            sender.avatarLocalPath == null ||
+                                sender.avatarLocalPath!.isEmpty
+                            ? const Icon(Icons.person, size: 14)
+                            : null,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          sender.displayName ?? '#${sender.id}',
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      if (senderRole case final role?) ...[
+                        const SizedBox(width: 6),
+                        _SenderRoleBadge(info: role),
+                      ],
+                    ],
                   ),
                 ),
               Wrap(
@@ -1372,6 +1506,7 @@ class _MessageBubble extends StatelessWidget {
     this.onCancelMediaDownload,
     this.onOpenMedia,
     this.autoplayVideo = true,
+    this.senderRole,
     this.onOpenTelegramProfile,
     this.onRetryMessage,
     this.onToggleReaction,
@@ -1392,6 +1527,7 @@ class _MessageBubble extends StatelessWidget {
   final ValueChanged<int>? onCancelMediaDownload;
   final ValueChanged<String>? onOpenMedia;
   final bool autoplayVideo;
+  final TelegramChatMemberInfo? senderRole;
   final Future<void> Function({int? userId, String? username})?
   onOpenTelegramProfile;
   final ValueChanged<LocalMessageState>? onRetryMessage;
@@ -1524,6 +1660,10 @@ class _MessageBubble extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (senderRole case final role?) ...[
+                          const SizedBox(width: 6),
+                          _SenderRoleBadge(info: role),
+                        ],
                       ],
                     ),
                   ),
@@ -1744,6 +1884,45 @@ class _MessageBubble extends StatelessWidget {
         TelegramMediaKind.animation => l10n.mediaAnimation,
         TelegramMediaKind.sticker => 'Sticker',
       };
+}
+
+final class _SenderRoleBadge extends StatelessWidget {
+  const _SenderRoleBadge({required this.info});
+
+  final TelegramChatMemberInfo info;
+
+  @override
+  Widget build(BuildContext context) {
+    final label =
+        info.customTitle ??
+        switch (info.role) {
+          TelegramChatMemberRole.owner => 'Owner',
+          TelegramChatMemberRole.administrator => 'Admin',
+          TelegramChatMemberRole.member => 'Member',
+          TelegramChatMemberRole.restricted => 'Restricted',
+          TelegramChatMemberRole.left => 'Left',
+          TelegramChatMemberRole.banned => 'Banned',
+          TelegramChatMemberRole.unknown => null,
+        };
+    if (label == null) return const SizedBox.shrink();
+    final colors = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.secondaryContainer,
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: colors.onSecondaryContainer,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 final class _PollMessageContent extends StatelessWidget {
@@ -2262,6 +2441,36 @@ class _MediaMessageContent extends StatelessWidget {
   }
 }
 
+class _SendRestrictedBar extends StatelessWidget {
+  const _SendRestrictedBar();
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+      child: Material(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(22),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          child: Row(
+            children: [
+              Icon(Icons.lock_outline, size: 19),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  appLocalizationsOf(context).sendMessagesDisabledByAdmins,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _Composer extends StatelessWidget {
   const _Composer({
     required this.controller,
@@ -2321,119 +2530,154 @@ class _Composer extends StatelessWidget {
           ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-            child: Row(
-              children: [
-                Tooltip(
-                  message:
-                      '${l10n.mediaVoiceMessage} · ${l10n.voiceTranslation}',
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: canSendVoiceNote ? onSendVoiceNote : null,
-                    onLongPressStart: canSendVoiceTranslation
-                        ? (_) => onStartVoiceTranslation?.call()
-                        : null,
-                    onLongPressEnd: canSendVoiceTranslation
-                        ? (_) => onFinishVoiceTranslation?.call()
-                        : null,
-                    onLongPressCancel: onCancelVoiceTranslation,
-                    child: SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: Semantics(
-                        button: true,
-                        label: l10n.mediaVoiceMessage,
-                        hint: l10n.voiceTranslation,
-                        child: Icon(
-                          isVoiceTranslationRecording
-                              ? Icons.mic
-                              : Icons.mic_none,
-                          color: isVoiceTranslationRecording
-                              ? Theme.of(context).colorScheme.error
-                              : null,
-                        ),
-                      ),
+            child: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: controller,
+              builder: (context, value, _) {
+                final hasText = value.text.trim().isNotEmpty;
+                return Row(
+                  children: [
+                    IconButton(
+                      onPressed:
+                          canSendMedia || canSend || onOpenStickerPicker != null
+                          ? () => _showAttachmentMenu(context)
+                          : null,
+                      tooltip: l10n.attachMedia,
+                      icon: const Icon(Icons.attach_file),
                     ),
-                  ),
-                ),
-                IconButton(
-                  onPressed: canSendMedia ? onSendMedia : null,
-                  tooltip: l10n.attachMedia,
-                  icon: const Icon(Icons.attach_file),
-                ),
-                IconButton(
-                  onPressed: canSendMedia ? onCaptureMedia : null,
-                  tooltip: l10n.camera,
-                  icon: const Icon(Icons.photo_camera_outlined),
-                ),
-                IconButton(
-                  onPressed: canSend ? onCreatePoll : null,
-                  tooltip: 'Create poll',
-                  icon: const Icon(Icons.poll_outlined),
-                ),
-                IconButton(
-                  onPressed: canSend ? onOpenStickerPicker : null,
-                  tooltip: 'Stickers and custom emoji',
-                  icon: const Icon(Icons.sticky_note_2_outlined),
-                ),
-                Expanded(
-                  child: Shortcuts(
-                    shortcuts: const <ShortcutActivator, Intent>{
-                      SingleActivator(LogicalKeyboardKey.enter):
-                          _SubmitDraftIntent(),
-                    },
-                    child: Actions(
-                      actions: <Type, Action<Intent>>{
-                        _SubmitDraftIntent: CallbackAction<_SubmitDraftIntent>(
-                          onInvoke: (_) {
-                            _submitConfigured();
-                            return null;
+                    Expanded(
+                      child: Shortcuts(
+                        shortcuts: const <ShortcutActivator, Intent>{
+                          SingleActivator(LogicalKeyboardKey.enter):
+                              _SubmitDraftIntent(),
+                        },
+                        child: Actions(
+                          actions: <Type, Action<Intent>>{
+                            _SubmitDraftIntent:
+                                CallbackAction<_SubmitDraftIntent>(
+                                  onInvoke: (_) {
+                                    _submitConfigured();
+                                    return null;
+                                  },
+                                ),
                           },
-                        ),
-                      },
-                      child: TextField(
-                        controller: controller,
-                        enabled: canSend,
-                        minLines: 1,
-                        maxLines: 5,
-                        textInputAction: TextInputAction.send,
-                        onChanged: onDraftChanged,
-                        onSubmitted: (_) => _submitConfigured(),
-                        decoration: InputDecoration(
-                          hintText: l10n.sendMessage,
-                          border: InputBorder.none,
+                          child: TextField(
+                            controller: controller,
+                            enabled: canSend,
+                            minLines: 1,
+                            maxLines: 5,
+                            textInputAction: TextInputAction.send,
+                            onChanged: onDraftChanged,
+                            onSubmitted: (_) => _submitConfigured(),
+                            decoration: InputDecoration(
+                              hintText: l10n.sendMessage,
+                              border: InputBorder.none,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-                IconButton(
-                  onPressed:
-                      canSend &&
-                          (sendTranslationsDirectly
-                              ? onTranslateAndSend != null
-                              : onTranslateDraft != null)
-                      ? () => _submitConfigured(translate: true)
-                      : null,
-                  tooltip: l10n.translateMessage,
-                  icon: const Icon(Icons.translate),
-                ),
-                IconButton.filled(
-                  onPressed:
-                      canSend &&
-                          (sendTranslationsDirectly
-                              ? onTranslateAndSend != null
-                              : onSendText != null)
-                      ? _submitConfigured
-                      : null,
-                  tooltip: l10n.sendMessage,
-                  icon: const Icon(Icons.send),
-                ),
-              ],
+                    if (hasText)
+                      IconButton(
+                        onPressed:
+                            canSend &&
+                                (sendTranslationsDirectly
+                                    ? onTranslateAndSend != null
+                                    : onTranslateDraft != null)
+                            ? () => _submitConfigured(translate: true)
+                            : null,
+                        tooltip: l10n.translateMessage,
+                        icon: const Icon(Icons.translate),
+                      ),
+                    Tooltip(
+                      message: hasText
+                          ? l10n.sendMessage
+                          : '${l10n.mediaVoiceMessage} · ${l10n.voiceTranslation}',
+                      child: GestureDetector(
+                        onLongPressStart: !hasText && canSendVoiceTranslation
+                            ? (_) => onStartVoiceTranslation?.call()
+                            : null,
+                        onLongPressEnd: !hasText && canSendVoiceTranslation
+                            ? (_) => onFinishVoiceTranslation?.call()
+                            : null,
+                        onLongPressCancel: onCancelVoiceTranslation,
+                        child: IconButton.filled(
+                          onPressed: hasText
+                              ? canSend &&
+                                        (sendTranslationsDirectly
+                                            ? onTranslateAndSend != null
+                                            : onSendText != null)
+                                    ? _submitConfigured
+                                    : null
+                              : canSendVoiceNote
+                              ? onSendVoiceNote
+                              : null,
+                          icon: Icon(
+                            hasText ? Icons.send : Icons.mic_none,
+                            color: isVoiceTranslationRecording
+                                ? Theme.of(context).colorScheme.error
+                                : null,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),
       ),
     );
+  }
+
+  Future<void> _showAttachmentMenu(BuildContext context) async {
+    final action = await showModalBottomSheet<_AttachmentAction>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (canSendMedia && onSendMedia != null)
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: Text(appLocalizationsOf(context).attachMedia),
+                onTap: () => Navigator.pop(context, _AttachmentAction.media),
+              ),
+            if (canSendMedia && onCaptureMedia != null)
+              ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: Text(appLocalizationsOf(context).camera),
+                onTap: () => Navigator.pop(context, _AttachmentAction.camera),
+              ),
+            if (canSend && onCreatePoll != null)
+              ListTile(
+                leading: const Icon(Icons.poll_outlined),
+                title: const Text('Create poll'),
+                onTap: () => Navigator.pop(context, _AttachmentAction.poll),
+              ),
+            if (canSend && onOpenStickerPicker != null)
+              ListTile(
+                leading: const Icon(Icons.sticky_note_2_outlined),
+                title: const Text('Stickers and custom emoji'),
+                onTap: () => Navigator.pop(context, _AttachmentAction.sticker),
+              ),
+          ],
+        ),
+      ),
+    );
+    switch (action) {
+      case _AttachmentAction.media:
+        onSendMedia?.call();
+      case _AttachmentAction.camera:
+        onCaptureMedia?.call();
+      case _AttachmentAction.poll:
+        onCreatePoll?.call();
+      case _AttachmentAction.sticker:
+        onOpenStickerPicker?.call();
+      case null:
+        return;
+    }
   }
 
   void _submit(ValueChanged<String> callback, {required bool clear}) {
@@ -2455,6 +2699,8 @@ class _Composer extends StatelessWidget {
     }
   }
 }
+
+enum _AttachmentAction { media, camera, poll, sticker }
 
 final class _SubmitDraftIntent extends Intent {
   const _SubmitDraftIntent();

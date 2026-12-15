@@ -15,12 +15,12 @@ checkout.
 ## Current CI evidence
 
 - Android physical-device baseline: [run 49118199168](https://github.com/SanjiDewe/Crossgram/actions/runs/49118199168), successful on Pixel 8a API 34.
-- Apple native and Flutter build baseline: run `49225496614`, successful.
-- Latest Apple XCTest packaging validation observed at documentation time: [run 49230934275](https://github.com/SanjiDewe/Crossgram/actions/runs/49230934275). Check its final status before using the package for Firebase.
+- Apple native, Flutter, and XCTest packaging: [run 49237309223](https://github.com/SanjiDewe/Crossgram/actions/runs/49237309223), successful at commit `5d14ea6`.
 
-The Apple workflow has not been used to claim a completed iOS Firebase device
-test. Signing, device authorization, and any project billing decision remain
-external prerequisites.
+The Apple artifact is unsigned. No physical iOS or real Mac test is claimed.
+Signing, device authorization, and any project billing decision remain external
+prerequisites. See [Apple real-device status](APPLE_REAL_DEVICE_TEST_STATUS.md)
+for the non-blocking execution plan.
 
 ## Evidence boundaries
 
@@ -48,6 +48,7 @@ trigger platform workflows.
 
 - [Project status](PROJECT_STATUS.md)
 - [Android Firebase report](ANDROID_FIREBASE_E2E_REPORT.md)
+- [Apple real-device test status](APPLE_REAL_DEVICE_TEST_STATUS.md)
 - [Capability gap map](SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md)
 - [Implementation roadmap](SANOVABASE_IMPLEMENTATION_ROADMAP.md)
 - [Windows Calls readiness](TELEGRAM_CALLS_WINDOWS_X64_READINESS.md)

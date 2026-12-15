@@ -19,6 +19,14 @@ abstract interface class SecureStoragePort {
   Future<void> delete(String key);
 }
 
+abstract interface class SecretStorePort {
+  Future<String?> read(SecureSecret secret);
+
+  Future<void> write(SecureSecret secret, String value);
+
+  Future<void> delete(SecureSecret secret);
+}
+
 final class FlutterSecureStoragePort implements SecureStoragePort {
   FlutterSecureStoragePort({FlutterSecureStorage? storage})
     : _storage =
@@ -56,37 +64,45 @@ final class SecureSessionWriteError implements Exception {
   String toString() => 'SecureSessionWriteError()';
 }
 
-final class SecureSecretStore {
-  SecureSecretStore(this._storage);
+final class SecureSecretStore implements SecretStorePort {
+  SecureSecretStore(this._storage, {String? namespace})
+    : _namespace = namespace == null ? null : _validateNamespace(namespace);
 
   static const backendOnboardingPromptedKey =
       'sanovabase.backend_onboarding_prompted.v2';
 
   final SecureStoragePort _storage;
+  final String? _namespace;
 
-  Future<String?> read(SecureSecret secret) => _storage.read(secret.storageKey);
+  String _key(String key) => _namespace == null ? key : '$_namespace.$key';
+
+  @override
+  Future<String?> read(SecureSecret secret) =>
+      _storage.read(_key(secret.storageKey));
 
   Future<bool> hasBackendSession() async =>
       await read(SecureSecret.internalAccessToken) != null;
 
   Future<bool> wasBackendOnboardingPrompted() async =>
-      await _storage.read(backendOnboardingPromptedKey) == 'true';
+      await _storage.read(_key(backendOnboardingPromptedKey)) == 'true';
 
   Future<void> markBackendOnboardingPrompted() =>
-      _storage.write(backendOnboardingPromptedKey, 'true');
+      _storage.write(_key(backendOnboardingPromptedKey), 'true');
 
   Future<void> resetBackendOnboardingPrompted() =>
-      _storage.delete(backendOnboardingPromptedKey);
+      _storage.delete(_key(backendOnboardingPromptedKey));
 
+  @override
   Future<void> write(SecureSecret secret, String value) async {
     if (value.isEmpty) {
       throw ArgumentError.value(value, 'value', 'secret must not be empty');
     }
-    await _storage.write(secret.storageKey, value);
+    await _storage.write(_key(secret.storageKey), value);
   }
 
+  @override
   Future<void> delete(SecureSecret secret) =>
-      _storage.delete(secret.storageKey);
+      _storage.delete(_key(secret.storageKey));
 
   /// Replaces the device-bound app session and verifies storage read-back.
   ///
@@ -121,17 +137,17 @@ final class SecureSecretStore {
     }
     try {
       for (final entry in values.entries) {
-        await _storage.write(entry.key.storageKey, entry.value);
+        await _storage.write(_key(entry.key.storageKey), entry.value);
       }
       for (final entry in values.entries) {
-        if (await _storage.read(entry.key.storageKey) != entry.value) {
+        if (await _storage.read(_key(entry.key.storageKey)) != entry.value) {
           throw const SecureSessionWriteError();
         }
       }
     } on Object {
       for (final secret in values.keys) {
         try {
-          await _storage.delete(secret.storageKey);
+          await _storage.delete(_key(secret.storageKey));
         } on Object {
           // Continue attempting deletion of every partial credential.
         }
@@ -161,11 +177,11 @@ final class SecureSecretStore {
     Set<SecureSecret> targets,
   ) async {
     for (final secret in targets) {
-      await _storage.delete(secret.storageKey);
+      await _storage.delete(_key(secret.storageKey));
     }
     final remaining = <SecureSecret>{};
     for (final secret in targets) {
-      if (await _storage.read(secret.storageKey) != null) {
+      if (await _storage.read(_key(secret.storageKey)) != null) {
         remaining.add(secret);
       }
     }
@@ -173,5 +189,77 @@ final class SecureSecretStore {
       deleted: targets.difference(remaining),
       remaining: remaining,
     );
+  }
+
+  static String _validateNamespace(String namespace) {
+    if (!RegExp(
+      r'^crossgram\.account\.(telegram-[1-9][0-9]*|pending-[1-9][0-9]*)$',
+    ).hasMatch(namespace)) {
+      throw ArgumentError.value(namespace, 'namespace');
+    }
+    return namespace;
+  }
+}
+
+/// A view of secure storage scoped to one Telegram account.
+///
+/// This is deliberately separate from [SecureSecretStore]'s existing device
+/// scope so legacy installations keep their current keys. New multi-account
+/// runtime graphs can use this view for TDLib encryption keys and account-bound
+/// Crossgram credentials without allowing one account to overwrite another.
+final class AccountScopedSecureSecretStore implements SecretStorePort {
+  AccountScopedSecureSecretStore(this._storage, {required String accountKey})
+    : _prefix = _validateAccountKey(accountKey);
+
+  final SecureStoragePort _storage;
+  final String _prefix;
+
+  @override
+  Future<String?> read(SecureSecret secret) => _storage.read(_keyFor(secret));
+
+  @override
+  Future<void> write(SecureSecret secret, String value) {
+    if (value.isEmpty) {
+      throw ArgumentError.value(value, 'value', 'secret must not be empty');
+    }
+    return _storage.write(_keyFor(secret), value);
+  }
+
+  @override
+  Future<void> delete(SecureSecret secret) => _storage.delete(_keyFor(secret));
+
+  Future<SecretDeletionResult> clear({
+    Set<SecureSecret> targets = const {
+      SecureSecret.devicePrivateKey,
+      SecureSecret.tdlibDatabaseEncryptionKey,
+      SecureSecret.internalAccessToken,
+      SecureSecret.internalRefreshToken,
+    },
+  }) async {
+    for (final secret in targets) {
+      await delete(secret);
+    }
+    final remaining = <SecureSecret>{};
+    for (final secret in targets) {
+      if (await read(secret) != null) remaining.add(secret);
+    }
+    return SecretDeletionResult(
+      deleted: targets.difference(remaining),
+      remaining: remaining,
+    );
+  }
+
+  String _keyFor(SecureSecret secret) => '$_prefix.${secret.storageKey}';
+
+  static String _validateAccountKey(String accountKey) {
+    if (!RegExp(r'^(telegram-[1-9][0-9]*|pending-[1-9][0-9]*)$')
+        .hasMatch(accountKey)) {
+      throw ArgumentError.value(
+        accountKey,
+        'accountKey',
+        'must be a stable telegram user-id key',
+      );
+    }
+    return 'crossgram.account.$accountKey';
   }
 }

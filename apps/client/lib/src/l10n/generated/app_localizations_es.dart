@@ -332,6 +332,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sendMessage => 'Enviar mensaje';
 
   @override
+  String get sendMessagesDisabledByAdmins =>
+      'Sending messages is disabled by the group administrators.';
+
+  @override
   String get voiceTranslation => 'Traducción de voz';
 
   @override

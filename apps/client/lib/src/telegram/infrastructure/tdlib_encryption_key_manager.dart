@@ -8,7 +8,7 @@ final class TdlibEncryptionKeyManager {
   TdlibEncryptionKeyManager(this._secrets, {List<int> Function()? randomBytes})
     : _randomBytes = randomBytes ?? _secureRandomBytes;
 
-  final SecureSecretStore _secrets;
+  final SecretStorePort _secrets;
   final List<int> Function() _randomBytes;
 
   Future<List<int>> loadOrCreate({

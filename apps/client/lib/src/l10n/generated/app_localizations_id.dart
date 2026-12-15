@@ -330,6 +330,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get sendMessage => 'Kirim pesan';
 
   @override
+  String get sendMessagesDisabledByAdmins =>
+      'Sending messages is disabled by the group administrators.';
+
+  @override
   String get voiceTranslation => 'Terjemahan suara';
 
   @override

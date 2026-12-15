@@ -33,6 +33,21 @@ For a region-specific language, include a base language ARB as the generator fal
 
 ## Run on Windows
 
+For the normal local run, use the repository launcher. It discovers Visual
+Studio 2026/v145, prepares the verified TDLib and Telegram Calls artifacts,
+provides NuGet for the Windows plugins, and prompts for the Telegram API ID and
+API Hash without writing them to a project file:
+
+```powershell
+Set-Location 'F:\Telegram Core\apps\client'
+& .\tool\run_windows.ps1
+```
+
+Use `& .\tool\run_windows.ps1 -Clean` only after changing the Visual Studio
+generator or when the generated CMake tree is known to be stale. The launcher
+uses only F: drive defaults and honors the three `SANOVABASE_*_DIR` environment
+variables when you need to override an artifact location.
+
 Windows builds require the official TDLib Windows x64 artifact. Download the artifact from a successful [Flutter Windows build](https://github.com/SanjiDewe/TG-Translator/actions/workflows/flutter-windows.yml), extract it, and set `SANOVABASE_TDLIB_DIR` to the directory that directly contains `tdjson.dll`, `libssl-3-x64.dll`, `libcrypto-3-x64.dll`, and exactly one zlib DLL (`zlib*.dll` or `libz.dll`). The DLL directory must be available on each run; the CMake build intentionally has no machine-specific default path.
 
 From a new PowerShell window, run:
@@ -92,3 +107,12 @@ readiness. See [`../../docs/ANDROID_FIREBASE_E2E_REPORT.md`](../../docs/ANDROID_
 and [`../../docs/CODEX_HANDOFF.md`](../../docs/CODEX_HANDOFF.md).
 
 Current platform and CI evidence is maintained in [`../../docs/CODEX_HANDOFF.md`](../../docs/CODEX_HANDOFF.md); Telegram feature coverage and remaining gaps are tracked in [`../../docs/SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md`](../../docs/SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md). The native TDLib workflow and its cache strategy are documented in [`../../docs/TDLIB_ANDROID_BUILD_LOCK.md`](../../docs/TDLIB_ANDROID_BUILD_LOCK.md).
+
+## Apple CI and real-device status
+
+Apple native, Flutter, simulator, and XCTest packaging validation passed in
+[run 49237309223](https://github.com/SanjiDewe/Crossgram/actions/runs/49237309223)
+at commit `5d14ea6`. The XCTest artifact is unsigned, so physical iOS and real
+macOS testing remain **PENDING**. See
+[`../../docs/APPLE_REAL_DEVICE_TEST_STATUS.md`](../../docs/APPLE_REAL_DEVICE_TEST_STATUS.md)
+for signing prerequisites and the non-blocking test plan.

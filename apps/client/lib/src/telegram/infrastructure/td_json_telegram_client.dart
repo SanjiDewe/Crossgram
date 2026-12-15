@@ -6,14 +6,18 @@ import 'package:flutter/foundation.dart';
 import '../../core/security/secure_secret_store.dart';
 import '../../features/chat/domain/chat_id.dart';
 import '../application/telegram_call_port.dart';
+import '../application/telegram_call_availability_port.dart';
 import '../application/telegram_authorization_port.dart';
 import '../application/telegram_bot_port.dart';
 import '../application/telegram_chat_actions_port.dart';
 import '../application/telegram_chat_activity_port.dart';
 import '../application/telegram_chat_history_port.dart';
+import '../application/telegram_chat_pinned_message_port.dart';
 import '../application/telegram_chat_list_pagination_port.dart';
 import '../application/telegram_chat_folder_port.dart';
 import '../application/telegram_chat_send_capabilities_port.dart';
+import '../application/telegram_chat_member_port.dart';
+import '../application/telegram_service_message_text_port.dart';
 import '../application/telegram_chat_search_port.dart';
 import '../application/telegram_chat_media_search_port.dart';
 import '../application/telegram_client_port.dart';
@@ -59,12 +63,15 @@ final class TdJsonTelegramClient
         TelegramChatActionsPort,
         TelegramChatActivityPort,
         TelegramChatHistoryPort,
+        TelegramChatPinnedMessagePort,
         TelegramChatListPaginationPort,
         TelegramChatFolderPort,
         TelegramChatSearchPort,
         TelegramExpandedSearchPort,
         TelegramMessageSearchPaginationPort,
         TelegramChatSendCapabilitiesPort,
+        TelegramChatMemberPort,
+        TelegramServiceMessageTextPort,
         TelegramAuthorizationPort,
         TelegramBotPort,
         TelegramMessageActionsPort,
@@ -74,6 +81,7 @@ final class TdJsonTelegramClient
         TelegramSecretChatPort,
         TelegramPaymentPort,
         TelegramCallPort,
+        TelegramCallAvailabilityPort,
         TelegramMessageRetryPort,
         TelegramMessageCapabilitiesPort,
         TelegramMessageViewPort,
@@ -780,6 +788,24 @@ final class TdJsonTelegramClient
   }
 
   @override
+  Future<TelegramCallAvailability> getCallAvailability({
+    required int userId,
+  }) async {
+    if (userId <= 0) throw ArgumentError.value(userId, 'userId');
+    final fullInfo = await _request({
+      '@type': 'getUserFullInfo',
+      'user_id': userId,
+    });
+    final canBeCalled = fullInfo['can_be_called'];
+    if (canBeCalled is bool) {
+      return canBeCalled
+          ? TelegramCallAvailability.allowed
+          : TelegramCallAvailability.restricted;
+    }
+    return TelegramCallAvailability.unknown;
+  }
+
+  @override
   Future<void> acceptCall({
     required int callId,
     required TelegramCallProtocol protocol,
@@ -1163,6 +1189,36 @@ final class TdJsonTelegramClient
       return _nonEmptyString(local['path']);
     }
     return null;
+  }
+
+  @override
+  Future<TelegramChatMemberInfo> getChatMemberInfo({
+    required ChatId chatId,
+    required TelegramMessageSender sender,
+  }) async {
+    final memberId = sender.kind == TelegramSenderKind.user
+        ? {'@type': 'messageSenderUser', 'user_id': sender.id}
+        : {'@type': 'messageSenderChat', 'chat_id': sender.id};
+    final member = await _request({
+      '@type': 'getChatMember',
+      'chat_id': chatId.value,
+      'member_id': memberId,
+    });
+    final status = member['status'];
+    if (status is! Map<String, dynamic>) {
+      throw const TdJsonProtocolException('member_status_missing');
+    }
+    final role = switch (status['@type']) {
+      'chatMemberStatusCreator' => TelegramChatMemberRole.owner,
+      'chatMemberStatusAdministrator' => TelegramChatMemberRole.administrator,
+      'chatMemberStatusMember' => TelegramChatMemberRole.member,
+      'chatMemberStatusRestricted' => TelegramChatMemberRole.restricted,
+      'chatMemberStatusLeft' => TelegramChatMemberRole.left,
+      'chatMemberStatusBanned' => TelegramChatMemberRole.banned,
+      _ => TelegramChatMemberRole.unknown,
+    };
+    final customTitle = _nonEmptyString(status['custom_title']);
+    return TelegramChatMemberInfo(role: role, customTitle: customTitle);
   }
 
   @override
@@ -2104,6 +2160,24 @@ final class TdJsonTelegramClient
       }
     }
     return List<TelegramMessageUpdate>.unmodifiable(result);
+  }
+
+  @override
+  Future<TelegramMessageUpdate?> loadPinnedMessage({
+    required ChatId chatId,
+  }) async {
+    final response = await _request({
+      '@type': 'getChatPinnedMessage',
+      'chat_id': chatId.value,
+    });
+    final value = response['message'];
+    if (value is! Map<String, dynamic>) return null;
+    final mapped = _mapMessage(
+      value,
+      delivery: TelegramUpdateDelivery.synchronized,
+    );
+    if (mapped == null || mapped.chatId != chatId) return null;
+    return mapped.copyWith(isPinned: true);
   }
 
   @override
@@ -3167,6 +3241,7 @@ final class TdJsonTelegramClient
       replyToMessageId: _replyToMessageId(message['reply_to']),
       poll: poll,
       replyMarkup: replyMarkup,
+      serviceMessage: _mapServiceMessage(content, message['sender_id']),
     );
   }
 
@@ -3339,6 +3414,7 @@ final class TdJsonTelegramClient
           reactions: _mapMessageReactions(message['interaction_info']),
           isPinned: message['is_pinned'] == true,
           replyToMessageId: _replyToMessageId(message['reply_to']),
+          serviceMessage: _mapServiceMessage(content, message['sender_id']),
         ),
       ),
     );
@@ -4101,6 +4177,58 @@ final class TdJsonTelegramClient
       default:
         return null;
     }
+  }
+
+  TelegramServiceMessage? _mapServiceMessage(
+    Map<String, dynamic> content,
+    Object? senderId,
+  ) {
+    if (content['@type'] != 'messageChatJoinByLink') return null;
+    final sender = senderId is Map<String, dynamic> ? senderId : null;
+    final senderUserId = sender?['user_id'];
+    return TelegramServiceMessage(
+      kind: TelegramServiceMessageKind.joinedByInviteLink,
+      isCurrentUser:
+          senderUserId is int &&
+          _ownUserId != null &&
+          senderUserId == _ownUserId,
+    );
+  }
+
+  @override
+  Future<String?> resolveServiceMessageText({
+    required TelegramServiceMessage service,
+    required String locale,
+    String? subjectName,
+  }) async {
+    final key = service.isCurrentUser ? 'ActionInviteYou' : 'ActionInviteUser';
+    final languagePackId = locale.split(RegExp('[-_]')).first;
+    final response = await _request({
+      '@type': 'getLanguagePackStrings',
+      'language_pack_id': languagePackId,
+      'keys': [key],
+    });
+    final values = response['strings'];
+    if (values is! List<Object?>) return null;
+    for (final item in values) {
+      if (item is! Map<String, dynamic> || item['key'] != key) continue;
+      final value = item['value'];
+      if (value is! Map<String, dynamic>) return null;
+      final text = _nonEmptyString(value['value']);
+      if (text == null) return null;
+      return service.isCurrentUser
+          ? text
+          : _replaceTelegramPlaceholder(text, subjectName);
+    }
+    return null;
+  }
+
+  static String _replaceTelegramPlaceholder(String value, String? subject) {
+    final name = subject ?? '';
+    return value
+        .replaceAll('%1\$s', name)
+        .replaceAll('%@', name)
+        .replaceAll('un1', name);
   }
 
   static TelegramStickerSet _mapStickerSet(Map<String, dynamic> raw) {
