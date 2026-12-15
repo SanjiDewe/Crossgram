@@ -375,6 +375,14 @@ class _TelegramAuthorizationScreenState
             onPressed: busy ? null : () => _submit(state),
             child: Text(appLocalizationsOf(context).continueButton),
           ),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: busy
+                ? null
+                : () => setState(() => _showPhoneNumberForm = false),
+            icon: const Icon(Icons.qr_code),
+            label: Text(appLocalizationsOf(context).qrLogin),
+          ),
         ];
       }
       return [
