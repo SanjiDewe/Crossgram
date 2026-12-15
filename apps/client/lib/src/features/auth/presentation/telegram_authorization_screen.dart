@@ -87,7 +87,7 @@ class _TelegramAuthorizationScreenState
         leading: state is TelegramAuthorizationWaitOtherDevice
             ? IconButton(
                 tooltip: l10n.usePhoneNumber,
-                onPressed: view.busy ? null : _confirmReturnToPhoneNumber,
+                onPressed: view.busy ? null : widget.onBackToPhoneNumber,
                 icon: const Icon(Icons.arrow_back),
               )
             : null,
@@ -400,12 +400,9 @@ class _TelegramAuthorizationScreenState
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 20),
-        TextButton.icon(
-          onPressed: busy || widget.openExternalLink == null
-              ? null
-              : () => widget.openExternalLink!(state.link),
-          icon: const Icon(Icons.open_in_new),
-          label: Text(appLocalizationsOf(context).verifyOtherDevice),
+        TextButton(
+          onPressed: busy ? null : widget.onBackToPhoneNumber,
+          child: Text(appLocalizationsOf(context).usePhoneNumber),
         ),
       ];
     }
@@ -498,30 +495,6 @@ class _TelegramAuthorizationScreenState
       rethrow;
     } on Object {
       throw ArgumentError.value(input, 'phoneNumber', 'Invalid phone number.');
-    }
-  }
-
-  Future<void> _confirmReturnToPhoneNumber() async {
-    final l10n = appLocalizationsOf(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.cancelQrLoginTitle),
-        content: Text(l10n.cancelQrLoginDescription),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.usePhoneNumber),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true && mounted) {
-      widget.onBackToPhoneNumber?.call();
     }
   }
 
