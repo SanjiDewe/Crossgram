@@ -2522,13 +2522,17 @@ class _Composer extends StatelessWidget {
                 final hasText = value.text.trim().isNotEmpty;
                 return Row(
                   children: [
-                    IconButton(
-                      onPressed:
-                          canSendMedia || canSend || onOpenStickerPicker != null
-                          ? () => _showAttachmentMenu(context)
-                          : null,
-                      tooltip: l10n.attachMedia,
-                      icon: const Icon(Icons.attach_file),
+                    Builder(
+                      builder: (buttonContext) => IconButton(
+                        onPressed:
+                            canSendMedia ||
+                                canSend ||
+                                onOpenStickerPicker != null
+                            ? () => _showAttachmentMenu(buttonContext)
+                            : null,
+                        tooltip: l10n.attachMedia,
+                        icon: const Icon(Icons.attach_file),
+                      ),
                     ),
                     Expanded(
                       child: Shortcuts(
@@ -2616,42 +2620,23 @@ class _Composer extends StatelessWidget {
     );
   }
 
-  Future<void> _showAttachmentMenu(BuildContext context) async {
-    final action = await showModalBottomSheet<_AttachmentAction>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (canSendMedia && onSendMedia != null)
-              ListTile(
-                leading: const Icon(Icons.photo_library_outlined),
-                title: Text(appLocalizationsOf(context).attachMedia),
-                onTap: () => Navigator.pop(context, _AttachmentAction.media),
+  Future<void> _showAttachmentMenu(BuildContext anchorContext) async {
+    final isDesktop = MediaQuery.sizeOf(anchorContext).width >= 700;
+    final action = isDesktop
+        ? await _showDesktopAttachmentMenu(anchorContext)
+        : await showModalBottomSheet<_AttachmentAction>(
+            context: anchorContext,
+            showDragHandle: true,
+            builder: (context) => SafeArea(
+              child: _AttachmentActionList(
+                canSendMedia: canSendMedia,
+                canCaptureMedia: onCaptureMedia != null,
+                canCreatePoll: canSend && onCreatePoll != null,
+                canOpenStickerPicker: onOpenStickerPicker != null,
+                onSelected: (action) => Navigator.pop(context, action),
               ),
-            if (canSendMedia && onCaptureMedia != null)
-              ListTile(
-                leading: const Icon(Icons.photo_camera_outlined),
-                title: Text(appLocalizationsOf(context).camera),
-                onTap: () => Navigator.pop(context, _AttachmentAction.camera),
-              ),
-            if (canSend && onCreatePoll != null)
-              ListTile(
-                leading: const Icon(Icons.poll_outlined),
-                title: const Text('Create poll'),
-                onTap: () => Navigator.pop(context, _AttachmentAction.poll),
-              ),
-            if (canSend && onOpenStickerPicker != null)
-              ListTile(
-                leading: const Icon(Icons.sticky_note_2_outlined),
-                title: const Text('Stickers and custom emoji'),
-                onTap: () => Navigator.pop(context, _AttachmentAction.sticker),
-              ),
-          ],
-        ),
-      ),
-    );
+            ),
+          );
     switch (action) {
       case _AttachmentAction.media:
         onSendMedia?.call();
@@ -2665,6 +2650,67 @@ class _Composer extends StatelessWidget {
         return;
     }
   }
+
+  Future<_AttachmentAction?> _showDesktopAttachmentMenu(
+    BuildContext anchorContext,
+  ) {
+    final button = anchorContext.findRenderObject()! as RenderBox;
+    final overlay =
+        Navigator.of(anchorContext).overlay!.context.findRenderObject()!
+            as RenderBox;
+    final topLeft = button.localToGlobal(Offset.zero, ancestor: overlay);
+    final bottomRight = button.localToGlobal(
+      button.size.bottomRight(Offset.zero),
+      ancestor: overlay,
+    );
+    final position = RelativeRect.fromRect(
+      Rect.fromPoints(topLeft, bottomRight),
+      Offset.zero & overlay.size,
+    );
+    return showMenu<_AttachmentAction>(
+      context: anchorContext,
+      position: position,
+      constraints: const BoxConstraints(minWidth: 210, maxWidth: 270),
+      items: _desktopAttachmentItems(anchorContext),
+    );
+  }
+
+  List<PopupMenuEntry<_AttachmentAction>> _desktopAttachmentItems(
+    BuildContext context,
+  ) => [
+    if (canSendMedia && onSendMedia != null)
+      const PopupMenuItem(
+        value: _AttachmentAction.media,
+        child: _AttachmentMenuLabel(
+          icon: Icons.photo_library_outlined,
+          label: 'Photo or Video',
+        ),
+      ),
+    if (canSendMedia && onCaptureMedia != null)
+      PopupMenuItem(
+        value: _AttachmentAction.camera,
+        child: _AttachmentMenuLabel(
+          icon: Icons.photo_camera_outlined,
+          label: appLocalizationsOf(context).camera,
+        ),
+      ),
+    if (canSend && onCreatePoll != null)
+      const PopupMenuItem(
+        value: _AttachmentAction.poll,
+        child: _AttachmentMenuLabel(
+          icon: Icons.poll_outlined,
+          label: 'Create poll',
+        ),
+      ),
+    if (canSend && onOpenStickerPicker != null)
+      const PopupMenuItem(
+        value: _AttachmentAction.sticker,
+        child: _AttachmentMenuLabel(
+          icon: Icons.sticky_note_2_outlined,
+          label: 'Stickers and custom emoji',
+        ),
+      ),
+  ];
 
   void _submit(ValueChanged<String> callback, {required bool clear}) {
     final text = controller.text;
@@ -2687,6 +2733,69 @@ class _Composer extends StatelessWidget {
 }
 
 enum _AttachmentAction { media, camera, poll, sticker }
+
+final class _AttachmentActionList extends StatelessWidget {
+  const _AttachmentActionList({
+    required this.canSendMedia,
+    required this.canCaptureMedia,
+    required this.canCreatePoll,
+    required this.canOpenStickerPicker,
+    required this.onSelected,
+  });
+
+  final bool canSendMedia;
+  final bool canCaptureMedia;
+  final bool canCreatePoll;
+  final bool canOpenStickerPicker;
+  final ValueChanged<_AttachmentAction> onSelected;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      if (canSendMedia)
+        ListTile(
+          leading: const Icon(Icons.photo_library_outlined),
+          title: Text(appLocalizationsOf(context).attachMedia),
+          onTap: () => onSelected(_AttachmentAction.media),
+        ),
+      if (canCaptureMedia)
+        ListTile(
+          leading: const Icon(Icons.photo_camera_outlined),
+          title: Text(appLocalizationsOf(context).camera),
+          onTap: () => onSelected(_AttachmentAction.camera),
+        ),
+      if (canCreatePoll)
+        ListTile(
+          leading: const Icon(Icons.poll_outlined),
+          title: const Text('Create poll'),
+          onTap: () => onSelected(_AttachmentAction.poll),
+        ),
+      if (canOpenStickerPicker)
+        ListTile(
+          leading: const Icon(Icons.sticky_note_2_outlined),
+          title: const Text('Stickers and custom emoji'),
+          onTap: () => onSelected(_AttachmentAction.sticker),
+        ),
+    ],
+  );
+}
+
+final class _AttachmentMenuLabel extends StatelessWidget {
+  const _AttachmentMenuLabel({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Icon(icon, size: 18),
+      const SizedBox(width: 12),
+      Expanded(child: Text(label, overflow: TextOverflow.ellipsis)),
+    ],
+  );
+}
 
 final class _SubmitDraftIntent extends Intent {
   const _SubmitDraftIntent();
