@@ -2560,15 +2560,29 @@ final class TdJsonTelegramClient
   }
 
   @override
-  Future<void> submitPhoneNumber(String phoneNumber) => _submitForState(
-    expected: TelegramAuthorizationWaitPhoneNumber,
-    request: {
+  Future<void> submitPhoneNumber(String phoneNumber) async {
+    final request = {
       '@type': 'setAuthenticationPhoneNumber',
       'phone_number': phoneNumber,
       'settings': null,
-    },
-    value: phoneNumber,
-  );
+    };
+    if (_authorizationState is TelegramAuthorizationWaitOtherDevice) {
+      final closed = _authorizationStates.stream
+          .firstWhere((state) => state is TelegramAuthorizationClosed)
+          .timeout(const Duration(seconds: 20));
+      // Unigram keeps the same TDLib client alive: logout is only the
+      // authorization-mode transition, not a full runtime restart.
+      await _request({'@type': 'logOut'});
+      await closed;
+      await _request(request);
+      return;
+    }
+    await _submitForState(
+      expected: TelegramAuthorizationWaitPhoneNumber,
+      request: request,
+      value: phoneNumber,
+    );
+  }
 
   @override
   Future<void> submitEmailAddress(String emailAddress) => _submitForState(

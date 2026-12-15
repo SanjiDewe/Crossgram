@@ -20,14 +20,12 @@ class TelegramAuthorizationScreen extends StatefulWidget {
     this.applicationLanguage,
     this.openExternalLink,
     this.onRetry,
-    this.onBackToPhoneNumber,
   });
 
   final TelegramAuthorizationController controller;
   final ApplicationLanguageController? applicationLanguage;
   final Future<bool> Function(Uri link)? openExternalLink;
   final VoidCallback? onRetry;
-  final VoidCallback? onBackToPhoneNumber;
 
   @override
   State<TelegramAuthorizationScreen> createState() =>
@@ -40,12 +38,15 @@ class _TelegramAuthorizationScreenState
   final _secondary = TextEditingController();
   late String _selectedCountryCode;
   String? _phoneInputError;
+  bool _showPhoneNumberForm = false;
+  Type? _lastAuthorizationType;
 
   @override
   void initState() {
     super.initState();
     _selectedCountryCode =
         WidgetsBinding.instance.platformDispatcher.locale.countryCode ?? 'ID';
+    _lastAuthorizationType = widget.controller.state.authorization.runtimeType;
     widget.controller.addListener(_changed);
   }
 
@@ -56,6 +57,9 @@ class _TelegramAuthorizationScreenState
       oldWidget.controller.removeListener(_changed);
       widget.controller.addListener(_changed);
       _clearInputs();
+      _showPhoneNumberForm = false;
+      _lastAuthorizationType =
+          widget.controller.state.authorization.runtimeType;
     }
   }
 
@@ -68,7 +72,14 @@ class _TelegramAuthorizationScreenState
   }
 
   void _changed() {
-    _clearInputs();
+    final authorization = widget.controller.state.authorization;
+    if (authorization.runtimeType != _lastAuthorizationType) {
+      _clearInputs();
+      _lastAuthorizationType = authorization.runtimeType;
+    }
+    if (authorization is! TelegramAuthorizationWaitOtherDevice) {
+      _showPhoneNumberForm = false;
+    }
     setState(() {});
   }
 
@@ -87,7 +98,9 @@ class _TelegramAuthorizationScreenState
         leading: state is TelegramAuthorizationWaitOtherDevice
             ? IconButton(
                 tooltip: l10n.usePhoneNumber,
-                onPressed: view.busy ? null : widget.onBackToPhoneNumber,
+                onPressed: view.busy
+                    ? null
+                    : () => setState(() => _showPhoneNumberForm = true),
                 icon: const Icon(Icons.arrow_back),
               )
             : null,
@@ -182,7 +195,9 @@ class _TelegramAuthorizationScreenState
   );
 
   List<Widget> _fields(TelegramAuthorizationState state) {
-    if (state is TelegramAuthorizationWaitPhoneNumber) {
+    if (state is TelegramAuthorizationWaitPhoneNumber ||
+        (state is TelegramAuthorizationWaitOtherDevice &&
+            _showPhoneNumberForm)) {
       final l10n = appLocalizationsOf(context);
       return [
         DecoratedBox(
@@ -353,6 +368,15 @@ class _TelegramAuthorizationScreenState
       ];
     }
     if (state is TelegramAuthorizationWaitOtherDevice) {
+      if (_showPhoneNumberForm) {
+        return [
+          const SizedBox(height: 20),
+          FilledButton(
+            onPressed: busy ? null : () => _submit(state),
+            child: Text(appLocalizationsOf(context).continueButton),
+          ),
+        ];
+      }
       return [
         Center(
           child: DecoratedBox(
@@ -401,7 +425,9 @@ class _TelegramAuthorizationScreenState
         ),
         const SizedBox(height: 20),
         TextButton(
-          onPressed: busy ? null : widget.onBackToPhoneNumber,
+          onPressed: busy
+              ? null
+              : () => setState(() => _showPhoneNumberForm = true),
           child: Text(appLocalizationsOf(context).usePhoneNumber),
         ),
       ];
@@ -439,7 +465,9 @@ class _TelegramAuthorizationScreenState
 
   Future<void> _submit(TelegramAuthorizationState state) async {
     final value = _primary.text;
-    if (state is TelegramAuthorizationWaitPhoneNumber) {
+    if (state is TelegramAuthorizationWaitPhoneNumber ||
+        (state is TelegramAuthorizationWaitOtherDevice &&
+            _showPhoneNumberForm)) {
       String formatted;
       try {
         formatted = _formatPhoneNumber(value);

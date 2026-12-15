@@ -212,19 +212,6 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
     }
   }
 
-  Future<void> _cancelQrLoginAndReturnToPhone(
-    SanovabaseRuntimeSession session,
-  ) async {
-    if (_retryingRuntime || !mounted) return;
-    await session.authorization.cancelQrCodeAuthentication();
-    if (!mounted) return;
-    final state = session.authorization.state.authorization;
-    if (state is TelegramAuthorizationClosed ||
-        state is TelegramAuthorizationClosing) {
-      await _retryTelegramRuntime();
-    }
-  }
-
   @override
   void dispose() {
     final session = _resolvedSession;
@@ -310,8 +297,6 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
                         openExternalLink:
                             const UrlLauncherAuthorizationLauncher().open,
                         onRetry: () => unawaited(_retryTelegramRuntime()),
-                        onBackToPhoneNumber: () =>
-                            unawaited(_cancelQrLoginAndReturnToPhone(session)),
                       ),
                     );
                   },
