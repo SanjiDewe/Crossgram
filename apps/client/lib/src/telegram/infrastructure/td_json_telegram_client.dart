@@ -1771,6 +1771,15 @@ final class TdJsonTelegramClient
     TelegramMessageSearchFilter.video => const {
       '@type': 'searchMessagesFilterVideo',
     },
+    TelegramMessageSearchFilter.photoAndVideo => const {
+      '@type': 'searchMessagesFilterPhotoAndVideo',
+    },
+    TelegramMessageSearchFilter.audio => const {
+      '@type': 'searchMessagesFilterAudio',
+    },
+    TelegramMessageSearchFilter.voiceNote => const {
+      '@type': 'searchMessagesFilterVoiceNote',
+    },
     TelegramMessageSearchFilter.document => const {
       '@type': 'searchMessagesFilterDocument',
     },
@@ -4119,6 +4128,11 @@ final class TdJsonTelegramClient
   }) {
     final file = raw['sticker'];
     final fileMap = file is Map<String, dynamic> ? file : null;
+    final local = fileMap?['local'];
+    final localMap = local is Map<String, dynamic> ? local : null;
+    final localPath = localMap?['is_downloading_completed'] == true
+        ? _nonEmptyString(localMap?['path'])
+        : null;
     return TelegramSticker(
       id: _asInt(raw['id']) ?? 0,
       setId: _asInt(raw['set_id']) ?? 0,
@@ -4126,6 +4140,7 @@ final class TdJsonTelegramClient
       width: _asInt(raw['width']) ?? 0,
       height: _asInt(raw['height']) ?? 0,
       fileId: _asInt(fileMap?['id']) ?? 0,
+      localPath: localPath,
       isAnimated: raw['is_animated'] == true,
       isVideo: raw['is_video'] == true,
       isCustomEmoji: isCustomEmoji,

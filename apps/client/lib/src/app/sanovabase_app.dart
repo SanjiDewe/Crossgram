@@ -55,45 +55,6 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
   void initState() {
     super.initState();
     widget.deepLinkListener?.start();
-    unawaited(_startBackendOnboardingIfNeeded());
-  }
-
-  Future<void> _startBackendOnboardingIfNeeded() async {
-    final composition = widget.composition;
-    final presenter = widget.loginPresenter ?? composition?.loginPresenter;
-    if (composition == null || presenter == null) return;
-    try {
-      if (await composition.secrets.hasBackendSession() ||
-          await composition.secrets.wasBackendOnboardingPrompted()) {
-        return;
-      }
-    } on Object {
-      // A secure-storage issue must not prevent ordinary Telegram chat use.
-      return;
-    }
-    if (!mounted) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _openLogin(
-        context,
-        presenter,
-        startImmediately: true,
-        onRouteClosed: () async {
-          try {
-            await composition.secrets.markBackendOnboardingPrompted();
-          } on Object {
-            // A failed marker write must not block ordinary chat use.
-          }
-        },
-        onAuthenticated: () async {
-          try {
-            await composition.runtime.refreshBackendMetadata();
-          } on Object {
-            // Chat stays available if backend metadata is temporarily offline.
-          }
-        },
-      );
-    });
   }
 
   @override
@@ -391,24 +352,17 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
     BuildContext context,
     TelegramLoginPresenter presenter, {
     required Future<void> Function()? onAuthenticated,
-    Future<void> Function()? onRouteClosed,
-    bool startImmediately = false,
   }) {
     final navigator = _navigatorKey.currentState ?? Navigator.maybeOf(context);
-    final routeResult = navigator?.push<void>(
+    final route = navigator?.push<void>(
       MaterialPageRoute<void>(
         builder: (_) => TelegramLoginScreen(
           presenter: presenter,
           onAuthenticated: onAuthenticated,
-          startImmediately: startImmediately,
           applicationLanguage: widget.applicationLanguage,
         ),
       ),
     );
-    if (routeResult != null && onRouteClosed != null) {
-      unawaited(
-        routeResult.then((_) => onRouteClosed()).catchError((Object _) {}),
-      );
-    }
+    if (route != null) unawaited(route);
   }
 }

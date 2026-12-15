@@ -454,12 +454,12 @@ void main() {
       'qa',
     );
     await tester.pump();
-    expect(find.text('Chats'), findsNWidgets(2));
+    expect(find.text('Chats'), findsAtLeastNWidgets(2));
     expect(find.text('Contacts'), findsOneWidget);
-    expect(find.text('Messages'), findsOneWidget);
+    expect(find.text('Messages'), findsNothing);
     expect(find.text('Known chat'), findsOneWidget);
     expect(find.text('A contact'), findsOneWidget);
-    expect(find.text('Message match'), findsOneWidget);
+    expect(find.text('Message match'), findsNothing);
   });
 
   testWidgets('search sender filter resolves a username before searching', (
@@ -482,7 +482,15 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byIcon(Icons.person_search_outlined));
+    final senderFilter = find.byIcon(Icons.person_search_outlined);
+    await tester.drag(
+      find.ancestor(
+        of: senderFilter,
+        matching: find.byType(SingleChildScrollView),
+      ),
+      const Offset(-500, 0),
+    );
+    await tester.tap(senderFilter);
     await tester.pumpAndSettle();
     final dialogField = find.byType(TextField).last;
     await tester.enterText(dialogField, '@sender');
@@ -1105,6 +1113,42 @@ void main() {
       await tester.pumpAndSettle();
       expect(deleted, [2]);
       expect(find.byIcon(Icons.check), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'message bubble hides inline translate but keeps it in the action menu',
+    (WidgetTester tester) async {
+      const message = LocalMessageState(
+        identity: MessageIdentity(chatId: ChatId(42), messageId: 3),
+        originalText: 'Incoming text',
+        isOutgoing: false,
+        delivery: TelegramUpdateDelivery.live,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ChatScreen(
+            title: 'Translate action placement',
+            connectionState: TelegramConnectionState.ready,
+            messages: const [message],
+            onTranslateMessage: (_) {},
+          ),
+        ),
+      );
+
+      expect(find.widgetWithText(TextButton, 'Translate'), findsNothing);
+
+      final gesture = tester.widget<GestureDetector>(
+        find
+            .descendant(
+              of: find.byKey(ValueKey<MessageIdentity>(message.identity)),
+              matching: find.byType(GestureDetector),
+            )
+            .first,
+      );
+      gesture.onLongPress!();
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListTile, 'Translate'), findsOneWidget);
     },
   );
 

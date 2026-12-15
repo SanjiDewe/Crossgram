@@ -141,6 +141,7 @@ final class SanovabaseCompositionRoot {
       preferences: this.preferences,
       subscriptionLoader: subscriptions.fetchOverview,
       paymentHistoryLoader: payments.fetchHistory,
+      backendSessionAvailabilityLoader: secrets.hasBackendSession,
     );
     mediaAutoDownload = telegramClient is TelegramMediaPort
         ? MediaAutoDownloadCoordinator(

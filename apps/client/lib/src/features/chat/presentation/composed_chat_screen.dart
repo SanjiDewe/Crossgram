@@ -302,6 +302,8 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         onTranslateMessage: isSecretChat || _operationInProgress
             ? null
             : (message) => unawaited(_translateMessage(message)),
+        customEmojiPort: _stickerPort,
+        customEmojiMediaPort: _mediaPort,
         onReplyText: _messageActions == null || _operationInProgress
             ? null
             : (text, message) => unawaited(_replyText(text, message)),
@@ -546,6 +548,11 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   TelegramStickerPort? get _stickerPort =>
       widget.composition.telegramClient is TelegramStickerPort
       ? widget.composition.telegramClient as TelegramStickerPort
+      : null;
+
+  TelegramMediaPort? get _mediaPort =>
+      widget.composition.telegramClient is TelegramMediaPort
+      ? widget.composition.telegramClient as TelegramMediaPort
       : null;
 
   Future<void> _openStickerPicker() async {

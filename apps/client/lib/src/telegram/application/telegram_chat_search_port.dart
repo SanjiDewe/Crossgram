@@ -6,7 +6,16 @@ abstract interface class TelegramChatSearchPort {
 }
 
 /// Content filters supported by TDLib's server-backed message search.
-enum TelegramMessageSearchFilter { all, photo, video, document, url }
+enum TelegramMessageSearchFilter {
+  all,
+  photo,
+  video,
+  photoAndVideo,
+  audio,
+  voiceNote,
+  document,
+  url,
+}
 
 enum TelegramMessageSearchChatType {
   all,

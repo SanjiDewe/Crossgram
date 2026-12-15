@@ -29,6 +29,7 @@ import 'chat_message_reducer.dart';
 
 typedef SubscriptionOverviewLoader = Future<SubscriptionOverview> Function();
 typedef PaymentHistoryLoader = Future<PaymentHistory> Function();
+typedef BackendSessionAvailabilityLoader = Future<bool> Function();
 
 /// Owns the live projection consumed by the chat list.
 ///
@@ -43,18 +44,21 @@ final class TelegramRuntimeController extends ChangeNotifier {
     required TranslationPreferences preferences,
     SubscriptionOverviewLoader? subscriptionLoader,
     PaymentHistoryLoader? paymentHistoryLoader,
+    BackendSessionAvailabilityLoader? backendSessionAvailabilityLoader,
   }) : _telegramClient = telegramClient,
        _incomingTranslation = incomingTranslation,
        _messages = messages,
        _preferences = preferences,
        _subscriptionLoader = subscriptionLoader,
-       _paymentHistoryLoader = paymentHistoryLoader;
+       _paymentHistoryLoader = paymentHistoryLoader,
+       _backendSessionAvailabilityLoader = backendSessionAvailabilityLoader;
 
   final TelegramClientPort _telegramClient;
   final IncomingTranslationController _incomingTranslation;
   final TranslationPreferences _preferences;
   final SubscriptionOverviewLoader? _subscriptionLoader;
   final PaymentHistoryLoader? _paymentHistoryLoader;
+  final BackendSessionAvailabilityLoader? _backendSessionAvailabilityLoader;
   final ChatMessageReducer _messages;
   final _threads = <ChatId, ChatThreadPresentation>{};
   final _threadLoads = <ChatId>{};
@@ -587,6 +591,10 @@ final class TelegramRuntimeController extends ChangeNotifier {
   /// Refreshes independent backend projections without discarding a successful
   /// result when the other endpoint is temporarily unavailable.
   Future<void> refreshBackendMetadata() async {
+    final sessionAvailable = _backendSessionAvailabilityLoader;
+    if (sessionAvailable != null && !await sessionAvailable()) {
+      return;
+    }
     Object? firstError;
     try {
       await refreshSubscription();

@@ -6,6 +6,7 @@ import 'package:sanovabase_client/src/features/chat/application/chat_history_sta
 import 'package:sanovabase_client/src/features/chat/application/telegram_runtime_controller.dart';
 import 'package:sanovabase_client/src/features/chat/domain/chat_id.dart';
 import 'package:sanovabase_client/src/features/payment/infrastructure/backend_payment_api.dart';
+import 'package:sanovabase_client/src/features/subscription/infrastructure/backend_subscription_api.dart';
 import 'package:sanovabase_client/src/features/translation/application/incoming_translation_controller.dart';
 import 'package:sanovabase_client/src/features/translation/application/translation_api_port.dart';
 import 'package:sanovabase_client/src/features/translation/application/translation_preferences.dart';
@@ -552,6 +553,59 @@ void main() {
 
       expect(runtime.presentationState.subscription, isNull);
       expect(runtime.presentationState.paymentHistory, same(history));
+      await runtime.close();
+    },
+  );
+
+  test(
+    'backend metadata is not requested before Crossgram OAuth completes',
+    () async {
+      final client = RuntimeTelegramClient();
+      final preferences = TranslationPreferences(
+        defaultTargetLanguage: 'English',
+      );
+      final messages = ChatMessageReducer();
+      var backendSessionAvailable = false;
+      var subscriptionCalls = 0;
+      var paymentCalls = 0;
+      final runtime = TelegramRuntimeController(
+        telegramClient: client,
+        incomingTranslation: IncomingTranslationController(
+          preferences: preferences,
+          translationApi: NoopTranslationApi(),
+          messages: messages,
+          requestKeyFactory: () => 'metadata-gate',
+        ),
+        messages: messages,
+        preferences: preferences,
+        backendSessionAvailabilityLoader: () async => backendSessionAvailable,
+        subscriptionLoader: () async {
+          subscriptionCalls++;
+          return const SubscriptionOverview(
+            active: null,
+            queued: [],
+            paidWaitingCapacity: [],
+            queueCapacity: 0,
+          );
+        },
+        paymentHistoryLoader: () async {
+          paymentCalls++;
+          return PaymentHistory(
+            serverTime: DateTime.utc(2026, 12, 2),
+            invoiceValiditySeconds: 1800,
+            invoices: const [],
+          );
+        },
+      );
+
+      await runtime.refreshBackendMetadata();
+      expect(subscriptionCalls, 0);
+      expect(paymentCalls, 0);
+
+      backendSessionAvailable = true;
+      await runtime.refreshBackendMetadata();
+      expect(subscriptionCalls, 1);
+      expect(paymentCalls, 1);
       await runtime.close();
     },
   );

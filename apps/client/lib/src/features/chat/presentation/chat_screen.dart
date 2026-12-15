@@ -6,6 +6,9 @@ import 'package:flutter/services.dart';
 
 import '../../../../src/telegram/domain/telegram_models.dart';
 import '../../../../src/telegram/application/telegram_message_capabilities_port.dart';
+import '../../../../src/telegram/application/telegram_chat_member_port.dart';
+import '../../../../src/telegram/application/telegram_media_port.dart';
+import '../../../../src/telegram/application/telegram_sticker_port.dart';
 import '../application/chat_history_state.dart';
 import '../application/chat_message_reducer.dart';
 import '../../../l10n/app_localizations_context.dart';
@@ -38,6 +41,8 @@ class ChatScreen extends StatefulWidget {
     this.onDraftChanged,
     this.onTranslateDraft,
     this.onTranslateMessage,
+    this.customEmojiPort,
+    this.customEmojiMediaPort,
     this.onReplyText,
     this.onEditMessage,
     this.onDeleteMessage,
@@ -95,6 +100,8 @@ class ChatScreen extends StatefulWidget {
   final ValueChanged<String>? onDraftChanged;
   final ValueChanged<String>? onTranslateDraft;
   final ValueChanged<LocalMessageState>? onTranslateMessage;
+  final TelegramStickerPort? customEmojiPort;
+  final TelegramMediaPort? customEmojiMediaPort;
   final ReplyTextCallback? onReplyText;
   final ValueChanged<LocalMessageState>? onEditMessage;
   final ValueChanged<LocalMessageState>? onDeleteMessage;
@@ -552,17 +559,15 @@ class _ChatScreenState extends State<ChatScreen> {
                                 selectionMode: selectionMode,
                                 onSelect: () =>
                                     unawaited(_selectMessageFromTap(message)),
+                                customEmojiPort: widget.customEmojiPort,
+                                customEmojiMediaPort:
+                                    widget.customEmojiMediaPort,
                                 showSender:
                                     !message.isOutgoing &&
                                     (widget.chatKind ==
                                             TelegramChatKind.basicGroup ||
                                         widget.chatKind ==
                                             TelegramChatKind.supergroup),
-                                onTranslate:
-                                    widget.onTranslateMessage == null ||
-                                        message.originalText.trim().isEmpty
-                                    ? null
-                                    : () => widget.onTranslateMessage!(message),
                                 onDownloadMedia: widget.onDownloadMedia,
                                 onCancelMediaDownload:
                                     widget.onCancelMediaDownload,
@@ -1361,7 +1366,8 @@ class _MessageBubble extends StatelessWidget {
     this.showSender = false,
     required this.onOpenActions,
     this.replyToText,
-    this.onTranslate,
+    this.customEmojiPort,
+    this.customEmojiMediaPort,
     this.onDownloadMedia,
     this.onCancelMediaDownload,
     this.onOpenMedia,
@@ -1379,7 +1385,8 @@ class _MessageBubble extends StatelessWidget {
   final VoidCallback onSelect;
   final bool showSender;
   final String? replyToText;
-  final VoidCallback? onTranslate;
+  final TelegramStickerPort? customEmojiPort;
+  final TelegramMediaPort? customEmojiMediaPort;
   final ValueChanged<Offset?> onOpenActions;
   final ValueChanged<TelegramMediaAttachment>? onDownloadMedia;
   final ValueChanged<int>? onCancelMediaDownload;
@@ -1569,6 +1576,8 @@ class _MessageBubble extends StatelessWidget {
                         entities: message.entities,
                         selectable: !selectionMode,
                         onOpenTelegramProfile: onOpenTelegramProfile,
+                        customEmojiPort: customEmojiPort,
+                        customEmojiMediaPort: customEmojiMediaPort,
                       ),
                     ),
                   ],
@@ -1626,15 +1635,6 @@ class _MessageBubble extends StatelessWidget {
                         ),
                     ],
                   ),
-                ),
-              if (!message.isOutgoing &&
-                  translated == null &&
-                  message.translationPhase !=
-                      LocalTranslationPhase.translating &&
-                  onTranslate != null)
-                TextButton(
-                  onPressed: onTranslate,
-                  child: Text(l10n.translateMessage),
                 ),
               if (message.dateUnixSeconds case final date?)
                 Align(

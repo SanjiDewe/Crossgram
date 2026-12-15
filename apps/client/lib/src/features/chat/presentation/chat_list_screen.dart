@@ -100,6 +100,18 @@ final class _ClearChatSearchIntent extends Intent {
   const _ClearChatSearchIntent();
 }
 
+enum _ChatSearchScope {
+  chats,
+  channels,
+  apps,
+  posts,
+  media,
+  files,
+  links,
+  music,
+  voice,
+}
+
 class ChatListScreen extends StatelessWidget {
   const ChatListScreen({
     super.key,
@@ -369,9 +381,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
   int? _selectedFolderId;
   ChatId? _selectedChatId;
   String _searchQuery = '';
-  TelegramMessageSearchFilter _searchFilter = TelegramMessageSearchFilter.all;
-  TelegramMessageSearchChatType _searchChatType =
-      TelegramMessageSearchChatType.all;
+  _ChatSearchScope _searchScope = _ChatSearchScope.chats;
   DateTimeRange? _searchDateRange;
   String? _searchSenderQuery;
   late final ScrollController _chatScrollController = ScrollController(
@@ -457,7 +467,11 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                 ? folderThreads
                 : (_showArchived ? archivedThreads : activeThreads))
             .where((thread) => !thread.summary.isSavedMessages)
-            .where((thread) => searching || _matchesSearch(thread))
+            .where(
+              (thread) => searching
+                  ? _matchesSearchScope(thread)
+                  : _matchesSearch(thread),
+            )
             .toList(growable: false);
     final selectedThread = _selectedThread(activeThreads);
     final isOffline = state.connectionState == TelegramConnectionState.offline;
@@ -603,27 +617,135 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     return title.contains(query) || preview.contains(query);
   }
 
-  String _searchFilterLabel(
-    AppLocalizations l10n,
-    TelegramMessageSearchFilter filter,
-  ) => switch (filter) {
-    TelegramMessageSearchFilter.all => l10n.searchFilterAll,
-    TelegramMessageSearchFilter.photo => l10n.searchFilterPhotos,
-    TelegramMessageSearchFilter.video => l10n.searchFilterVideos,
-    TelegramMessageSearchFilter.document => l10n.searchFilterFiles,
-    TelegramMessageSearchFilter.url => l10n.searchFilterLinks,
+  bool _matchesSearchScope(ChatThreadPresentation thread) {
+    final kind = thread.searchResultKind;
+    return switch (_searchScope) {
+      _ChatSearchScope.chats =>
+        (kind == ChatSearchResultKind.chats ||
+                kind == ChatSearchResultKind.contacts) &&
+            thread.summary.kind != TelegramChatKind.channel,
+      _ChatSearchScope.channels =>
+        kind == ChatSearchResultKind.chats &&
+            thread.summary.kind == TelegramChatKind.channel,
+      _ChatSearchScope.apps =>
+        kind == ChatSearchResultKind.chats &&
+            thread.summary.kind == TelegramChatKind.privateChat,
+      _ChatSearchScope.posts =>
+        kind == ChatSearchResultKind.messages &&
+            thread.summary.kind == TelegramChatKind.channel,
+      _ChatSearchScope.media ||
+      _ChatSearchScope.files ||
+      _ChatSearchScope.links ||
+      _ChatSearchScope.music ||
+      _ChatSearchScope.voice => kind == ChatSearchResultKind.messages,
+    };
+  }
+
+  void _selectSearchScope(_ChatSearchScope scope) {
+    setState(() => _searchScope = scope);
+    final configuration = switch (scope) {
+      _ChatSearchScope.chats => (
+        filter: TelegramMessageSearchFilter.all,
+        chatType: TelegramMessageSearchChatType.all,
+      ),
+      _ChatSearchScope.channels => (
+        filter: TelegramMessageSearchFilter.all,
+        chatType: TelegramMessageSearchChatType.channel,
+      ),
+      _ChatSearchScope.apps => (
+        filter: TelegramMessageSearchFilter.all,
+        chatType: TelegramMessageSearchChatType.privateChat,
+      ),
+      _ChatSearchScope.posts => (
+        filter: TelegramMessageSearchFilter.all,
+        chatType: TelegramMessageSearchChatType.channel,
+      ),
+      _ChatSearchScope.media => (
+        filter: TelegramMessageSearchFilter.photoAndVideo,
+        chatType: TelegramMessageSearchChatType.all,
+      ),
+      _ChatSearchScope.files => (
+        filter: TelegramMessageSearchFilter.document,
+        chatType: TelegramMessageSearchChatType.all,
+      ),
+      _ChatSearchScope.links => (
+        filter: TelegramMessageSearchFilter.url,
+        chatType: TelegramMessageSearchChatType.all,
+      ),
+      _ChatSearchScope.music => (
+        filter: TelegramMessageSearchFilter.audio,
+        chatType: TelegramMessageSearchChatType.all,
+      ),
+      _ChatSearchScope.voice => (
+        filter: TelegramMessageSearchFilter.voiceNote,
+        chatType: TelegramMessageSearchChatType.all,
+      ),
+    };
+    widget.onSearchFilterChanged?.call(configuration.filter);
+    widget.onSearchChatTypeChanged?.call(configuration.chatType);
+  }
+
+  String _searchScopeLabel(_ChatSearchScope scope) => switch (scope) {
+    _ChatSearchScope.chats => 'Chats',
+    _ChatSearchScope.channels => 'Channels',
+    _ChatSearchScope.apps => 'Apps',
+    _ChatSearchScope.posts => 'Posts',
+    _ChatSearchScope.media => 'Media',
+    _ChatSearchScope.files => 'Files',
+    _ChatSearchScope.links => 'Links',
+    _ChatSearchScope.music => 'Music',
+    _ChatSearchScope.voice => 'Voice',
   };
 
-  String _searchChatTypeLabel(
-    AppLocalizations l10n,
-    TelegramMessageSearchChatType chatType,
-  ) => switch (chatType) {
-    TelegramMessageSearchChatType.all => l10n.searchChatTypeAll,
-    TelegramMessageSearchChatType.privateChat => l10n.privateChatType,
-    TelegramMessageSearchChatType.basicGroup => l10n.basicGroupType,
-    TelegramMessageSearchChatType.supergroup => l10n.supergroupType,
-    TelegramMessageSearchChatType.channel => l10n.channelType,
-  };
+  Future<void> _openSearchSenderFilter(AppLocalizations l10n) async {
+    final controller = TextEditingController(text: _searchSenderQuery ?? '');
+    final value = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.usernameLabel),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(labelText: l10n.usernameLabel),
+          onSubmitted: (_) =>
+              Navigator.of(dialogContext).pop(controller.text.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(controller.text.trim()),
+            child: Text(l10n.continueButton),
+          ),
+        ],
+      ),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => controller.dispose());
+    if (!mounted || value == null || widget.onSearchSenderChanged == null) {
+      return;
+    }
+    final normalized = value.trim();
+    final resolved = await widget.onSearchSenderChanged!(
+      normalized.isEmpty ? null : normalized,
+    );
+    if (!mounted) return;
+    setState(() => _searchSenderQuery = resolved == null ? null : normalized);
+  }
+
+  Future<void> _openSearchDateFilter() async {
+    final range = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2013),
+      lastDate: DateTime.now(),
+      initialDateRange: _searchDateRange,
+    );
+    if (!mounted) return;
+    setState(() => _searchDateRange = range);
+    widget.onSearchDateRangeChanged?.call(range);
+  }
 
   ChatThreadPresentation? _selectedThread(
     List<ChatThreadPresentation> activeThreads,
@@ -806,11 +928,9 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
             decoration: InputDecoration(
               hintText: l10n.searchChatsHint,
               prefixIcon: const Icon(Icons.search),
-              suffixIcon: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_searchQuery.isNotEmpty)
-                    IconButton(
+              suffixIcon: _searchQuery.isEmpty
+                  ? null
+                  : IconButton(
                       tooltip: l10n.cancel,
                       icon: const Icon(Icons.clear),
                       onPressed: () {
@@ -819,119 +939,6 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                         onSearchChats?.call('');
                       },
                     ),
-                  PopupMenuButton<TelegramMessageSearchFilter>(
-                    tooltip: l10n.searchFilter,
-                    initialValue: _searchFilter,
-                    onSelected: (filter) {
-                      setState(() => _searchFilter = filter);
-                      onSearchFilterChanged?.call(filter);
-                    },
-                    itemBuilder: (context) => [
-                      for (final filter in TelegramMessageSearchFilter.values)
-                        PopupMenuItem(
-                          value: filter,
-                          child: Text(_searchFilterLabel(l10n, filter)),
-                        ),
-                    ],
-                  ),
-                  PopupMenuButton<TelegramMessageSearchChatType>(
-                    tooltip: l10n.searchChatType,
-                    initialValue: _searchChatType,
-                    onSelected: (chatType) {
-                      setState(() => _searchChatType = chatType);
-                      onSearchChatTypeChanged?.call(chatType);
-                    },
-                    itemBuilder: (context) => [
-                      for (final chatType
-                          in TelegramMessageSearchChatType.values)
-                        PopupMenuItem(
-                          value: chatType,
-                          child: Text(_searchChatTypeLabel(l10n, chatType)),
-                        ),
-                    ],
-                  ),
-                  IconButton(
-                    tooltip: l10n.usernameLabel,
-                    color: _searchDateRange == null
-                        ? null
-                        : Theme.of(context).colorScheme.primary,
-                    icon: const Icon(Icons.date_range_outlined),
-                    onPressed: () async {
-                      final range = await showDateRangePicker(
-                        context: context,
-                        firstDate: DateTime(2013),
-                        lastDate: DateTime.now(),
-                        initialDateRange: _searchDateRange,
-                      );
-                      if (!mounted) return;
-                      setState(() => _searchDateRange = range);
-                      widget.onSearchDateRangeChanged?.call(range);
-                    },
-                  ),
-                  IconButton(
-                    tooltip: l10n.searchFilter,
-                    color: _searchSenderQuery == null
-                        ? null
-                        : Theme.of(context).colorScheme.primary,
-                    icon: const Icon(Icons.person_search_outlined),
-                    onPressed: widget.onSearchSenderChanged == null
-                        ? null
-                        : () async {
-                            final controller = TextEditingController(
-                              text: _searchSenderQuery ?? '',
-                            );
-                            final value = await showDialog<String>(
-                              context: context,
-                              builder: (dialogContext) => AlertDialog(
-                                title: Text(l10n.usernameLabel),
-                                content: TextField(
-                                  controller: controller,
-                                  autofocus: true,
-                                  decoration: InputDecoration(
-                                    labelText: l10n.usernameLabel,
-                                  ),
-                                  onSubmitted: (_) =>
-                                      Navigator.of(dialogContext)
-                                          .pop(controller.text.trim()),
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () =>
-                                        Navigator.of(dialogContext).pop(),
-                                    child: Text(l10n.cancel),
-                                  ),
-                                  TextButton(
-                                    onPressed: () =>
-                                        Navigator.of(dialogContext)
-                                            .pop(controller.text.trim()),
-                                    child: Text(l10n.continueButton),
-                                  ),
-                                ],
-                              ),
-                            );
-                            // The dialog overlay may still be tearing down its
-                            // TextField after the route future completes. Defer
-                            // disposal until that frame so Flutter does not
-                            // rebuild a field with an already-disposed controller.
-                            WidgetsBinding.instance.addPostFrameCallback(
-                              (_) => controller.dispose(),
-                            );
-                            if (!mounted || value == null) return;
-                            final normalized = value.trim();
-                            final resolved =
-                                await widget.onSearchSenderChanged!(
-                                  normalized.isEmpty ? null : normalized,
-                                );
-                            if (!mounted) return;
-                            setState(
-                              () => _searchSenderQuery = resolved == null
-                                  ? null
-                                  : normalized,
-                            );
-                          },
-                  ),
-                ],
-              ),
               isDense: true,
               filled: true,
               fillColor: const Color(0xFFE7E7E7),
@@ -950,6 +957,58 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                   width: 1.2,
                 ),
               ),
+            ),
+          ),
+        ),
+        SizedBox(
+          height: 38,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final scope in _ChatSearchScope.values) ...[
+                  if (scope != _ChatSearchScope.chats) const SizedBox(width: 6),
+                  ChoiceChip(
+                    label: Text(_searchScopeLabel(scope)),
+                    selected: _searchScope == scope,
+                    showCheckmark: false,
+                    selectedColor: const Color(0xFF2AABEE),
+                    backgroundColor: const Color(0xFFE2E2E2),
+                    labelStyle: TextStyle(
+                      color: _searchScope == scope
+                          ? Colors.white
+                          : const Color(0xFF4A4A4A),
+                      fontWeight: FontWeight.w600,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    onSelected: (_) => _selectSearchScope(scope),
+                  ),
+                ],
+                if (widget.onSearchDateRangeChanged != null ||
+                    widget.onSearchSenderChanged != null) ...[
+                  const SizedBox(width: 6),
+                  if (widget.onSearchDateRangeChanged != null)
+                    IconButton(
+                      tooltip: l10n.searchFilter,
+                      color: _searchDateRange == null
+                          ? null
+                          : Theme.of(context).colorScheme.primary,
+                      icon: const Icon(Icons.date_range_outlined),
+                      onPressed: _openSearchDateFilter,
+                    ),
+                  if (widget.onSearchSenderChanged != null)
+                    IconButton(
+                      tooltip: l10n.usernameLabel,
+                      color: _searchSenderQuery == null
+                          ? null
+                          : Theme.of(context).colorScheme.primary,
+                      icon: const Icon(Icons.person_search_outlined),
+                      onPressed: () => _openSearchSenderFilter(l10n),
+                    ),
+                ],
+              ],
             ),
           ),
         ),
