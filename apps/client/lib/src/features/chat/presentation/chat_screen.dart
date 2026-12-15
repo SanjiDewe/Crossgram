@@ -1556,6 +1556,10 @@ class _MessageBubble extends StatelessWidget {
         message.originalText.isEmpty &&
         translated == null &&
         !isSelected;
+    final availableWidth = MediaQuery.sizeOf(context).width;
+    final maxBubbleWidth = media == null
+        ? (availableWidth * .72).clamp(240.0, 520.0).toDouble()
+        : (availableWidth * .72).clamp(280.0, 380.0).toDouble();
     return Align(
       alignment: message.isOutgoing
           ? Alignment.centerRight
@@ -1565,7 +1569,7 @@ class _MessageBubble extends StatelessWidget {
         onLongPress: selectionMode ? null : () => onOpenActions(null),
         onSecondaryTapDown: (details) => onOpenActions(details.globalPosition),
         child: Container(
-          constraints: BoxConstraints(maxWidth: media == null ? 520 : 380),
+          constraints: BoxConstraints(maxWidth: maxBubbleWidth),
           margin: const EdgeInsets.symmetric(vertical: 4),
           padding: isBareMedia
               ? EdgeInsets.zero
@@ -1707,20 +1711,13 @@ class _MessageBubble extends StatelessWidget {
               if (message.unsupportedContentType != null)
                 Text(l10n.unsupportedTelegramContent),
               if (message.originalText.isNotEmpty)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: TelegramFormattedText(
-                        text: message.originalText,
-                        entities: message.entities,
-                        selectable: !selectionMode,
-                        onOpenTelegramProfile: onOpenTelegramProfile,
-                        customEmojiPort: customEmojiPort,
-                        customEmojiMediaPort: customEmojiMediaPort,
-                      ),
-                    ),
-                  ],
+                TelegramFormattedText(
+                  text: message.originalText,
+                  entities: message.entities,
+                  selectable: !selectionMode,
+                  onOpenTelegramProfile: onOpenTelegramProfile,
+                  customEmojiPort: customEmojiPort,
+                  customEmojiMediaPort: customEmojiMediaPort,
                 ),
               if (translated != null) ...[
                 const Divider(height: 16),
@@ -1843,10 +1840,10 @@ class _MessageBubble extends StatelessWidget {
   }
 
   static BorderRadius _bubbleBorderRadius(bool outgoing) => BorderRadius.only(
-    topLeft: const Radius.circular(16),
-    topRight: const Radius.circular(16),
-    bottomLeft: Radius.circular(outgoing ? 16 : 4),
-    bottomRight: Radius.circular(outgoing ? 4 : 16),
+    topLeft: const Radius.circular(13),
+    topRight: const Radius.circular(13),
+    bottomLeft: Radius.circular(outgoing ? 13 : 4),
+    bottomRight: Radius.circular(outgoing ? 4 : 13),
   );
 
   static IconData _statusIcon(TelegramMessageStatus status) => switch (status) {

@@ -514,6 +514,9 @@ void main() {
       ),
     );
 
+    final searchField = find.byKey(const ValueKey<String>('chat-search-field'));
+    await tester.tap(searchField);
+    await tester.pump();
     final senderFilter = find.byIcon(Icons.person_search_outlined);
     await tester.drag(
       find.ancestor(

@@ -403,12 +403,14 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
   @override
   void initState() {
     super.initState();
+    _searchFocusNode.addListener(_handleSearchFocusChange);
     unawaited(_restoreChatListWidth());
   }
 
   @override
   void dispose() {
     _widthSaveTimer?.cancel();
+    _searchFocusNode.removeListener(_handleSearchFocusChange);
     _chatScrollController
       ..removeListener(_maybeLoadMoreChats)
       ..dispose();
@@ -416,6 +418,13 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     _searchFocusNode.dispose();
     super.dispose();
   }
+
+  void _handleSearchFocusChange() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _showSearchFilters =>
+      _searchFocusNode.hasFocus || _searchQuery.trim().isNotEmpty;
 
   void _maybeLoadMoreChats() {
     if (!_chatScrollController.hasClients ||
@@ -970,58 +979,60 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
             ),
           ),
         ),
-        SizedBox(
-          height: 38,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final scope in _ChatSearchScope.values) ...[
-                  if (scope != _ChatSearchScope.chats) const SizedBox(width: 6),
-                  ChoiceChip(
-                    label: Text(_searchScopeLabel(scope)),
-                    selected: _searchScope == scope,
-                    showCheckmark: false,
-                    selectedColor: const Color(0xFF2AABEE),
-                    backgroundColor: const Color(0xFFE2E2E2),
-                    labelStyle: TextStyle(
-                      color: _searchScope == scope
-                          ? Colors.white
-                          : const Color(0xFF4A4A4A),
-                      fontWeight: FontWeight.w600,
+        if (_showSearchFilters)
+          SizedBox(
+            height: 38,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final scope in _ChatSearchScope.values) ...[
+                    if (scope != _ChatSearchScope.chats)
+                      const SizedBox(width: 6),
+                    ChoiceChip(
+                      label: Text(_searchScopeLabel(scope)),
+                      selected: _searchScope == scope,
+                      showCheckmark: false,
+                      selectedColor: const Color(0xFF2AABEE),
+                      backgroundColor: const Color(0xFFE2E2E2),
+                      labelStyle: TextStyle(
+                        color: _searchScope == scope
+                            ? Colors.white
+                            : const Color(0xFF4A4A4A),
+                        fontWeight: FontWeight.w600,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      onSelected: (_) => _selectSearchScope(scope),
                     ),
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    onSelected: (_) => _selectSearchScope(scope),
-                  ),
+                  ],
+                  if (widget.onSearchDateRangeChanged != null ||
+                      widget.onSearchSenderChanged != null) ...[
+                    const SizedBox(width: 6),
+                    if (widget.onSearchDateRangeChanged != null)
+                      IconButton(
+                        tooltip: l10n.searchFilter,
+                        color: _searchDateRange == null
+                            ? null
+                            : Theme.of(context).colorScheme.primary,
+                        icon: const Icon(Icons.date_range_outlined),
+                        onPressed: _openSearchDateFilter,
+                      ),
+                    if (widget.onSearchSenderChanged != null)
+                      IconButton(
+                        tooltip: l10n.usernameLabel,
+                        color: _searchSenderQuery == null
+                            ? null
+                            : Theme.of(context).colorScheme.primary,
+                        icon: const Icon(Icons.person_search_outlined),
+                        onPressed: () => _openSearchSenderFilter(l10n),
+                      ),
+                  ],
                 ],
-                if (widget.onSearchDateRangeChanged != null ||
-                    widget.onSearchSenderChanged != null) ...[
-                  const SizedBox(width: 6),
-                  if (widget.onSearchDateRangeChanged != null)
-                    IconButton(
-                      tooltip: l10n.searchFilter,
-                      color: _searchDateRange == null
-                          ? null
-                          : Theme.of(context).colorScheme.primary,
-                      icon: const Icon(Icons.date_range_outlined),
-                      onPressed: _openSearchDateFilter,
-                    ),
-                  if (widget.onSearchSenderChanged != null)
-                    IconButton(
-                      tooltip: l10n.usernameLabel,
-                      color: _searchSenderQuery == null
-                          ? null
-                          : Theme.of(context).colorScheme.primary,
-                      icon: const Icon(Icons.person_search_outlined),
-                      onPressed: () => _openSearchSenderFilter(l10n),
-                    ),
-                ],
-              ],
+              ),
             ),
           ),
-        ),
         if (!_showArchived && selectedFolder == null && !searching)
           Wrap(
             alignment: WrapAlignment.start,
