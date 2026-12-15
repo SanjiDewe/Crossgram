@@ -993,7 +993,7 @@ void main() {
   );
 
   test(
-    'failed history is visible and can be retried without a false empty state',
+    'failed history retries automatically without a false empty state',
     () async {
       final client = RuntimeTelegramClient()
         ..historyFailure = StateError('offline');
@@ -1036,7 +1036,7 @@ void main() {
             delivery: TelegramUpdateDelivery.synchronized,
           ),
         ];
-      await runtime.loadChatHistory(const ChatId(9));
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
       expect(
         runtime.historyStateFor(const ChatId(9)).phase,
         ChatHistoryPhase.loaded,

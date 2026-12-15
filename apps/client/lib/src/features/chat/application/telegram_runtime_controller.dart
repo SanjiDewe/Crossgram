@@ -65,6 +65,8 @@ final class TelegramRuntimeController extends ChangeNotifier {
   final _threadLoads = <ChatId>{};
   final _historyLoads = <ChatId>{};
   final _historyStates = <ChatId, ChatHistoryState>{};
+  final _historyRetryTimers = <ChatId, Timer>{};
+  final _historyRetryAttempts = <ChatId, int>{};
   StreamSubscription<TelegramUpdate>? _updatesSubscription;
 
   TelegramConnectionState _connectionState = TelegramConnectionState.closed;
@@ -617,6 +619,11 @@ final class TelegramRuntimeController extends ChangeNotifier {
       return;
     }
     _disposed = true;
+    for (final timer in _historyRetryTimers.values) {
+      timer.cancel();
+    }
+    _historyRetryTimers.clear();
+    _historyRetryAttempts.clear();
     await _updatesSubscription?.cancel();
     await _telegramClient.close();
     _connectionState = TelegramConnectionState.closed;
@@ -675,6 +682,8 @@ final class TelegramRuntimeController extends ChangeNotifier {
     }
     if (current.phase == ChatHistoryPhase.loaded) {
       _historyLoads.remove(chatId);
+      _historyRetryTimers.remove(chatId)?.cancel();
+      _historyRetryAttempts.remove(chatId);
       unawaited(_markIncomingMessagesViewed(chatId));
       return;
     }
@@ -686,11 +695,13 @@ final class TelegramRuntimeController extends ChangeNotifier {
       }
       var fromMessageId = 0;
       while (true) {
-        final messages = await history.loadHistory(
-          chatId: chatId,
-          limit: limit,
-          fromMessageId: fromMessageId,
-        );
+        final messages = await history
+            .loadHistory(
+              chatId: chatId,
+              limit: limit,
+              fromMessageId: fromMessageId,
+            )
+            .timeout(const Duration(seconds: 20));
         if (_disposed) return;
         if (messages.isEmpty) break;
 
@@ -721,16 +732,36 @@ final class TelegramRuntimeController extends ChangeNotifier {
       _historyStates[chatId] = const ChatHistoryState(
         phase: ChatHistoryPhase.loaded,
       );
+      _historyRetryTimers.remove(chatId)?.cancel();
+      _historyRetryAttempts.remove(chatId);
       notifyListeners();
       unawaited(_markIncomingMessagesViewed(chatId));
     } on Object {
       if (!_disposed) {
         _historyStates[chatId] = const ChatHistoryState.failed();
+        _scheduleHistoryRetry(chatId, limit);
         notifyListeners();
       }
     } finally {
       _historyLoads.remove(chatId);
     }
+  }
+
+  void _scheduleHistoryRetry(ChatId chatId, int limit) {
+    _historyRetryTimers.remove(chatId)?.cancel();
+    final attempt = (_historyRetryAttempts[chatId] ?? 0) + 1;
+    _historyRetryAttempts[chatId] = attempt;
+    final delaySeconds = switch (attempt) {
+      1 => 1,
+      2 => 2,
+      3 => 4,
+      4 => 8,
+      _ => 15,
+    };
+    _historyRetryTimers[chatId] = Timer(Duration(seconds: delaySeconds), () {
+      _historyRetryTimers.remove(chatId);
+      if (!_disposed) unawaited(loadChatHistory(chatId, limit: limit));
+    });
   }
 
   Future<void> _markIncomingMessagesViewed(ChatId chatId) async {

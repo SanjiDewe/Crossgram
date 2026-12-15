@@ -550,15 +550,7 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
             if (widget.historyState.phase == ChatHistoryPhase.failed &&
                 widget.messages.isNotEmpty)
-              ListTile(
-                dense: true,
-                leading: const Icon(Icons.error_outline),
-                title: Text(l10n.chatHistoryLoadFailed),
-                trailing: TextButton(
-                  onPressed: widget.onRetryHistory,
-                  child: Text(l10n.retry),
-                ),
-              ),
+              const LinearProgressIndicator(),
             if (widget.historyState.phase == ChatHistoryPhase.loading &&
                 widget.messages.isNotEmpty)
               const LinearProgressIndicator(),
@@ -897,12 +889,9 @@ class _ChatScreenState extends State<ChatScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(l10n.chatHistoryLoadFailed),
+              const CircularProgressIndicator(),
               const SizedBox(height: 8),
-              TextButton(
-                onPressed: widget.onRetryHistory,
-                child: Text(l10n.retry),
-              ),
+              Text(l10n.loadingChatHistory),
             ],
           ),
         ),
