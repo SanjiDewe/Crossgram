@@ -57,7 +57,13 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
     _activeAccountKey = accountKey ?? _accounts.activeAccountKey;
     final generation = ++_sessionGeneration;
     final session = bootstrap.start(accountKey: _activeAccountKey);
-    _session = session;
+    if (!mounted) {
+      unawaited(session.then((value) => value.close()));
+      return;
+    }
+    setState(() {
+      _session = session;
+    });
     unawaited(_resolveSession(session, generation));
   }
 
