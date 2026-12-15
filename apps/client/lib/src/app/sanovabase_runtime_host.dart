@@ -45,8 +45,13 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
   Future<void> _startSession({String? accountKey}) async {
     final bootstrap = widget.bootstrap ?? SanovabaseRuntimeBootstrap();
     try {
-      _accounts = await bootstrap.loadAccountRegistry();
+      _accounts = await bootstrap.loadAccountRegistry().timeout(
+        const Duration(seconds: 10),
+      );
     } on Object {
+      debugPrint(
+        '[Crossgram startup] account registry unavailable; continuing',
+      );
       _accounts = const TelegramAccountRegistrySnapshot.empty();
     }
     _activeAccountKey = accountKey ?? _accounts.activeAccountKey;
@@ -374,59 +379,63 @@ final class _BootstrapStatusPageState extends State<_BootstrapStatusPage> {
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.telegram, size: 56),
-                const SizedBox(height: 20),
-                Text(
-                  widget.errorCode == null
-                      ? l10n.starting
-                      : keyMissing
-                      ? l10n.telegramSessionRecoveryTitle
-                      : l10n.loginGenericError,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                  textAlign: TextAlign.center,
-                ),
-                if (widget.errorCode != null) ...[
-                  const SizedBox(height: 12),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.telegram, size: 56),
+                  const SizedBox(height: 20),
                   Text(
-                    keyMissing
-                        ? l10n.telegramSessionRecoveryMessage
-                        : _genericMessage(l10n),
-                    key: const ValueKey('runtime-bootstrap-error'),
+                    widget.errorCode == null
+                        ? l10n.starting
+                        : keyMissing
+                        ? l10n.telegramSessionRecoveryTitle
+                        : l10n.loginGenericError,
+                    style: Theme.of(context).textTheme.headlineSmall,
                     textAlign: TextAlign.center,
                   ),
-                  if (keyMissing && widget.onReconnectTelegram != null) ...[
-                    const SizedBox(height: 20),
-                    FilledButton.icon(
-                      onPressed: _working ? null : _confirmReconnect,
-                      icon: _working
-                          ? const SizedBox.square(
-                              dimension: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.refresh),
-                      label: Text(
-                        _working ? l10n.starting : l10n.reconnectTelegram,
-                      ),
+                  if (widget.errorCode != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      keyMissing
+                          ? l10n.telegramSessionRecoveryMessage
+                          : _genericMessage(l10n),
+                      key: const ValueKey('runtime-bootstrap-error'),
+                      textAlign: TextAlign.center,
                     ),
-                    if (_recoveryFailed) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        l10n.telegramSessionRecoveryFailed,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
+                    if (keyMissing && widget.onReconnectTelegram != null) ...[
+                      const SizedBox(height: 20),
+                      FilledButton.icon(
+                        onPressed: _working ? null : _confirmReconnect,
+                        icon: _working
+                            ? const SizedBox.square(
+                                dimension: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.refresh),
+                        label: Text(
+                          _working ? l10n.starting : l10n.reconnectTelegram,
                         ),
                       ),
+                      if (_recoveryFailed) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          l10n.telegramSessionRecoveryFailed,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ],
                     ],
+                  ] else ...[
+                    const SizedBox(height: 20),
+                    const CircularProgressIndicator(),
                   ],
-                ] else ...[
-                  const SizedBox(height: 20),
-                  const CircularProgressIndicator(),
                 ],
-              ],
+              ),
             ),
           ),
         ),

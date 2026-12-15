@@ -40,6 +40,7 @@ final class SanovabaseRuntimeBootstrap {
     TelegramRuntimeFactory? telegramFactory,
     TransientWavVoiceRecorder? voiceRecorder,
     TelegramVoiceNoteRecorderPort? telegramVoiceNoteRecorder,
+    this.startupTimeout = const Duration(seconds: 30),
   }) : _configuration = configuration,
        _supportDirectoryLoader =
            supportDirectoryLoader ?? getApplicationSupportDirectory,
@@ -54,6 +55,7 @@ final class SanovabaseRuntimeBootstrap {
   final TelegramRuntimeFactory? _telegramFactory;
   final TransientWavVoiceRecorder? _voiceRecorder;
   final TelegramVoiceNoteRecorderPort? _telegramVoiceNoteRecorder;
+  final Duration startupTimeout;
 
   SecureStoragePort get secureStorage =>
       _secureStorage ?? FlutterSecureStoragePort();
@@ -75,7 +77,10 @@ final class SanovabaseRuntimeBootstrap {
     final configuration =
         (_configuration ?? ClientRuntimeConfiguration.fromEnvironment())
             .validated();
-    final supportDirectory = await _supportDirectoryLoader();
+    final supportDirectory = await _withStartupTimeout(
+      _supportDirectoryLoader(),
+      'support_directory',
+    );
     final tdlibDirectory = Directory(
       '${supportDirectory.path}${Platform.pathSeparator}tdlib',
     );
@@ -92,7 +97,7 @@ final class SanovabaseRuntimeBootstrap {
 
     final storage = _secureStorage ?? FlutterSecureStoragePort();
     final applicationLanguage = ApplicationLanguageController(storage);
-    await applicationLanguage.load();
+    await _withStartupTimeout(applicationLanguage.load(), 'language');
     final secrets = SecureSecretStore(storage);
     final tdlibSecrets = accountKey == null
         ? secrets
@@ -101,8 +106,11 @@ final class SanovabaseRuntimeBootstrap {
             namespace: 'crossgram.account.$accountKey',
           );
     final preferencesRepository = TranslationPreferencesRepository(storage);
-    final preferences = await preferencesRepository.load(
-      defaultTargetLanguage: configuration.defaultTargetLanguage,
+    final preferences = await _withStartupTimeout(
+      preferencesRepository.load(
+        defaultTargetLanguage: configuration.defaultTargetLanguage,
+      ),
+      'preferences',
     );
     final keyManager = TdlibEncryptionKeyManager(tdlibSecrets);
     final keyLockFile = accountKey == null
@@ -112,9 +120,12 @@ final class SanovabaseRuntimeBootstrap {
         : layout.encryptionLock(accountKey);
     late final List<int> encryptionKey;
     try {
-      encryptionKey = await keyManager.loadOrCreate(
-        existingDatabaseDirectory: databaseDirectory,
-        creationLockFile: keyLockFile,
+      encryptionKey = await _withStartupTimeout(
+        keyManager.loadOrCreate(
+          existingDatabaseDirectory: databaseDirectory,
+          creationLockFile: keyLockFile,
+        ),
+        'tdlib_encryption_key',
       );
     } on TdlibEncryptionKeyException catch (error) {
       final locale = applicationLanguage.locale;
@@ -167,8 +178,16 @@ final class SanovabaseRuntimeBootstrap {
         applicationVersion: configuration.applicationVersion,
         useTestDc: configuration.telegramTestDc,
       );
-      await composition.runtime.start(tdlibConfiguration);
-      await composition.startCallsIfAvailable();
+      await _withStartupTimeout(
+        composition.runtime.start(tdlibConfiguration),
+        'telegram_runtime',
+        locale: applicationLanguage.locale,
+      );
+      await _withStartupTimeout(
+        composition.startCallsIfAvailable(),
+        'telegram_calls',
+        locale: applicationLanguage.locale,
+      );
       return SanovabaseRuntimeSession(
         composition: composition,
         authorization: authorization,
@@ -187,6 +206,24 @@ final class SanovabaseRuntimeBootstrap {
       rethrow;
     }
   }
+
+  Future<T> _withStartupTimeout<T>(
+    Future<T> operation,
+    String phase, {
+    Locale locale = const Locale('en'),
+  }) => operation.timeout(
+    startupTimeout,
+    onTimeout: () {
+      debugPrint(
+        '[Crossgram startup] timeout phase=$phase '
+        'after=${startupTimeout.inSeconds}s',
+      );
+      throw SanovabaseRuntimeBootstrapFailure(
+        code: 'startup_timeout_$phase',
+        locale: locale,
+      );
+    },
+  );
 
   /// Resets the local Telegram copy after the user confirms the action.
   /// Backend credentials and account history are intentionally left intact.
