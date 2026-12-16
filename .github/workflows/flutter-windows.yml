@@ -121,7 +121,10 @@ jobs:
           # webview_flutter_windows currently falls back to a removed v7.6.0
           # distribution URL when NuGet is absent. Put a verified available
           # NuGet binary on PATH so the plugin never uses that fallback.
-          $nugetVersion = '8.0.1'
+          # The versioned dist.nuget.org path for 8.0.1 now returns 404.
+          # NuGet's latest endpoint is stable at the transport level; pin the
+          # downloaded binary with the SHA-256 below instead of a dead URL.
+          $nugetVersion = 'latest'
           $nugetUrl = "https://dist.nuget.org/win-x86-commandline/$nugetVersion/nuget.exe"
           $expectedSha256 = '9d5477e6945035f9200391f20e42446590f8eab173a0fef5dd34c00e6f2e67b7'
           $nugetPath = Join-Path $env:RUNNER_TEMP 'nuget.exe'
