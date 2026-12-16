@@ -289,7 +289,6 @@ void main() {
       expect(find.text('Camera'), findsNothing);
       expect(find.byTooltip('Stickers and custom emoji'), findsOneWidget);
       expect(stickerCalls, 0);
-
     },
   );
 
