@@ -8,6 +8,7 @@ final class TelegramSticker {
     required this.width,
     required this.height,
     required this.fileId,
+    this.localPath,
     this.isAnimated = false,
     this.isVideo = false,
     this.isCustomEmoji = false,
@@ -19,6 +20,7 @@ final class TelegramSticker {
   final int width;
   final int height;
   final int fileId;
+  final String? localPath;
   final bool isAnimated;
   final bool isVideo;
   final bool isCustomEmoji;

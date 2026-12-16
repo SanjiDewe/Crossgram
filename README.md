@@ -1,9 +1,9 @@
-## TG Translator By Sanji Dewe
+## Crossgram
 
 <p align="center">
   <img
      src="asset/TG-Translator.png"
-    alt="TG Translator By Sanji Dewe"
+     alt="Crossgram"
     width="100%"
   />
 </p>
@@ -15,25 +15,25 @@ Sanovabase is a cross-platform Telegram communication client with optional AI tr
 
 ## Current status
 
-**CI and source checkpoint checked 9 December 2026:** commit `522dd92` is pushed to `origin/main`. Its Flutter quality run failed because CI treated three `prefer_null_aware_operators` infos as exit code 1; this fix removes those infos and analyzer now reports no issues locally. The workflow rerun on the following fix commit is pending. The Apple simulator smoke-test limit was increased from 15 to 30 minutes after the previous timeout. Source coverage includes chat/contact/message search, chat-list actions and folders, media transfer controls, albums, in-app playback, camera capture and localization. See the [CI handoff](Docs/CODEX_HANDOFF.md) for workflow run IDs and results by commit.
+**Current platform checkpoint (14 December 2026):** Android has a successful physical Pixel 8a/API 34 Firebase Test Lab native-loader validation. Apple CI run `49237309223` passed native, Flutter, simulator, and XCTest packaging validation, but the artifact is unsigned; real-device iOS and macOS testing remains explicitly pending. See the [project status](docs/PROJECT_STATUS.md), [Apple real-device status](docs/APPLE_REAL_DEVICE_TEST_STATUS.md), and [Android Firebase report](docs/ANDROID_FIREBASE_E2E_REPORT.md).
 
-The backend is deployed at the Hostless URL and `/health` returned HTTP 200 in the Owner's reported check. That confirms process availability only. Current local Flutter test and analyzer results are recorded in the [capability gap map](Docs/SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md); they do not prove a Windows/Android release build, GitHub CI, or real-account E2E. The latest Windows debug build and Android debug build were not rerun for this local checkpoint. The Windows runtime still requires Telegram API ID/hash passed as compile-time `dart-define` values. Treat group/channel, Saved Messages, voice-note, notification, device, and release readiness as pending until current authorized E2E and operational evidence is recorded.
+The backend is deployed at the Hostless URL and `/health` returned HTTP 200 in the Owner's reported check. That confirms process availability only. Current local Flutter test and analyzer results are recorded in the [capability gap map](docs/SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md); they do not prove a Windows/iOS/macOS release build or real-account Telegram E2E. The Windows runtime still requires Telegram API ID/hash passed as compile-time `dart-define` values. Treat real-account messaging, group/channel, Saved Messages, voice-note, notification, and release readiness as pending until current authorized E2E and operational evidence is recorded.
 
 The local client source covers truthful Telegram presence/group metadata in chat headers, group sender names and locally downloaded avatars, an in-app peer profile flow, clickable Telegram mentions, Enter-to-send/direct-translate draft clearing, a searchable Qwen-MT target picker separate from app locale, TDLib chat/contact/message search, mute and confirmed clear-history actions, custom folders, media transfer progress/cancel/retry, photo/video albums, in-app audio/video playback, and camera photo/video-note capture where supported. These are shared Flutter/TDLib changes intended for all configured platforms; source coverage does not establish each platform's build or runtime behavior. No platform has been removed from scope.
 
 ## Documentation
 
-- [Historical development status and readiness snapshot (6 December)](Docs/DEVELOPMENT_IMPLEMENTATION_AUDIT_2026-12-06.md)
-- [Current CI handoff and workflow evidence](Docs/CODEX_HANDOFF.md)
-- [Security audit findings](Docs/SECURITY_AUDIT_REPORT.md)
-- [Security remediation plan](Docs/SECURITY_REMEDIATION_PLAN.md)
-- [Implementation roadmap](Docs/SANOVABASE_IMPLEMENTATION_ROADMAP.md)
-- [Canonical product specification](Docs/SANOVABASE_CANONICAL_SPEC.md)
-- [Telegram capability comparison and remaining gaps](Docs/SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md)
-- [Free Trial policy and implementation status](Docs/FREE_TRIAL_POLICY.md)
-- [TDLib Android build lock](Docs/TDLIB_ANDROID_BUILD_LOCK.md)
+- [Current project status](docs/PROJECT_STATUS.md)
+- [Current CI handoff and workflow evidence](docs/CODEX_HANDOFF.md)
+- [Android Firebase execution report](docs/ANDROID_FIREBASE_E2E_REPORT.md)
+- [Security audit findings](docs/SECURITY_AUDIT_REPORT.md)
+- [Security remediation plan](docs/SECURITY_REMEDIATION_PLAN.md)
+- [Implementation roadmap](docs/SANOVABASE_IMPLEMENTATION_ROADMAP.md)
+- [Telegram capability comparison and remaining gaps](docs/SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md)
+- [Free Trial policy and implementation status](docs/FREE_TRIAL_POLICY.md)
+- [TDLib Android build lock](docs/TDLIB_ANDROID_BUILD_LOCK.md)
 
-Older dated status and audit documents are historical snapshots. Use the roadmap and capability gap map for the latest local implementation baseline; check GitHub Actions separately for CI on a specific commit.
+Older dated status, decision, and investigation documents are local artifacts under `docs/artifak/` and are not active project guidance.
 
 ## Backend development
 

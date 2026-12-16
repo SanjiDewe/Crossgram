@@ -54,6 +54,7 @@ final class SanovabaseCompositionRoot {
     required Uri redirectUri,
     VoiceTranslationApiPort? voiceTranslationApi,
     SecureStoragePort? secureStorage,
+    SecureSecretStore? secretStore,
     VoiceRecorderPort? voiceRecorder,
     TelegramVoiceNoteRecorderPort? telegramVoiceNoteRecorder,
     String defaultTargetLanguage = 'English',
@@ -61,7 +62,9 @@ final class SanovabaseCompositionRoot {
     TranslationPreferencesRepository? preferencesRepository,
     MessageNotificationPort? notificationPort,
     MediaNetworkConnectivity? mediaNetworkConnectivity,
-  }) : secrets = SecureSecretStore(secureStorage ?? FlutterSecureStoragePort()),
+  }) : secrets =
+           secretStore ??
+           SecureSecretStore(secureStorage ?? FlutterSecureStoragePort()),
        telegramClient = telegramClient,
        preferences =
            preferences ??
@@ -141,6 +144,7 @@ final class SanovabaseCompositionRoot {
       preferences: this.preferences,
       subscriptionLoader: subscriptions.fetchOverview,
       paymentHistoryLoader: payments.fetchHistory,
+      backendSessionAvailabilityLoader: secrets.hasBackendSession,
     );
     mediaAutoDownload = telegramClient is TelegramMediaPort
         ? MediaAutoDownloadCoordinator(

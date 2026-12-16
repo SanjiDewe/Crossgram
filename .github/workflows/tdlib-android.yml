@@ -2,7 +2,7 @@ name: Official TDLib Android and Flutter integration
 
 on:
   push:
-    branches: [main]
+    branches: [main, Crossgram-AndroidTest-Firebase]
     paths:
       - "apps/client/android/**"
       - "apps/client/pubspec.yaml"
@@ -508,21 +508,43 @@ jobs:
             sleep "$delay"
           done
 
+      - name: Preserve universal Flutter APK
+        id: preserve-universal-apk
+        if: steps.build-apk.outcome == 'success'
+        working-directory: apps/client
+        run: |
+          set -euo pipefail
+          mkdir -p ../../.ci/artifacts
+          cp build/app/outputs/flutter-apk/app-debug.apk \
+            ../../.ci/artifacts/crossgram-app-universal.apk
+          sha256sum ../../.ci/artifacts/crossgram-app-universal.apk \
+            > ../../.ci/artifacts/crossgram-app-universal.apk.sha256
+          {
+            echo "commit=$(git rev-parse HEAD)"
+            echo "ref=${GITHUB_REF}"
+            echo "ref_name=${GITHUB_REF_NAME}"
+            echo "run_id=${GITHUB_RUN_ID}"
+          } > ../../.ci/artifacts/crossgram-build-metadata.txt
+
       - name: Verify TDLib libraries are inside APK
         id: verify-apk
         if: steps.build-apk.outcome == 'success'
         continue-on-error: true
         run: |
           set -euo pipefail
-          unzip -l apps/client/build/app/outputs/flutter-apk/app-debug.apk \
-            > .ci/apk-contents.txt
+          test -s .ci/artifacts/crossgram-app-universal.apk
+          unzip -l .ci/artifacts/crossgram-app-universal.apk \
+            > .ci/apk-universal-contents.txt
           READELF="$ANDROID_SDK_ROOT/ndk/$ANDROID_NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
           for ABI in arm64-v8a armeabi-v7a x86_64; do
+            for LIBRARY in libflutter.so libtdjson.so; do
+              APK_PATH="lib/$ABI/$LIBRARY"
+              grep -Fq "$APK_PATH" .ci/apk-universal-contents.txt
+            done
             APK_PATH="lib/$ABI/libtdjson.so"
-            grep -Fq "$APK_PATH" .ci/apk-contents.txt
             EXTRACTED="$RUNNER_TEMP/apk-tdlib/$ABI/libtdjson.so"
             mkdir -p "$(dirname "$EXTRACTED")"
-            unzip -p apps/client/build/app/outputs/flutter-apk/app-debug.apk \
+            unzip -p .ci/artifacts/crossgram-app-universal.apk \
               "$APK_PATH" > "$EXTRACTED"
             bash .github/scripts/validate-tdlib-android-abi.sh \
               "$EXTRACTED" "$ABI" "$READELF" ".ci/apk-native-evidence/$ABI"
@@ -604,17 +626,97 @@ jobs:
             integration_test/tdlib_native_loader_test.dart 2>&1 \
             | tee artifacts/android-tdlib-ffi-smoke.log
 
+      - name: Build Android instrumentation APKs
+        id: build-instrumentation
+        if: steps.verify-apk.outcome == 'success'
+        working-directory: apps/client/android
+        run: |
+          set -o pipefail
+          mkdir -p "$GITHUB_WORKSPACE/.ci"
+          ./gradlew --no-daemon app:assembleAndroidTest 2>&1 \
+            | tee "$GITHUB_WORKSPACE/.ci/android-test-apk-build.log"
+          ./gradlew --no-daemon app:assembleDebug \
+            -Ptarget=integration_test/tdlib_native_loader_test.dart 2>&1 \
+            | tee -a "$GITHUB_WORKSPACE/.ci/android-test-apk-build.log"
+
+      - name: Validate final Android Test Lab artifacts
+        id: validate-final-artifacts
+        if: steps.build-instrumentation.outcome == 'success'
+        working-directory: apps/client
+        run: |
+          set -euo pipefail
+          UNIVERSAL_APK=../../.ci/artifacts/crossgram-app-universal.apk
+          INSTRUMENTATION_APP=build/app/outputs/apk/debug/app-debug.apk
+          INSTRUMENTATION_TEST=build/app/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          test -s "$UNIVERSAL_APK"
+          test -s "$INSTRUMENTATION_APP"
+          test -s "$INSTRUMENTATION_TEST"
+
+          mkdir -p ../../.ci/artifacts
+          cp "$INSTRUMENTATION_APP" \
+            ../../.ci/artifacts/crossgram-instrumentation-app.apk
+          cp "$INSTRUMENTATION_TEST" \
+            ../../.ci/artifacts/crossgram-instrumentation-test.apk
+
+          unzip -l "$UNIVERSAL_APK" > ../../.ci/apk-universal-contents-final.txt
+          unzip -l ../../.ci/artifacts/crossgram-instrumentation-app.apk \
+            > ../../.ci/apk-instrumentation-app-contents.txt
+          unzip -l ../../.ci/artifacts/crossgram-instrumentation-test.apk \
+            > ../../.ci/apk-instrumentation-test-contents.txt
+          AAPT="$(find "$ANDROID_SDK_ROOT/build-tools" -path '*/aapt' \
+            -type f | sort -V | tail -n 1)"
+          test -x "$AAPT"
+          "$AAPT" dump xmltree \
+            ../../.ci/artifacts/crossgram-instrumentation-test.apk \
+            AndroidManifest.xml > ../../.ci/apk-instrumentation-test-manifest.txt
+
+          for APK_LIST in \
+            ../../.ci/apk-universal-contents-final.txt \
+            ../../.ci/apk-instrumentation-app-contents.txt; do
+            for ABI in arm64-v8a armeabi-v7a x86_64; do
+              grep -Fq "lib/$ABI/libflutter.so" "$APK_LIST"
+              grep -Fq "lib/$ABI/libtdjson.so" "$APK_LIST"
+            done
+          done
+
+          grep -Fq 'classes.dex' \
+            ../../.ci/apk-instrumentation-test-contents.txt
+          grep -Fq 'androidx.test.runner.AndroidJUnitRunner' \
+            ../../.ci/apk-instrumentation-test-manifest.txt
+          grep -Fq 'com.sanovabase.sanovabase_client' \
+            ../../.ci/apk-instrumentation-test-manifest.txt
+          sha256sum \
+            "$UNIVERSAL_APK" \
+            ../../.ci/artifacts/crossgram-instrumentation-app.apk \
+            ../../.ci/artifacts/crossgram-instrumentation-test.apk \
+            > ../../.ci/artifacts/android-test-lab-apks.sha256
+          {
+            echo "commit=$(git rev-parse HEAD)"
+            echo "ref=${GITHUB_REF}"
+            echo "ref_name=${GITHUB_REF_NAME}"
+            echo "run_id=${GITHUB_RUN_ID}"
+            echo "universal_apk=../../.ci/artifacts/crossgram-app-universal.apk"
+            echo "instrumentation_app=../../.ci/artifacts/crossgram-instrumentation-app.apk"
+            echo "instrumentation_test=../../.ci/artifacts/crossgram-instrumentation-test.apk"
+            cat ../../.ci/artifacts/android-test-lab-apks.sha256
+          } > ../../.ci/artifacts/android-test-lab-metadata.txt
+
       - name: Upload integrated APK and logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: sanovabase-official-tdlib-android
           path: |
-            apps/client/build/app/outputs/flutter-apk/app-debug.apk
+            .ci/artifacts/
             .ci/flutter-tdlib-build.log
-            .ci/apk-contents.txt
+            .ci/apk-universal-contents.txt
+            .ci/apk-universal-contents-final.txt
+            .ci/apk-instrumentation-app-contents.txt
+            .ci/apk-instrumentation-test-contents.txt
+            .ci/apk-instrumentation-test-manifest.txt
             .ci/apk-native-evidence/
             .ci/android-emulator.log
+            .ci/android-test-apk-build.log
             apps/client/artifacts/android-tdlib-ffi-smoke.log
           if-no-files-found: warn
           retention-days: 14
@@ -622,11 +724,14 @@ jobs:
 
       - name: Fail after preserving Flutter integration evidence
         if: >-
-          steps.build-apk.outcome == 'failure' ||
-          steps.verify-apk.outcome == 'failure' ||
-          steps.ffi-smoke.outcome == 'failure'
+          steps.build-apk.outcome != 'success' ||
+          steps.preserve-universal-apk.outcome != 'success' ||
+          steps.verify-apk.outcome != 'success' ||
+          steps.ffi-smoke.outcome != 'success' ||
+          steps.build-instrumentation.outcome != 'success' ||
+          steps.validate-final-artifacts.outcome != 'success'
         run: |
-          echo "Flutter APK build, TDLib packaging, or FFI runtime validation failed."
+          echo "Flutter APK, TDLib packaging, emulator smoke test, or Android Test Lab artifact validation failed."
           exit 1
 
       - name: Job summary

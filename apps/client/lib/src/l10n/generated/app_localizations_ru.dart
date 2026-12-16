@@ -332,6 +332,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get sendMessage => 'Отправить сообщение';
 
   @override
+  String get sendMessagesDisabledByAdmins =>
+      'Sending messages is disabled by the group administrators.';
+
+  @override
   String get voiceTranslation => 'Голосовой перевод';
 
   @override

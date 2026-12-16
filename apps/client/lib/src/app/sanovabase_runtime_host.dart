@@ -10,6 +10,8 @@ import 'client_runtime_configuration.dart';
 import 'sanovabase_app.dart';
 import 'sanovabase_runtime_bootstrap.dart';
 import 'application_language_controller.dart';
+import 'telegram_account_registry.dart';
+import '../telegram/domain/telegram_account_profile.dart';
 
 import 'package:sanovabase_client/src/l10n/app_localizations_context.dart';
 import 'package:sanovabase_client/src/l10n/generated/app_localizations.dart';
@@ -29,17 +31,39 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
   int _sessionGeneration = 0;
   bool _retryingRuntime = false;
   bool _restartingAfterUnlink = false;
+  TelegramAccountRegistrySnapshot _accounts =
+      const TelegramAccountRegistrySnapshot.empty();
+  String? _activeAccountKey;
+  int _registeredGeneration = -1;
 
   @override
   void initState() {
     super.initState();
-    _startSession();
+    unawaited(_startSession());
   }
 
-  void _startSession() {
+  Future<void> _startSession({String? accountKey}) async {
+    final bootstrap = widget.bootstrap ?? SanovabaseRuntimeBootstrap();
+    try {
+      _accounts = await bootstrap.loadAccountRegistry().timeout(
+        const Duration(seconds: 10),
+      );
+    } on Object {
+      debugPrint(
+        '[Crossgram startup] account registry unavailable; continuing',
+      );
+      _accounts = const TelegramAccountRegistrySnapshot.empty();
+    }
+    _activeAccountKey = accountKey ?? _accounts.activeAccountKey;
     final generation = ++_sessionGeneration;
-    final session = (widget.bootstrap ?? SanovabaseRuntimeBootstrap()).start();
-    _session = session;
+    final session = bootstrap.start(accountKey: _activeAccountKey);
+    if (!mounted) {
+      unawaited(session.then((value) => value.close()));
+      return;
+    }
+    setState(() {
+      _session = session;
+    });
     unawaited(_resolveSession(session, generation));
   }
 
@@ -89,7 +113,7 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
     if (!mounted) return;
     setState(() {
       _restartingAfterUnlink = false;
-      _startSession();
+      unawaited(_startSession());
     });
   }
 
@@ -114,31 +138,77 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
     if (!mounted) return;
     setState(() {
       _retryingRuntime = false;
-      _startSession();
+      unawaited(_startSession(accountKey: _activeAccountKey));
     });
+  }
+
+  Future<void> _switchAccount(String accountKey) async {
+    if (_retryingRuntime ||
+        _restartingAfterUnlink ||
+        accountKey == _activeAccountKey) {
+      return;
+    }
+    final bootstrap = widget.bootstrap ?? SanovabaseRuntimeBootstrap();
+    final isPending = accountKey.startsWith('pending-');
+    if (!isPending) await bootstrap.activateAccount(accountKey);
+    _retryingRuntime = true;
+    final oldSession = _resolvedSession;
+    _resolvedSession = null;
+    setState(() {
+      _session = null;
+      _sessionGeneration++;
+    });
+    await WidgetsBinding.instance.endOfFrame;
+    try {
+      await oldSession?.close();
+    } on Object {
+      // The selected runtime still gets a clean bootstrap attempt.
+    }
+    if (!mounted) return;
+    _activeAccountKey = accountKey;
+    _retryingRuntime = false;
+    unawaited(_startSession(accountKey: accountKey));
+  }
+
+  Future<void> _addAccount() async {
+    final pendingKey = 'pending-${DateTime.now().microsecondsSinceEpoch}';
+    await _switchAccount(pendingKey);
+  }
+
+  Future<void> _registerReadyAccount(SanovabaseRuntimeSession session) async {
+    try {
+      final account = await session.composition.telegramClient.getMe();
+      final profile = TelegramAccountProfile(
+        accountKey:
+            session.accountKey ??
+            TelegramAccountRegistry.accountKeyForUserId(account.userId),
+        userId: account.userId,
+        displayName: account.displayName,
+        lastUsedAt: DateTime.now().toUtc(),
+      );
+      final bootstrap = widget.bootstrap ?? SanovabaseRuntimeBootstrap();
+      // The legacy single-account directory cannot be relabeled merely by
+      // writing registry metadata. Keep it active until an explicit,
+      // verified migration moves the data into the account-scoped layout.
+      _accounts = await bootstrap.registerAccount(
+        profile,
+        makeActive: session.accountKey != null,
+      );
+      _activeAccountKey = session.accountKey;
+      if (mounted) setState(() {});
+    } on Object {
+      // Registry metadata must never block the authenticated chat runtime.
+    }
   }
 
   Future<bool> _resetLocalTelegramAndRetry() async {
     try {
       await (widget.bootstrap ?? SanovabaseRuntimeBootstrap())
-          .resetLocalTelegramSession();
+          .resetLocalTelegramSession(accountKey: _activeAccountKey);
       await _retryTelegramRuntime();
       return true;
     } on Object {
       return false;
-    }
-  }
-
-  Future<void> _cancelQrLoginAndReturnToPhone(
-    SanovabaseRuntimeSession session,
-  ) async {
-    if (_retryingRuntime || !mounted) return;
-    await session.authorization.cancelQrCodeAuthentication();
-    if (!mounted) return;
-    final state = session.authorization.state.authorization;
-    if (state is TelegramAuthorizationClosed ||
-        state is TelegramAuthorizationClosing) {
-      await _retryTelegramRuntime();
     }
   }
 
@@ -184,12 +254,20 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
                   builder: (context, _) {
                     final state = session.authorization.state.authorization;
                     if (state is TelegramAuthorizationReady) {
+                      if (_registeredGeneration != _sessionGeneration) {
+                        _registeredGeneration = _sessionGeneration;
+                        unawaited(_registerReadyAccount(session));
+                      }
                       unawaited(session.composition.enableNotifications());
                       return SanovabaseApp(
                         composition: session.composition,
                         deepLinkListener: session.deepLinks,
                         applicationLanguage: session.applicationLanguage,
                         onUnlinked: () => unawaited(_restartAfterUnlink()),
+                        accounts: _accounts.accounts,
+                        activeAccountKey: _activeAccountKey,
+                        onSwitchAccount: _switchAccount,
+                        onAddAccount: () => unawaited(_addAccount()),
                       );
                     }
                     return MaterialApp(
@@ -219,8 +297,6 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
                         openExternalLink:
                             const UrlLauncherAuthorizationLauncher().open,
                         onRetry: () => unawaited(_retryTelegramRuntime()),
-                        onBackToPhoneNumber: () =>
-                            unawaited(_cancelQrLoginAndReturnToPhone(session)),
                       ),
                     );
                   },
@@ -294,59 +370,63 @@ final class _BootstrapStatusPageState extends State<_BootstrapStatusPage> {
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.telegram, size: 56),
-                const SizedBox(height: 20),
-                Text(
-                  widget.errorCode == null
-                      ? l10n.starting
-                      : keyMissing
-                      ? l10n.telegramSessionRecoveryTitle
-                      : l10n.loginGenericError,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                  textAlign: TextAlign.center,
-                ),
-                if (widget.errorCode != null) ...[
-                  const SizedBox(height: 12),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.telegram, size: 56),
+                  const SizedBox(height: 20),
                   Text(
-                    keyMissing
-                        ? l10n.telegramSessionRecoveryMessage
-                        : _genericMessage(l10n),
-                    key: const ValueKey('runtime-bootstrap-error'),
+                    widget.errorCode == null
+                        ? l10n.starting
+                        : keyMissing
+                        ? l10n.telegramSessionRecoveryTitle
+                        : l10n.loginGenericError,
+                    style: Theme.of(context).textTheme.headlineSmall,
                     textAlign: TextAlign.center,
                   ),
-                  if (keyMissing && widget.onReconnectTelegram != null) ...[
-                    const SizedBox(height: 20),
-                    FilledButton.icon(
-                      onPressed: _working ? null : _confirmReconnect,
-                      icon: _working
-                          ? const SizedBox.square(
-                              dimension: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.refresh),
-                      label: Text(
-                        _working ? l10n.starting : l10n.reconnectTelegram,
-                      ),
+                  if (widget.errorCode != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      keyMissing
+                          ? l10n.telegramSessionRecoveryMessage
+                          : _genericMessage(l10n),
+                      key: const ValueKey('runtime-bootstrap-error'),
+                      textAlign: TextAlign.center,
                     ),
-                    if (_recoveryFailed) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        l10n.telegramSessionRecoveryFailed,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
+                    if (keyMissing && widget.onReconnectTelegram != null) ...[
+                      const SizedBox(height: 20),
+                      FilledButton.icon(
+                        onPressed: _working ? null : _confirmReconnect,
+                        icon: _working
+                            ? const SizedBox.square(
+                                dimension: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.refresh),
+                        label: Text(
+                          _working ? l10n.starting : l10n.reconnectTelegram,
                         ),
                       ),
+                      if (_recoveryFailed) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          l10n.telegramSessionRecoveryFailed,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ],
                     ],
+                  ] else ...[
+                    const SizedBox(height: 20),
+                    const CircularProgressIndicator(),
                   ],
-                ] else ...[
-                  const SizedBox(height: 20),
-                  const CircularProgressIndicator(),
                 ],
-              ],
+              ),
             ),
           ),
         ),

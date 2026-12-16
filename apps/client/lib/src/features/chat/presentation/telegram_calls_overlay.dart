@@ -27,6 +27,7 @@ final class _TelegramCallsOverlayState extends State<TelegramCallsOverlay> {
   Duration _elapsed = Duration.zero;
   int? _nativeState;
   Timer? _durationTimer;
+  Timer? _errorTimer;
 
   @override
   void initState() {
@@ -38,6 +39,7 @@ final class _TelegramCallsOverlayState extends State<TelegramCallsOverlay> {
   void dispose() {
     unawaited(_subscription?.cancel());
     _durationTimer?.cancel();
+    _errorTimer?.cancel();
     super.dispose();
   }
 
@@ -57,6 +59,7 @@ final class _TelegramCallsOverlayState extends State<TelegramCallsOverlay> {
                 ? 'Telegram ended the call with an error.'
                 : null;
           });
+          _scheduleErrorDismissal();
         }
         return;
       }
@@ -82,6 +85,7 @@ final class _TelegramCallsOverlayState extends State<TelegramCallsOverlay> {
       final nativeState = event.nativeState!;
       if (nativeState == 3 && mounted) {
         setState(() => _error = 'Native call engine reported a failure.');
+        _scheduleErrorDismissal();
       }
       if (nativeState == 2 && _connectedAt == null && mounted) {
         _connectedAt = DateTime.now();
@@ -96,7 +100,15 @@ final class _TelegramCallsOverlayState extends State<TelegramCallsOverlay> {
     }
     if (event.error != null && mounted) {
       setState(() => _error = event.error);
+      _scheduleErrorDismissal();
     }
+  }
+
+  void _scheduleErrorDismissal() {
+    _errorTimer?.cancel();
+    _errorTimer = Timer(const Duration(seconds: 6), () {
+      if (mounted) setState(() => _error = null);
+    });
   }
 
   Future<void> _accept() async {
@@ -184,11 +196,24 @@ final class _TelegramCallsOverlayState extends State<TelegramCallsOverlay> {
                   ],
                   if (_error case final error?) ...[
                     const SizedBox(height: 4),
-                    Text(
-                      error,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            error,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          tooltip: 'Dismiss',
+                          onPressed: () => setState(() => _error = null),
+                          icon: const Icon(Icons.close, size: 18),
+                        ),
+                      ],
                     ),
                   ],
                   const SizedBox(height: 6),

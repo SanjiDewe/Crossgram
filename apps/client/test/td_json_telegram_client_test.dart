@@ -291,6 +291,38 @@ void main() {
     },
   );
 
+  test(
+    'switches from QR authorization to phone on the same TDLib client',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      harness.update({
+        '@type': 'updateAuthorizationState',
+        'authorization_state': {
+          '@type': 'authorizationStateWaitOtherDeviceConfirmation',
+          'link': 'tg://login?token=same-client',
+        },
+      });
+      await _waitForState<TelegramAuthorizationWaitOtherDevice>(harness.client);
+
+      final phoneFuture = harness.client.submitPhoneNumber('+628123456789');
+      final logout = await harness.requestAt(0, 'logOut');
+      harness.respond(logout, {'@type': 'ok'});
+      harness.update({
+        '@type': 'updateAuthorizationState',
+        'authorization_state': {'@type': 'authorizationStateClosed'},
+      });
+      await _waitForState<TelegramAuthorizationClosed>(harness.client);
+
+      final phone = await harness.requestAt(1, 'setAuthenticationPhoneNumber');
+      expect(phone.body['phone_number'], '+628123456789');
+      expect(phone.body['settings'], isNull);
+      harness.respond(phone, {'@type': 'ok'});
+      await phoneFuture;
+      await harness.close();
+    },
+  );
+
   test('event stream maps synchronized text and live photo updates', () async {
     final harness = _Harness();
     await harness.start();

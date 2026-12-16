@@ -89,7 +89,7 @@ class _InlineAudioPlayerState extends State<InlineAudioPlayer> {
       constraints: const BoxConstraints(maxWidth: 360),
       child: Row(
         children: [
-          IconButton(
+          IconButton.filledTonal(
             tooltip: _state == PlayerState.playing
                 ? appLocalizationsOf(context).pauseAudio
                 : appLocalizationsOf(context).playAudio,
@@ -99,18 +99,43 @@ class _InlineAudioPlayerState extends State<InlineAudioPlayer> {
             ),
           ),
           Expanded(
-            child: Slider(
-              value: positionMs.toDouble(),
-              max: totalMs <= 0 ? 1 : totalMs,
-              onChanged: totalMs <= 0 ? null : _seek,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      trackHeight: 3,
+                      thumbShape: const RoundSliderThumbShape(
+                        enabledThumbRadius: 5,
+                      ),
+                    ),
+                    child: Slider(
+                      value: positionMs.toDouble(),
+                      max: totalMs <= 0 ? 1 : totalMs,
+                      onChanged: totalMs <= 0 ? null : _seek,
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(_formatDuration(_position)),
+                      Text(_formatDuration(_duration)),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-          Text(
-            _failed
-                ? appLocalizationsOf(context).mediaPlaybackUnavailable
-                : _formatDuration(_position),
-            style: Theme.of(context).textTheme.labelSmall,
-          ),
+          if (_failed)
+            Flexible(
+              child: Text(
+                appLocalizationsOf(context).mediaPlaybackUnavailable,
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ),
         ],
       ),
     );

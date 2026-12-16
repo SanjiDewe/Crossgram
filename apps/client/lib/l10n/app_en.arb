@@ -117,6 +117,7 @@
   "messageActions": "Message actions",
   "reactMessage": "React",
   "sendMessage": "Send message",
+  "sendMessagesDisabledByAdmins": "Sending messages is disabled by the group administrators.",
   "voiceTranslation": "Voice translation",
   "privateChatType": "Private chat",
   "basicGroupType": "Group",

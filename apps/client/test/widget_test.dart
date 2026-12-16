@@ -15,6 +15,7 @@ import 'package:sanovabase_client/src/features/chat/presentation/telegram_format
 import 'package:sanovabase_client/src/features/payment/infrastructure/backend_payment_api.dart';
 import 'package:sanovabase_client/src/features/subscription/infrastructure/backend_subscription_api.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
+import 'package:sanovabase_client/src/telegram/application/telegram_chat_member_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_message_capabilities_port.dart';
 
 final class WidgetUnlink implements AccountUnlinkPort {
@@ -61,6 +62,28 @@ final class _WidgetLanguageStorage implements SecureStoragePort {
 }
 
 void main() {
+  testWidgets('shows realtime typing status below the profile and in chat', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ChatScreen(
+          title: 'Typing user',
+          connectionState: TelegramConnectionState.ready,
+          messages: [],
+          activity: TelegramChatActivityKind.typing,
+        ),
+      ),
+    );
+
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is Text && widget.data?.startsWith('typing') == true,
+      ),
+      findsNWidgets(2),
+    );
+  });
+
   testWidgets('group message shows TDLib sender identity', (
     WidgetTester tester,
   ) async {
@@ -88,6 +111,37 @@ void main() {
     );
     expect(find.text('QA Sender'), findsOneWidget);
     expect(find.text('hello'), findsOneWidget);
+  });
+
+  testWidgets('group message shows the TDLib member role', (
+    WidgetTester tester,
+  ) async {
+    const message = LocalMessageState(
+      identity: MessageIdentity(chatId: ChatId(500), messageId: 502),
+      originalText: 'owner message',
+      isOutgoing: false,
+      delivery: TelegramUpdateDelivery.synchronized,
+      sender: TelegramMessageSender(
+        kind: TelegramSenderKind.user,
+        id: 9002,
+        displayName: 'Group Owner',
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'QA group',
+          chatKind: TelegramChatKind.supergroup,
+          connectionState: TelegramConnectionState.ready,
+          messages: const [message],
+          loadSenderRole: (_) async =>
+              const TelegramChatMemberInfo(role: TelegramChatMemberRole.owner),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Owner'), findsOneWidget);
   });
 
   testWidgets('search result message ID is revealed in the conversation', (
@@ -194,6 +248,8 @@ void main() {
     );
 
     await tester.tap(find.byTooltip('Attach media'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Photo or Video'));
     expect(called, 1);
   });
 
@@ -432,12 +488,12 @@ void main() {
       'qa',
     );
     await tester.pump();
-    expect(find.text('Chats'), findsNWidgets(2));
+    expect(find.text('Chats'), findsAtLeastNWidgets(2));
     expect(find.text('Contacts'), findsOneWidget);
-    expect(find.text('Messages'), findsOneWidget);
+    expect(find.text('Messages'), findsNothing);
     expect(find.text('Known chat'), findsOneWidget);
     expect(find.text('A contact'), findsOneWidget);
-    expect(find.text('Message match'), findsOneWidget);
+    expect(find.text('Message match'), findsNothing);
   });
 
   testWidgets('search sender filter resolves a username before searching', (
@@ -460,7 +516,18 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byIcon(Icons.person_search_outlined));
+    final searchField = find.byKey(const ValueKey<String>('chat-search-field'));
+    await tester.tap(searchField);
+    await tester.pump();
+    final senderFilter = find.byIcon(Icons.person_search_outlined);
+    await tester.drag(
+      find.ancestor(
+        of: senderFilter,
+        matching: find.byType(SingleChildScrollView),
+      ),
+      const Offset(-500, 0),
+    );
+    await tester.tap(senderFilter);
     await tester.pumpAndSettle();
     final dialogField = find.byType(TextField).last;
     await tester.enterText(dialogField, '@sender');
@@ -830,10 +897,9 @@ void main() {
     expect(retryCalls, 1);
   });
 
-  testWidgets('older messages have an explicit pagination action', (
+  testWidgets('older message pagination control is not shown', (
     WidgetTester tester,
   ) async {
-    var loadCalls = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: ChatScreen(
@@ -847,17 +913,12 @@ void main() {
               delivery: TelegramUpdateDelivery.synchronized,
             ),
           ],
-          historyState: const ChatHistoryState(
-            phase: ChatHistoryPhase.loaded,
-            hasOlderMessages: true,
-          ),
-          onLoadOlderHistory: () => loadCalls++,
+          historyState: const ChatHistoryState(phase: ChatHistoryPhase.loaded),
         ),
       ),
     );
 
-    await tester.tap(find.text('Load older messages'));
-    expect(loadCalls, 1);
+    expect(find.text('Load older messages'), findsNothing);
   });
 
   testWidgets('opens archived chats from a separate archive folder', (
@@ -1089,6 +1150,42 @@ void main() {
       await tester.pumpAndSettle();
       expect(deleted, [2]);
       expect(find.byIcon(Icons.check), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'message bubble hides inline translate but keeps it in the action menu',
+    (WidgetTester tester) async {
+      const message = LocalMessageState(
+        identity: MessageIdentity(chatId: ChatId(42), messageId: 3),
+        originalText: 'Incoming text',
+        isOutgoing: false,
+        delivery: TelegramUpdateDelivery.live,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ChatScreen(
+            title: 'Translate action placement',
+            connectionState: TelegramConnectionState.ready,
+            messages: const [message],
+            onTranslateMessage: (_) {},
+          ),
+        ),
+      );
+
+      expect(find.widgetWithText(TextButton, 'Translate'), findsNothing);
+
+      final gesture = tester.widget<GestureDetector>(
+        find
+            .descendant(
+              of: find.byKey(ValueKey<MessageIdentity>(message.identity)),
+              matching: find.byType(GestureDetector),
+            )
+            .first,
+      );
+      gesture.onLongPress!();
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListTile, 'Translate'), findsOneWidget);
     },
   );
 

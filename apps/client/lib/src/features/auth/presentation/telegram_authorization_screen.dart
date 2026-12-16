@@ -20,14 +20,12 @@ class TelegramAuthorizationScreen extends StatefulWidget {
     this.applicationLanguage,
     this.openExternalLink,
     this.onRetry,
-    this.onBackToPhoneNumber,
   });
 
   final TelegramAuthorizationController controller;
   final ApplicationLanguageController? applicationLanguage;
   final Future<bool> Function(Uri link)? openExternalLink;
   final VoidCallback? onRetry;
-  final VoidCallback? onBackToPhoneNumber;
 
   @override
   State<TelegramAuthorizationScreen> createState() =>
@@ -40,12 +38,15 @@ class _TelegramAuthorizationScreenState
   final _secondary = TextEditingController();
   late String _selectedCountryCode;
   String? _phoneInputError;
+  bool _showPhoneNumberForm = false;
+  Type? _lastAuthorizationType;
 
   @override
   void initState() {
     super.initState();
     _selectedCountryCode =
         WidgetsBinding.instance.platformDispatcher.locale.countryCode ?? 'ID';
+    _lastAuthorizationType = widget.controller.state.authorization.runtimeType;
     widget.controller.addListener(_changed);
   }
 
@@ -56,6 +57,9 @@ class _TelegramAuthorizationScreenState
       oldWidget.controller.removeListener(_changed);
       widget.controller.addListener(_changed);
       _clearInputs();
+      _showPhoneNumberForm = false;
+      _lastAuthorizationType =
+          widget.controller.state.authorization.runtimeType;
     }
   }
 
@@ -68,7 +72,14 @@ class _TelegramAuthorizationScreenState
   }
 
   void _changed() {
-    _clearInputs();
+    final authorization = widget.controller.state.authorization;
+    if (authorization.runtimeType != _lastAuthorizationType) {
+      _clearInputs();
+      _lastAuthorizationType = authorization.runtimeType;
+    }
+    if (authorization is! TelegramAuthorizationWaitOtherDevice) {
+      _showPhoneNumberForm = false;
+    }
     setState(() {});
   }
 
@@ -84,11 +95,12 @@ class _TelegramAuthorizationScreenState
     final l10n = appLocalizationsOf(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(appLocalizationsOf(context).phoneConnectTitle),
         leading: state is TelegramAuthorizationWaitOtherDevice
             ? IconButton(
                 tooltip: l10n.usePhoneNumber,
-                onPressed: view.busy ? null : _confirmReturnToPhoneNumber,
+                onPressed: view.busy
+                    ? null
+                    : () => setState(() => _showPhoneNumberForm = true),
                 icon: const Icon(Icons.arrow_back),
               )
             : null,
@@ -101,48 +113,65 @@ class _TelegramAuthorizationScreenState
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Icon(Icons.telegram, size: 56),
-                  const SizedBox(height: 20),
-                  Text(
-                    _title(state, l10n),
-                    style: Theme.of(context).textTheme.headlineSmall,
-                    textAlign: TextAlign.center,
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                reverseDuration: const Duration(milliseconds: 160),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: ScaleTransition(
+                    scale: Tween<double>(begin: .98, end: 1).animate(animation),
+                    child: child,
                   ),
-                  const SizedBox(height: 12),
-                  Text(_description(state, l10n), textAlign: TextAlign.center),
-                  const SizedBox(height: 24),
-                  ..._fields(state),
-                  if (view.errorCode != null) ...[
-                    const SizedBox(height: 12),
+                ),
+                child: Column(
+                  key: ValueKey(state.runtimeType),
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Icon(Icons.telegram, size: 56),
+                    const SizedBox(height: 20),
                     Text(
-                      _safeError(view.errorCode!, l10n),
-                      key: const ValueKey('tdlib-authorization-error'),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
+                      _title(state, l10n),
+                      style: Theme.of(context).textTheme.headlineSmall,
                       textAlign: TextAlign.center,
                     ),
-                    if (view.errorCode!.startsWith('tdlib_')) ...[
-                      const SizedBox(height: 6),
-                      SelectableText(
-                        view.errorCode!,
-                        key: const ValueKey('tdlib-authorization-error-code'),
+                    const SizedBox(height: 12),
+                    Text(
+                      _description(state, l10n),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 24),
+                    ..._fields(state),
+                    if (view.errorCode != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        _safeError(view.errorCode!, l10n),
+                        key: const ValueKey('tdlib-authorization-error'),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
                         textAlign: TextAlign.center,
                       ),
+                      if (view.errorCode!.startsWith('tdlib_')) ...[
+                        const SizedBox(height: 6),
+                        SelectableText(
+                          view.errorCode!,
+                          key: const ValueKey('tdlib-authorization-error-code'),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ],
+                    if (view.busy ||
+                        state is TelegramAuthorizationInitializing) ...[
+                      const SizedBox(height: 20),
+                      const Center(child: CircularProgressIndicator()),
+                    ],
+                    ..._actions(state, busy: view.busy),
                   ],
-                  if (view.busy ||
-                      state is TelegramAuthorizationInitializing) ...[
-                    const SizedBox(height: 20),
-                    const Center(child: CircularProgressIndicator()),
-                  ],
-                  ..._actions(state, busy: view.busy),
-                ],
+                ),
               ),
             ),
           ),
@@ -166,7 +195,9 @@ class _TelegramAuthorizationScreenState
   );
 
   List<Widget> _fields(TelegramAuthorizationState state) {
-    if (state is TelegramAuthorizationWaitPhoneNumber) {
+    if (state is TelegramAuthorizationWaitPhoneNumber ||
+        (state is TelegramAuthorizationWaitOtherDevice &&
+            _showPhoneNumberForm)) {
       final l10n = appLocalizationsOf(context);
       return [
         DecoratedBox(
@@ -185,6 +216,11 @@ class _TelegramAuthorizationScreenState
                 showFlag: true,
                 showDropDownButton: true,
                 headerText: l10n.selectCountry,
+                dialogSize: const Size(420, 560),
+                dialogItemPadding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 6,
+                ),
                 searchDecoration: flutter_material.InputDecoration(
                   hintText: l10n.searchCountry,
                 ),
@@ -332,17 +368,61 @@ class _TelegramAuthorizationScreenState
       ];
     }
     if (state is TelegramAuthorizationWaitOtherDevice) {
+      if (_showPhoneNumberForm) {
+        return [
+          const SizedBox(height: 20),
+          FilledButton(
+            onPressed: busy ? null : () => _submit(state),
+            child: Text(appLocalizationsOf(context).continueButton),
+          ),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: busy
+                ? null
+                : () => setState(() => _showPhoneNumberForm = false),
+            icon: const Icon(Icons.qr_code),
+            label: Text(appLocalizationsOf(context).qrLogin),
+          ),
+        ];
+      }
       return [
         Center(
-          child: SizedBox.square(
-            dimension: 240,
-            child: QrImageView(
-              key: const ValueKey('telegram-login-qr'),
-              data: state.link.toString(),
-              version: QrVersions.auto,
-              backgroundColor: Colors.white,
-              errorCorrectionLevel: QrErrorCorrectLevel.Q,
-              semanticsLabel: appLocalizationsOf(context).qrScanInstruction,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x22000000),
+                  blurRadius: 18,
+                  offset: Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox.square(
+                    dimension: 240,
+                    child: QrImageView(
+                      key: const ValueKey('telegram-login-qr'),
+                      data: state.link.toString(),
+                      version: QrVersions.auto,
+                      backgroundColor: Colors.white,
+                      errorCorrectionLevel: QrErrorCorrectLevel.H,
+                      semanticsLabel: appLocalizationsOf(context)
+                          .qrScanInstruction,
+                    ),
+                  ),
+                  const CircleAvatar(
+                    radius: 22,
+                    backgroundColor: Color(0xFF2AABEE),
+                    child: Icon(Icons.telegram, color: Colors.white, size: 28),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -352,12 +432,11 @@ class _TelegramAuthorizationScreenState
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 20),
-        FilledButton.icon(
-          onPressed: busy || widget.openExternalLink == null
+        TextButton(
+          onPressed: busy
               ? null
-              : () => widget.openExternalLink!(state.link),
-          icon: const Icon(Icons.open_in_new),
-          label: Text(appLocalizationsOf(context).verifyOtherDevice),
+              : () => setState(() => _showPhoneNumberForm = true),
+          child: Text(appLocalizationsOf(context).usePhoneNumber),
         ),
       ];
     }
@@ -381,7 +460,7 @@ class _TelegramAuthorizationScreenState
       ),
       if (state is TelegramAuthorizationWaitPhoneNumber) ...[
         const SizedBox(height: 8),
-        OutlinedButton.icon(
+        TextButton.icon(
           onPressed: busy
               ? null
               : widget.controller.requestQrCodeAuthentication,
@@ -394,7 +473,9 @@ class _TelegramAuthorizationScreenState
 
   Future<void> _submit(TelegramAuthorizationState state) async {
     final value = _primary.text;
-    if (state is TelegramAuthorizationWaitPhoneNumber) {
+    if (state is TelegramAuthorizationWaitPhoneNumber ||
+        (state is TelegramAuthorizationWaitOtherDevice &&
+            _showPhoneNumberForm)) {
       String formatted;
       try {
         formatted = _formatPhoneNumber(value);
@@ -450,30 +531,6 @@ class _TelegramAuthorizationScreenState
       rethrow;
     } on Object {
       throw ArgumentError.value(input, 'phoneNumber', 'Invalid phone number.');
-    }
-  }
-
-  Future<void> _confirmReturnToPhoneNumber() async {
-    final l10n = appLocalizationsOf(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.cancelQrLoginTitle),
-        content: Text(l10n.cancelQrLoginDescription),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.usePhoneNumber),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true && mounted) {
-      widget.onBackToPhoneNumber?.call();
     }
   }
 

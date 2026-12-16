@@ -8,6 +8,7 @@ import 'dart:developer' as developer;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../telegram/application/telegram_chat_history_port.dart';
+import '../../../telegram/application/telegram_chat_pinned_message_port.dart';
 import '../../../telegram/application/telegram_chat_actions_port.dart';
 import '../../../telegram/application/telegram_chat_list_pagination_port.dart';
 import '../../../telegram/application/telegram_chat_folder_port.dart';
@@ -29,6 +30,7 @@ import 'chat_message_reducer.dart';
 
 typedef SubscriptionOverviewLoader = Future<SubscriptionOverview> Function();
 typedef PaymentHistoryLoader = Future<PaymentHistory> Function();
+typedef BackendSessionAvailabilityLoader = Future<bool> Function();
 
 /// Owns the live projection consumed by the chat list.
 ///
@@ -43,24 +45,28 @@ final class TelegramRuntimeController extends ChangeNotifier {
     required TranslationPreferences preferences,
     SubscriptionOverviewLoader? subscriptionLoader,
     PaymentHistoryLoader? paymentHistoryLoader,
+    BackendSessionAvailabilityLoader? backendSessionAvailabilityLoader,
   }) : _telegramClient = telegramClient,
        _incomingTranslation = incomingTranslation,
        _messages = messages,
        _preferences = preferences,
        _subscriptionLoader = subscriptionLoader,
-       _paymentHistoryLoader = paymentHistoryLoader;
+       _paymentHistoryLoader = paymentHistoryLoader,
+       _backendSessionAvailabilityLoader = backendSessionAvailabilityLoader;
 
   final TelegramClientPort _telegramClient;
   final IncomingTranslationController _incomingTranslation;
   final TranslationPreferences _preferences;
   final SubscriptionOverviewLoader? _subscriptionLoader;
   final PaymentHistoryLoader? _paymentHistoryLoader;
+  final BackendSessionAvailabilityLoader? _backendSessionAvailabilityLoader;
   final ChatMessageReducer _messages;
   final _threads = <ChatId, ChatThreadPresentation>{};
   final _threadLoads = <ChatId>{};
   final _historyLoads = <ChatId>{};
   final _historyStates = <ChatId, ChatHistoryState>{};
-  final _historyCursors = <ChatId, int>{};
+  final _historyRetryTimers = <ChatId, Timer>{};
+  final _historyRetryAttempts = <ChatId, int>{};
   StreamSubscription<TelegramUpdate>? _updatesSubscription;
 
   TelegramConnectionState _connectionState = TelegramConnectionState.closed;
@@ -518,7 +524,6 @@ final class TelegramRuntimeController extends ChangeNotifier {
     _historyStates[chatId] = const ChatHistoryState(
       phase: ChatHistoryPhase.loaded,
     );
-    _historyCursors.remove(chatId);
     _refreshThreadMessages(chatId);
     notifyListeners();
   }
@@ -589,6 +594,10 @@ final class TelegramRuntimeController extends ChangeNotifier {
   /// Refreshes independent backend projections without discarding a successful
   /// result when the other endpoint is temporarily unavailable.
   Future<void> refreshBackendMetadata() async {
+    final sessionAvailable = _backendSessionAvailabilityLoader;
+    if (sessionAvailable != null && !await sessionAvailable()) {
+      return;
+    }
     Object? firstError;
     try {
       await refreshSubscription();
@@ -610,6 +619,11 @@ final class TelegramRuntimeController extends ChangeNotifier {
       return;
     }
     _disposed = true;
+    for (final timer in _historyRetryTimers.values) {
+      timer.cancel();
+    }
+    _historyRetryTimers.clear();
+    _historyRetryAttempts.clear();
     await _updatesSubscription?.cancel();
     await _telegramClient.close();
     _connectionState = TelegramConnectionState.closed;
@@ -668,6 +682,8 @@ final class TelegramRuntimeController extends ChangeNotifier {
     }
     if (current.phase == ChatHistoryPhase.loaded) {
       _historyLoads.remove(chatId);
+      _historyRetryTimers.remove(chatId)?.cancel();
+      _historyRetryAttempts.remove(chatId);
       unawaited(_markIncomingMessagesViewed(chatId));
       return;
     }
@@ -677,26 +693,75 @@ final class TelegramRuntimeController extends ChangeNotifier {
       if (history == null) {
         throw StateError('Telegram history is unavailable');
       }
-      final messages = await history.loadHistory(chatId: chatId, limit: limit);
-      if (_disposed) return;
-      _applyHistoryPage(chatId, messages);
-      final oldest = _oldestMessageId(chatId);
-      if (oldest != null) _historyCursors[chatId] = oldest;
-      _historyStates[chatId] = ChatHistoryState(
+      var fromMessageId = 0;
+      while (true) {
+        final messages = await history
+            .loadHistory(
+              chatId: chatId,
+              limit: limit,
+              fromMessageId: fromMessageId,
+            )
+            .timeout(const Duration(seconds: 20));
+        if (_disposed) return;
+        if (messages.isEmpty) break;
+
+        _applyHistoryPage(chatId, messages);
+        _refreshThreadMessages(chatId);
+        notifyListeners();
+
+        final oldest = _oldestMessageId(chatId);
+        if (oldest == null || (fromMessageId != 0 && oldest >= fromMessageId)) {
+          break;
+        }
+        // A short page is TDLib's end-of-history signal. An exact page is
+        // followed by one empty request to distinguish a full final page.
+        if (messages.length < limit) break;
+        fromMessageId = oldest;
+      }
+
+      if (_telegramClient is TelegramChatPinnedMessagePort) {
+        final pinned = await (_telegramClient as TelegramChatPinnedMessagePort)
+            .loadPinnedMessage(chatId: chatId);
+        if (pinned != null) {
+          _applyHistoryPage(chatId, [pinned]);
+          _refreshThreadMessages(chatId);
+          notifyListeners();
+        }
+      }
+
+      _historyStates[chatId] = const ChatHistoryState(
         phase: ChatHistoryPhase.loaded,
-        hasOlderMessages: oldest != null && messages.isNotEmpty,
       );
-      _refreshThreadMessages(chatId);
+      _historyRetryTimers.remove(chatId)?.cancel();
+      _historyRetryAttempts.remove(chatId);
       notifyListeners();
       unawaited(_markIncomingMessagesViewed(chatId));
     } on Object {
       if (!_disposed) {
         _historyStates[chatId] = const ChatHistoryState.failed();
+        _scheduleHistoryRetry(chatId, limit);
         notifyListeners();
       }
     } finally {
       _historyLoads.remove(chatId);
     }
+  }
+
+  void _scheduleHistoryRetry(ChatId chatId, int limit) {
+    _historyRetryTimers.remove(chatId)?.cancel();
+    final attempt = (_historyRetryAttempts[chatId] ?? 0) + 1;
+    _historyRetryAttempts[chatId] = attempt;
+    final delaySeconds = switch (attempt) {
+      1 => 1,
+      2 => 2,
+      3 => 4,
+      4 => 8,
+      _ => 15,
+    };
+    _historyRetryTimers[chatId] = Timer(Duration(seconds: delaySeconds), () {
+      _historyRetryTimers.remove(chatId);
+      if (!_disposed) unawaited(loadChatHistory(chatId, limit: limit));
+    });
   }
 
   Future<void> _markIncomingMessagesViewed(ChatId chatId) async {
@@ -715,56 +780,6 @@ final class TelegramRuntimeController extends ChangeNotifier {
       await viewPort.viewMessages(chatId: chatId, messageIds: messageIds);
     } on Object {
       // Message history remains usable when Telegram read acknowledgement fails.
-    }
-  }
-
-  Future<void> loadOlderChatHistory(ChatId chatId, {int limit = 100}) async {
-    _ensureUsable();
-    final history = _telegramClient is TelegramChatHistoryPort
-        ? _telegramClient as TelegramChatHistoryPort
-        : null;
-    final current = historyStateFor(chatId);
-    final cursor = _historyCursors[chatId];
-    if (history == null ||
-        current.phase != ChatHistoryPhase.loaded ||
-        !current.hasOlderMessages ||
-        current.isLoadingOlder ||
-        cursor == null ||
-        !_historyLoads.add(chatId)) {
-      return;
-    }
-    _historyStates[chatId] = current.copyWith(
-      isLoadingOlder: true,
-      olderLoadFailed: false,
-    );
-    notifyListeners();
-    try {
-      final messages = await history.loadHistory(
-        chatId: chatId,
-        limit: limit,
-        fromMessageId: cursor,
-      );
-      if (_disposed) return;
-      _applyHistoryPage(chatId, messages);
-      final newOldest = _oldestMessageId(chatId);
-      final madeProgress = newOldest != null && newOldest < cursor;
-      if (madeProgress) _historyCursors[chatId] = newOldest;
-      _historyStates[chatId] = ChatHistoryState(
-        phase: ChatHistoryPhase.loaded,
-        hasOlderMessages: madeProgress,
-      );
-      _refreshThreadMessages(chatId);
-      notifyListeners();
-    } on Object {
-      if (!_disposed) {
-        _historyStates[chatId] = current.copyWith(
-          isLoadingOlder: false,
-          olderLoadFailed: true,
-        );
-        notifyListeners();
-      }
-    } finally {
-      _historyLoads.remove(chatId);
     }
   }
 
