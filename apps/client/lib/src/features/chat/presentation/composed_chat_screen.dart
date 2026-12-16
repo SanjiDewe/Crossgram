@@ -2,12 +2,16 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../l10n/app_localizations_context.dart';
 import '../../../app/sanovabase_composition_root.dart';
 import '../../../telegram/application/telegram_message_actions_port.dart';
+import '../../../telegram/application/telegram_bulk_message_actions_port.dart';
 import '../../../telegram/application/telegram_bot_port.dart';
 import '../../../telegram/application/telegram_chat_activity_port.dart';
 import '../../../telegram/application/telegram_chat_media_search_port.dart';
@@ -15,12 +19,18 @@ import '../../../telegram/application/telegram_message_retry_port.dart';
 import '../../../telegram/application/telegram_message_capabilities_port.dart';
 import '../../../telegram/application/telegram_message_reactions_port.dart';
 import '../../../telegram/application/telegram_poll_port.dart';
+import '../../../telegram/application/telegram_forum_topic_port.dart';
+import '../../../telegram/application/telegram_payment_port.dart';
 import '../../../telegram/application/telegram_chat_send_capabilities_port.dart';
+import '../../../telegram/application/telegram_chat_content_port.dart';
+import '../../../telegram/application/telegram_chat_draft_port.dart';
+import '../../../telegram/application/telegram_scheduled_message_port.dart';
 import '../../../telegram/application/telegram_media_port.dart';
 import '../../../telegram/application/telegram_sticker_port.dart';
 import '../../../telegram/application/telegram_user_presence_port.dart';
 import '../../../telegram/application/telegram_peer_profile_port.dart';
 import '../../../telegram/application/telegram_chat_member_port.dart';
+import '../../../telegram/application/telegram_chat_invite_port.dart';
 import '../../../telegram/application/telegram_service_message_text_port.dart';
 import '../../../telegram/application/telegram_send_reconciliation.dart';
 import '../../../telegram/domain/telegram_models.dart';
@@ -34,6 +44,7 @@ import '../../payment/presentation/payment_purchase_screen.dart';
 import '../../voice_translation/application/voice_translation_controller.dart';
 import '../infrastructure/transient_telegram_voice_note_recorder.dart';
 import '../application/chat_message_reducer.dart';
+import '../application/forum_topic_message_projection.dart';
 import '../application/telegram_runtime_controller.dart';
 import '../domain/chat_id.dart';
 import 'chat_list_screen.dart';
@@ -60,6 +71,291 @@ class ComposedChatScreen extends StatefulWidget {
   State<ComposedChatScreen> createState() => _ComposedChatScreenState();
 }
 
+/// Location picker following Unigram's device-location and map-picker flow.
+final class _CrossgramLocationDialog extends StatefulWidget {
+  const _CrossgramLocationDialog({
+    required this.latitude,
+    required this.longitude,
+    required this.livePeriod,
+  });
+
+  final TextEditingController latitude;
+  final TextEditingController longitude;
+  final TextEditingController livePeriod;
+
+  @override
+  State<_CrossgramLocationDialog> createState() =>
+      _CrossgramLocationDialogState();
+}
+
+final class _CrossgramLocationDialogState
+    extends State<_CrossgramLocationDialog> {
+  final _mapController = MapController();
+  LatLng? _currentLocation;
+  LatLng? _selectedLocation;
+  double? _accuracy;
+  String? _locationError;
+  bool _mapInteractive = false;
+  bool _loadingLocation = true;
+  bool _mapReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadCurrentLocation());
+  }
+
+  Future<void> _loadCurrentLocation() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw const _LocationUnavailable('Location services are disabled.');
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        throw const _LocationUnavailable(
+          'Location permission was not granted.',
+        );
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      );
+      if (!mounted) return;
+      final location = LatLng(position.latitude, position.longitude);
+      setState(() {
+        _currentLocation = location;
+        _selectedLocation = location;
+        _accuracy = position.accuracy;
+        _loadingLocation = false;
+      });
+      _moveMap(location);
+    } on _LocationUnavailable catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _locationError = error.message;
+        _loadingLocation = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _locationError = 'Unable to determine the current location.';
+        _loadingLocation = false;
+      });
+    }
+  }
+
+  TelegramLocationDraft? get _draft {
+    final location = _selectedLocation;
+    final period = int.tryParse(widget.livePeriod.text.trim());
+    if (location == null || period == null || period < 0) return null;
+    return TelegramLocationDraft(
+      latitude: location.latitude,
+      longitude: location.longitude,
+      livePeriod: period,
+    );
+  }
+
+  void _updateSelectedLocation(MapCamera camera) {
+    if (_selectedLocation == camera.center) return;
+    setState(() => _selectedLocation = camera.center);
+  }
+
+  void _moveMap(LatLng location) {
+    if (_mapReady) {
+      _mapController.move(location, 15);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 320),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 22, 24, 14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Location',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: SizedBox(
+                  height: 152,
+                  width: double.infinity,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      IgnorePointer(
+                        ignoring: !_mapInteractive,
+                        child: FlutterMap(
+                          mapController: _mapController,
+                          options: MapOptions(
+                            initialCenter:
+                                _selectedLocation ?? const LatLng(0, 0),
+                            initialZoom: _selectedLocation == null ? 2 : 15,
+                            onMapReady: () {
+                              _mapReady = true;
+                              if (_selectedLocation case final location?) {
+                                _moveMap(location);
+                              }
+                            },
+                            interactionOptions: InteractionOptions(
+                              flags: _mapInteractive
+                                  ? InteractiveFlag.all
+                                  : InteractiveFlag.none,
+                            ),
+                            onPositionChanged: (camera, _) =>
+                                _updateSelectedLocation(camera),
+                          ),
+                          children: [
+                            TileLayer(
+                              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                              userAgentPackageName: 'com.crossgram.client',
+                            ),
+                            ExpandableAttributionLayer(
+                              adjacentPersistentChild: const Text(
+                                '© OpenStreetMap contributors',
+                                style: TextStyle(fontSize: 9),
+                              ),
+                              expandedBuilder: (context) => const Text(
+                                '© OpenStreetMap contributors',
+                                style: TextStyle(fontSize: 9),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IgnorePointer(
+                        child: Icon(
+                          Icons.location_on,
+                          size: 48,
+                          color: colors.primary,
+                        ),
+                      ),
+                      if (_loadingLocation)
+                        const Positioned(
+                          top: 8,
+                          right: 8,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      Positioned(
+                        bottom: 12,
+                        child: FilledButton(
+                          onPressed: () =>
+                              setState(() => _mapInteractive = true),
+                          style: FilledButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            minimumSize: const Size(0, 36),
+                          ),
+                          child: const Text('Set Location on Map'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: _currentLocation == null
+                    ? _loadCurrentLocation
+                    : () {
+                        setState(() => _selectedLocation = _currentLocation);
+                        _moveMap(_currentLocation!);
+                      },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Icon(
+                            Icons.my_location,
+                            size: 38,
+                            color: colors.primary,
+                          ),
+                          Positioned(
+                            right: -2,
+                            bottom: -2,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: colors.primary,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.check,
+                                size: 14,
+                                color: colors.onPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Send My Current Location'),
+                            Text(
+                              _locationError ??
+                                  (_accuracy == null
+                                      ? 'Finding your location…'
+                                      : 'Accurate to ${_accuracy!.toStringAsFixed(0)} meters'),
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Cancel'),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: _draft == null
+                        ? null
+                        : () => Navigator.pop(context, _draft),
+                    child: const Text('Send'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+final class _LocationUnavailable implements Exception {
+  const _LocationUnavailable(this.message);
+
+  final String message;
+}
+
 final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   late final ChatId _chatId = widget.initialThread.summary.chatId;
   late final OutgoingTranslationController _outgoing = widget.composition
@@ -72,13 +368,36 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   Future<void>? _voiceTranslationStart;
   Future<void> Function()? _cancelOperation;
   TelegramChatSendCapabilities? _sendCapabilities;
+  late final TelegramPaymentPort? _payments =
+      widget.composition.telegramClient is TelegramPaymentPort
+      ? widget.composition.telegramClient as TelegramPaymentPort
+      : null;
+  late final TelegramForumTopicPort? _forumTopics =
+      widget.composition.telegramClient is TelegramForumTopicPort
+      ? widget.composition.telegramClient as TelegramForumTopicPort
+      : null;
+  late final TelegramScheduledMessagePort? _scheduledMessages =
+      widget.composition.telegramClient is TelegramScheduledMessagePort
+      ? widget.composition.telegramClient as TelegramScheduledMessagePort
+      : null;
   TelegramUserPresence? _presence;
   int? _presenceUserId;
   StreamSubscription<TelegramUpdate>? _permissionsSubscription;
   StreamSubscription<TelegramCallRuntimeEvent>? _callsSubscription;
   TelegramCall? _call;
   Timer? _typingActivityTimer;
+  Timer? _draftUpdateGuardTimer;
+  Timer? _draftSaveTimer;
   bool _typingActivityActive = false;
+  bool _draftEditedLocally = false;
+  bool _draftSavePending = false;
+  String _pendingDraftText = '';
+  String _initialDraft = '';
+  final ChatMessageReducer _forumTopicReducer = ChatMessageReducer();
+  int? _activeForumTopicId;
+  String? _activeForumTopicName;
+  bool _showingScheduledMessages = false;
+  List<LocalMessageState> _scheduledVisibleMessages = const [];
 
   @override
   void initState() {
@@ -97,6 +416,17 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         if (update is TelegramChatSummaryUpdate &&
             update.summary.chatId == _chatId) {
           unawaited(_loadSendCapabilities());
+        }
+        if (update is TelegramChatDraftUpdate &&
+            update.chatId == _chatId &&
+            _activeForumTopicId == null &&
+            !_draftEditedLocally &&
+            mounted) {
+          setState(() {
+            _initialDraft = update.text;
+            _pendingDraftText = update.text;
+            _draftSavePending = false;
+          });
         }
         if (update is TelegramConnectionUpdate &&
             update.state == TelegramConnectionState.ready) {
@@ -118,11 +448,17 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       ),
     );
     unawaited(_loadSendCapabilities());
+    unawaited(_loadDraft());
   }
 
   @override
   void dispose() {
     _typingActivityTimer?.cancel();
+    _draftUpdateGuardTimer?.cancel();
+    _draftSaveTimer?.cancel();
+    if (_draftSavePending) {
+      unawaited(_saveDraft(_pendingDraftText));
+    }
     if (_typingActivityActive) {
       final activity = _chatActivity;
       if (activity != null) {
@@ -150,6 +486,18 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   }
 
   void _onDraftChanged(String text) {
+    _pendingDraftText = text;
+    _draftSavePending = true;
+    _draftEditedLocally = true;
+    _draftUpdateGuardTimer?.cancel();
+    _draftUpdateGuardTimer = Timer(const Duration(milliseconds: 500), () {
+      _draftEditedLocally = false;
+    });
+    _draftSaveTimer?.cancel();
+    _draftSaveTimer = Timer(const Duration(milliseconds: 300), () async {
+      await _saveDraft(_pendingDraftText);
+      _draftSavePending = false;
+    });
     final activity = _chatActivity;
     if (activity == null) return;
     _typingActivityTimer?.cancel();
@@ -230,10 +578,24 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
           !sendCapabilities.canSendAnyMedia &&
           !sendCapabilities.canSendVoiceNote;
       final l10n = appLocalizationsOf(context);
+      final topicMessages = projectForumTopicMessages(
+        chatId: _chatId,
+        topicId: _activeForumTopicId,
+        topicMessages: _forumTopicReducer.messages,
+        threadMessages: thread.messages,
+      );
+      final visibleMessages = _showingScheduledMessages
+          ? _scheduledVisibleMessages
+          : _activeForumTopicId == null
+          ? thread.messages
+          : List<LocalMessageState>.unmodifiable(topicMessages);
       return ChatScreen(
-        title: thread.summary.isSavedMessages
-            ? l10n.savedMessages
-            : thread.summary.title,
+        title: _showingScheduledMessages
+            ? l10n.scheduledMessages
+            : _activeForumTopicName ??
+                  (thread.summary.isSavedMessages
+                      ? l10n.savedMessages
+                      : thread.summary.title),
         chatKind: thread.summary.kind,
         canSendText:
             thread.summary.kind == TelegramChatKind.privateChat ||
@@ -258,7 +620,8 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
             ? null
             : _translateAndSendDraft,
         connectionState: state.connectionState,
-        messages: thread.messages,
+        messages: visibleMessages,
+        initialDraft: _initialDraft,
         initialMessageId: thread.searchResultMessageId,
         historyState: widget.runtime.historyStateFor(_chatId),
         onRetryHistory: () =>
@@ -278,6 +641,22 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         onSendText: _operationInProgress
             ? null
             : (text) => unawaited(_sendPlainText(text)),
+        onScheduleText:
+            _operationInProgress ||
+                widget.composition.telegramClient
+                    is! TelegramScheduledMessagePort
+            ? null
+            : (text, scheduleAt) => _schedulePlainText(text, scheduleAt),
+        onSendWhenOnlineText:
+            _operationInProgress ||
+                thread.summary.kind != TelegramChatKind.privateChat ||
+                widget.composition.telegramClient
+                    is! TelegramScheduledMessagePort
+            ? null
+            : (text) => _sendWhenOnlineText(text),
+        onSendSilentlyText: _operationInProgress
+            ? null
+            : (text) => _sendSilentlyText(text),
         onDraftChanged:
             _operationInProgress ||
                 thread.summary.kind == TelegramChatKind.channel
@@ -289,6 +668,12 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         onCaptureMedia: _operationInProgress
             ? null
             : () => unawaited(_captureAndSendMedia()),
+        onSendContact: _operationInProgress || _chatContent == null
+            ? null
+            : () => unawaited(_openContactComposer()),
+        onSendLocation: _operationInProgress || _chatContent == null
+            ? null
+            : () => unawaited(_openLocationComposer()),
         onDownloadMedia: _operationInProgress
             ? null
             : (media) {
@@ -317,6 +702,27 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         onCancelMediaDownload: (fileId) =>
             unawaited(_cancelMediaDownload(fileId)),
         onOpenMedia: (path) => unawaited(launchUrl(Uri.file(path))),
+        onOpenLocation: _openLocation,
+        onOpenForumTopics:
+            _forumTopics == null ||
+                _operationInProgress ||
+                (thread.summary.kind != TelegramChatKind.supergroup &&
+                    thread.summary.kind != TelegramChatKind.channel)
+            ? null
+            : () => unawaited(_openForumTopics()),
+        onOpenScheduledMessages:
+            _scheduledMessages == null || _operationInProgress
+            ? null
+            : () => unawaited(_openScheduledMessages()),
+        onCloseScheduledMessages: _showingScheduledMessages
+            ? _closeScheduledMessages
+            : null,
+        onCloseForumTopic: _activeForumTopicId == null
+            ? null
+            : _closeForumTopic,
+        onPayInvoice: _payments == null || _operationInProgress
+            ? null
+            : (message) => unawaited(_openInvoicePayment(message)),
         onOpenTelegramProfile: _openTelegramProfile,
         onTranslateDraft: isSecretChat || _operationInProgress
             ? null
@@ -335,6 +741,16 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         onDeleteMessage: _messageActions == null || _operationInProgress
             ? null
             : (message) => unawaited(_deleteMessage(message)),
+        onDeleteSelectedMessages:
+            _messageActions is! TelegramBulkMessageActionsPort ||
+                _operationInProgress
+            ? null
+            : (messages) => _deleteSelectedMessages(messages),
+        onForwardSelectedMessages:
+            _messageActions is! TelegramBulkMessageActionsPort ||
+                _operationInProgress
+            ? null
+            : (messages) => _forwardSelectedMessages(messages),
         onPinMessage: _messageActions == null || _operationInProgress
             ? null
             : (message, pinned) => _setMessagePinned(message, pinned),
@@ -495,6 +911,209 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     );
   }
 
+  void _openLocation(TelegramMediaAttachment media) {
+    final latitude = media.latitude;
+    final longitude = media.longitude;
+    if (latitude == null || longitude == null) return;
+    final uri = Uri.parse(
+      'https://www.google.com/maps/search/?api=1&query=$latitude,$longitude',
+    );
+    unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
+  }
+
+  Future<void> _openInvoicePayment(LocalMessageState message) async {
+    final payments = _payments;
+    if (payments == null) return;
+    await _runOperation(() async {
+      final form = await payments.getPaymentForm(
+        chatId: _chatId,
+        messageId: message.identity.messageId,
+      );
+      if (form.starCount > 0) {
+        final result = await payments.submitPaymentForm(
+          chatId: _chatId,
+          messageId: message.identity.messageId,
+          paymentFormId: form.id,
+        );
+        if (!mounted) return;
+        if (!result.success) {
+          _showSafeMessage('Payment was not completed');
+          return;
+        }
+        final verificationUrl = result.verificationUrl;
+        if (verificationUrl.isNotEmpty) {
+          final uri = Uri.tryParse(verificationUrl);
+          if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+            throw const FormatException(
+              'Payment verification URL is not HTTPS',
+            );
+          }
+          await Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => TelegramWebAppScreen(uri: uri),
+            ),
+          );
+        } else {
+          _showSafeMessage('Payment completed');
+        }
+        return;
+      }
+      final providerUrl = form.providerUrl;
+      if (providerUrl != null && providerUrl.isNotEmpty) {
+        final uri = Uri.tryParse(providerUrl);
+        if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+          throw const FormatException('Payment provider URL is not HTTPS');
+        }
+        if (!mounted) return;
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => TelegramWebAppScreen(uri: uri),
+          ),
+        );
+        return;
+      }
+      if (mounted) {
+        _showSafeMessage(
+          form.starCount > 0
+              ? 'Payment form ready · ${form.starCount} Stars'
+              : 'Payment form ready',
+        );
+      }
+    });
+  }
+
+  Future<void> _openForumTopics() async {
+    final port = _forumTopics;
+    if (port == null) return;
+    List<TelegramForumTopic>? topics;
+    await _runOperation(() async {
+      topics = await port.loadForumTopics(chatId: _chatId);
+    });
+    final loadedTopics = topics;
+    if (!mounted || loadedTopics == null) return;
+    final selectedTopic = await showModalBottomSheet<TelegramForumTopic>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: loadedTopics.isEmpty
+            ? const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('No forum topics'),
+              )
+            : ListView.builder(
+                shrinkWrap: true,
+                itemCount: loadedTopics.length,
+                itemBuilder: (context, index) {
+                  final topic = loadedTopics[index];
+                  return ListTile(
+                    leading: Icon(
+                      topic.isGeneral
+                          ? Icons.home_outlined
+                          : Icons.forum_outlined,
+                    ),
+                    title: Text(
+                      topic.name.isEmpty ? 'Unnamed topic' : topic.name,
+                    ),
+                    subtitle: Text(
+                      [
+                        '#${topic.messageThreadId}',
+                        if (topic.isClosed) 'Closed',
+                        if (topic.unreadCount > 0)
+                          '${topic.unreadCount} unread',
+                      ].join(' · '),
+                    ),
+                    trailing: topic.isPinned
+                        ? const Icon(Icons.push_pin_outlined, size: 18)
+                        : null,
+                    onTap: () => Navigator.of(sheetContext).pop(topic),
+                  );
+                },
+              ),
+      ),
+    );
+    if (selectedTopic == null || !mounted) return;
+    await _openForumTopicHistory(selectedTopic);
+  }
+
+  Future<void> _openScheduledMessages() async {
+    final port = _scheduledMessages;
+    if (port == null) return;
+    List<TelegramScheduledMessage>? scheduled;
+    await _runOperation(() async {
+      scheduled = await port.loadScheduledMessages(chatId: _chatId);
+    });
+    final loaded = scheduled;
+    if (!mounted || loaded == null) return;
+    setState(() {
+      _showingScheduledMessages = true;
+      _scheduledVisibleMessages = loaded
+          .map((item) => _toLocalScheduledMessage(item.message))
+          .toList(growable: false);
+    });
+  }
+
+  void _closeScheduledMessages() {
+    if (!mounted) return;
+    setState(() {
+      _showingScheduledMessages = false;
+      _scheduledVisibleMessages = const [];
+    });
+  }
+
+  static LocalMessageState _toLocalScheduledMessage(
+    TelegramMessageUpdate update,
+  ) => LocalMessageState(
+    identity: MessageIdentity(
+      chatId: update.chatId,
+      messageId: update.messageId,
+    ),
+    originalText: update.text,
+    isOutgoing: update.isOutgoing,
+    delivery: update.delivery,
+    media: update.media,
+    entities: update.entities,
+    unsupportedContentType: update.unsupportedContentType,
+    sender: update.sender,
+    dateUnixSeconds: update.dateUnixSeconds,
+    status: update.status,
+    mediaAlbumId: update.mediaAlbumId,
+    canRetry: update.canRetry,
+    reactions: update.reactions,
+  );
+
+  Future<void> _openForumTopicHistory(TelegramForumTopic topic) async {
+    final port = _forumTopics;
+    if (port == null) return;
+    List<TelegramMessageUpdate>? history;
+    await _runOperation(() async {
+      history = await port.loadForumTopicHistory(
+        chatId: _chatId,
+        messageThreadId: topic.messageThreadId,
+      );
+    });
+    final loadedHistory = history;
+    if (!mounted || loadedHistory == null) return;
+    for (final message in loadedHistory) {
+      _forumTopicReducer.applyHistory(message);
+    }
+    setState(() {
+      _activeForumTopicId = topic.messageThreadId;
+      _activeForumTopicName = topic.name.isEmpty
+          ? 'Topic #${topic.messageThreadId}'
+          : topic.name;
+    });
+    unawaited(_loadDraft());
+  }
+
+  void _closeForumTopic() {
+    if (!mounted) return;
+    setState(() {
+      _activeForumTopicId = null;
+      _activeForumTopicName = null;
+    });
+    unawaited(_loadDraft());
+  }
+
   static String _callStatusLabel(TelegramCallState state) => switch (state) {
     TelegramCallState.pending => 'Incoming call',
     TelegramCallState.exchangingKey => 'Connecting call',
@@ -595,6 +1214,14 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         builder: (_) => TelegramPeerProfileScreen(
           port: profilePort,
           mediaPort: mediaPort,
+          memberPort:
+              widget.composition.telegramClient is TelegramChatMemberPort
+              ? widget.composition.telegramClient as TelegramChatMemberPort
+              : null,
+          invitePort:
+              widget.composition.telegramClient is TelegramChatInvitePort
+              ? widget.composition.telegramClient as TelegramChatInvitePort
+              : null,
           mediaNextFromMessageId: mediaNextFromMessageId,
           chatId: chatId,
           userId: userId,
@@ -770,6 +1397,111 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       ? widget.composition.telegramClient as TelegramChatSendCapabilitiesPort
       : null;
 
+  TelegramChatContentPort? get _chatContent =>
+      widget.composition.telegramClient is TelegramChatContentPort
+      ? widget.composition.telegramClient as TelegramChatContentPort
+      : null;
+
+  Future<void> _openContactComposer() async {
+    final firstName = TextEditingController();
+    final lastName = TextEditingController();
+    final phoneNumber = TextEditingController();
+    try {
+      final contact = await showDialog<TelegramContactDraft>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Share contact'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: firstName,
+                  autofocus: true,
+                  decoration: const InputDecoration(labelText: 'First name'),
+                ),
+                TextField(
+                  controller: lastName,
+                  decoration: const InputDecoration(labelText: 'Last name'),
+                ),
+                TextField(
+                  controller: phoneNumber,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(labelText: 'Phone number'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (firstName.text.trim().isEmpty ||
+                    phoneNumber.text.trim().isEmpty) {
+                  return;
+                }
+                Navigator.pop(
+                  context,
+                  TelegramContactDraft(
+                    firstName: firstName.text.trim(),
+                    lastName: lastName.text.trim(),
+                    phoneNumber: phoneNumber.text.trim(),
+                  ),
+                );
+              },
+              child: const Text('Share'),
+            ),
+          ],
+        ),
+      );
+      if (contact == null || !mounted) return;
+      await _runOperation(() async {
+        await _chatContent!.sendContact(
+          chatId: _chatId,
+          contact: contact,
+          idempotencyKey: 'contact-${DateTime.now().microsecondsSinceEpoch}',
+          messageThreadId: _activeForumTopicId,
+        );
+      });
+    } finally {
+      firstName.dispose();
+      lastName.dispose();
+      phoneNumber.dispose();
+    }
+  }
+
+  Future<void> _openLocationComposer() async {
+    final latitude = TextEditingController();
+    final longitude = TextEditingController();
+    final livePeriod = TextEditingController(text: '0');
+    try {
+      final location = await showDialog<TelegramLocationDraft>(
+        context: context,
+        builder: (context) => _CrossgramLocationDialog(
+          latitude: latitude,
+          longitude: longitude,
+          livePeriod: livePeriod,
+        ),
+      );
+      if (location == null || !mounted) return;
+      await _runOperation(() async {
+        await _chatContent!.sendLocation(
+          chatId: _chatId,
+          location: location,
+          idempotencyKey: 'location-${DateTime.now().microsecondsSinceEpoch}',
+          messageThreadId: _activeForumTopicId,
+        );
+      });
+    } finally {
+      latitude.dispose();
+      longitude.dispose();
+      livePeriod.dispose();
+    }
+  }
+
   Future<TelegramChatSendCapabilities?> _currentSendCapabilities({
     ChatId? chatId,
   }) async {
@@ -868,6 +1600,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
             final sentIds = await widget.composition.sendMediaAlbum(
               chatId: _chatId,
               media: prepared,
+              messageThreadId: _activeForumTopicId,
             );
             if (mounted && sentIds.isNotEmpty) {
               _showSafeMessage(l10n.mediaAlbumSent);
@@ -961,6 +1694,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
           isVideoNote: isVideoNote,
           videoLength: videoLength,
         ),
+        messageThreadId: _activeForumTopicId,
       );
     } finally {
       await _setChatActivity(null);
@@ -983,9 +1717,103 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       final result = await widget.composition.sendPlainText(
         chatId: _chatId,
         text: text,
+        messageThreadId: _activeForumTopicId,
       );
       _showSendResult(result.status);
+      _draftSaveTimer?.cancel();
+      _pendingDraftText = '';
+      _draftSavePending = false;
+      await _saveDraft('');
     }, cancel: _outgoing.cancel);
+  }
+
+  Future<void> _schedulePlainText(String text, DateTime scheduleAt) async {
+    if (!await _maySendText()) return;
+    await _runOperation(() async {
+      final result = await widget.composition.sendScheduledText(
+        chatId: _chatId,
+        text: text,
+        scheduleAt: scheduleAt,
+        messageThreadId: _activeForumTopicId,
+      );
+      _showSendResult(result.status);
+      _draftSaveTimer?.cancel();
+      _pendingDraftText = '';
+      _draftSavePending = false;
+      await _saveDraft('');
+    }, cancel: _outgoing.cancel);
+  }
+
+  Future<void> _sendWhenOnlineText(String text) async {
+    if (!await _maySendText()) return;
+    await _runOperation(() async {
+      final result = await widget.composition.sendWhenOnlineText(
+        chatId: _chatId,
+        text: text,
+        messageThreadId: _activeForumTopicId,
+      );
+      _showSendResult(result.status);
+      _draftSaveTimer?.cancel();
+      _pendingDraftText = '';
+      _draftSavePending = false;
+      await _saveDraft('');
+    }, cancel: _outgoing.cancel);
+  }
+
+  Future<void> _sendSilentlyText(String text) async {
+    if (!await _maySendText()) return;
+    await _runOperation(() async {
+      final result = await widget.composition.sendSilentlyText(
+        chatId: _chatId,
+        text: text,
+        messageThreadId: _activeForumTopicId,
+      );
+      _showSendResult(result.status);
+      _draftSaveTimer?.cancel();
+      _pendingDraftText = '';
+      _draftSavePending = false;
+      await _saveDraft('');
+    }, cancel: _outgoing.cancel);
+  }
+
+  TelegramChatDraftPort? get _chatDrafts =>
+      widget.composition.telegramClient is TelegramChatDraftPort
+      ? widget.composition.telegramClient as TelegramChatDraftPort
+      : null;
+
+  Future<void> _loadDraft() async {
+    final drafts = _chatDrafts;
+    if (drafts == null) return;
+    try {
+      final draft = await drafts.loadChatDraft(
+        chatId: _chatId,
+        messageThreadId: _activeForumTopicId,
+      );
+      if (mounted) {
+        final text = draft?.text ?? '';
+        setState(() {
+          _initialDraft = text;
+          _pendingDraftText = text;
+          _draftSavePending = false;
+        });
+      }
+    } on Object {
+      // Draft loading is optional; keep the composer usable if unavailable.
+    }
+  }
+
+  Future<void> _saveDraft(String text) async {
+    final drafts = _chatDrafts;
+    if (drafts == null) return;
+    try {
+      await drafts.saveChatDraft(
+        chatId: _chatId,
+        text: text,
+        messageThreadId: _activeForumTopicId,
+      );
+    } on Object {
+      // A draft failure must never block typing or sending.
+    }
   }
 
   Future<void> _translateDraft(String text) async {
@@ -1191,6 +2019,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         chatId: _chatId,
         replyToMessageId: message.identity.messageId,
         text: text,
+        messageThreadId: message.messageThreadId,
       );
       _showSendResult(result.status);
     });
@@ -1206,11 +2035,17 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     );
     if (edited == null || !mounted || edited == message.originalText) return;
     await _runOperation(
-      () => actions.editText(
-        chatId: _chatId,
-        messageId: message.identity.messageId,
-        text: edited,
-      ),
+      () => message.media == null
+          ? actions.editText(
+              chatId: _chatId,
+              messageId: message.identity.messageId,
+              text: edited,
+            )
+          : actions.editCaption(
+              chatId: _chatId,
+              messageId: message.identity.messageId,
+              caption: edited,
+            ),
     );
   }
 
@@ -1258,6 +2093,74 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         chatId: _chatId,
         messageId: message.identity.messageId,
         revoke: revoke,
+      ),
+    );
+  }
+
+  Future<void> _deleteSelectedMessages(List<LocalMessageState> messages) async {
+    final bulk =
+        widget.composition.telegramClient as TelegramBulkMessageActionsPort;
+    final ids = messages
+        .map((message) => message.identity.messageId)
+        .where((id) => id > 0)
+        .toList(growable: false);
+    if (ids.isEmpty) return;
+    await _runOperation(
+      () => bulk.deleteMessages(chatId: _chatId, messageIds: ids, revoke: true),
+    );
+  }
+
+  Future<void> _forwardSelectedMessages(
+    List<LocalMessageState> messages,
+  ) async {
+    final bulk =
+        widget.composition.telegramClient as TelegramBulkMessageActionsPort;
+    final targets = widget.runtime.presentationState.threads
+        .where((item) => item.summary.chatId != _chatId)
+        .toList(growable: false);
+    if (targets.isEmpty) {
+      _showSafeMessage(appLocalizationsOf(context).noForwardTargets);
+      return;
+    }
+    final target = await showDialog<ChatId>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(appLocalizationsOf(context).forwardTo),
+        children: [
+          for (final thread in targets)
+            SimpleDialogOption(
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(thread.summary.chatId),
+              child: Text(thread.summary.title),
+            ),
+        ],
+      ),
+    );
+    if (target == null || !mounted) return;
+    final ids = messages
+        .map((message) => message.identity.messageId)
+        .where((id) => id > 0)
+        .toList(growable: false);
+    if (ids.isEmpty) return;
+    final destination = await _currentSendCapabilities(chatId: target);
+    final canForward =
+        destination != null &&
+        messages.every(
+          (message) => message.media == null
+              ? destination.canSendText
+              : destination.allows(message.media!.kind),
+        );
+    if (!canForward) {
+      if (mounted) {
+        _showSafeMessage(appLocalizationsOf(context).telegramActionNotAllowed);
+      }
+      return;
+    }
+    await _runOperation(
+      () => bulk.forwardMessages(
+        fromChatId: _chatId,
+        messageIds: ids,
+        toChatId: target,
       ),
     );
   }
@@ -1397,6 +2300,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
             kind: TelegramMediaKind.voiceNote,
             durationSeconds: recording.durationSeconds,
           ),
+          messageThreadId: _activeForumTopicId,
         );
         _showSendResult(result.status);
       } finally {

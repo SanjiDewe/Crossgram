@@ -62,6 +62,17 @@ final class _TelegramWebAppScreenState extends State<TelegramWebAppScreen> {
     try {
       final controller = windows.WebviewController();
       await controller.initialize();
+      // webview_flutter_windows does not expose a navigation delegate. Keep
+      // the WebView pinned to the Telegram Web App origin when WebView2
+      // reports a redirect or a user-triggered navigation.
+      final origin = widget.uri;
+      controller.url.listen((url) {
+        final candidate = Uri.tryParse(url);
+        if (candidate == null ||
+            !TelegramWebAppPolicy.allows(origin, candidate)) {
+          unawaited(controller.loadUrl(origin.toString()));
+        }
+      });
       await controller.loadUrl(widget.uri.toString());
       if (mounted) setState(() => _windowsController = controller);
     } on Object catch (error) {

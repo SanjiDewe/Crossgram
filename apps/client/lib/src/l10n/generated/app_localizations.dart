@@ -135,6 +135,120 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get settings;
 
+  /// No description provided for @refresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get refresh;
+
+  /// No description provided for @telegramSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram'**
+  String get telegramSettingsTitle;
+
+  /// No description provided for @telegramAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram account'**
+  String get telegramAccount;
+
+  /// No description provided for @telegramUserId.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram user ID'**
+  String get telegramUserId;
+
+  /// No description provided for @telegramSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram session'**
+  String get telegramSession;
+
+  /// No description provided for @connectionStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection status'**
+  String get connectionStatus;
+
+  /// No description provided for @connecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting'**
+  String get connecting;
+
+  /// No description provided for @connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get connected;
+
+  /// No description provided for @disconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected'**
+  String get disconnected;
+
+  /// No description provided for @telegramDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices'**
+  String get telegramDevices;
+
+  /// No description provided for @currentSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Current session'**
+  String get currentSession;
+
+  /// No description provided for @terminateSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminate session'**
+  String get terminateSession;
+
+  /// No description provided for @terminateSessionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminate this session?'**
+  String get terminateSessionTitle;
+
+  /// No description provided for @terminateSessionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out {applicationName} from Telegram?'**
+  String terminateSessionBody(String applicationName);
+
+  /// No description provided for @sessionLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load active sessions.'**
+  String get sessionLoadFailed;
+
+  /// No description provided for @sessionActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update this session.'**
+  String get sessionActionFailed;
+
+  /// No description provided for @noActiveSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'No active sessions found.'**
+  String get noActiveSessions;
+
+  /// No description provided for @sessionUnknownDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown device'**
+  String get sessionUnknownDevice;
+
+  /// No description provided for @telegramSettingsOwnership.
+  ///
+  /// In en, this message translates to:
+  /// **'These settings belong to Telegram and TDLib. Crossgram and backend settings are kept separately.'**
+  String get telegramSettingsOwnership;
+
   /// No description provided for @languageSection.
   ///
   /// In en, this message translates to:
@@ -146,6 +260,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'App language'**
   String get appLanguage;
+
+  /// No description provided for @appearanceSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearanceSection;
+
+  /// No description provided for @themeModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get themeModeLabel;
+
+  /// No description provided for @themeModeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Use system setting'**
+  String get themeModeSystem;
+
+  /// No description provided for @themeModeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeModeLight;
+
+  /// No description provided for @themeModeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeModeDark;
 
   /// No description provided for @chatListTitle.
   ///
@@ -164,6 +308,336 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not load this Telegram profile.'**
   String get profileLoadFailed;
+
+  /// No description provided for @editProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get editProfile;
+
+  /// No description provided for @firstNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'First name'**
+  String get firstNameLabel;
+
+  /// No description provided for @lastNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last name'**
+  String get lastNameLabel;
+
+  /// No description provided for @profileUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram profile updated.'**
+  String get profileUpdated;
+
+  /// No description provided for @profileUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update the Telegram profile.'**
+  String get profileUpdateFailed;
+
+  /// No description provided for @members.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get members;
+
+  /// No description provided for @membersLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load members.'**
+  String get membersLoadFailed;
+
+  /// No description provided for @noMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'No members available.'**
+  String get noMembers;
+
+  /// No description provided for @banMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Ban member'**
+  String get banMember;
+
+  /// No description provided for @unbanMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Unban member'**
+  String get unbanMember;
+
+  /// No description provided for @banMemberTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ban this member?'**
+  String get banMemberTitle;
+
+  /// No description provided for @unbanMemberTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unban this member?'**
+  String get unbanMemberTitle;
+
+  /// No description provided for @banMemberExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'This member will no longer be able to access the chat.'**
+  String get banMemberExplanation;
+
+  /// No description provided for @unbanMemberExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'This member may access the chat again if Telegram permits it.'**
+  String get unbanMemberExplanation;
+
+  /// No description provided for @memberActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update this member.'**
+  String get memberActionFailed;
+
+  /// No description provided for @restrictMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Restrict member'**
+  String get restrictMember;
+
+  /// No description provided for @unrestrictMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove restrictions'**
+  String get unrestrictMember;
+
+  /// No description provided for @restrictMemberTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restrict this member?'**
+  String get restrictMemberTitle;
+
+  /// No description provided for @unrestrictMemberTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this member\'s restrictions?'**
+  String get unrestrictMemberTitle;
+
+  /// No description provided for @restrictMemberExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'This member will remain in the chat but cannot send messages until restrictions are removed.'**
+  String get restrictMemberExplanation;
+
+  /// No description provided for @unrestrictMemberExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'This member will be allowed to send messages again if Telegram permits it.'**
+  String get unrestrictMemberExplanation;
+
+  /// No description provided for @promoteMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Promote to administrator'**
+  String get promoteMember;
+
+  /// No description provided for @demoteMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Demote administrator'**
+  String get demoteMember;
+
+  /// No description provided for @promoteMemberTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Promote this member?'**
+  String get promoteMemberTitle;
+
+  /// No description provided for @demoteMemberTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Demote this administrator?'**
+  String get demoteMemberTitle;
+
+  /// No description provided for @promoteMemberExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'This grants a conservative set of administrator rights: manage chat, invite users, and restrict members.'**
+  String get promoteMemberExplanation;
+
+  /// No description provided for @demoteMemberExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes administrator status and returns the member to a regular member.'**
+  String get demoteMemberExplanation;
+
+  /// No description provided for @adminRightManageChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage chat'**
+  String get adminRightManageChat;
+
+  /// No description provided for @adminRightChangeInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Change chat info'**
+  String get adminRightChangeInfo;
+
+  /// No description provided for @adminRightPostMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Post messages'**
+  String get adminRightPostMessages;
+
+  /// No description provided for @adminRightEditMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit messages'**
+  String get adminRightEditMessages;
+
+  /// No description provided for @adminRightDeleteMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete messages'**
+  String get adminRightDeleteMessages;
+
+  /// No description provided for @adminRightInviteUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite users'**
+  String get adminRightInviteUsers;
+
+  /// No description provided for @adminRightRestrictMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Restrict members'**
+  String get adminRightRestrictMembers;
+
+  /// No description provided for @adminRightPinMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin messages'**
+  String get adminRightPinMessages;
+
+  /// No description provided for @adminRightManageVideoChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage video chats'**
+  String get adminRightManageVideoChats;
+
+  /// No description provided for @adminRightPromoteMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Add administrators'**
+  String get adminRightPromoteMembers;
+
+  /// No description provided for @adminRightManageTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage topics'**
+  String get adminRightManageTopics;
+
+  /// No description provided for @inviteLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite links'**
+  String get inviteLinks;
+
+  /// No description provided for @createInviteLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Create invite link'**
+  String get createInviteLink;
+
+  /// No description provided for @inviteLinkName.
+  ///
+  /// In en, this message translates to:
+  /// **'Link name'**
+  String get inviteLinkName;
+
+  /// No description provided for @createJoinRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve new members'**
+  String get createJoinRequest;
+
+  /// No description provided for @noInviteLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'No invite links available.'**
+  String get noInviteLinks;
+
+  /// No description provided for @inviteLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite link copied.'**
+  String get inviteLinkCopied;
+
+  /// No description provided for @inviteLinkCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite link created.'**
+  String get inviteLinkCreated;
+
+  /// No description provided for @revokeInviteLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke invite link'**
+  String get revokeInviteLink;
+
+  /// No description provided for @revokeInviteLinkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke this invite link?'**
+  String get revokeInviteLinkTitle;
+
+  /// No description provided for @revokeInviteLinkExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'People using this link will no longer be able to join with it.'**
+  String get revokeInviteLinkExplanation;
+
+  /// No description provided for @inviteLinkActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update invite links.'**
+  String get inviteLinkActionFailed;
+
+  /// No description provided for @joinRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Join requests'**
+  String get joinRequests;
+
+  /// No description provided for @noJoinRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'No pending join requests.'**
+  String get noJoinRequests;
+
+  /// No description provided for @joinRequestsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load join requests.'**
+  String get joinRequestsLoadFailed;
+
+  /// No description provided for @approveJoinRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve request'**
+  String get approveJoinRequest;
+
+  /// No description provided for @rejectJoinRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject request'**
+  String get rejectJoinRequest;
+
+  /// No description provided for @joinRequestActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update the join request.'**
+  String get joinRequestActionFailed;
 
   /// No description provided for @usernameLabel.
   ///
@@ -1370,6 +1844,18 @@ abstract class AppLocalizations {
   /// **'Copy selected messages'**
   String get copySelectedMessages;
 
+  /// No description provided for @deleteSelectedMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete selected messages'**
+  String get deleteSelectedMessages;
+
+  /// No description provided for @deleteSelectedMessagesPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete selected messages?'**
+  String get deleteSelectedMessagesPrompt;
+
   /// No description provided for @cancelSelection.
   ///
   /// In en, this message translates to:
@@ -1598,6 +2084,30 @@ abstract class AppLocalizations {
   /// **'Clear this chat\'s history from your Telegram account? This cannot be undone.'**
   String get clearChatHistoryExplanation;
 
+  /// No description provided for @leaveChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave chat'**
+  String get leaveChat;
+
+  /// No description provided for @leaveChatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this chat?'**
+  String get leaveChatTitle;
+
+  /// No description provided for @leaveChatExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'You will leave this group or channel and may need an invite to return.'**
+  String get leaveChatExplanation;
+
+  /// No description provided for @joinChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Join chat'**
+  String get joinChat;
+
   /// No description provided for @uploadingMedia.
   ///
   /// In en, this message translates to:
@@ -1747,6 +2257,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Developed by Sanovabase'**
   String get developedBySanovabase;
+
+  /// No description provided for @scheduleMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule message'**
+  String get scheduleMessage;
+
+  /// No description provided for @sendWhenOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Send when online'**
+  String get sendWhenOnline;
+
+  /// No description provided for @sendWithoutSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Send without sound'**
+  String get sendWithoutSound;
+
+  /// No description provided for @scheduledMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled messages'**
+  String get scheduledMessages;
+
+  /// No description provided for @cancelScheduledMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel scheduled message'**
+  String get cancelScheduledMessage;
+
+  /// No description provided for @cancelScheduledMessageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel scheduled message?'**
+  String get cancelScheduledMessageTitle;
+
+  /// No description provided for @moreChatActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More chat actions'**
+  String get moreChatActions;
+
+  /// No description provided for @telegramFeatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram features'**
+  String get telegramFeatures;
+
+  /// No description provided for @forumTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'Forum topics'**
+  String get forumTopics;
 }
 
 class _AppLocalizationsDelegate

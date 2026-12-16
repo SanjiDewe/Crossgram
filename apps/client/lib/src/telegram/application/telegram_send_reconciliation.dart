@@ -25,12 +25,14 @@ Future<SafeTelegramSendResult> sendTextWithReconciliation({
   required ChatId chatId,
   required String text,
   required String idempotencyKey,
+  int? messageThreadId,
 }) async {
   try {
     final receipt = await telegramClient.sendText(
       chatId: chatId,
       text: text,
       idempotencyKey: idempotencyKey,
+      messageThreadId: messageThreadId,
     );
     if (_matches(receipt, chatId, idempotencyKey)) {
       return SafeTelegramSendResult.sent(receipt);

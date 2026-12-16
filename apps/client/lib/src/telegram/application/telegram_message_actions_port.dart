@@ -11,12 +11,19 @@ abstract interface class TelegramMessageActionsPort {
     required int replyToMessageId,
     required String text,
     required String idempotencyKey,
+    int? messageThreadId,
   });
 
   Future<void> editText({
     required ChatId chatId,
     required int messageId,
     required String text,
+  });
+
+  Future<void> editCaption({
+    required ChatId chatId,
+    required int messageId,
+    required String caption,
   });
 
   Future<void> deleteMessage({

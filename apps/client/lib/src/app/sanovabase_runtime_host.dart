@@ -291,6 +291,47 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
                         ),
                         useMaterial3: true,
                       ),
+                      darkTheme: ThemeData(
+                        brightness: Brightness.dark,
+                        colorScheme: ColorScheme.fromSeed(
+                          seedColor: const Color(0xFF2AABEE),
+                          brightness: Brightness.dark,
+                          surface: const Color(0xFF17212B),
+                        ),
+                        scaffoldBackgroundColor: const Color(0xFF0E1621),
+                        appBarTheme: const AppBarTheme(
+                          backgroundColor: Color(0xFF17212B),
+                          surfaceTintColor: Colors.transparent,
+                          elevation: 0,
+                          scrolledUnderElevation: 0,
+                          foregroundColor: Color(0xFFE8F1F8),
+                        ),
+                        inputDecorationTheme: const InputDecorationTheme(
+                          filled: true,
+                          fillColor: Color(0xFF22303C),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.all(Radius.circular(24)),
+                            borderSide: BorderSide.none,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.all(Radius.circular(24)),
+                            borderSide: BorderSide.none,
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.all(Radius.circular(24)),
+                            borderSide: BorderSide(
+                              color: Color(0xFF2AABEE),
+                              width: 1.2,
+                            ),
+                          ),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                        ),
+                        useMaterial3: true,
+                      ),
+                      themeMode: ThemeMode.system,
                       home: TelegramAuthorizationScreen(
                         controller: session.authorization,
                         applicationLanguage: session.applicationLanguage,
@@ -337,6 +378,25 @@ class _BootstrapStatusApp extends StatelessWidget {
     locale: locale,
     supportedLocales: ApplicationLanguageController.supportedLocales,
     localizationsDelegates: sanovabaseLocalizationsDelegates,
+    theme: ThemeData(
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: const Color(0xFF2AABEE),
+        surface: const Color(0xFFF4F4F4),
+      ),
+      scaffoldBackgroundColor: const Color(0xFFF4F4F4),
+      useMaterial3: true,
+    ),
+    darkTheme: ThemeData(
+      brightness: Brightness.dark,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: const Color(0xFF2AABEE),
+        brightness: Brightness.dark,
+        surface: const Color(0xFF17212B),
+      ),
+      scaffoldBackgroundColor: const Color(0xFF0E1621),
+      useMaterial3: true,
+    ),
+    themeMode: ThemeMode.system,
     home: _BootstrapStatusPage(
       errorCode: errorCode,
       onReconnectTelegram: onReconnectTelegram,

@@ -11,6 +11,7 @@ import 'package:sanovabase_client/src/l10n/app_localizations_context.dart';
 import '../core/security/telegram_deep_link_listener.dart';
 import '../features/translation/presentation/preferences_screen.dart';
 import '../features/payment/presentation/payment_purchase_screen.dart';
+import '../features/translation/application/translation_preferences.dart';
 
 import 'package:sanovabase_client/src/features/chat/presentation/chat_list_screen.dart';
 import 'package:sanovabase_client/src/features/chat/presentation/composed_chat_screen.dart';
@@ -20,6 +21,9 @@ import 'package:sanovabase_client/src/features/auth/application/telegram_login_p
 import 'package:sanovabase_client/src/features/auth/presentation/telegram_login_screen.dart';
 import 'package:sanovabase_client/src/features/auth/application/account_unlink_controller.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_peer_profile_port.dart';
+import 'package:sanovabase_client/src/telegram/application/telegram_session_port.dart';
+import 'package:sanovabase_client/src/telegram/application/telegram_account_profile_port.dart';
+import 'package:sanovabase_client/src/telegram/application/telegram_chat_actions_port.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_account_profile.dart';
 
@@ -103,15 +107,15 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
           filled: true,
           fillColor: Color(0xFFE7E7E7),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.all(Radius.circular(22)),
+            borderRadius: BorderRadius.all(Radius.circular(24)),
             borderSide: BorderSide.none,
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.all(Radius.circular(22)),
+            borderRadius: BorderRadius.all(Radius.circular(24)),
             borderSide: BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.all(Radius.circular(22)),
+            borderRadius: BorderRadius.all(Radius.circular(24)),
             borderSide: BorderSide(color: Color(0xFF2AABEE), width: 1.2),
           ),
           contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -123,10 +127,36 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF2AABEE),
           brightness: Brightness.dark,
+          surface: const Color(0xFF17212B),
+        ),
+        scaffoldBackgroundColor: const Color(0xFF0E1621),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF17212B),
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          foregroundColor: Color(0xFFE8F1F8),
+        ),
+        inputDecorationTheme: const InputDecorationTheme(
+          filled: true,
+          fillColor: Color(0xFF22303C),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(24)),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(24)),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(24)),
+            borderSide: BorderSide(color: Color(0xFF2AABEE), width: 1.2),
+          ),
+          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         ),
         useMaterial3: true,
       ),
-      themeMode: ThemeMode.system,
+      themeMode: _themeMode(widget.composition?.preferences.themeMode),
       builder: (context, child) {
         final composition = widget.composition;
         if (composition == null || child == null) {
@@ -213,6 +243,13 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
           telegramSettingsBuilder: (_) => TelegramSettingsScreen(
             account: state.account,
             connectionState: state.connectionState,
+            sessionPort: composition.telegramClient is TelegramSessionPort
+                ? composition.telegramClient as TelegramSessionPort
+                : null,
+            accountProfilePort:
+                composition.telegramClient is TelegramAccountProfilePort
+                ? composition.telegramClient as TelegramAccountProfilePort
+                : null,
           ),
           applicationSettingsBuilder: (_) => PreferencesScreen(
             preferences: composition.preferences,
@@ -220,6 +257,7 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
             subscription: state.subscription,
             onRefreshSubscription: composition.runtime.refreshSubscription,
             onSave: composition.persistPreferences,
+            onThemeModeChanged: () => setState(() {}),
             onOpenSupportTelegram: composition.openSupportTelegram,
             onOpenSupportEmail: composition.openSupportEmail,
             onOpenPaymentPurchase: () => Navigator.of(context).push(
@@ -236,6 +274,12 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
       ),
     );
   }
+
+  ThemeMode _themeMode(CrossgramThemeMode? mode) => switch (mode) {
+    CrossgramThemeMode.light => ThemeMode.light,
+    CrossgramThemeMode.dark => ThemeMode.dark,
+    _ => ThemeMode.system,
+  };
 
   Future<void> _openAccountSwitcher(BuildContext context) async {
     final switchAccount = widget.onSwitchAccount;
@@ -311,6 +355,16 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
     onSearchChats: widget.composition == null
         ? null
         : (query) => unawaited(widget.composition!.runtime.searchChats(query)),
+    onJoinInviteLink: widget.composition == null
+        ? null
+        : (inviteLink) async {
+            final client = widget.composition!.telegramClient;
+            final actions = client is TelegramChatActionsPort
+                ? client as TelegramChatActionsPort
+                : null;
+            if (actions == null) return;
+            await actions.joinChatByInviteLink(inviteLink: inviteLink);
+          },
     onSearchFilterChanged: widget.composition?.runtime.setSearchFilter,
     onSearchChatTypeChanged: widget.composition?.runtime.setSearchChatType,
     onSearchDateRangeChanged: widget.composition?.runtime.setSearchDateRange,
@@ -405,6 +459,20 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
                 );
               case TelegramChatListAction.clearHistory:
                 await runtime.clearChatHistory(chatId: thread.summary.chatId);
+              case TelegramChatListAction.leave:
+                final client = widget.composition!.telegramClient;
+                final actions = client is TelegramChatActionsPort
+                    ? client as TelegramChatActionsPort
+                    : null;
+                if (actions == null) return;
+                await actions.leaveChat(chatId: thread.summary.chatId);
+              case TelegramChatListAction.join:
+                final client = widget.composition!.telegramClient;
+                final actions = client is TelegramChatActionsPort
+                    ? client as TelegramChatActionsPort
+                    : null;
+                if (actions == null) return;
+                await actions.joinChat(chatId: thread.summary.chatId);
             }
           },
     onRetryLoad: widget.composition?.runtime.retryInitialChatLoad,

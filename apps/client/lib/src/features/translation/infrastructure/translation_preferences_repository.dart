@@ -32,6 +32,7 @@ final class TranslationPreferencesRepository {
       final autoDownloadWifi = decoded['auto_download_wifi'];
       final autoDownloadCellular = decoded['auto_download_cellular'];
       final autoDownloadWifiLimitMb = decoded['auto_download_wifi_limit_mb'];
+      final themeMode = decoded['theme_mode'];
       final overrides = decoded['chat_overrides'];
       if (language is! String ||
           language.trim().isEmpty ||
@@ -71,6 +72,11 @@ final class TranslationPreferencesRepository {
               const [5, 10, 25, 50, 100].contains(autoDownloadWifiLimitMb)
               ? autoDownloadWifiLimitMb as int
               : 10,
+          themeMode: switch (themeMode) {
+            'light' => CrossgramThemeMode.light,
+            'dark' => CrossgramThemeMode.dark,
+            _ => CrossgramThemeMode.system,
+          },
           chatOverrides: parsedOverrides,
         ),
       );
@@ -101,6 +107,7 @@ final class TranslationPreferencesRepository {
       'auto_download_wifi': snapshot.autoDownloadWifi,
       'auto_download_cellular': snapshot.autoDownloadCellular,
       'auto_download_wifi_limit_mb': snapshot.autoDownloadWifiLimitMb,
+      'theme_mode': snapshot.themeMode.name,
       'chat_overrides': overrides,
     });
     await _storage.write(_storageKey, encoded);

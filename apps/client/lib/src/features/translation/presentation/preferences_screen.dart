@@ -18,6 +18,7 @@ final class PreferencesScreen extends StatefulWidget {
     this.subscription,
     this.onRefreshSubscription,
     this.onSave,
+    this.onThemeModeChanged,
     this.onOpenSupportTelegram,
     this.onOpenSupportEmail,
     this.onOpenPaymentPurchase,
@@ -29,6 +30,7 @@ final class PreferencesScreen extends StatefulWidget {
   final SubscriptionOverview? subscription;
   final Future<void> Function()? onRefreshSubscription;
   final Future<void> Function()? onSave;
+  final VoidCallback? onThemeModeChanged;
   final Future<bool> Function()? onOpenSupportTelegram;
   final Future<bool> Function()? onOpenSupportEmail;
   final VoidCallback? onOpenPaymentPurchase;
@@ -44,6 +46,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   late bool _autoDownloadWifi;
   late bool _autoDownloadCellular;
   late int _autoDownloadWifiLimitMb;
+  late CrossgramThemeMode _themeMode;
   late bool _autoTranslateIncoming;
   bool _refreshing = false;
   bool _saving = false;
@@ -66,6 +69,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     _autoDownloadWifi = widget.preferences.autoDownloadWifi;
     _autoDownloadCellular = widget.preferences.autoDownloadCellular;
     _autoDownloadWifiLimitMb = widget.preferences.autoDownloadWifiLimitMb;
+    _themeMode = widget.preferences.themeMode;
     _autoTranslateIncoming = chatId == null
         ? false
         : widget.preferences.settingsFor(chatId).autoTranslateIncoming;
@@ -259,6 +263,34 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
           ],
           const SizedBox(height: 28),
           Text(
+            l10n.appearanceSection,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<CrossgramThemeMode>(
+            key: const ValueKey('crossgram-theme-mode'),
+            decoration: InputDecoration(labelText: l10n.themeModeLabel),
+            initialValue: _themeMode,
+            items: [
+              DropdownMenuItem(
+                value: CrossgramThemeMode.system,
+                child: Text(l10n.themeModeSystem),
+              ),
+              DropdownMenuItem(
+                value: CrossgramThemeMode.light,
+                child: Text(l10n.themeModeLight),
+              ),
+              DropdownMenuItem(
+                value: CrossgramThemeMode.dark,
+                child: Text(l10n.themeModeDark),
+              ),
+            ],
+            onChanged: (value) {
+              if (value != null) setState(() => _themeMode = value);
+            },
+          ),
+          const SizedBox(height: 28),
+          Text(
             l10n.aboutSection,
             style: Theme.of(context).textTheme.titleLarge,
           ),
@@ -349,6 +381,8 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       widget.preferences.setChatTargetLanguage(chatId, language);
     }
     widget.preferences.setSendDirectly(_sendDirectly);
+    widget.preferences.setThemeMode(_themeMode);
+    widget.onThemeModeChanged?.call();
     if (chatId == null) {
       widget.preferences.setAutoplayVideo(_autoplayVideo);
       widget.preferences.setAutoDownloadWifi(_autoDownloadWifi);

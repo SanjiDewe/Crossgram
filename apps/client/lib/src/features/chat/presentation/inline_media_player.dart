@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../../../l10n/app_localizations_context.dart';
 
@@ -14,6 +15,23 @@ class InlineAudioPlayer extends StatefulWidget {
 
   @override
   State<InlineAudioPlayer> createState() => _InlineAudioPlayerState();
+}
+
+void _safeStateUpdate({
+  required bool Function() isMounted,
+  required void Function(VoidCallback) apply,
+  required VoidCallback update,
+}) {
+  if (!isMounted()) return;
+  final phase = SchedulerBinding.instance.schedulerPhase;
+  if (phase == SchedulerPhase.idle ||
+      phase == SchedulerPhase.postFrameCallbacks) {
+    apply(update);
+    return;
+  }
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (isMounted()) apply(update);
+  });
 }
 
 class _InlineAudioPlayerState extends State<InlineAudioPlayer> {
@@ -31,16 +49,32 @@ class _InlineAudioPlayerState extends State<InlineAudioPlayer> {
   void initState() {
     super.initState();
     _positionSubscription = _player.onPositionChanged.listen((value) {
-      if (mounted) setState(() => _position = value);
+      _safeStateUpdate(
+        isMounted: () => mounted,
+        apply: setState,
+        update: () => _position = value,
+      );
     });
     _durationSubscription = _player.onDurationChanged.listen((value) {
-      if (mounted) setState(() => _duration = value);
+      _safeStateUpdate(
+        isMounted: () => mounted,
+        apply: setState,
+        update: () => _duration = value,
+      );
     });
     _stateSubscription = _player.onPlayerStateChanged.listen((value) {
-      if (mounted) setState(() => _state = value);
+      _safeStateUpdate(
+        isMounted: () => mounted,
+        apply: setState,
+        update: () => _state = value,
+      );
     });
     _completeSubscription = _player.onPlayerComplete.listen((_) {
-      if (mounted) setState(() => _position = _duration);
+      _safeStateUpdate(
+        isMounted: () => mounted,
+        apply: setState,
+        update: () => _position = _duration,
+      );
     });
   }
 
@@ -66,9 +100,17 @@ class _InlineAudioPlayerState extends State<InlineAudioPlayer> {
       }
       await _player.setSourceDeviceFile(widget.path);
       await _player.resume();
-      if (mounted) setState(() => _failed = false);
+      _safeStateUpdate(
+        isMounted: () => mounted,
+        apply: setState,
+        update: () => _failed = false,
+      );
     } on Object {
-      if (mounted) setState(() => _failed = true);
+      _safeStateUpdate(
+        isMounted: () => mounted,
+        apply: setState,
+        update: () => _failed = true,
+      );
     }
   }
 
@@ -77,7 +119,11 @@ class _InlineAudioPlayerState extends State<InlineAudioPlayer> {
     try {
       await _player.seek(target);
     } on Object {
-      if (mounted) setState(() => _failed = true);
+      _safeStateUpdate(
+        isMounted: () => mounted,
+        apply: setState,
+        update: () => _failed = true,
+      );
     }
   }
 
@@ -174,9 +220,17 @@ class _InlineVideoPlayerState extends State<InlineVideoPlayer> {
       if (widget.autoplay) {
         await _controller.play();
       }
-      if (mounted) setState(() {});
+      _safeStateUpdate(
+        isMounted: () => mounted,
+        apply: setState,
+        update: () {},
+      );
     } on Object {
-      if (mounted) setState(() => _failed = true);
+      _safeStateUpdate(
+        isMounted: () => mounted,
+        apply: setState,
+        update: () => _failed = true,
+      );
     }
   }
 
@@ -187,9 +241,17 @@ class _InlineVideoPlayerState extends State<InlineVideoPlayer> {
       } else {
         await _controller.play();
       }
-      if (mounted) setState(() {});
+      _safeStateUpdate(
+        isMounted: () => mounted,
+        apply: setState,
+        update: () {},
+      );
     } on Object {
-      if (mounted) setState(() => _failed = true);
+      _safeStateUpdate(
+        isMounted: () => mounted,
+        apply: setState,
+        update: () => _failed = true,
+      );
     }
   }
 

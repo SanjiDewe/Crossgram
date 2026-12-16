@@ -15,6 +15,7 @@ final class TranslationPreferences {
   bool _autoDownloadWifi = false;
   bool _autoDownloadCellular = false;
   int _autoDownloadWifiLimitMb = 10;
+  CrossgramThemeMode _themeMode = CrossgramThemeMode.system;
   final Map<ChatId, ChatTranslationSettings> _chatOverrides = {};
 
   factory TranslationPreferences.fromSnapshot(
@@ -28,7 +29,8 @@ final class TranslationPreferences {
           ..setAutoplayVideo(snapshot.autoplayVideo)
           ..setAutoDownloadWifi(snapshot.autoDownloadWifi)
           ..setAutoDownloadCellular(snapshot.autoDownloadCellular)
-          ..setAutoDownloadWifiLimitMb(snapshot.autoDownloadWifiLimitMb);
+          ..setAutoDownloadWifiLimitMb(snapshot.autoDownloadWifiLimitMb)
+          ..setThemeMode(snapshot.themeMode);
     preferences._chatOverrides.addAll(snapshot.chatOverrides);
     return preferences;
   }
@@ -46,6 +48,8 @@ final class TranslationPreferences {
   bool get autoDownloadCellular => _autoDownloadCellular;
 
   int get autoDownloadWifiLimitMb => _autoDownloadWifiLimitMb;
+
+  CrossgramThemeMode get themeMode => _themeMode;
 
   void setDefaultTargetLanguage(String language) {
     _defaultTargetLanguage = _requireLanguage(language);
@@ -67,6 +71,8 @@ final class TranslationPreferences {
     }
     _autoDownloadWifiLimitMb = megabytes;
   }
+
+  void setThemeMode(CrossgramThemeMode mode) => _themeMode = mode;
 
   ChatTranslationSettings settingsFor(ChatId chatId) {
     return _chatOverrides[chatId] ??
@@ -96,6 +102,7 @@ final class TranslationPreferences {
     autoDownloadWifi: _autoDownloadWifi,
     autoDownloadCellular: _autoDownloadCellular,
     autoDownloadWifiLimitMb: _autoDownloadWifiLimitMb,
+    themeMode: _themeMode,
     chatOverrides: Map<ChatId, ChatTranslationSettings>.unmodifiable(
       _chatOverrides,
     ),
@@ -110,6 +117,8 @@ final class TranslationPreferences {
   }
 }
 
+enum CrossgramThemeMode { system, light, dark }
+
 final class TranslationPreferencesSnapshot {
   const TranslationPreferencesSnapshot({
     required this.defaultTargetLanguage,
@@ -118,6 +127,7 @@ final class TranslationPreferencesSnapshot {
     required this.autoDownloadWifi,
     required this.autoDownloadCellular,
     required this.autoDownloadWifiLimitMb,
+    this.themeMode = CrossgramThemeMode.system,
     required this.chatOverrides,
   });
 
@@ -127,5 +137,6 @@ final class TranslationPreferencesSnapshot {
   final bool autoDownloadWifi;
   final bool autoDownloadCellular;
   final int autoDownloadWifiLimitMb;
+  final CrossgramThemeMode themeMode;
   final Map<ChatId, ChatTranslationSettings> chatOverrides;
 }

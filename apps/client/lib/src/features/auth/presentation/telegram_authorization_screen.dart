@@ -155,14 +155,6 @@ class _TelegramAuthorizationScreenState
                         ),
                         textAlign: TextAlign.center,
                       ),
-                      if (view.errorCode!.startsWith('tdlib_')) ...[
-                        const SizedBox(height: 6),
-                        SelectableText(
-                          view.errorCode!,
-                          key: const ValueKey('tdlib-authorization-error-code'),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
                     ],
                     if (view.busy ||
                         state is TelegramAuthorizationInitializing) ...[

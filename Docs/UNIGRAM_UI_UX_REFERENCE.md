@@ -510,3 +510,69 @@ screens/source before each area is implemented.
 - `apps/client/lib/src/features/translation/domain/translation_language_catalog.dart`
 - `apps/client/lib/src/features/translation/application/incoming_translation_controller.dart`
 - `docs/SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md`
+
+
+---
+
+## Source-level audit addendum (2026-12-16)
+
+The following addendum is based on a fresh shallow checkout of Unigram `develop` at commit `699678c66187fa118fe3cf1f71fa62e4cb9a37ac`, not on screenshots or inferred colors. This addendum supersedes the older snapshot only for the source claims listed below.
+
+### Source map
+
+| Area | Unigram source | Crossgram requirement |
+|---|---|---|
+| Chat shell | `Telegram/Views/ChatView.xaml` | Two-column responsive shell, floating 8px header margin, 24px header card radius, chat content and bottom composer layering |
+| Main navigation | `Telegram/Views/MainPage.xaml` | NavigationView/folder layout, selected/pressed/hover states, item transitions, translucent page subheaders |
+| Message layout | `Telegram/Controls/Messages/MessageBubble.xaml` | Independent header/content/media/reactions/reply/footer regions and explicit visual states |
+| Message geometry | `Telegram/Controls/Messages/MessageBubblePanel.cs`, `Telegram/Controls/Media/MessageBubbleBrush.cs` | Panel layout plus asymmetric incoming/outgoing corner combinations and composition-rendered tails; not a generic rounded Flutter Container |
+| Bubble rendering | `Telegram/Controls/Media/MessageBubbleBrush.cs` | Theme-derived incoming/outgoing brushes and composition-rendered tail |
+| Chat background | `Telegram/Controls/Chats/ChatBackgroundControl.cs`, `ChatBackgroundPresenter.cs`, `Telegram/Controls/Media/ChatBackgroundBrush.cs` | Solid/gradient/freeform/pattern/wallpaper backgrounds, dimming, tiling, effects, and animated replacement |
+| Composer | `Telegram/Views/ChatView.xaml`, `Telegram/Controls/Chats/ComposerController.cs`, `ChatSendButton.cs` | Rounded field, attachment/emoji/send/record states, reply/edit/translation bars, send-button state machine |
+| Composer transition | `Telegram/Controls/Chats/ComposerRewriteTransition.cs` | Composition snapshot, sweep, fade, dust layers, easing and power-saving fallback |
+| Voice message | `Telegram/Controls/Messages/Content/VoiceNoteContent.xaml` | Circular play/download control, progress waveform, duration, and compact recognition/action affordance |
+| Scheduled messages | `Telegram/Views/ChatView.xaml`, `Telegram/Views/ChatView.xaml.cs`, `Telegram/Controls/Chats/ComposerController.cs`, `Telegram/ViewModels/DialogScheduledViewModel.cs` | Same ChatView shell/history/composer in `DialogType.ScheduledMessages`; scheduled access is a contextual composer/header state, not a detached bottom sheet |
+| Location picker | `Telegram/Views/Popups/SendLocationPopup.xaml(.cs)`, `Telegram/Services/LocationService.cs`, `Telegram/ViewModels/SendLocationViewModel.cs` | Request OS geolocation, expose measured accuracy, render a map preview, allow interactive map selection, then send the selected/current coordinate |
+| History | `Telegram/Controls/Chats/ChatHistoryView.cs` | Anchored scrolling, animated/non-animated reveal, highlighting, virtualization and scroll property set |
+| Theme tokens | `Telegram/Themes/CommonStyles.xaml`, `Messages.xaml`, `Telegram/Common/Theme.cs` | Theme resources instead of hardcoded light colors, including message foreground/background, subtle foreground, elevation, accent, toolbar height, max width and corner tokens |
+
+### Concrete findings
+
+- `ChatView.xaml` defines a separate header card with `Margin="8,8,8,0"`, `CornerRadius="24"`, and `NavigationViewTopPaneHeight`; it is not a full-width flat AppBar.
+- The header uses a 36px profile image inside a 48px interaction target. The back button has a 20px corner radius and a 0.8 scale transform.
+- The action/notice area is a separate rounded card with `CardCornerRadius="16"` and horizontal margin `8`; it hosts pinned messages, join requests, calls, translation, and account info.
+- The history is bottom aligned and virtualized; list item transitions are explicitly controlled rather than delegated to platform defaults.
+- `MessageBubble.xaml` uses a grid with independent header, media, reactions, reply/thread, and footer slots. Text uses `Margin="10,0,10,6"`, while the message panel uses `MinHeight="30"` and a `MessageMaxWidth` token.
+- `MessageBubblePanel` arranges the message bubble content and its slots, while `MessageBubbleBrush` renders the masked tail shape and resolves the theme-derived fill. A universal `primaryContainer`/`surface` pair is not source parity.
+- `ChatBackgroundControl` resolves light/dark background and chat theme. `ChatBackgroundPresenter` and `ChatBackgroundBrush` handle fill, gradient, freeform gradient, pattern, wallpaper image, dimming, tiling, composition effects, and fades.
+- `ChatSendButton` models text composition, read-only, voice recording, translation recording, countdown/expiry, and send availability as separate states.
+- `ComposerRewriteTransition` uses a composition snapshot, accent sweep, fade, dust layers, easing, and a power-saving fallback; it is more than a simple opacity animation.
+- `VoiceNoteContent.xaml` uses a dedicated compact voice layout with a circular 30px-class action control, a 20px progress/waveform track, duration text, and a separate recognition/action control. A generic file row with a microphone icon and “Download media” text is not equivalent.
+- Unigram exposes the scheduled-message button from the existing composer only when the chat has scheduled messages. `ChatView.xaml.cs` toggles that button from `chat.HasScheduledMessages`, and `ViewModel.ShowScheduled` switches the same chat view to `DialogType.ScheduledMessages`. `ComposerController.Send` then routes normal send to scheduling while in that mode. It does not open an unrelated modal/bottom-sheet visual system.
+- Unigram's location flow is a real capability, not a latitude/longitude form: `LocationService.GetPositionAsync` requests `Windows.Devices.Geolocation.Geolocator` access and returns latitude, longitude, and `Coordinate.Accuracy`. `SendLocationPopup` starts that lookup when opened, displays the measured accuracy, renders a static map preview, and upgrades it to an interactive Mapbox picker when the map action is used. The selected pin and current device location are separate choices; both become TDLib `InputMessageLocation` content. Crossgram must not claim a fixed accuracy or send `0,0` when permission or the location service is unavailable.
+- `MainPage.xaml` and the active `ChatView.xaml` list styles use WinUI `VisualStateManager` plus `AddDeleteThemeTransition`, `ContentThemeTransition`, `ReorderThemeTransition`, and `RepositionThemeTransition`; `EntranceThemeTransition` appears in some active styles but is also explicitly disabled/commented in other WinUI 3 paths, so Crossgram must make that choice state-specific rather than assume it globally.
+
+### Implementation order for Crossgram
+
+1. Replace `_TelegramWallpaperPainter` with a background model/renderer supporting solid, gradient, freeform gradient, tiled pattern, and image wallpaper, with theme dimming and animated replacement.
+2. Replace the generic message `BoxDecoration` with a bubble renderer supporting incoming/outgoing geometry, tails, media overlay, service state, selection state, and theme-token colors.
+3. Split `ChatScreen` into shell, header card, notice/action card, history virtualization, message bubble, and composer layers mapped to the Unigram components above.
+4. Centralize visual tokens in Crossgram theme resources; remove hardcoded light colors from the final parity path.
+5. Add transition tests for composer text/voice/send, reply/edit/translation bars, message insert/remove/reorder, selection, header state, and background replacement.
+6. Verify source-derived geometry first, then runtime captures for each state. A screenshot is a runtime check, not the specification.
+
+### Current mismatch
+
+`apps/client/lib/src/features/chat/presentation/chat_screen.dart` still composes the history and composer entry points, but the header card, background, visual tokens, and message bubble surface have now been extracted into `telegram_chat_header_card.dart`, `telegram_chat_background.dart`, `telegram_chat_visual_tokens.dart`, and `telegram_message_bubble_surface.dart`. The background accepts injectable theme/wallpaper state and animates replacement; the default remains a Crossgram fallback until TDLib/user-selected wallpaper state is connected. The composer send/mic state now has an explicit transition, while the remaining history virtualization and advanced composer transitions must still follow this source map.
+
+### Upstream
+
+- https://github.com/TelegramMessenger/Unigram
+- https://github.com/TelegramMessenger/Unigram/blob/develop/Telegram/Views/ChatView.xaml
+- https://github.com/TelegramMessenger/Unigram/blob/develop/Telegram/Controls/Messages/MessageBubble.xaml
+- https://github.com/TelegramMessenger/Unigram/blob/develop/Telegram/Controls/Chats/ChatBackgroundControl.cs
+- https://github.com/TelegramMessenger/Unigram/blob/develop/Telegram/Controls/Media/ChatBackgroundBrush.cs
+- https://github.com/TelegramMessenger/Unigram/blob/develop/Telegram/Controls/Chats/ComposerRewriteTransition.cs
+- https://github.com/TelegramMessenger/Unigram/blob/develop/Telegram/Controls/Chats/ChatHistoryView.cs
+- https://github.com/TelegramMessenger/Unigram/blob/develop/Telegram/Views/Popups/SendLocationPopup.xaml.cs
+- https://github.com/TelegramMessenger/Unigram/blob/develop/Telegram/Services/LocationService.cs

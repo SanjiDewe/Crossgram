@@ -26,6 +26,7 @@ final class TelegramChatSummary {
     this.lastMessageText,
     this.lastMessageMediaKind,
     this.lastMessageUnsupported = false,
+    this.draftText,
     this.isSavedMessages = false,
     this.peerUserId,
     this.memberCount,
@@ -48,6 +49,7 @@ final class TelegramChatSummary {
   final String? lastMessageText;
   final TelegramMediaKind? lastMessageMediaKind;
   final bool lastMessageUnsupported;
+  final String? draftText;
   final bool isSavedMessages;
   final int? peerUserId;
   final int? memberCount;
@@ -56,6 +58,7 @@ final class TelegramChatSummary {
     String? avatarLocalPath,
     int? unreadCount,
     int? memberCount,
+    String? draftText,
   }) => TelegramChatSummary(
     chatId: chatId,
     title: title,
@@ -74,10 +77,18 @@ final class TelegramChatSummary {
     lastMessageText: lastMessageText,
     lastMessageMediaKind: lastMessageMediaKind,
     lastMessageUnsupported: lastMessageUnsupported,
+    draftText: draftText ?? this.draftText,
     isSavedMessages: isSavedMessages,
     peerUserId: peerUserId,
     memberCount: memberCount ?? this.memberCount,
   );
+}
+
+final class TelegramChatDraftUpdate extends TelegramUpdate {
+  const TelegramChatDraftUpdate({required this.chatId, required this.text});
+
+  final ChatId chatId;
+  final String text;
 }
 
 final class TelegramChatFolder {
@@ -167,6 +178,8 @@ enum TelegramMediaKind {
   voiceNote,
   animation,
   sticker,
+  contact,
+  location,
 }
 
 final class TelegramPollOption {
@@ -365,6 +378,23 @@ final class TelegramMediaAttachment {
     this.stickerEmoji,
     this.stickerSetId,
     this.isCustomEmoji = false,
+    this.contactName,
+    this.contactPhoneNumber,
+    this.latitude,
+    this.longitude,
+    this.locationTitle,
+    this.locationAddress,
+    this.isLiveLocation = false,
+    this.locationExpiresIn,
+    this.invoiceTitle,
+    this.invoiceDescription,
+    this.invoiceCurrency,
+    this.invoiceTotalAmount,
+    this.paidMediaCount,
+    this.webPageUrl,
+    this.webPageSiteName,
+    this.webPageTitle,
+    this.webPageDescription,
   });
 
   final TelegramMediaKind kind;
@@ -385,6 +415,23 @@ final class TelegramMediaAttachment {
   final String? stickerEmoji;
   final int? stickerSetId;
   final bool isCustomEmoji;
+  final String? contactName;
+  final String? contactPhoneNumber;
+  final double? latitude;
+  final double? longitude;
+  final String? locationTitle;
+  final String? locationAddress;
+  final bool isLiveLocation;
+  final int? locationExpiresIn;
+  final String? invoiceTitle;
+  final String? invoiceDescription;
+  final String? invoiceCurrency;
+  final int? invoiceTotalAmount;
+  final int? paidMediaCount;
+  final String? webPageUrl;
+  final String? webPageSiteName;
+  final String? webPageTitle;
+  final String? webPageDescription;
 
   TelegramMediaAttachment copyWith({
     String? localPath,
@@ -396,6 +443,23 @@ final class TelegramMediaAttachment {
     String? stickerEmoji,
     int? stickerSetId,
     bool? isCustomEmoji,
+    String? contactName,
+    String? contactPhoneNumber,
+    double? latitude,
+    double? longitude,
+    String? locationTitle,
+    String? locationAddress,
+    bool? isLiveLocation,
+    int? locationExpiresIn,
+    String? invoiceTitle,
+    String? invoiceDescription,
+    String? invoiceCurrency,
+    int? invoiceTotalAmount,
+    int? paidMediaCount,
+    String? webPageUrl,
+    String? webPageSiteName,
+    String? webPageTitle,
+    String? webPageDescription,
   }) => TelegramMediaAttachment(
     kind: kind,
     fileId: fileId,
@@ -416,6 +480,23 @@ final class TelegramMediaAttachment {
     stickerEmoji: stickerEmoji ?? this.stickerEmoji,
     stickerSetId: stickerSetId ?? this.stickerSetId,
     isCustomEmoji: isCustomEmoji ?? this.isCustomEmoji,
+    contactName: contactName ?? this.contactName,
+    contactPhoneNumber: contactPhoneNumber ?? this.contactPhoneNumber,
+    latitude: latitude ?? this.latitude,
+    longitude: longitude ?? this.longitude,
+    locationTitle: locationTitle ?? this.locationTitle,
+    locationAddress: locationAddress ?? this.locationAddress,
+    isLiveLocation: isLiveLocation ?? this.isLiveLocation,
+    locationExpiresIn: locationExpiresIn ?? this.locationExpiresIn,
+    invoiceTitle: invoiceTitle ?? this.invoiceTitle,
+    invoiceDescription: invoiceDescription ?? this.invoiceDescription,
+    invoiceCurrency: invoiceCurrency ?? this.invoiceCurrency,
+    invoiceTotalAmount: invoiceTotalAmount ?? this.invoiceTotalAmount,
+    paidMediaCount: paidMediaCount ?? this.paidMediaCount,
+    webPageUrl: webPageUrl ?? this.webPageUrl,
+    webPageSiteName: webPageSiteName ?? this.webPageSiteName,
+    webPageTitle: webPageTitle ?? this.webPageTitle,
+    webPageDescription: webPageDescription ?? this.webPageDescription,
   );
 
   @override
@@ -438,10 +519,23 @@ final class TelegramMediaAttachment {
       other.uploadProgressPercent == uploadProgressPercent &&
       other.stickerEmoji == stickerEmoji &&
       other.stickerSetId == stickerSetId &&
-      other.isCustomEmoji == isCustomEmoji;
+      other.isCustomEmoji == isCustomEmoji &&
+      other.contactName == contactName &&
+      other.contactPhoneNumber == contactPhoneNumber &&
+      other.latitude == latitude &&
+      other.longitude == longitude &&
+      other.locationTitle == locationTitle &&
+      other.locationAddress == locationAddress &&
+      other.isLiveLocation == isLiveLocation &&
+      other.locationExpiresIn == locationExpiresIn &&
+      other.invoiceTitle == invoiceTitle &&
+      other.invoiceDescription == invoiceDescription &&
+      other.invoiceCurrency == invoiceCurrency &&
+      other.invoiceTotalAmount == invoiceTotalAmount &&
+      other.paidMediaCount == paidMediaCount;
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     kind,
     fileId,
     fileName,
@@ -460,7 +554,20 @@ final class TelegramMediaAttachment {
     stickerEmoji,
     stickerSetId,
     isCustomEmoji,
-  );
+    contactName,
+    contactPhoneNumber,
+    latitude,
+    longitude,
+    locationTitle,
+    locationAddress,
+    isLiveLocation,
+    locationExpiresIn,
+    invoiceTitle,
+    invoiceDescription,
+    invoiceCurrency,
+    invoiceTotalAmount,
+    paidMediaCount,
+  ]);
 }
 
 final class TelegramForwardReceipt {
@@ -737,6 +844,7 @@ final class TelegramMessageUpdate extends TelegramUpdate {
     this.poll,
     this.replyMarkup,
     this.serviceMessage,
+    this.messageThreadId,
     this.isSecretChat = false,
   });
 
@@ -761,6 +869,7 @@ final class TelegramMessageUpdate extends TelegramUpdate {
   final TelegramPoll? poll;
   final TelegramReplyMarkup? replyMarkup;
   final TelegramServiceMessage? serviceMessage;
+  final int? messageThreadId;
 
   /// True only when TDLib identifies the containing chat as a secret chat.
   /// Secret messages must never enter translation or backend pipelines.
@@ -786,20 +895,46 @@ final class TelegramMessageUpdate extends TelegramUpdate {
     poll: poll,
     replyMarkup: replyMarkup,
     serviceMessage: serviceMessage,
+    messageThreadId: messageThreadId,
     isSecretChat: isSecretChat,
   );
 }
 
-enum TelegramServiceMessageKind { joinedByInviteLink }
+final class TelegramScheduledMessage {
+  const TelegramScheduledMessage({
+    required this.message,
+    this.scheduledAt,
+    this.sendWhenOnline = false,
+  });
+
+  final TelegramMessageUpdate message;
+  final DateTime? scheduledAt;
+  final bool sendWhenOnline;
+}
+
+enum TelegramServiceMessageKind {
+  joinedByInviteLink,
+  joinedByRequest,
+  screenshotTaken,
+  contactRegistered,
+  call,
+  groupCall,
+  videoChatScheduled,
+  videoChatStarted,
+  videoChatEnded,
+  chatEvent,
+}
 
 final class TelegramServiceMessage {
   const TelegramServiceMessage({
     required this.kind,
     required this.isCurrentUser,
+    this.text,
   });
 
   final TelegramServiceMessageKind kind;
   final bool isCurrentUser;
+  final String? text;
 }
 
 final class TelegramPollUpdate extends TelegramUpdate {

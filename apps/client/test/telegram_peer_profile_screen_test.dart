@@ -83,6 +83,7 @@ void main() {
       );
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('en'),
           localizationsDelegates: sanovabaseLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: TelegramPeerProfileScreen(
@@ -92,7 +93,6 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-
       expect(find.text('Media'), findsOneWidget);
       await tester.tap(find.text('Media'));
       await tester.pumpAndSettle();

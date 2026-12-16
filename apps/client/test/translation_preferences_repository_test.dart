@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sanovabase_client/src/core/security/secure_secret_store.dart';
 import 'package:sanovabase_client/src/features/chat/domain/chat_id.dart';
+import 'package:sanovabase_client/src/features/translation/application/translation_preferences.dart';
 import 'package:sanovabase_client/src/features/translation/infrastructure/translation_preferences_repository.dart';
 
 final class _MemoryStorage implements SecureStoragePort {
@@ -45,6 +46,7 @@ void main() {
       preferences
         ..setDefaultTargetLanguage('Japanese')
         ..setSendDirectly(true)
+        ..setThemeMode(CrossgramThemeMode.dark)
         ..setChatTargetLanguage(const ChatId(42), 'Indonesian')
         ..setAutoTranslateIncoming(const ChatId(42), true);
 
@@ -53,6 +55,7 @@ void main() {
 
       expect(restored.defaultTargetLanguage, 'Japanese');
       expect(restored.sendDirectly, isTrue);
+      expect(restored.themeMode, CrossgramThemeMode.dark);
       expect(
         restored.settingsFor(const ChatId(42)).targetLanguage,
         'Indonesian',

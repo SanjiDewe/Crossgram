@@ -2,20 +2,20 @@
 
 <p align="center">
   <img
-     src="asset/TG-Translator.png"
+     src="asset/Crossgram-Repository-Banner.png"
      alt="Crossgram"
     width="100%"
   />
 </p>
 
 
-# Sanovabase Telegram AI Communication
+# Telegram with AI
 
-Sanovabase is a cross-platform Telegram communication client with optional AI translation. The approved Phase 1 communication baseline covers accessible private chats, basic groups, supergroups, and channels; common text, photo, video, file, and voice/audio messaging; and local TDLib sessions. AI is an optional layer and is not required for ordinary communication.
+Crossgram is a cross-platform Telegram communication client with optional AI translation. The approved Phase 1 communication baseline covers accessible private chats, basic groups, supergroups, and channels; common text, photo, video, file, and voice/audio messaging; and local TDLib sessions. AI is an optional layer and is not required for ordinary communication.
 
 ## Current status
 
-**Current platform checkpoint (14 December 2026):** Android has a successful physical Pixel 8a/API 34 Firebase Test Lab native-loader validation. Apple CI run `49237309223` passed native, Flutter, simulator, and XCTest packaging validation, but the artifact is unsigned; real-device iOS and macOS testing remains explicitly pending. See the [project status](docs/PROJECT_STATUS.md), [Apple real-device status](docs/APPLE_REAL_DEVICE_TEST_STATUS.md), and [Android Firebase report](docs/ANDROID_FIREBASE_E2E_REPORT.md).
+**Current platform checkpoint (16 December 2026):** Android has a successful physical Pixel 8a/API 34 Firebase Test Lab native-loader validation. Apple CI run `49237309223` passed native, Flutter, simulator, and XCTest packaging validation, but the artifact is unsigned; real-device iOS and macOS testing remains explicitly pending. The current local checkpoint branch is `repair-ui/ux-crossgram`, with source-derived Unigram chat/media/composer parity work and local verification recorded in the [project status](docs/PROJECT_STATUS.md). See also the [Apple real-device status](docs/APPLE_REAL_DEVICE_TEST_STATUS.md) and [Android Firebase report](docs/ANDROID_FIREBASE_E2E_REPORT.md).
 
 The backend is deployed at the Hostless URL and `/health` returned HTTP 200 in the Owner's reported check. That confirms process availability only. Current local Flutter test and analyzer results are recorded in the [capability gap map](docs/SANOVABASE_TELEGRAM_CAPABILITY_GAP_MAP.md); they do not prove a Windows/iOS/macOS release build or real-account Telegram E2E. The Windows runtime still requires Telegram API ID/hash passed as compile-time `dart-define` values. Treat real-account messaging, group/channel, Saved Messages, voice-note, notification, and release readiness as pending until current authorized E2E and operational evidence is recorded.
 

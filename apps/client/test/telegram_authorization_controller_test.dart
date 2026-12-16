@@ -11,6 +11,7 @@ final class _FakeAuthorization implements TelegramAuthorizationPort {
   String? phoneNumber;
   String? password;
   bool fail = false;
+  bool failWithTdlib = false;
 
   @override
   TelegramAuthorizationState get authorizationState => current;
@@ -20,6 +21,12 @@ final class _FakeAuthorization implements TelegramAuthorizationPort {
 
   @override
   Future<void> submitPhoneNumber(String phoneNumber) async {
+    if (failWithTdlib) {
+      throw const _FakeTdlibFailure(
+        code: 401,
+        requestType: 'setAuthenticationPhoneNumber',
+      );
+    }
     if (fail) throw StateError('failure');
     this.phoneNumber = phoneNumber;
   }
@@ -51,6 +58,16 @@ final class _FakeAuthorization implements TelegramAuthorizationPort {
 
   @override
   Future<void> submitEmailCode(String code) async {}
+}
+
+final class _FakeTdlibFailure implements TelegramAuthorizationRequestFailure {
+  const _FakeTdlibFailure({required this.code, required this.requestType});
+
+  @override
+  final int code;
+
+  @override
+  final String requestType;
 }
 
 void main() {
@@ -86,4 +103,18 @@ void main() {
     controller.dispose();
     await port.states.close();
   });
+
+  test(
+    'keeps TDLib request diagnostics out of the user-facing error',
+    () async {
+      final port = _FakeAuthorization()..failWithTdlib = true;
+      final controller = TelegramAuthorizationController(port);
+
+      await controller.submitPhoneNumber('+62812');
+
+      expect(controller.state.errorCode, 'authorization_request_failed');
+      controller.dispose();
+      await port.states.close();
+    },
+  );
 }

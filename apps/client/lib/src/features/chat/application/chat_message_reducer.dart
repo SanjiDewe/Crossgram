@@ -43,6 +43,7 @@ final class LocalMessageState {
     this.poll,
     this.replyMarkup,
     this.serviceMessage,
+    this.messageThreadId,
   });
 
   final MessageIdentity identity;
@@ -67,6 +68,7 @@ final class LocalMessageState {
   final TelegramPoll? poll;
   final TelegramReplyMarkup? replyMarkup;
   final TelegramServiceMessage? serviceMessage;
+  final int? messageThreadId;
 
   LocalMessageState copyWith({
     String? originalText,
@@ -94,6 +96,7 @@ final class LocalMessageState {
     TelegramPoll? poll,
     TelegramReplyMarkup? replyMarkup,
     TelegramServiceMessage? serviceMessage,
+    int? messageThreadId,
   }) {
     return LocalMessageState(
       identity: identity,
@@ -126,6 +129,7 @@ final class LocalMessageState {
       poll: poll ?? this.poll,
       replyMarkup: replyMarkup ?? this.replyMarkup,
       serviceMessage: serviceMessage ?? this.serviceMessage,
+      messageThreadId: messageThreadId ?? this.messageThreadId,
     );
   }
 }
@@ -207,6 +211,7 @@ final class ChatMessageReducer {
         poll: update.poll,
         replyMarkup: update.replyMarkup,
         serviceMessage: update.serviceMessage,
+        messageThreadId: update.messageThreadId,
       );
       _messages[identity] = inserted;
       return MessageReduction(message: inserted, inserted: true);
@@ -244,6 +249,7 @@ final class ChatMessageReducer {
         poll: update.poll ?? existing.poll,
         replyMarkup: update.replyMarkup ?? existing.replyMarkup,
         serviceMessage: update.serviceMessage ?? existing.serviceMessage,
+        messageThreadId: update.messageThreadId ?? existing.messageThreadId,
       );
       _messages[identity] = withMetadata;
       return MessageReduction(message: withMetadata, inserted: false);
@@ -269,6 +275,7 @@ final class ChatMessageReducer {
       poll: update.poll ?? existing.poll,
       replyMarkup: update.replyMarkup ?? existing.replyMarkup,
       serviceMessage: update.serviceMessage,
+      messageThreadId: update.messageThreadId,
       translationPhase: LocalTranslationPhase.none,
       clearTranslatedText: true,
       clearRequestKey: true,

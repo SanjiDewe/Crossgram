@@ -2,6 +2,18 @@ sealed class TelegramAuthorizationState {
   const TelegramAuthorizationState();
 }
 
+/// Safe metadata for a failed TDLib authorization request.
+///
+/// Implementations must not include phone numbers, OTPs, passwords, or other
+/// credentials in this exception. The UI uses the request type and numeric
+/// TDLib code to make startup failures diagnosable without exposing secrets.
+abstract interface class TelegramAuthorizationRequestFailure
+    implements Exception {
+  int get code;
+
+  String get requestType;
+}
+
 final class TelegramAuthorizationInitializing
     extends TelegramAuthorizationState {
   const TelegramAuthorizationInitializing();

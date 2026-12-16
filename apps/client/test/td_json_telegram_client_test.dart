@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sanovabase_client/src/features/chat/domain/chat_id.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_authorization_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_client_port.dart';
+import 'package:sanovabase_client/src/telegram/application/telegram_chat_content_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_media_port.dart';
+import 'package:sanovabase_client/src/telegram/application/telegram_chat_member_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_chat_media_search_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_chat_search_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_send_reconciliation.dart';
@@ -363,6 +365,559 @@ void main() {
     await harness.close();
   });
 
+  test('maps Telegram contact and location messages', () async {
+    final harness = _Harness();
+    await harness.start();
+    final messages = <TelegramMessageUpdate>[];
+    final subscription = harness.client.updates
+        .where((update) => update is TelegramMessageUpdate)
+        .cast<TelegramMessageUpdate>()
+        .listen(messages.add);
+
+    harness.update({
+      '@type': 'updateNewMessage',
+      'message': {
+        ..._textMessage(id: 21, isFromOffline: false),
+        'content': {
+          '@type': 'messageContact',
+          'contact': {
+            '@type': 'contact',
+            'phone_number': '+628123456789',
+            'first_name': 'Ada',
+            'last_name': 'Lovelace',
+            'user_id': 42,
+          },
+        },
+      },
+    });
+    harness.update({
+      '@type': 'updateNewMessage',
+      'message': {
+        ..._textMessage(id: 22, isFromOffline: false),
+        'content': {
+          '@type': 'messageLocation',
+          'location': {
+            '@type': 'location',
+            'latitude': -6.2,
+            'longitude': 106.8,
+            'horizontal_accuracy': 0,
+          },
+        },
+      },
+    });
+    harness.update({
+      '@type': 'updateNewMessage',
+      'message': {
+        ..._textMessage(id: 23, isFromOffline: false),
+        'content': {
+          '@type': 'messageLiveLocation',
+          'location': {
+            '@type': 'liveLocation',
+            'latitude': -6.21,
+            'longitude': 106.81,
+            'horizontal_accuracy': 0,
+            'heading': 0,
+            'proximity_alert_radius': 0,
+          },
+          'expires_in': 300,
+        },
+      },
+    });
+    harness.update({
+      '@type': 'updateNewMessage',
+      'message': {
+        ..._textMessage(id: 26, isFromOffline: false),
+        'content': {
+          '@type': 'messageVenue',
+          'venue': {
+            '@type': 'venue',
+            'location': {
+              '@type': 'location',
+              'latitude': -6.22,
+              'longitude': 106.82,
+              'horizontal_accuracy': 0,
+            },
+            'title': 'Crossgram Cafe',
+            'address': 'Jakarta',
+            'provider': 'test',
+            'id': 'venue-1',
+            'type': 'cafe',
+          },
+        },
+      },
+    });
+
+    await _waitUntil(() => messages.length == 4);
+    expect(messages[0].media?.kind, TelegramMediaKind.contact);
+    expect(messages[0].media?.contactName, 'Ada Lovelace');
+    expect(messages[0].media?.contactPhoneNumber, '+628123456789');
+    expect(messages[1].media?.kind, TelegramMediaKind.location);
+    expect(messages[1].media?.latitude, -6.2);
+    expect(messages[1].media?.longitude, 106.8);
+    expect(messages[2].media?.kind, TelegramMediaKind.location);
+    expect(messages[2].media?.latitude, -6.21);
+    expect(messages[2].media?.longitude, 106.81);
+    expect(messages[2].media?.isLiveLocation, isTrue);
+    expect(messages[2].media?.locationExpiresIn, 300);
+    expect(messages[3].media?.kind, TelegramMediaKind.location);
+    expect(messages[3].media?.locationTitle, 'Crossgram Cafe');
+    expect(messages[3].media?.locationAddress, 'Jakarta');
+
+    await subscription.cancel();
+    await harness.close();
+  });
+
+  test(
+    'maps Telegram animated emoji and dice messages to visible content',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      final messages = <TelegramMessageUpdate>[];
+      final subscription = harness.client.updates
+          .where((update) => update is TelegramMessageUpdate)
+          .cast<TelegramMessageUpdate>()
+          .listen(messages.add);
+
+      harness.update({
+        '@type': 'updateNewMessage',
+        'message': {
+          ..._textMessage(id: 24, isFromOffline: false),
+          'content': {
+            '@type': 'messageAnimatedEmoji',
+            'animated_emoji': {'@type': 'animatedEmoji'},
+            'emoji': '🎉',
+          },
+        },
+      });
+      harness.update({
+        '@type': 'updateNewMessage',
+        'message': {
+          ..._textMessage(id: 25, isFromOffline: false),
+          'content': {
+            '@type': 'messageDice',
+            'initial_state': {'@type': 'diceStickers'},
+            'final_state': {'@type': 'diceStickers'},
+            'emoji': '🎲',
+            'value': 4,
+            'success_animation_frame_number': 0,
+          },
+        },
+      });
+
+      await _waitUntil(() => messages.length == 2);
+      expect(messages[0].text, '🎉');
+      expect(messages[1].text, '🎲 4');
+      expect(messages[0].unsupportedContentType, isNull);
+      expect(messages[1].unsupportedContentType, isNull);
+
+      await subscription.cancel();
+      await harness.close();
+    },
+  );
+
+  test('maps Telegram game and invoice messages to visible content', () async {
+    final harness = _Harness();
+    await harness.start();
+    final messages = <TelegramMessageUpdate>[];
+    final subscription = harness.client.updates
+        .where((update) => update is TelegramMessageUpdate)
+        .cast<TelegramMessageUpdate>()
+        .listen(messages.add);
+
+    harness.update({
+      '@type': 'updateNewMessage',
+      'message': {
+        ..._textMessage(id: 27, isFromOffline: false),
+        'content': {
+          '@type': 'messageGame',
+          'game': {
+            '@type': 'game',
+            'id': 7,
+            'short_name': 'crossgram',
+            'title': 'Crossgram Game',
+            'text': 'Play',
+            'description': 'A test game',
+            'photo': null,
+            'animation': null,
+          },
+        },
+      },
+    });
+    harness.update({
+      '@type': 'updateNewMessage',
+      'message': {
+        ..._textMessage(id: 28, isFromOffline: false),
+        'content': {
+          '@type': 'messageInvoice',
+          'product_info': {
+            '@type': 'productInfo',
+            'title': 'Premium item',
+            'description': 'One month',
+            'photo': null,
+            'currency': 'USD',
+            'price': 500,
+          },
+          'currency': 'USD',
+          'total_amount': 500,
+          'start_parameter': '',
+          'is_test': true,
+          'need_shipping_address': false,
+          'receipt_message_id': 0,
+          'paid_media': null,
+          'paid_media_caption': null,
+        },
+      },
+    });
+
+    await _waitUntil(() => messages.length == 2);
+    expect(messages[0].text, 'Crossgram Game\nA test game');
+    expect(messages[1].text, 'Premium item\nOne month\n500 USD');
+    expect(messages[1].media?.invoiceTitle, 'Premium item');
+    expect(messages[1].media?.invoiceDescription, 'One month');
+    expect(messages[1].media?.invoiceCurrency, 'USD');
+    expect(messages[1].media?.invoiceTotalAmount, 500);
+    expect(
+      messages.every((message) => message.unsupportedContentType == null),
+      isTrue,
+    );
+
+    await subscription.cancel();
+    await harness.close();
+  });
+
+  test('maps Telegram story, call, and expired media content', () async {
+    final harness = _Harness();
+    await harness.start();
+    final messages = <TelegramMessageUpdate>[];
+    final subscription = harness.client.updates
+        .where((update) => update is TelegramMessageUpdate)
+        .cast<TelegramMessageUpdate>()
+        .listen(messages.add);
+
+    final contents = <Map<String, dynamic>>[
+      {
+        '@type': 'messageStory',
+        'story_poster_chat_id': 55,
+        'story_id': 9,
+        'via_mention': false,
+      },
+      {
+        '@type': 'messageCall',
+        'unique_id': 1,
+        'is_video': true,
+        'discard_reason': null,
+        'duration': 12,
+      },
+      {'@type': 'messageExpiredPhoto'},
+      {
+        '@type': 'messagePaidMedia',
+        'star_count': 25,
+        'media': [
+          {'@type': 'paidMediaPreview'},
+        ],
+        'caption': {
+          '@type': 'formattedText',
+          'text': 'Premium preview',
+          'entities': <Object?>[],
+        },
+        'show_caption_above_media': false,
+      },
+      {
+        '@type': 'messageWebAppDataReceived',
+        'button_text': 'Open app',
+        'data': 'ok',
+      },
+      {
+        '@type': 'messageChecklist',
+        'list': {
+          '@type': 'checklist',
+          'title': {
+            '@type': 'formattedText',
+            'text': 'Release checklist',
+            'entities': <Object?>[],
+          },
+          'tasks': [
+            {
+              '@type': 'checklistTask',
+              'id': 1,
+              'text': {
+                '@type': 'formattedText',
+                'text': 'Ship UI',
+                'entities': <Object?>[],
+              },
+              'completed_by': null,
+              'completion_date': 0,
+            },
+          ],
+          'others_can_add_tasks': false,
+          'can_add_tasks': false,
+          'others_can_mark_tasks_as_done': true,
+          'can_mark_tasks_as_done': true,
+        },
+      },
+      {'@type': 'messageChatChangeTitle', 'title': 'Crossgram QA'},
+      {
+        '@type': 'messageForumTopicCreated',
+        'name': 'Release discussion',
+        'is_name_implicit': false,
+        'icon': null,
+      },
+    ];
+    for (var index = 0; index < contents.length; index++) {
+      harness.update({
+        '@type': 'updateNewMessage',
+        'message': {
+          ..._textMessage(id: 30 + index, isFromOffline: false),
+          'content': contents[index],
+          'message_thread_id': index == 7 ? 42 : 0,
+        },
+      });
+    }
+
+    await _waitUntil(() => messages.length == 8);
+    expect(messages[0].text, 'Story #9');
+    expect(messages[1].text, 'Video call · 12s');
+    expect(messages[1].serviceMessage?.kind, TelegramServiceMessageKind.call);
+    expect(messages[1].serviceMessage?.text, 'Video call · 12s');
+    expect(messages[2].text, 'Photo expired');
+    expect(messages[3].text, 'Paid media · 1 item(s)\nPremium preview');
+    expect(messages[3].media?.paidMediaCount, 1);
+    expect(messages[4].text, 'Web App · Open app');
+    expect(messages[5].text, 'Release checklist\n☐ Ship UI');
+    expect(messages[6].text, 'Chat title: Crossgram QA');
+    expect(messages[7].text, 'Topic: Release discussion');
+    expect(messages[7].messageThreadId, 42);
+    expect(messages[6].serviceMessage?.text, 'Chat title: Crossgram QA');
+    expect(messages[7].serviceMessage?.text, 'Topic: Release discussion');
+    expect(
+      messages.every((message) => message.unsupportedContentType == null),
+      isTrue,
+    );
+
+    await subscription.cancel();
+    await harness.close();
+  });
+
+  test(
+    'maps Telegram service messages without treating them as unsupported',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      final messages = <TelegramMessageUpdate>[];
+      final subscription = harness.client.updates
+          .where((update) => update is TelegramMessageUpdate)
+          .cast<TelegramMessageUpdate>()
+          .listen(messages.add);
+
+      const serviceTypes = [
+        'messageChatJoinByRequest',
+        'messageScreenshotTaken',
+        'messageContactRegistered',
+        'messageAutoDeleteTimerChanged',
+        'messageChatSetTheme',
+      ];
+      for (var index = 0; index < serviceTypes.length; index++) {
+        harness.update({
+          '@type': 'updateNewMessage',
+          'message': {
+            ..._textMessage(id: 50 + index, isFromOffline: false),
+            'content': {'@type': serviceTypes[index]},
+          },
+        });
+      }
+
+      await _waitUntil(() => messages.length == serviceTypes.length);
+      expect(messages.map((message) => message.serviceMessage?.kind), [
+        TelegramServiceMessageKind.joinedByRequest,
+        TelegramServiceMessageKind.screenshotTaken,
+        TelegramServiceMessageKind.contactRegistered,
+        TelegramServiceMessageKind.chatEvent,
+        TelegramServiceMessageKind.chatEvent,
+      ]);
+      expect(messages[0].serviceMessage?.text, 'Joined the chat request');
+      expect(messages[1].serviceMessage?.text, 'A screenshot was taken');
+      expect(messages[2].serviceMessage?.text, 'Contact joined Telegram');
+      expect(messages[3].serviceMessage?.text, 'Auto-delete timer changed');
+      expect(messages[4].serviceMessage?.text, 'Chat theme changed');
+      expect(
+        messages.every((message) => message.unsupportedContentType == null),
+        isTrue,
+      );
+
+      await subscription.cancel();
+      await harness.close();
+    },
+  );
+
+  test('keeps modern gift and giveaway content visible', () async {
+    final harness = _Harness();
+    await harness.start();
+    final messages = <TelegramMessageUpdate>[];
+    final subscription = harness.client.updates
+        .where((update) => update is TelegramMessageUpdate)
+        .cast<TelegramMessageUpdate>()
+        .listen(messages.add);
+    const contentTypes = [
+      'messageGift',
+      'messageGiveaway',
+      'messagePaymentSuccessful',
+      'messageSuggestedPostApproved',
+    ];
+    for (var index = 0; index < contentTypes.length; index++) {
+      harness.update({
+        '@type': 'updateNewMessage',
+        'message': {
+          ..._textMessage(id: 80 + index, isFromOffline: false),
+          'content': {'@type': contentTypes[index]},
+        },
+      });
+    }
+
+    await _waitUntil(() => messages.length == contentTypes.length);
+    expect(messages.map((message) => message.text), [
+      'Gift received',
+      'Giveaway',
+      'Payment successful',
+      'Suggested post updated',
+    ]);
+    expect(
+      messages.every((message) => message.unsupportedContentType == null),
+      isTrue,
+    );
+    await subscription.cancel();
+    await harness.close();
+  });
+
+  test('maps newer Telegram service events to service bubbles', () async {
+    final harness = _Harness();
+    await harness.start();
+    final messages = <TelegramMessageUpdate>[];
+    final subscription = harness.client.updates
+        .where((update) => update is TelegramMessageUpdate)
+        .cast<TelegramMessageUpdate>()
+        .listen(messages.add);
+    const contentTypes = [
+      'messageForumTopicIsClosedToggled',
+      'messageChecklistTasksDone',
+      'messageChatBoost',
+      'messagePaidMessagesRefunded',
+    ];
+    for (var index = 0; index < contentTypes.length; index++) {
+      harness.update({
+        '@type': 'updateNewMessage',
+        'message': {
+          ..._textMessage(id: 90 + index, isFromOffline: false),
+          'content': {'@type': contentTypes[index]},
+        },
+      });
+    }
+    await _waitUntil(() => messages.length == contentTypes.length);
+    expect(messages.map((message) => message.serviceMessage?.text), [
+      'Forum topic status changed',
+      'Checklist tasks completed',
+      'Chat boosted',
+      'Paid messages refunded',
+    ]);
+    expect(
+      messages.every((message) => message.unsupportedContentType == null),
+      isTrue,
+    );
+    await subscription.cancel();
+    await harness.close();
+  });
+
+  test('loads forum topics using the TDLib topic-list contract', () async {
+    final harness = _Harness();
+    await harness.start();
+
+    final topicsFuture = harness.client.loadForumTopics(
+      chatId: const ChatId(55),
+      limit: 20,
+    );
+    final request = await harness.nextRequest('getForumTopics');
+    expect(request.body['chat_id'], 55);
+    expect(request.body['query'], '');
+    expect(request.body['offset_date'], 0);
+    expect(request.body['offset_message_id'], 0);
+    expect(request.body['offset_forum_topic_id'], 0);
+    expect(request.body['limit'], 20);
+    harness.respond(request, {
+      '@type': 'forumTopics',
+      'total_count': 1,
+      'topics': [
+        {
+          '@type': 'forumTopic',
+          'info': {
+            '@type': 'forumTopicInfo',
+            'message_thread_id': 42,
+            'name': 'Release discussion',
+            'is_general': false,
+            'is_closed': true,
+            'is_hidden': false,
+            'icon': {
+              '@type': 'forumTopicIcon',
+              'color': 123,
+              'custom_emoji_id': '777',
+            },
+          },
+          'is_pinned': true,
+          'unread_count': 3,
+        },
+      ],
+    });
+
+    final topics = await topicsFuture;
+    expect(topics, hasLength(1));
+    expect(topics.single.messageThreadId, 42);
+    expect(topics.single.name, 'Release discussion');
+    expect(topics.single.isClosed, isTrue);
+    expect(topics.single.isPinned, isTrue);
+    expect(topics.single.unreadCount, 3);
+    expect(topics.single.iconCustomEmojiId, '777');
+    await harness.close();
+  });
+
+  test('loads selected forum topic history through TDLib', () async {
+    final harness = _Harness();
+    await harness.start();
+    final historyFuture = harness.client.loadForumTopicHistory(
+      chatId: const ChatId(55),
+      messageThreadId: 42,
+      limit: 50,
+    );
+    final request = await harness.nextRequest('getForumTopicHistory');
+    expect(request.body['chat_id'], 55);
+    expect(request.body['message_thread_id'], 42);
+    expect(request.body['from_message_id'], 0);
+    expect(request.body['offset'], 0);
+    expect(request.body['limit'], 50);
+    harness.respond(request, {
+      '@type': 'messages',
+      'total_count': 1,
+      'messages': [
+        {
+          ..._textMessage(id: 801, isFromOffline: true),
+          'message_thread_id': 42,
+          'content': {
+            '@type': 'messageText',
+            'text': {
+              '@type': 'formattedText',
+              'text': 'Topic message',
+              'entities': <Object?>[],
+            },
+          },
+        },
+      ],
+    });
+
+    final history = await historyFuture;
+    expect(history, hasLength(1));
+    expect(history.single.messageId, 801);
+    expect(history.single.text, 'Topic message');
+    expect(history.single.messageThreadId, 42);
+    await harness.close();
+  });
+
   test(
     'maps Telegram sticker messages and sends sticker input content',
     () async {
@@ -430,6 +985,56 @@ void main() {
       await harness.close();
     },
   );
+
+  test('sends Telegram contact and location input content', () async {
+    final harness = _Harness();
+    await harness.start();
+
+    final contactFuture = harness.client.sendContact(
+      chatId: const ChatId(55),
+      contact: const TelegramContactDraft(
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+        phoneNumber: '+628123456789',
+      ),
+      idempotencyKey: 'contact-test',
+    );
+    final contactRequest = await harness.nextRequest('sendMessage');
+    final contactContent =
+        contactRequest.body['input_message_content'] as Map<String, dynamic>;
+    expect(contactContent['@type'], 'inputMessageContact');
+    expect(contactContent['contact']['first_name'], 'Ada');
+    harness.respond(contactRequest, _textMessage(id: 93, isFromOffline: false));
+    expect((await contactFuture).messageId, 93);
+
+    final locationAfterIndex = harness.native.sent.length;
+    final locationFuture = harness.client.sendLocation(
+      chatId: const ChatId(55),
+      location: const TelegramLocationDraft(
+        latitude: -6.2,
+        longitude: 106.8,
+        livePeriod: 900,
+      ),
+      idempotencyKey: 'location-test',
+    );
+    final locationRequest = await harness.nextRequest(
+      'sendMessage',
+      afterIndex: locationAfterIndex,
+    );
+    final locationContent =
+        locationRequest.body['input_message_content'] as Map<String, dynamic>;
+    expect(locationContent['@type'], 'inputMessageLocation');
+    expect(locationContent['location']['latitude'], -6.2);
+    expect(locationContent['location']['longitude'], 106.8);
+    expect(locationContent['location']['live_period'], 900);
+    harness.respond(
+      locationRequest,
+      _textMessage(id: 94, isFromOffline: false),
+    );
+    expect((await locationFuture).messageId, 94);
+
+    await harness.close();
+  });
 
   test('loads installed sticker sets and custom emoji documents', () async {
     final harness = _Harness();
@@ -1679,8 +2284,10 @@ void main() {
         chatId: const ChatId(55),
         text: 'translated text',
         idempotencyKey: 'send-1',
+        messageThreadId: 42,
       );
       final send = await harness.requestAt(0, 'sendMessage');
+      expect(send.body['topic_id'], 42);
       final options = send.body['options'] as Map<String, dynamic>;
       final content =
           send.body['input_message_content'] as Map<String, dynamic>;
@@ -1728,6 +2335,136 @@ void main() {
     },
   );
 
+  test('scheduled text uses TDLib scheduling state', () async {
+    final harness = _Harness();
+    await harness.start();
+
+    final scheduleAt = DateTime.now().toUtc().add(const Duration(minutes: 10));
+    final sendFuture = harness.client.sendScheduledText(
+      chatId: const ChatId(55),
+      text: 'send later',
+      idempotencyKey: 'scheduled-1',
+      scheduleAt: scheduleAt,
+      messageThreadId: 42,
+    );
+    final send = await harness.requestAt(0, 'sendMessage');
+    expect(send.body['topic_id'], 42);
+    final options = send.body['options'] as Map<String, dynamic>;
+    expect(options['scheduling_state'], {
+      '@type': 'messageSchedulingStateSendAtDate',
+      'send_date': scheduleAt.millisecondsSinceEpoch ~/ 1000,
+      'repeat_period': 0,
+    });
+    harness.respond(send, {
+      ..._textMessage(id: 900, isFromOffline: false),
+      '@type': 'message',
+      'sending_state': null,
+    });
+
+    expect((await sendFuture).messageId, 900);
+    await harness.close();
+  });
+
+  test('loads scheduled messages through TDLib', () async {
+    final harness = _Harness();
+    await harness.start();
+
+    final loadFuture = harness.client.loadScheduledMessages(
+      chatId: const ChatId(55),
+    );
+    final request = await harness.requestAt(0, 'getChatScheduledMessages');
+    expect(request.body['chat_id'], 55);
+    harness.respond(request, {
+      '@type': 'messages',
+      'total_count': 1,
+      'messages': [
+        {
+          ..._textMessage(id: 901, isFromOffline: false),
+          'chat_id': 55,
+          'scheduling_state': {
+            '@type': 'messageSchedulingStateSendAtDate',
+            'send_date': 1_900_000_000,
+            'repeat_period': 0,
+          },
+        },
+      ],
+    });
+
+    final scheduled = await loadFuture;
+    expect(scheduled, hasLength(1));
+    expect(scheduled.single.message.messageId, 901);
+    expect(
+      scheduled.single.scheduledAt,
+      DateTime.fromMillisecondsSinceEpoch(1_900_000_000 * 1000),
+    );
+    expect(scheduled.single.sendWhenOnline, isFalse);
+    await harness.close();
+  });
+
+  test('send-when-online uses TDLib scheduling state', () async {
+    final harness = _Harness();
+    await harness.start();
+
+    final sendFuture = harness.client.sendWhenOnlineText(
+      chatId: const ChatId(55),
+      text: 'when you are online',
+      idempotencyKey: 'online-1',
+    );
+    final send = await harness.requestAt(0, 'sendMessage');
+    final options = send.body['options'] as Map<String, dynamic>;
+    expect(options['scheduling_state'], {
+      '@type': 'messageSchedulingStateSendWhenOnline',
+    });
+    harness.respond(send, {
+      ..._textMessage(id: 902, isFromOffline: false),
+      '@type': 'message',
+      'sending_state': null,
+    });
+
+    expect((await sendFuture).messageId, 902);
+    await harness.close();
+  });
+
+  test('silent text disables notifications in TDLib send options', () async {
+    final harness = _Harness();
+    await harness.start();
+
+    final sendFuture = harness.client.sendSilentlyText(
+      chatId: const ChatId(55),
+      text: 'quiet message',
+      idempotencyKey: 'silent-1',
+    );
+    final send = await harness.requestAt(0, 'sendMessage');
+    final options = send.body['options'] as Map<String, dynamic>;
+    expect(options['disable_notification'], isTrue);
+    expect(options['scheduling_state'], isNull);
+    harness.respond(send, {
+      ..._textMessage(id: 903, isFromOffline: false),
+      '@type': 'message',
+      'sending_state': null,
+    });
+
+    expect((await sendFuture).messageId, 903);
+    await harness.close();
+  });
+
+  test('cancels a scheduled message through TDLib', () async {
+    final harness = _Harness();
+    await harness.start();
+
+    final cancelFuture = harness.client.cancelScheduledMessage(
+      chatId: const ChatId(55),
+      messageId: 903,
+    );
+    final request = await harness.requestAt(0, 'deleteMessages');
+    expect(request.body['chat_id'], 55);
+    expect(request.body['message_ids'], [903]);
+    expect(request.body['revoke'], isTrue);
+    harness.respond(request, {'@type': 'ok'});
+    await cancelFuture;
+    await harness.close();
+  });
+
   test(
     'reply, edit, delete, and forward use the pinned TDLib JSON contract',
     () async {
@@ -1738,6 +2475,7 @@ void main() {
         chatId: const ChatId(55),
         replyToMessageId: 70,
         text: 'reply text',
+        messageThreadId: 42,
         idempotencyKey: 'reply-1',
       );
       final reply = await harness.requestAt(0, 'sendMessage');
@@ -1748,6 +2486,7 @@ void main() {
         'checklist_task_id': 0,
         'poll_option_id': '',
       });
+      expect(reply.body['topic_id'], 42);
       final replyOptions = reply.body['options'] as Map<String, dynamic>;
       harness.respond(reply, {
         ..._textMessage(id: -71, isFromOffline: false),
@@ -1784,12 +2523,27 @@ void main() {
       harness.respond(edit, _textMessage(id: 701, isFromOffline: false));
       await editFuture;
 
+      final captionFuture = harness.client.editCaption(
+        chatId: const ChatId(55),
+        messageId: 701,
+        caption: 'edited caption',
+      );
+      final captionEdit = await harness.requestAt(2, 'editMessageCaption');
+      expect(captionEdit.body['chat_id'], 55);
+      expect(captionEdit.body['message_id'], 701);
+      expect(
+        (captionEdit.body['caption'] as Map<String, dynamic>)['text'],
+        'edited caption',
+      );
+      harness.respond(captionEdit, _textMessage(id: 701, isFromOffline: false));
+      await captionFuture;
+
       final deleteFuture = harness.client.deleteMessage(
         chatId: const ChatId(55),
         messageId: 701,
         revoke: true,
       );
-      final delete = await harness.requestAt(2, 'deleteMessages');
+      final delete = await harness.requestAt(3, 'deleteMessages');
       expect(delete.body['message_ids'], [701]);
       expect(delete.body['revoke'], isTrue);
       harness.respond(delete, {'@type': 'ok'});
@@ -1800,7 +2554,7 @@ void main() {
         messageId: 701,
         pinned: true,
       );
-      final pin = await harness.requestAt(3, 'pinChatMessage');
+      final pin = await harness.requestAt(4, 'pinChatMessage');
       expect(pin.body['chat_id'], 55);
       expect(pin.body['message_id'], 701);
       expect(pin.body['disable_notification'], isFalse);
@@ -1813,7 +2567,7 @@ void main() {
         messageId: 701,
         pinned: false,
       );
-      final unpin = await harness.requestAt(4, 'unpinChatMessage');
+      final unpin = await harness.requestAt(5, 'unpinChatMessage');
       expect(unpin.body['chat_id'], 55);
       expect(unpin.body['message_id'], 701);
       harness.respond(unpin, {'@type': 'ok'});
@@ -1824,7 +2578,7 @@ void main() {
         messageId: 702,
         toChatId: const ChatId(99),
       );
-      final forward = await harness.requestAt(5, 'forwardMessages');
+      final forward = await harness.requestAt(6, 'forwardMessages');
       expect(forward.body['chat_id'], 99);
       expect(forward.body['from_chat_id'], 55);
       expect(forward.body['message_ids'], [702]);
@@ -2642,6 +3396,149 @@ void main() {
     await harness.close();
   });
 
+  test('loads and saves chat drafts through TDLib', () async {
+    final harness = _Harness();
+    await harness.start();
+
+    final loadFuture = harness.client.loadChatDraft(chatId: const ChatId(55));
+    final getChat = await harness.nextRequest('getChat');
+    harness.respond(getChat, {
+      '@type': 'chat',
+      'id': 55,
+      'draft_message': {
+        '@type': 'draftMessage',
+        'input_message_text': {
+          '@type': 'inputMessageText',
+          'text': {
+            '@type': 'formattedText',
+            'text': 'saved draft',
+            'entities': [],
+          },
+        },
+      },
+    });
+    expect((await loadFuture)?.text, 'saved draft');
+
+    final saveFuture = harness.client.saveChatDraft(
+      chatId: const ChatId(55),
+      text: 'new draft',
+      messageThreadId: 42,
+    );
+    final save = await harness.nextRequest('setChatDraftMessage');
+    expect(save.body['topic_id'], {
+      '@type': 'messageTopicForum',
+      'forum_topic_id': 42,
+    });
+    final draft = save.body['draft_message'] as Map<String, dynamic>;
+    final input = draft['input_message_text'] as Map<String, dynamic>;
+    final formatted = input['text'] as Map<String, dynamic>;
+    expect(formatted['text'], 'new draft');
+    harness.respond(save, {'@type': 'ok'});
+    await saveFuture;
+    final updates = <TelegramChatDraftUpdate>[];
+    final subscription = harness.client.updates
+        .where((update) => update is TelegramChatDraftUpdate)
+        .cast<TelegramChatDraftUpdate>()
+        .listen(updates.add);
+    harness.update({
+      '@type': 'updateChatDraftMessage',
+      'chat_id': 55,
+      'draft_message': null,
+      'positions': <Object?>[],
+    });
+    await _waitUntil(() => updates.length == 1);
+    expect(updates.single.text, isEmpty);
+    await subscription.cancel();
+    await harness.close();
+  });
+
+  test('loads and terminates active Telegram sessions', () async {
+    final harness = _Harness();
+    await harness.start();
+    final sessionsFuture = harness.client.loadActiveSessions();
+    final request = await harness.requestAt(0, 'getActiveSessions');
+    harness.respond(request, {
+      '@type': 'sessions',
+      'sessions': [
+        {
+          '@type': 'session',
+          'id': 22,
+          'application_name': 'Crossgram',
+          'application_version': '1.0.0',
+          'device_model': 'Desktop',
+          'platform': 'Windows',
+          'system_version': '11',
+          'last_active_date': 1700000000,
+          'is_current': false,
+          'ip': '192.0.2.4',
+          'country': 'ID',
+        },
+        {
+          '@type': 'session',
+          'id': 11,
+          'application_name': 'Telegram',
+          'application_version': '11.0',
+          'device_model': 'Phone',
+          'platform': 'Android',
+          'system_version': '15',
+          'last_active_date': 1690000000,
+          'is_current': true,
+        },
+      ],
+    });
+    final sessions = await sessionsFuture;
+    expect(sessions.map((session) => session.id), [11, 22]);
+    expect(sessions.first.isCurrent, isTrue);
+    expect(sessions.last.ipAddress, '192.0.2.4');
+
+    final terminateFuture = harness.client.terminateSession(sessionId: 22);
+    final terminate = await harness.nextRequest('terminateSession');
+    expect(terminate.body['session_id'], 22);
+    harness.respond(terminate, {'@type': 'ok'});
+    await terminateFuture;
+    await harness.close();
+  });
+
+  test('bulk delete sends unique valid message ids to TDLib', () async {
+    final harness = _Harness();
+    await harness.start();
+    final deleteFuture = harness.client.deleteMessages(
+      chatId: ChatId(55),
+      messageIds: [8, 8, 0, 9],
+      revoke: true,
+    );
+    final delete = await harness.requestAt(0, 'deleteMessages');
+    expect(delete.body['chat_id'], 55);
+    expect(delete.body['message_ids'], [8, 9]);
+    expect(delete.body['revoke'], isTrue);
+    harness.respond(delete, {'@type': 'ok'});
+    await deleteFuture;
+    await harness.close();
+  });
+
+  test('bulk forward sends the complete message id list to TDLib', () async {
+    final harness = _Harness();
+    await harness.start();
+    final forwardFuture = harness.client.forwardMessages(
+      fromChatId: ChatId(55),
+      messageIds: [8, 8, 9],
+      toChatId: ChatId(77),
+    );
+    final forward = await harness.requestAt(0, 'forwardMessages');
+    expect(forward.body['chat_id'], 77);
+    expect(forward.body['from_chat_id'], 55);
+    expect(forward.body['message_ids'], [8, 9]);
+    harness.respond(forward, {
+      '@type': 'messages',
+      'messages': [
+        {'@type': 'message', 'id': 108},
+        {'@type': 'message', 'id': 109},
+      ],
+    });
+    await forwardFuture;
+    await harness.close();
+  });
+
   test(
     'getMe maps actual TDLib identity and destroy uses injected owner',
     () async {
@@ -2664,6 +3561,350 @@ void main() {
       expect(harness.destroyer.calls, 1);
     },
   );
+
+  test('updates the authenticated Telegram profile through TDLib', () async {
+    final harness = _Harness();
+    await harness.start();
+    final updateFuture = harness.client.updateMyProfile(
+      firstName: ' Sanova ',
+      lastName: ' User ',
+      bio: ' Cross-platform Telegram client ',
+    );
+    final setName = await harness.requestAt(0, 'setName');
+    expect(setName.body['first_name'], 'Sanova');
+    expect(setName.body['last_name'], 'User');
+    harness.respond(setName, {'@type': 'ok'});
+    final setBio = await harness.requestAt(1, 'setBio');
+    expect(setBio.body['bio'], 'Cross-platform Telegram client');
+    harness.respond(setBio, {'@type': 'ok'});
+    await updateFuture;
+    await harness.close();
+  });
+
+  test(
+    'leaves a Telegram chat through the explicit membership action',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      final leaveFuture = harness.client.leaveChat(chatId: ChatId(777));
+      final leave = await harness.requestAt(0, 'leaveChat');
+      expect(leave.body['chat_id'], 777);
+      harness.respond(leave, {'@type': 'ok'});
+      await leaveFuture;
+      await harness.close();
+    },
+  );
+
+  test(
+    'joins a Telegram chat through the explicit membership action',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      final joinFuture = harness.client.joinChat(chatId: ChatId(778));
+      final join = await harness.requestAt(0, 'joinChat');
+      expect(join.body['chat_id'], 778);
+      harness.respond(join, {'@type': 'ok'});
+      final refresh = await harness.requestAt(1, 'getChat');
+      expect(refresh.body['chat_id'], 778);
+      harness.respond(refresh, {
+        '@type': 'chat',
+        'id': 778,
+        'title': 'Joined chat',
+        'type': {
+          '@type': 'chatTypeSupergroup',
+          'supergroup_id': 99,
+          'is_channel': false,
+        },
+        'positions': <Object?>[],
+      });
+      await joinFuture;
+      await harness.close();
+    },
+  );
+
+  test('joins a Telegram chat through an invite link', () async {
+    final harness = _Harness();
+    await harness.start();
+    final joinFuture = harness.client.joinChatByInviteLink(
+      inviteLink: '  https://t.me/+example  ',
+    );
+    final join = await harness.requestAt(0, 'joinChatByInviteLink');
+    expect(join.body['invite_link'], 'https://t.me/+example');
+    harness.respond(join, {'@type': 'chat', 'id': 779});
+    final refresh = await harness.requestAt(1, 'getChat');
+    expect(refresh.body['chat_id'], 779);
+    harness.respond(refresh, {
+      '@type': 'chat',
+      'id': 779,
+      'title': 'Invite chat',
+      'type': {
+        '@type': 'chatTypeSupergroup',
+        'supergroup_id': 100,
+        'is_channel': false,
+      },
+      'positions': <Object?>[],
+    });
+    await joinFuture;
+    await harness.close();
+  });
+
+  test('loads Telegram group members with authoritative roles', () async {
+    final harness = _Harness();
+    await harness.start();
+    final membersFuture = harness.client.loadChatMembers(
+      chatId: ChatId(780),
+      limit: 10,
+    );
+    final getChat = await harness.requestAt(0, 'getChat');
+    harness.respond(getChat, {
+      '@type': 'chat',
+      'id': 780,
+      'title': 'Members',
+      'type': {
+        '@type': 'chatTypeSupergroup',
+        'supergroup_id': 101,
+        'is_channel': false,
+      },
+      'positions': <Object?>[],
+    });
+    final list = await harness.nextRequest('getSupergroupMembers');
+    expect(list.body['supergroup_id'], 101);
+    expect(list.body['limit'], 10);
+    harness.respond(list, {
+      '@type': 'chatMembers',
+      'total_count': 1,
+      'members': [
+        {
+          '@type': 'chatMember',
+          'member_id': {'@type': 'messageSenderUser', 'user_id': 55},
+          'status': {'@type': 'chatMemberStatusMember'},
+        },
+      ],
+    });
+    final getUser = await harness.nextRequest('getUser');
+    harness.respond(getUser, {
+      '@type': 'user',
+      'id': 55,
+      'first_name': 'Ada',
+      'last_name': 'Lovelace',
+      'username': 'ada',
+    });
+    final getMember = await harness.nextRequest('getChatMember');
+    expect(getMember.body['chat_id'], 780);
+    harness.respond(getMember, {
+      '@type': 'chatMember',
+      'status': {'@type': 'chatMemberStatusAdministrator'},
+    });
+    final members = await membersFuture;
+    expect(members, hasLength(1));
+    expect(members.single.displayName, 'Ada Lovelace');
+    expect(members.single.username, 'ada');
+    expect(members.single.role, TelegramChatMemberRole.administrator);
+    await harness.close();
+  });
+
+  test(
+    'guards member moderation by TDLib admin rights and maps ban status',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      final canManageFuture = harness.client.canManageChatMembers(
+        chatId: ChatId(781),
+      );
+      final getMe = await harness.requestAt(0, 'getMe');
+      harness.respond(getMe, {
+        '@type': 'user',
+        'id': 10,
+        'first_name': 'Owner',
+        'last_name': '',
+      });
+      final getMember = await harness.nextRequest('getChatMember');
+      harness.respond(getMember, {
+        '@type': 'chatMember',
+        'status': {
+          '@type': 'chatMemberStatusAdministrator',
+          'rights': {'can_restrict_members': true},
+        },
+      });
+      expect(await canManageFuture, isTrue);
+
+      final requestCountBeforePromotionCheck = harness.native.sent.length;
+      final canPromoteFuture = harness.client.canPromoteChatMembers(
+        chatId: ChatId(781),
+      );
+      final promoteCheck = await harness.nextRequest(
+        'getChatMember',
+        afterIndex: requestCountBeforePromotionCheck,
+      );
+      harness.respond(promoteCheck, {
+        '@type': 'chatMember',
+        'status': {
+          '@type': 'chatMemberStatusAdministrator',
+          'rights': {'can_promote_members': true},
+        },
+      });
+      expect(await canPromoteFuture, isTrue);
+
+      final promoteFuture = harness.client.promoteChatMember(
+        chatId: ChatId(781),
+        userId: 55,
+        rights: const TelegramChatMemberAdminRights(canInviteUsers: true),
+      );
+      final promote = await harness.nextRequest('setChatMemberStatus');
+      expect(promote.body['status']['@type'], 'chatMemberStatusAdministrator');
+      expect(promote.body['status']['rights']['can_invite_users'], isTrue);
+      harness.respond(promote, {'@type': 'ok'});
+      await promoteFuture;
+
+      final requestCountBeforeBan = harness.native.sent.length;
+      final banFuture = harness.client.banChatMember(
+        chatId: ChatId(781),
+        userId: 55,
+      );
+      final ban = await harness.nextRequest(
+        'setChatMemberStatus',
+        afterIndex: requestCountBeforeBan,
+      );
+      expect(ban.body['chat_id'], 781);
+      expect(ban.body['member_id']['user_id'], 55);
+      expect(ban.body['status']['@type'], 'chatMemberStatusBanned');
+      harness.respond(ban, {'@type': 'ok'});
+      await banFuture;
+      final requestCountBeforeRestrict = harness.native.sent.length;
+      final restrictFuture = harness.client.restrictChatMember(
+        chatId: ChatId(781),
+        userId: 55,
+      );
+      final restrict = await harness.nextRequest(
+        'setChatMemberStatus',
+        afterIndex: requestCountBeforeRestrict,
+      );
+      expect(restrict.body['status']['@type'], 'chatMemberStatusRestricted');
+      expect(restrict.body['status']['is_member'], isTrue);
+      expect(
+        restrict.body['status']['permissions']['can_send_basic_messages'],
+        isFalse,
+      );
+      harness.respond(restrict, {'@type': 'ok'});
+      await restrictFuture;
+      await harness.close();
+    },
+  );
+
+  test('manages Telegram invite links with invite rights', () async {
+    final harness = _Harness();
+    await harness.start();
+    final canManageFuture = harness.client.canManageInviteLinks(
+      chatId: ChatId(782),
+    );
+    final getMe = await harness.requestAt(0, 'getMe');
+    harness.respond(getMe, {
+      '@type': 'user',
+      'id': 10,
+      'first_name': 'Owner',
+      'last_name': '',
+    });
+    final member = await harness.nextRequest('getChatMember');
+    harness.respond(member, {
+      '@type': 'chatMember',
+      'status': {
+        '@type': 'chatMemberStatusAdministrator',
+        'rights': {'can_invite_users': true},
+      },
+    });
+    expect(await canManageFuture, isTrue);
+
+    final linksFuture = harness.client.loadInviteLinks(chatId: ChatId(782));
+    final linksRequest = await harness.nextRequest('getChatInviteLinks');
+    expect(linksRequest.body['creator_user_id'], 10);
+    harness.respond(linksRequest, {
+      '@type': 'chatInviteLinks',
+      'invite_links': [
+        {
+          '@type': 'chatInviteLink',
+          'invite_link': 'https://t.me/+abc',
+          'name': 'Public',
+          'member_limit': 0,
+          'creates_join_request': false,
+          'is_revoked': false,
+        },
+      ],
+    });
+    expect((await linksFuture).single.link, 'https://t.me/+abc');
+
+    final createFuture = harness.client.createInviteLink(
+      chatId: ChatId(782),
+      name: 'Review first',
+      createsJoinRequest: true,
+    );
+    final createRequest = await harness.nextRequest('createChatInviteLink');
+    expect(createRequest.body['creates_join_request'], isTrue);
+    harness.respond(createRequest, {
+      '@type': 'chatInviteLink',
+      'invite_link': 'https://t.me/+review',
+      'name': 'Review first',
+      'member_limit': 0,
+      'creates_join_request': true,
+      'is_revoked': false,
+    });
+    expect((await createFuture).link, 'https://t.me/+review');
+
+    final revokeFuture = harness.client.revokeInviteLink(
+      chatId: ChatId(782),
+      inviteLink: 'https://t.me/+abc',
+    );
+    final revokeRequest = await harness.nextRequest('revokeChatInviteLink');
+    expect(revokeRequest.body['invite_link'], 'https://t.me/+abc');
+    harness.respond(revokeRequest, {'@type': 'ok'});
+    await revokeFuture;
+    await harness.close();
+  });
+
+  test('loads and processes Telegram chat join requests', () async {
+    final harness = _Harness();
+    await harness.start();
+    final requestsFuture = harness.client.loadJoinRequests(
+      chatId: ChatId(783),
+      limit: 10,
+    );
+    final list = await harness.nextRequest('getChatJoinRequests');
+    expect(list.body['chat_id'], 783);
+    expect(list.body['limit'], 10);
+    harness.respond(list, {
+      '@type': 'chatJoinRequests',
+      'requests': [
+        {
+          '@type': 'chatJoinRequest',
+          'user_id': 66,
+          'date': 1700000000,
+          'bio': 'Please let me in',
+          'invite_link': 'https://t.me/+abc',
+        },
+      ],
+    });
+    final user = await harness.nextRequest('getUser');
+    harness.respond(user, {
+      '@type': 'user',
+      'id': 66,
+      'first_name': 'Grace',
+      'last_name': 'Hopper',
+    });
+    final request = (await requestsFuture).single;
+    expect(request.displayName, 'Grace Hopper');
+    expect(request.bio, 'Please let me in');
+
+    final processFuture = harness.client.processJoinRequest(
+      chatId: ChatId(783),
+      userId: 66,
+      approve: true,
+    );
+    final process = await harness.nextRequest('processChatJoinRequest');
+    expect(process.body['user_id'], 66);
+    expect(process.body['approve'], isTrue);
+    harness.respond(process, {'@type': 'ok'});
+    await processFuture;
+    await harness.close();
+  });
 }
 
 Map<String, dynamic> _story({required int id}) => {

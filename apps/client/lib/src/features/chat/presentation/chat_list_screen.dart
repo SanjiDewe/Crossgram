@@ -90,6 +90,8 @@ enum TelegramChatListAction {
   mute,
   unmute,
   clearHistory,
+  leave,
+  join,
 }
 
 final class _FocusChatSearchIntent extends Intent {
@@ -126,6 +128,7 @@ class ChatListScreen extends StatelessWidget {
     this.chatBuilder,
     this.onLoadMoreChats,
     this.onSearchChats,
+    this.onJoinInviteLink,
     this.onLoadMoreSearchResults,
     this.onSearchFilterChanged,
     this.onSearchChatTypeChanged,
@@ -153,6 +156,7 @@ class ChatListScreen extends StatelessWidget {
   chatBuilder;
   final VoidCallback? onLoadMoreChats;
   final ValueChanged<String>? onSearchChats;
+  final Future<void> Function(String inviteLink)? onJoinInviteLink;
   final ValueChanged<TelegramMessageSearchFilter>? onSearchFilterChanged;
   final ValueChanged<TelegramMessageSearchChatType>? onSearchChatTypeChanged;
   final ValueChanged<DateTimeRange?>? onSearchDateRangeChanged;
@@ -237,6 +241,7 @@ class ChatListScreen extends StatelessWidget {
               chatBuilder: chatBuilder,
               onLoadMoreChats: onLoadMoreChats,
               onSearchChats: onSearchChats,
+              onJoinInviteLink: onJoinInviteLink,
               onSearchFilterChanged: onSearchFilterChanged,
               onSearchChatTypeChanged: onSearchChatTypeChanged,
               onSearchDateRangeChanged: onSearchDateRangeChanged,
@@ -333,6 +338,7 @@ class _ConnectedChatList extends StatefulWidget {
     this.chatBuilder,
     this.onLoadMoreChats,
     this.onSearchChats,
+    this.onJoinInviteLink,
     this.onSearchFilterChanged,
     this.onSearchChatTypeChanged,
     this.onSearchDateRangeChanged,
@@ -353,6 +359,7 @@ class _ConnectedChatList extends StatefulWidget {
   chatBuilder;
   final VoidCallback? onLoadMoreChats;
   final ValueChanged<String>? onSearchChats;
+  final Future<void> Function(String inviteLink)? onJoinInviteLink;
   final ValueChanged<TelegramMessageSearchFilter>? onSearchFilterChanged;
   final ValueChanged<TelegramMessageSearchChatType>? onSearchChatTypeChanged;
   final ValueChanged<DateTimeRange?>? onSearchDateRangeChanged;
@@ -716,6 +723,32 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     _ChatSearchScope.voice => 'Voice',
   };
 
+  Future<void> _joinInviteLink(String rawInviteLink) async {
+    final callback = widget.onJoinInviteLink;
+    if (callback == null) return;
+    try {
+      await callback(rawInviteLink.trim());
+      if (mounted) {
+        _searchController.clear();
+        setState(() => _searchQuery = '');
+      }
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(appLocalizationsOf(context).chatActionFailed)),
+        );
+      }
+    }
+  }
+
+  static bool _looksLikeInviteLink(String value) {
+    final normalized = value.trim().toLowerCase();
+    return normalized.startsWith('https://t.me/+') ||
+        normalized.startsWith('https://t.me/joinchat/') ||
+        normalized.startsWith('t.me/+') ||
+        normalized.startsWith('t.me/joinchat/');
+  }
+
   Future<void> _openSearchSenderFilter(AppLocalizations l10n) async {
     final controller = TextEditingController(text: _searchSenderQuery ?? '');
     final value = await showDialog<String>(
@@ -797,9 +830,11 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     required Future<void> Function(ChatThreadPresentation thread, int folderId)?
     onRemoveChatFromFolder,
   }) {
+    final colors = Theme.of(context).colorScheme;
     final state = widget.state;
     final searching = _searchQuery.trim().isNotEmpty;
     Widget buildThreadRow(ChatThreadPresentation thread) {
+      final hasDraft = thread.summary.draftText?.trim().isNotEmpty ?? false;
       final selected =
           isDesktop && thread.summary.chatId == selectedThread?.summary.chatId;
       return _ChatListRow(
@@ -831,6 +866,9 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
             _threadPreview(thread, l10n),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            style: hasDraft
+                ? TextStyle(color: colors.error, fontWeight: FontWeight.w600)
+                : null,
           ),
           trailing: _chatRowTrailing(context, thread.summary),
           onTap: () => _openThread(context, thread, isDesktop),
@@ -960,25 +998,36 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                     ),
               isDense: true,
               filled: true,
-              fillColor: const Color(0xFFE7E7E7),
+              fillColor: colors.surfaceContainerHighest,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(24),
                 borderSide: BorderSide.none,
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(24),
                 borderSide: BorderSide.none,
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(22),
-                borderSide: const BorderSide(
-                  color: Color(0xFF2AABEE),
-                  width: 1.2,
-                ),
+                borderRadius: BorderRadius.circular(24),
+                borderSide: BorderSide(color: colors.primary, width: 1.2),
               ),
             ),
           ),
         ),
+        if (_looksLikeInviteLink(_searchQuery) &&
+            widget.onJoinInviteLink != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: TextButton.icon(
+                key: const ValueKey<String>('join-invite-link'),
+                onPressed: () => _joinInviteLink(_searchQuery),
+                icon: const Icon(Icons.group_add_outlined),
+                label: Text(l10n.joinChat),
+              ),
+            ),
+          ),
         if (_showSearchFilters)
           SizedBox(
             height: 38,
@@ -994,12 +1043,12 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                       label: Text(_searchScopeLabel(scope)),
                       selected: _searchScope == scope,
                       showCheckmark: false,
-                      selectedColor: const Color(0xFF2AABEE),
-                      backgroundColor: const Color(0xFFE2E2E2),
+                      selectedColor: colors.primary,
+                      backgroundColor: colors.surfaceContainerHighest,
                       labelStyle: TextStyle(
                         color: _searchScope == scope
-                            ? Colors.white
-                            : const Color(0xFF4A4A4A),
+                            ? colors.onPrimary
+                            : colors.onSurfaceVariant,
                         fontWeight: FontWeight.w600,
                       ),
                       visualDensity: VisualDensity.compact,
@@ -1188,14 +1237,18 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (summary.isPinned)
-              Icon(Icons.push_pin, size: 14, color: Colors.grey.shade600),
+              Icon(
+                Icons.push_pin,
+                size: 14,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             if (summary.isMuted)
               Padding(
                 padding: const EdgeInsets.only(left: 4),
                 child: Icon(
                   Icons.notifications_off_outlined,
                   size: 14,
-                  color: Colors.grey.shade600,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             if (hasBadge)
@@ -1283,6 +1336,14 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                 ? TelegramChatListAction.unmute
                 : TelegramChatListAction.mute,
             TelegramChatListAction.clearHistory,
+            if (thread.summary.kind == TelegramChatKind.basicGroup ||
+                thread.summary.kind == TelegramChatKind.supergroup ||
+                thread.summary.kind == TelegramChatKind.channel)
+              if (thread.searchResultKind == ChatSearchResultKind.chats &&
+                  !thread.summary.isInChatList)
+                TelegramChatListAction.join
+              else
+                TelegramChatListAction.leave,
           ];
     final action = await showMenu<Object>(
       context: context,
@@ -1420,6 +1481,28 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
         thread,
         TelegramChatListAction.clearHistory,
       );
+    } else if (action == TelegramChatListAction.leave) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(appLocalizationsOf(context).leaveChatTitle),
+          content: Text(appLocalizationsOf(context).leaveChatExplanation),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(appLocalizationsOf(context).cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(appLocalizationsOf(context).leaveChat),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
+      await _runListAction(context, thread, TelegramChatListAction.leave);
+    } else if (action == TelegramChatListAction.join) {
+      await _runListAction(context, thread, TelegramChatListAction.join);
     } else if (action is TelegramChatListAction) {
       await _runListAction(context, thread, action);
     }
@@ -1532,6 +1615,8 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     TelegramChatListAction.mute => l10n.muteChat,
     TelegramChatListAction.unmute => l10n.unmuteChat,
     TelegramChatListAction.clearHistory => l10n.clearChatHistory,
+    TelegramChatListAction.leave => l10n.leaveChat,
+    TelegramChatListAction.join => l10n.joinChat,
   };
 
   static IconData _chatActionIcon(TelegramChatListAction action) =>
@@ -1545,6 +1630,8 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
         TelegramChatListAction.mute => Icons.notifications_off_outlined,
         TelegramChatListAction.unmute => Icons.notifications_active_outlined,
         TelegramChatListAction.clearHistory => Icons.delete_sweep_outlined,
+        TelegramChatListAction.leave => Icons.exit_to_app_outlined,
+        TelegramChatListAction.join => Icons.group_add_outlined,
       };
 
   static String _initials(String title) {
@@ -1591,6 +1678,8 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
       TelegramMediaKind.voiceNote => l10n.mediaVoiceMessage,
       TelegramMediaKind.animation => l10n.mediaAnimation,
       TelegramMediaKind.sticker => 'Sticker',
+      TelegramMediaKind.contact => 'Contact',
+      TelegramMediaKind.location => 'Location',
     };
   }
 
@@ -1599,6 +1688,9 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     AppLocalizations l10n,
   ) {
     final summary = thread.summary;
+    if (summary.draftText case final draft? when draft.trim().isNotEmpty) {
+      return 'Draft: ${draft.trim()}';
+    }
     if (thread.messages.isNotEmpty &&
         (summary.lastMessageId == null ||
             thread.messages.last.identity.messageId == summary.lastMessageId)) {
@@ -1616,6 +1708,8 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
       TelegramMediaKind.voiceNote => l10n.mediaVoiceMessage,
       TelegramMediaKind.animation => l10n.mediaAnimation,
       TelegramMediaKind.sticker => 'Sticker',
+      TelegramMediaKind.contact => 'Contact',
+      TelegramMediaKind.location => 'Location',
       null => l10n.noMessages,
     };
   }
@@ -1642,11 +1736,12 @@ final class _ChatListRowState extends State<_ChatListRow> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final background = widget.selected
-        ? const Color(0xFFDCECF9)
+        ? colors.primaryContainer
         : _hovered
-        ? const Color(0xFFE9E9E9)
-        : Colors.transparent;
+        ? colors.surfaceContainerHighest
+        : colors.surface;
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
@@ -1659,10 +1754,10 @@ final class _ChatListRowState extends State<_ChatListRow> {
           curve: Curves.easeOut,
           decoration: BoxDecoration(
             color: background,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(12),
             child: Material(color: Colors.transparent, child: widget.child),
           ),
         ),

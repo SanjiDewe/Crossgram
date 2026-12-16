@@ -118,6 +118,7 @@ final class VoiceTelegramClient implements TelegramClientPort {
     required ChatId chatId,
     required String text,
     required String idempotencyKey,
+    int? messageThreadId,
   }) async {
     sent.add((chatId: chatId, text: text, key: idempotencyKey));
     if (sendError case final error?) throw error;

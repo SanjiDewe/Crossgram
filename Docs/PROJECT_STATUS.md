@@ -1,6 +1,9 @@
 # Crossgram Project Status
 
-Updated: 14 December 2026 (Asia/Jakarta)
+Updated: 16 December 2026 (Asia/Jakarta)
+
+Checkpoint branch: `repair-ui/ux-crossgram`. The local UI/UX repair set is
+being finalized here before the next credentialed Windows E2E run.
 
 This is the English-language index for the current repository state. Historical
 audits and superseded planning documents are kept locally under `docs/artifak/`
@@ -60,6 +63,19 @@ Telegram-native interactions. Platform-specific build and runtime evidence is
 still required for each target. Calls, stories, Telegram-native payments, Web
 Apps, and secret chats remain subject to their documented capability and E2E
 gates; contracts or UI models alone do not make them complete.
+
+The current checkpoint also includes source-derived Unigram parity work for the
+chat header/background/message surfaces, outgoing-vs-incoming sender layout,
+media download previews, composer attachment states, scheduled-message mode,
+and the location picker. The location picker requests Windows geolocation
+permission, reports measured accuracy, shows an interactive map preview, and
+sends the selected coordinate through TDLib. These changes still require a
+fresh authenticated Windows E2E capture.
+
+Local verification completed for this checkpoint includes targeted Flutter
+analysis, TDLib send/reconciliation tests, chat visual tests, and the desktop
+chat widget smoke test. CI workflow push filters now include
+`repair-ui/ux-crossgram` for the client quality and Windows build workflows.
 
 ## Documentation map
 

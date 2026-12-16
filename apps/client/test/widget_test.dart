@@ -253,6 +253,56 @@ void main() {
     expect(called, 1);
   });
 
+  testWidgets('keeps camera and sticker actions in the attachment menu', (
+    WidgetTester tester,
+  ) async {
+    var cameraCalls = 0;
+    var stickerCalls = 0;
+    var contactCalls = 0;
+    var locationCalls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Attachment actions',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [],
+          onCaptureMedia: () => cameraCalls++,
+          onOpenStickerPicker: () => stickerCalls++,
+          onSendContact: () => contactCalls++,
+          onSendLocation: () => locationCalls++,
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Attach media'));
+    await tester.pumpAndSettle();
+    expect(find.text('Camera'), findsOneWidget);
+    expect(find.text('Stickers and custom emoji'), findsOneWidget);
+
+    await tester.tap(find.text('Camera'));
+    expect(cameraCalls, 1);
+
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Attach media'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stickers and custom emoji'));
+    expect(stickerCalls, 1);
+
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Attach media'));
+    await tester.pumpAndSettle();
+    expect(find.text('Contact'), findsOneWidget);
+    expect(find.text('Location'), findsOneWidget);
+    await tester.tap(find.text('Contact'));
+    expect(contactCalls, 1);
+
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Attach media'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Location'));
+    expect(locationCalls, 1);
+  });
+
   testWidgets('labels TDLib readiness as connection, not user presence', (
     WidgetTester tester,
   ) async {
@@ -570,6 +620,39 @@ void main() {
     expect(searches.last, isEmpty);
   });
 
+  testWidgets('chat search offers invite-link joining for Telegram links', (
+    WidgetTester tester,
+  ) async {
+    String? joined;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatListScreen(
+          state: const ChatListPresentationState(
+            connectionState: TelegramConnectionState.ready,
+            account: TelegramAccount(userId: 10, displayName: 'QA'),
+          ),
+          onJoinInviteLink: (link) async => joined = link,
+        ),
+      ),
+    );
+
+    const searchKey = ValueKey<String>('chat-search-field');
+    await tester.enterText(find.byKey(searchKey), 'https://t.me/+example');
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('join-invite-link')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('join-invite-link')));
+    await tester.pumpAndSettle();
+
+    expect(joined, 'https://t.me/+example');
+    expect(
+      tester.widget<TextField>(find.byKey(searchKey)).controller?.text,
+      isEmpty,
+    );
+  });
+
   testWidgets('active translation exposes an explicit cancellation action', (
     WidgetTester tester,
   ) async {
@@ -860,6 +943,53 @@ void main() {
     expect(find.text('QA photo caption'), findsOneWidget);
   });
 
+  testWidgets('renders Telegram contacts and locations as message cards', (
+    WidgetTester tester,
+  ) async {
+    var openedLocations = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Shared items',
+          connectionState: TelegramConnectionState.ready,
+          onOpenLocation: (_) => openedLocations++,
+          messages: const [
+            LocalMessageState(
+              identity: MessageIdentity(chatId: ChatId(500), messageId: 601),
+              originalText: 'Ada Lovelace',
+              isOutgoing: false,
+              delivery: TelegramUpdateDelivery.synchronized,
+              messageThreadId: 42,
+              media: TelegramMediaAttachment(
+                kind: TelegramMediaKind.contact,
+                contactName: 'Ada Lovelace',
+                contactPhoneNumber: '+628123456789',
+              ),
+            ),
+            LocalMessageState(
+              identity: MessageIdentity(chatId: ChatId(500), messageId: 602),
+              originalText: '',
+              isOutgoing: false,
+              delivery: TelegramUpdateDelivery.synchronized,
+              media: TelegramMediaAttachment(
+                kind: TelegramMediaKind.location,
+                latitude: -6.2,
+                longitude: 106.8,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    expect(find.text('Ada Lovelace'), findsWidgets);
+    expect(find.text('Topic #42'), findsOneWidget);
+    expect(find.text('+628123456789'), findsOneWidget);
+    expect(find.text('-6.20000, 106.80000'), findsOneWidget);
+    await tester.tap(find.text('-6.20000, 106.80000'));
+    expect(openedLocations, 1);
+  });
+
   testWidgets('history loading and failure are distinct from an empty chat', (
     WidgetTester tester,
   ) async {
@@ -895,6 +1025,131 @@ void main() {
     expect(find.text('Could not load chat history.'), findsOneWidget);
     await tester.tap(find.text('Retry'));
     expect(retryCalls, 1);
+  });
+
+  testWidgets('renders invoice and paid media message cards', (
+    WidgetTester tester,
+  ) async {
+    var payCalls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Commerce QA',
+          connectionState: TelegramConnectionState.ready,
+          onPayInvoice: (_) => payCalls++,
+          messages: const [
+            LocalMessageState(
+              identity: MessageIdentity(chatId: ChatId(700), messageId: 1),
+              originalText: 'Premium item\nOne month\n500 USD',
+              isOutgoing: false,
+              delivery: TelegramUpdateDelivery.synchronized,
+              media: TelegramMediaAttachment(
+                kind: TelegramMediaKind.document,
+                invoiceTitle: 'Premium item',
+                invoiceDescription: 'One month',
+                invoiceCurrency: 'USD',
+                invoiceTotalAmount: 500,
+              ),
+            ),
+            LocalMessageState(
+              identity: MessageIdentity(chatId: ChatId(700), messageId: 2),
+              originalText: 'Paid media · 2 item(s)',
+              isOutgoing: false,
+              delivery: TelegramUpdateDelivery.synchronized,
+              media: TelegramMediaAttachment(
+                kind: TelegramMediaKind.document,
+                paidMediaCount: 2,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    expect(find.text('Premium item'), findsWidgets);
+    expect(find.text('One month'), findsOneWidget);
+    expect(find.text('5.0 USD'), findsOneWidget);
+    expect(find.text('Paid media · 2 item(s)'), findsWidgets);
+    await tester.tap(find.text('Pay'));
+    expect(payCalls, 1);
+  });
+
+  testWidgets('renders Telegram service messages as centered service bubbles', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Service QA',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [
+            LocalMessageState(
+              identity: MessageIdentity(chatId: ChatId(701), messageId: 1),
+              originalText: '',
+              isOutgoing: false,
+              delivery: TelegramUpdateDelivery.synchronized,
+              serviceMessage: TelegramServiceMessage(
+                kind: TelegramServiceMessageKind.screenshotTaken,
+                isCurrentUser: false,
+                text: 'A screenshot was taken',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    await tester.pump();
+    expect(find.text('A screenshot was taken'), findsOneWidget);
+  });
+
+  testWidgets('exposes the forum topics action from a chat header', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Forum QA',
+          chatKind: TelegramChatKind.supergroup,
+          connectionState: TelegramConnectionState.ready,
+          messages: const [],
+          onOpenForumTopics: () {},
+          onOpenScheduledMessages: () {},
+        ),
+      ),
+    );
+
+    expect(find.byTooltip('Forum topics'), findsOneWidget);
+    expect(find.byTooltip('Scheduled messages'), findsOneWidget);
+  });
+
+  testWidgets('collapses secondary header actions into compact overflow', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(400, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(400, 800)),
+          child: ChatScreen(
+            title: 'Compact chat',
+            connectionState: TelegramConnectionState.ready,
+            messages: const [],
+            onOpenSettings: () {},
+            onOpenNativeFeatures: () {},
+            onOpenForumTopics: () {},
+            onOpenScheduledMessages: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byIcon(Icons.more_vert), findsOneWidget);
+    expect(find.byTooltip('Forum topics'), findsNothing);
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    expect(find.text('Forum topics'), findsOneWidget);
   });
 
   testWidgets('older message pagination control is not shown', (
@@ -1240,7 +1495,7 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.byTooltip('Cancel selection'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.text('2 selected'), findsNothing);
     expect(find.byType(TextField), findsOneWidget);
@@ -1295,6 +1550,66 @@ void main() {
     expect(find.byTooltip('Copy selected messages'), findsNothing);
     await tester.tap(find.byTooltip('Cancel selection'));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('selection toolbar can delete selected messages in bulk', (
+    WidgetTester tester,
+  ) async {
+    const first = LocalMessageState(
+      identity: MessageIdentity(chatId: ChatId(42), messageId: 41),
+      originalText: 'First',
+      isOutgoing: false,
+      delivery: TelegramUpdateDelivery.live,
+    );
+    const second = LocalMessageState(
+      identity: MessageIdentity(chatId: ChatId(42), messageId: 42),
+      originalText: 'Second',
+      isOutgoing: false,
+      delivery: TelegramUpdateDelivery.live,
+    );
+    List<int>? deleted;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Bulk delete',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [first, second],
+          onDeleteSelectedMessages: (messages) async {
+            deleted = messages
+                .map((message) => message.identity.messageId)
+                .toList();
+          },
+        ),
+      ),
+    );
+    final firstGesture = tester.widget<GestureDetector>(
+      find
+          .descendant(
+            of: find.byKey(ValueKey<MessageIdentity>(first.identity)),
+            matching: find.byType(GestureDetector),
+          )
+          .first,
+    );
+    firstGesture.onLongPress!();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select message'));
+    await tester.pumpAndSettle();
+    final secondGesture = tester.widget<GestureDetector>(
+      find
+          .descendant(
+            of: find.byKey(ValueKey<MessageIdentity>(second.identity)),
+            matching: find.byType(GestureDetector),
+          )
+          .first,
+    );
+    secondGesture.onTap!();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Delete selected messages'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete selected messages?'), findsOneWidget);
+    await tester.tap(find.text('Delete selected messages').last);
+    await tester.pumpAndSettle();
+    expect(deleted, [41, 42]);
   });
 
   testWidgets('message menu exposes pin only when TDLib permits it', (
@@ -1449,5 +1764,36 @@ void main() {
     expect(find.text('Windows'), findsOneWidget);
     await tester.tap(find.text('Android'));
     expect(selected, [1]);
+  });
+
+  testWidgets('shows the Unigram-style schedule action from send long press', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Schedule',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [],
+          onSendText: (_) {},
+          onScheduleText: (_, _) async {},
+          onSendWhenOnlineText: (_) async {},
+          onSendSilentlyText: (_) async {},
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'send later');
+    await tester.pump();
+    await tester.longPress(find.byTooltip('Send message'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Schedule message'), findsOneWidget);
+    expect(find.text('Send when online'), findsOneWidget);
+    expect(find.text('Send without sound'), findsOneWidget);
+    await tester.tap(find.text('Send without sound'));
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      isEmpty,
+    );
   });
 }

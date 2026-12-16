@@ -57,6 +57,7 @@ abstract interface class TelegramClientPort {
     required ChatId chatId,
     required String text,
     required String idempotencyKey,
+    int? messageThreadId,
   });
 
   /// Resolves an uncertain send without transmitting the text again.

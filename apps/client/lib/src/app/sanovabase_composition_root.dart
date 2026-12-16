@@ -31,12 +31,14 @@ import '../features/voice_translation/application/voice_translation_controller.d
 import '../features/voice_translation/application/voice_translation_ports.dart';
 import '../features/voice_translation/infrastructure/backend_voice_translation_api.dart';
 import '../telegram/application/telegram_client_port.dart';
+import '../telegram/application/telegram_scheduled_message_port.dart';
 import '../telegram/application/telegram_identity_reader.dart';
 import '../telegram/application/telegram_message_actions_port.dart';
 import '../telegram/application/telegram_media_port.dart';
 import '../telegram/application/telegram_voice_note_recorder_port.dart';
 import '../telegram/application/telegram_incoming_message_notifier.dart';
 import '../telegram/application/telegram_send_reconciliation.dart';
+import '../telegram/domain/telegram_models.dart';
 import '../telegram/infrastructure/flutter_message_notification_port.dart';
 import '../telegram/infrastructure/telegram_calls_coordinator.dart';
 
@@ -239,6 +241,7 @@ final class SanovabaseCompositionRoot {
   Future<SafeTelegramSendResult> sendPlainText({
     required ChatId chatId,
     required String text,
+    int? messageThreadId,
   }) {
     final normalized = text.trim();
     if (normalized.isEmpty) {
@@ -249,7 +252,128 @@ final class SanovabaseCompositionRoot {
       chatId: chatId,
       text: text,
       idempotencyKey: _requestKey(),
+      messageThreadId: messageThreadId,
     );
+  }
+
+  Future<SafeTelegramSendResult> sendScheduledText({
+    required ChatId chatId,
+    required String text,
+    required DateTime scheduleAt,
+    int? messageThreadId,
+  }) async {
+    final scheduled = telegramClient;
+    if (scheduled is! TelegramScheduledMessagePort) {
+      throw StateError('Scheduled message sending is unavailable');
+    }
+    final idempotencyKey = _requestKey();
+    TelegramSendReceipt? receipt;
+    try {
+      receipt = await (scheduled as TelegramScheduledMessagePort)
+          .sendScheduledText(
+            chatId: chatId,
+            text: text,
+            idempotencyKey: idempotencyKey,
+            scheduleAt: scheduleAt,
+            messageThreadId: messageThreadId,
+          );
+    } on TelegramSendOutcomeUnknown {
+      // The TDLib request may have succeeded even when its confirmation timed
+      // out; resolve it through the same idempotency key before returning.
+    } on TelegramSendRejected {
+      // Resolve a rejected request through the authoritative local attempt.
+    }
+    if (receipt == null) {
+      return reconcileTextSend(
+        telegramClient: telegramClient,
+        chatId: chatId,
+        idempotencyKey: idempotencyKey,
+      );
+    }
+    if (receipt.chatId != chatId ||
+        receipt.idempotencyKey != idempotencyKey ||
+        receipt.messageId <= 0) {
+      throw StateError('TDLib returned an invalid scheduled message receipt');
+    }
+    return SafeTelegramSendResult.sent(receipt);
+  }
+
+  Future<SafeTelegramSendResult> sendWhenOnlineText({
+    required ChatId chatId,
+    required String text,
+    int? messageThreadId,
+  }) async {
+    final scheduled = telegramClient;
+    if (scheduled is! TelegramScheduledMessagePort) {
+      throw StateError('Send-when-online is unavailable');
+    }
+    final idempotencyKey = _requestKey();
+    TelegramSendReceipt? receipt;
+    try {
+      receipt = await (scheduled as TelegramScheduledMessagePort)
+          .sendWhenOnlineText(
+            chatId: chatId,
+            text: text,
+            idempotencyKey: idempotencyKey,
+            messageThreadId: messageThreadId,
+          );
+    } on TelegramSendOutcomeUnknown {
+      // Resolve uncertain TDLib confirmation through the same key.
+    } on TelegramSendRejected {
+      // Resolve the authoritative local attempt before returning.
+    }
+    if (receipt == null) {
+      return reconcileTextSend(
+        telegramClient: telegramClient,
+        chatId: chatId,
+        idempotencyKey: idempotencyKey,
+      );
+    }
+    if (receipt.chatId != chatId ||
+        receipt.idempotencyKey != idempotencyKey ||
+        receipt.messageId <= 0) {
+      throw StateError('TDLib returned an invalid online-send receipt');
+    }
+    return SafeTelegramSendResult.sent(receipt);
+  }
+
+  Future<SafeTelegramSendResult> sendSilentlyText({
+    required ChatId chatId,
+    required String text,
+    int? messageThreadId,
+  }) async {
+    final scheduled = telegramClient;
+    if (scheduled is! TelegramScheduledMessagePort) {
+      throw StateError('Silent message sending is unavailable');
+    }
+    final idempotencyKey = _requestKey();
+    TelegramSendReceipt? receipt;
+    try {
+      receipt = await (scheduled as TelegramScheduledMessagePort)
+          .sendSilentlyText(
+            chatId: chatId,
+            text: text,
+            idempotencyKey: idempotencyKey,
+            messageThreadId: messageThreadId,
+          );
+    } on TelegramSendOutcomeUnknown {
+      // Resolve uncertain TDLib confirmation through the same key.
+    } on TelegramSendRejected {
+      // Resolve the authoritative local attempt before returning.
+    }
+    if (receipt == null) {
+      return reconcileTextSend(
+        telegramClient: telegramClient,
+        chatId: chatId,
+        idempotencyKey: idempotencyKey,
+      );
+    }
+    if (receipt.chatId != chatId ||
+        receipt.idempotencyKey != idempotencyKey ||
+        receipt.messageId <= 0) {
+      throw StateError('TDLib returned an invalid silent-send receipt');
+    }
+    return SafeTelegramSendResult.sent(receipt);
   }
 
   TelegramMessageActionsPort? get messageActions =>
@@ -260,6 +384,7 @@ final class SanovabaseCompositionRoot {
   Future<SafeTelegramSendResult> sendMedia({
     required ChatId chatId,
     required TelegramOutgoingMedia media,
+    int? messageThreadId,
   }) async {
     final telegramMedia = telegramClient;
     if (telegramMedia is! TelegramMediaPort) {
@@ -271,6 +396,7 @@ final class SanovabaseCompositionRoot {
         chatId: chatId,
         media: media,
         idempotencyKey: idempotencyKey,
+        messageThreadId: messageThreadId,
       );
       if (receipt.chatId == chatId &&
           receipt.idempotencyKey == idempotencyKey &&
@@ -292,6 +418,7 @@ final class SanovabaseCompositionRoot {
   Future<List<int>> sendMediaAlbum({
     required ChatId chatId,
     required List<TelegramOutgoingMedia> media,
+    int? messageThreadId,
   }) async {
     final telegramMedia = telegramClient;
     if (telegramMedia is! TelegramMediaPort) {
@@ -307,6 +434,7 @@ final class SanovabaseCompositionRoot {
     return (telegramMedia as TelegramMediaPort).sendMediaAlbum(
       chatId: chatId,
       media: List<TelegramOutgoingMedia>.unmodifiable(media),
+      messageThreadId: messageThreadId,
     );
   }
 
@@ -314,6 +442,7 @@ final class SanovabaseCompositionRoot {
     required ChatId chatId,
     required int replyToMessageId,
     required String text,
+    int? messageThreadId,
   }) async {
     final actions = messageActions;
     if (actions == null) {
@@ -330,6 +459,7 @@ final class SanovabaseCompositionRoot {
         replyToMessageId: replyToMessageId,
         text: text,
         idempotencyKey: idempotencyKey,
+        messageThreadId: messageThreadId,
       );
       if (receipt.chatId == chatId &&
           receipt.idempotencyKey == idempotencyKey &&

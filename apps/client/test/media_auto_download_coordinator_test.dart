@@ -125,11 +125,13 @@ final class _FakeMedia implements TelegramMediaPort {
     required ChatId chatId,
     required TelegramOutgoingMedia media,
     required String idempotencyKey,
+    int? messageThreadId,
   }) => throw UnimplementedError();
 
   @override
   Future<List<int>> sendMediaAlbum({
     required ChatId chatId,
     required List<TelegramOutgoingMedia> media,
+    int? messageThreadId,
   }) => throw UnimplementedError();
 }

@@ -45,6 +45,7 @@ final class FailingStartTelegramClient implements TelegramClientPort {
     required ChatId chatId,
     required String text,
     required String idempotencyKey,
+    int? messageThreadId,
   }) async => TelegramSendReceipt(
     chatId: chatId,
     messageId: 1,
@@ -146,6 +147,7 @@ final class RuntimeTelegramClient
     required ChatId chatId,
     required String text,
     required String idempotencyKey,
+    int? messageThreadId,
   }) async => TelegramSendReceipt(
     chatId: chatId,
     messageId: 1,
