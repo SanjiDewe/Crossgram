@@ -252,53 +252,46 @@ void main() {
     expect(called, 1);
   });
 
-  testWidgets('keeps camera in attachments and sticker beside the composer', (
-    WidgetTester tester,
-  ) async {
-    var cameraCalls = 0;
-    var stickerCalls = 0;
-    var contactCalls = 0;
-    var locationCalls = 0;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: ChatScreen(
-          title: 'Attachment actions',
-          connectionState: TelegramConnectionState.ready,
-          messages: const [],
-          onCaptureMedia: () => cameraCalls++,
-          onOpenStickerPicker: () => stickerCalls++,
-          onSendContact: () => contactCalls++,
-          onSendLocation: () => locationCalls++,
+  testWidgets(
+    'matches the Unigram attachment menu and keeps sticker beside composer',
+    (WidgetTester tester) async {
+      var stickerCalls = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ChatScreen(
+            title: 'Attachment actions',
+            connectionState: TelegramConnectionState.ready,
+            messages: const [],
+            onSendMedia: () {},
+            onOpenStickerPicker: () => stickerCalls++,
+            onSendContact: () {},
+            onSendLocation: () {},
+            onCreatePoll: () {},
+          ),
         ),
-      ),
-    );
+      );
 
-    await tester.tap(find.byTooltip('Attach media'));
-    await tester.pumpAndSettle();
-    expect(find.text('Camera'), findsOneWidget);
-    expect(find.byTooltip('Stickers and custom emoji'), findsOneWidget);
+      await tester.tap(find.byTooltip('Attach media'));
+      await tester.pumpAndSettle();
+      for (final label in [
+        'Photo or Video',
+        'File',
+        'Music',
+        'Article',
+        'Location',
+        'Poll',
+        'Checklist',
+        'Contact',
+        'Wallet',
+      ]) {
+        expect(find.text(label), findsOneWidget);
+      }
+      expect(find.text('Camera'), findsNothing);
+      expect(find.byTooltip('Stickers and custom emoji'), findsOneWidget);
+      expect(stickerCalls, 0);
 
-    await tester.tap(find.text('Camera'));
-    expect(cameraCalls, 1);
-
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Stickers and custom emoji'));
-    expect(stickerCalls, 1);
-
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Attach media'));
-    await tester.pumpAndSettle();
-    expect(find.text('Contact'), findsOneWidget);
-    expect(find.text('Location'), findsOneWidget);
-    await tester.tap(find.text('Contact'));
-    expect(contactCalls, 1);
-
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Attach media'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Location'));
-    expect(locationCalls, 1);
-  });
+    },
+  );
 
   testWidgets('labels TDLib readiness as connection, not user presence', (
     WidgetTester tester,

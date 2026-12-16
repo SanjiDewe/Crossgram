@@ -3378,17 +3378,18 @@ class _Composer extends StatelessWidget {
     final action = await _showDesktopAttachmentMenu(anchorContext);
     switch (action) {
       case _AttachmentAction.media:
+      case _AttachmentAction.file:
+      case _AttachmentAction.music:
+      case _AttachmentAction.article:
         onSendMedia?.call();
-      case _AttachmentAction.camera:
-        onCaptureMedia?.call();
       case _AttachmentAction.contact:
         onSendContact?.call();
       case _AttachmentAction.location:
         onSendLocation?.call();
       case _AttachmentAction.poll:
         onCreatePoll?.call();
-      case _AttachmentAction.sticker:
-        onOpenStickerPicker?.call();
+      case _AttachmentAction.checklist:
+      case _AttachmentAction.wallet:
       case null:
         return;
     }
@@ -3406,8 +3407,21 @@ class _Composer extends StatelessWidget {
       button.size.bottomRight(Offset.zero),
       ancestor: overlay,
     );
+    final items = _desktopAttachmentItems(anchorContext);
+    // PopupMenuItem keeps the platform's 48 px touch target even when its
+    // visual child is compact. Reserve the complete menu height so the menu
+    // is anchored above the composer instead of being clamped over it.
+    final menuHeight = items.length * 48.0 + 8.0;
     final position = RelativeRect.fromRect(
-      Rect.fromPoints(topLeft, bottomRight),
+      // Use the top edge of the attachment button as the popup's lower
+      // anchor. Reserve the composer row itself so the popup grows upward
+      // without covering the paperclip or the composer controls.
+      Rect.fromLTRB(
+        topLeft.dx,
+        topLeft.dy - menuHeight,
+        bottomRight.dx,
+        topLeft.dy - menuHeight,
+      ),
       Offset.zero & overlay.size,
     );
     return showMenu<_AttachmentAction>(
@@ -3415,13 +3429,13 @@ class _Composer extends StatelessWidget {
       position: position,
       color: Theme.of(anchorContext).colorScheme.surface,
       elevation: 8,
-      menuPadding: const EdgeInsets.symmetric(vertical: 6),
+      menuPadding: const EdgeInsets.symmetric(vertical: 4),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         side: const BorderSide(color: Color(0x22000000)),
       ),
-      constraints: const BoxConstraints.tightFor(width: 224),
-      items: _desktopAttachmentItems(anchorContext),
+      constraints: const BoxConstraints.tightFor(width: 160),
+      items: items,
     );
   }
 
@@ -3431,34 +3445,43 @@ class _Composer extends StatelessWidget {
     if (canSendMedia && onSendMedia != null)
       const PopupMenuItem(
         value: _AttachmentAction.media,
-        height: 36,
+        height: 32,
         child: _AttachmentMenuLabel(
           icon: Icons.image_outlined,
           label: 'Photo or Video',
         ),
       ),
-    if (canSendMedia && onCaptureMedia != null)
-      PopupMenuItem(
-        value: _AttachmentAction.camera,
-        height: 36,
+    if (canSendMedia && onSendMedia != null)
+      const PopupMenuItem(
+        value: _AttachmentAction.file,
+        height: 32,
         child: _AttachmentMenuLabel(
-          icon: Icons.photo_camera_outlined,
-          label: appLocalizationsOf(context).camera,
+          icon: Icons.insert_drive_file_outlined,
+          label: 'File',
         ),
       ),
-    if (canSend && onSendContact != null)
+    if (canSendMedia && onSendMedia != null)
       const PopupMenuItem(
-        value: _AttachmentAction.contact,
-        height: 36,
+        value: _AttachmentAction.music,
+        height: 32,
         child: _AttachmentMenuLabel(
-          icon: Icons.contact_page_outlined,
-          label: 'Contact',
+          icon: Icons.music_note_outlined,
+          label: 'Music',
+        ),
+      ),
+    if (canSendMedia && onSendMedia != null)
+      const PopupMenuItem(
+        value: _AttachmentAction.article,
+        height: 32,
+        child: _AttachmentMenuLabel(
+          icon: Icons.article_outlined,
+          label: 'Article',
         ),
       ),
     if (canSend && onSendLocation != null)
       const PopupMenuItem(
         value: _AttachmentAction.location,
-        height: 36,
+        height: 32,
         child: _AttachmentMenuLabel(
           icon: Icons.location_on_outlined,
           label: 'Location',
@@ -3467,8 +3490,35 @@ class _Composer extends StatelessWidget {
     if (canSend && onCreatePoll != null)
       const PopupMenuItem(
         value: _AttachmentAction.poll,
-        height: 36,
+        height: 32,
         child: _AttachmentMenuLabel(icon: Icons.poll_outlined, label: 'Poll'),
+      ),
+    if (canSend)
+      const PopupMenuItem(
+        value: _AttachmentAction.checklist,
+        height: 32,
+        child: _AttachmentMenuLabel(
+          icon: Icons.check_box_outlined,
+          label: 'Checklist',
+        ),
+      ),
+    if (canSend && onSendContact != null)
+      const PopupMenuItem(
+        value: _AttachmentAction.contact,
+        height: 32,
+        child: _AttachmentMenuLabel(
+          icon: Icons.person_outline,
+          label: 'Contact',
+        ),
+      ),
+    if (canSend)
+      const PopupMenuItem(
+        value: _AttachmentAction.wallet,
+        height: 32,
+        child: _AttachmentMenuLabel(
+          icon: Icons.account_balance_wallet_outlined,
+          label: 'Wallet',
+        ),
       ),
   ];
 
@@ -3587,7 +3637,17 @@ class _Composer extends StatelessWidget {
   }
 }
 
-enum _AttachmentAction { media, camera, contact, location, poll, sticker }
+enum _AttachmentAction {
+  media,
+  file,
+  music,
+  article,
+  contact,
+  location,
+  poll,
+  checklist,
+  wallet,
+}
 
 enum _SendAction { silent, whenOnline, schedule }
 
