@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
@@ -70,6 +71,107 @@ class ComposedChatScreen extends StatefulWidget {
 
   @override
   State<ComposedChatScreen> createState() => _ComposedChatScreenState();
+}
+
+final class _TelegramContactPickerDialog extends StatefulWidget {
+  const _TelegramContactPickerDialog({required this.contacts});
+
+  final List<TelegramChatSummary> contacts;
+
+  @override
+  State<_TelegramContactPickerDialog> createState() =>
+      _TelegramContactPickerDialogState();
+}
+
+final class _TelegramContactPickerDialogState
+    extends State<_TelegramContactPickerDialog> {
+  final _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  TelegramContactDraft _draftFor(TelegramChatSummary contact) {
+    final parts = contact.title.trim().split(RegExp(r'\s+'));
+    return TelegramContactDraft(
+      firstName: parts.first,
+      lastName: parts.length > 1 ? parts.skip(1).join(' ') : '',
+      phoneNumber: '',
+      userId: contact.peerUserId,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Share Contact'),
+      content: SizedBox(
+        width: 320,
+        height: 360,
+        child: ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _searchController,
+          builder: (context, value, _) {
+            final query = value.text.trim().toLowerCase();
+            final contacts = widget.contacts
+                .where(
+                  (contact) =>
+                      query.isEmpty ||
+                      contact.title.toLowerCase().contains(query),
+                )
+                .toList(growable: false);
+            return Column(
+              children: [
+                TextField(
+                  controller: _searchController,
+                  autofocus: true,
+                  decoration: const InputDecoration(
+                    hintText: 'Search',
+                    prefixIcon: Icon(Icons.search),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: contacts.isEmpty
+                      ? const Center(child: Text('No contacts available'))
+                      : ListView.builder(
+                          itemCount: contacts.length,
+                          itemBuilder: (context, index) {
+                            final contact = contacts[index];
+                            return ListTile(
+                              leading: CircleAvatar(
+                                backgroundImage: contact.avatarLocalPath == null
+                                    ? null
+                                    : FileImage(File(contact.avatarLocalPath!)),
+                                child: contact.avatarLocalPath == null
+                                    ? Text(
+                                        contact.title.isEmpty
+                                            ? '?'
+                                            : contact.title[0].toUpperCase(),
+                                      )
+                                    : null,
+                              ),
+                              title: Text(contact.title),
+                              onTap: () =>
+                                  Navigator.pop(context, _draftFor(contact)),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+      ],
+    );
+  }
 }
 
 /// Location picker following Unigram's device-location and map-picker flow.
@@ -1433,74 +1535,28 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       : null;
 
   Future<void> _openContactComposer() async {
-    final firstName = TextEditingController();
-    final lastName = TextEditingController();
-    final phoneNumber = TextEditingController();
-    try {
-      final contact = await showDialog<TelegramContactDraft>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Share contact'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: firstName,
-                  autofocus: true,
-                  decoration: const InputDecoration(labelText: 'First name'),
-                ),
-                TextField(
-                  controller: lastName,
-                  decoration: const InputDecoration(labelText: 'Last name'),
-                ),
-                TextField(
-                  controller: phoneNumber,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: 'Phone number'),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (firstName.text.trim().isEmpty ||
-                    phoneNumber.text.trim().isEmpty) {
-                  return;
-                }
-                Navigator.pop(
-                  context,
-                  TelegramContactDraft(
-                    firstName: firstName.text.trim(),
-                    lastName: lastName.text.trim(),
-                    phoneNumber: phoneNumber.text.trim(),
-                  ),
-                );
-              },
-              child: const Text('Share'),
-            ),
-          ],
-        ),
+    final contacts = widget.runtime.presentationState.threads
+        .map((thread) => thread.summary)
+        .where(
+          (summary) =>
+              summary.kind == TelegramChatKind.privateChat &&
+              !summary.isSavedMessages &&
+              summary.peerUserId != null,
+        )
+        .toList(growable: false);
+    final contact = await showDialog<TelegramContactDraft>(
+      context: context,
+      builder: (_) => _TelegramContactPickerDialog(contacts: contacts),
+    );
+    if (contact == null || !mounted) return;
+    await _runOperation(() async {
+      await _chatContent!.sendContact(
+        chatId: _chatId,
+        contact: contact,
+        idempotencyKey: 'contact-${DateTime.now().microsecondsSinceEpoch}',
+        messageThreadId: _activeForumTopicId,
       );
-      if (contact == null || !mounted) return;
-      await _runOperation(() async {
-        await _chatContent!.sendContact(
-          chatId: _chatId,
-          contact: contact,
-          idempotencyKey: 'contact-${DateTime.now().microsecondsSinceEpoch}',
-          messageThreadId: _activeForumTopicId,
-        );
-      });
-    } finally {
-      firstName.dispose();
-      lastName.dispose();
-      phoneNumber.dispose();
-    }
+    });
   }
 
   Future<void> _openLocationComposer() async {

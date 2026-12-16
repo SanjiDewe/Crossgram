@@ -6,11 +6,13 @@ final class TelegramContactDraft {
     required this.firstName,
     required this.lastName,
     required this.phoneNumber,
+    this.userId,
   });
 
   final String firstName;
   final String lastName;
   final String phoneNumber;
+  final int? userId;
 }
 
 final class TelegramLocationDraft {

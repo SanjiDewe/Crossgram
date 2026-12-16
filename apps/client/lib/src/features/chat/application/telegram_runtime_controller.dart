@@ -720,12 +720,21 @@ final class TelegramRuntimeController extends ChangeNotifier {
       }
 
       if (_telegramClient is TelegramChatPinnedMessagePort) {
-        final pinned = await (_telegramClient as TelegramChatPinnedMessagePort)
-            .loadPinnedMessage(chatId: chatId);
-        if (pinned != null) {
-          _applyHistoryPage(chatId, [pinned]);
-          _refreshThreadMessages(chatId);
-          notifyListeners();
+        // The pinned banner is supplementary. A chat with no pinned message
+        // must still reach the loaded/empty state when this optional request
+        // is unsupported or temporarily rejected by TDLib.
+        try {
+          final pinned =
+              await (_telegramClient as TelegramChatPinnedMessagePort)
+                  .loadPinnedMessage(chatId: chatId)
+                  .timeout(const Duration(seconds: 3));
+          if (pinned != null) {
+            _applyHistoryPage(chatId, [pinned]);
+            _refreshThreadMessages(chatId);
+            notifyListeners();
+          }
+        } on Object {
+          // Keep the authoritative history result; omit only the banner.
         }
       }
 

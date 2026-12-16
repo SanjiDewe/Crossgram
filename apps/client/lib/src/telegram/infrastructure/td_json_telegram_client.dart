@@ -2888,7 +2888,7 @@ final class TdJsonTelegramClient
         'first_name': contact.firstName,
         'last_name': contact.lastName,
         'vcard': '',
-        'user_id': 0,
+        'user_id': contact.userId ?? 0,
       },
     },
   );

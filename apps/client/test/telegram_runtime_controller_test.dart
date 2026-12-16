@@ -12,6 +12,7 @@ import 'package:sanovabase_client/src/features/translation/application/translati
 import 'package:sanovabase_client/src/features/translation/application/translation_preferences.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_client_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_chat_history_port.dart';
+import 'package:sanovabase_client/src/telegram/application/telegram_chat_pinned_message_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_chat_list_pagination_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_message_view_port.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
@@ -74,6 +75,7 @@ final class RuntimeTelegramClient
     implements
         TelegramClientPort,
         TelegramChatHistoryPort,
+        TelegramChatPinnedMessagePort,
         TelegramChatListPaginationPort,
         TelegramMessageViewPort {
   final updatesController = StreamController<TelegramUpdate>.broadcast();
@@ -91,6 +93,7 @@ final class RuntimeTelegramClient
   final viewedMessageIds = <int>[];
   List<TelegramMessageUpdate> history = const [];
   Object? historyFailure;
+  bool pinnedFailure = false;
   Completer<List<TelegramMessageUpdate>>? nextHistoryResponse;
   int destroyCalls = 0;
 
@@ -140,6 +143,14 @@ final class RuntimeTelegramClient
     required List<int> messageIds,
   }) async {
     viewedMessageIds.addAll(messageIds);
+  }
+
+  @override
+  Future<TelegramMessageUpdate?> loadPinnedMessage({
+    required ChatId chatId,
+  }) async {
+    if (pinnedFailure) throw StateError('pinned message unavailable');
+    return null;
   }
 
   @override
@@ -990,6 +1001,43 @@ void main() {
         runtime.historyStateFor(const ChatId(9)).phase,
         ChatHistoryPhase.loaded,
       );
+      await runtime.close();
+    },
+  );
+
+  test(
+    'keeps an empty chat loaded when the optional pinned request fails',
+    () async {
+      final client = RuntimeTelegramClient()..pinnedFailure = true;
+      final preferences = TranslationPreferences(
+        defaultTargetLanguage: 'English',
+      );
+      final messages = ChatMessageReducer();
+      final runtime = TelegramRuntimeController(
+        telegramClient: client,
+        incomingTranslation: IncomingTranslationController(
+          preferences: preferences,
+          translationApi: NoopTranslationApi(),
+          messages: messages,
+          requestKeyFactory: () => 'empty-chat-runtime',
+        ),
+        messages: messages,
+        preferences: preferences,
+      );
+
+      await runtime.start(configuration());
+      client.updatesController.add(
+        const TelegramConnectionUpdate(TelegramConnectionState.ready),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      await runtime.loadChatHistory(const ChatId(9));
+
+      expect(
+        runtime.historyStateFor(const ChatId(9)).phase,
+        ChatHistoryPhase.loaded,
+      );
+      expect(runtime.presentationState.threads.single.messages, isEmpty);
       await runtime.close();
     },
   );

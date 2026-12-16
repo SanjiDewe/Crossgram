@@ -996,6 +996,7 @@ void main() {
         firstName: 'Ada',
         lastName: 'Lovelace',
         phoneNumber: '+628123456789',
+        userId: 321,
       ),
       idempotencyKey: 'contact-test',
     );
@@ -1004,6 +1005,7 @@ void main() {
         contactRequest.body['input_message_content'] as Map<String, dynamic>;
     expect(contactContent['@type'], 'inputMessageContact');
     expect(contactContent['contact']['first_name'], 'Ada');
+    expect(contactContent['contact']['user_id'], 321);
     harness.respond(contactRequest, _textMessage(id: 93, isFromOffline: false));
     expect((await contactFuture).messageId, 93);
 

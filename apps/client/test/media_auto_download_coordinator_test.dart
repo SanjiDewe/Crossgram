@@ -63,6 +63,36 @@ void main() {
     await coordinator.close();
   });
 
+  test(
+    'does not restart an active visible download on every rebuild',
+    () async {
+      final media = _FakeMedia();
+      final network = _FakeNetwork(MediaAutoDownloadNetwork.wifi);
+      final preferences = TranslationPreferences(
+        defaultTargetLanguage: 'English',
+      )..setAutoDownloadWifi(true);
+      final coordinator = MediaAutoDownloadCoordinator(
+        media: media,
+        preferences: preferences,
+        network: network,
+      );
+      const attachment = TelegramMediaAttachment(
+        kind: TelegramMediaKind.video,
+        fileId: 21,
+        fileSize: 2048,
+      );
+
+      coordinator.updateVisibleMedia([attachment]);
+      coordinator.updateVisibleMedia([attachment]);
+      coordinator.updateVisibleMedia([attachment]);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(media.downloads, [21]);
+      await coordinator.close();
+    },
+  );
+
   test('close detaches the network listener', () async {
     final media = _FakeMedia();
     final network = _FakeNetwork(MediaAutoDownloadNetwork.wifi);

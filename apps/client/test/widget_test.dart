@@ -252,7 +252,7 @@ void main() {
     expect(called, 1);
   });
 
-  testWidgets('keeps camera and sticker actions in the attachment menu', (
+  testWidgets('keeps camera in attachments and sticker beside the composer', (
     WidgetTester tester,
   ) async {
     var cameraCalls = 0;
@@ -276,15 +276,13 @@ void main() {
     await tester.tap(find.byTooltip('Attach media'));
     await tester.pumpAndSettle();
     expect(find.text('Camera'), findsOneWidget);
-    expect(find.text('Stickers and custom emoji'), findsOneWidget);
+    expect(find.byTooltip('Stickers and custom emoji'), findsOneWidget);
 
     await tester.tap(find.text('Camera'));
     expect(cameraCalls, 1);
 
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Attach media'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Stickers and custom emoji'));
+    await tester.tap(find.byTooltip('Stickers and custom emoji'));
     expect(stickerCalls, 1);
 
     await tester.pumpAndSettle();

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../src/telegram/domain/telegram_models.dart';
@@ -223,6 +224,19 @@ class _ChatScreenState extends State<ChatScreen> {
   final Set<int> _visibleMediaFileIds = <int>{};
   int _targetRevealAttempts = 0;
 
+  void _safeSetState(VoidCallback update) {
+    if (!mounted) return;
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    if (phase == SchedulerPhase.idle ||
+        phase == SchedulerPhase.postFrameCallbacks) {
+      setState(update);
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(update);
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -280,7 +294,7 @@ class _ChatScreenState extends State<ChatScreen> {
         loader(message)
             .then((info) {
               if (!mounted) return;
-              setState(() => _senderRoles[message.identity] = info);
+              _safeSetState(() => _senderRoles[message.identity] = info);
             })
             .catchError((_) {
               _senderRoleLookups.remove(message.identity);
@@ -343,7 +357,7 @@ class _ChatScreenState extends State<ChatScreen> {
         _visibleMediaFileIds.length == visibleFileIds.length &&
         _visibleMediaFileIds.containsAll(visibleFileIds);
     if (!sameVisibleMedia) {
-      setState(() {
+      _safeSetState(() {
         _visibleMediaFileIds
           ..clear()
           ..addAll(visibleFileIds);
@@ -3455,15 +3469,6 @@ class _Composer extends StatelessWidget {
         value: _AttachmentAction.poll,
         height: 36,
         child: _AttachmentMenuLabel(icon: Icons.poll_outlined, label: 'Poll'),
-      ),
-    if (canSend && onOpenStickerPicker != null)
-      const PopupMenuItem(
-        value: _AttachmentAction.sticker,
-        height: 36,
-        child: _AttachmentMenuLabel(
-          icon: Icons.sticky_note_2_outlined,
-          label: 'Stickers and custom emoji',
-        ),
       ),
   ];
 
