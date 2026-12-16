@@ -13,7 +13,7 @@
 
 Crossgram is a cross-platform Telegram communication client with optional AI translation. The approved Phase 1 communication baseline covers accessible private chats, basic groups, supergroups, and channels; common text, photo, video, file, and voice/audio messaging; and local TDLib sessions. AI is an optional layer and is not required for ordinary communication.
 
-## Current status
+## Current status UNDER DEVELOPMENT
 
 **Current platform checkpoint (16 December 2026):** Android has a successful physical Pixel 8a/API 34 Firebase Test Lab native-loader validation. Apple CI run `49237309223` passed native, Flutter, simulator, and XCTest packaging validation, but the artifact is unsigned; real-device iOS and macOS testing remains explicitly pending. The current local checkpoint branch is `repair-ui/ux-crossgram`, with source-derived Unigram chat/media/composer parity work and local verification recorded in the [project status](docs/PROJECT_STATUS.md). See also the [Apple real-device status](docs/APPLE_REAL_DEVICE_TEST_STATUS.md) and [Android Firebase report](docs/ANDROID_FIREBASE_E2E_REPORT.md).
 
