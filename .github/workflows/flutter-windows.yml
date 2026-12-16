@@ -102,7 +102,10 @@ jobs:
         shell: pwsh
         run: |
           if (-not (Get-Command unzip.exe -ErrorAction SilentlyContinue)) {
-            choco install unzip --version=6.0.8.1 -y --no-progress --limit-output
+            # Chocolatey retired the previously pinned 6.0.8.1 package
+            # version. Install the maintained package and verify the actual
+            # executable before handing control to subosito/flutter-action.
+            choco install unzip -y --no-progress --limit-output
           }
           if (-not (Get-Command unzip.exe -ErrorAction SilentlyContinue)) {
             throw "unzip.exe is required by subosito/flutter-action but was not found after installation"
