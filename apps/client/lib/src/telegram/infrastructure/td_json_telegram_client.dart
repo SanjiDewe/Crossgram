@@ -2906,6 +2906,17 @@ final class TdJsonTelegramClient
             !const <int>[60, 900, 3600, 86400].contains(location.livePeriod))) {
       throw ArgumentError.value(location.livePeriod, 'livePeriod');
     }
+    final horizontalAccuracy = location.horizontalAccuracy;
+    if (horizontalAccuracy != null &&
+        (!horizontalAccuracy.isFinite ||
+            horizontalAccuracy < 0 ||
+            horizontalAccuracy > 1500)) {
+      throw ArgumentError.value(
+        horizontalAccuracy,
+        'horizontalAccuracy',
+        'must be between 0 and 1500 meters',
+      );
+    }
     return _sendText(
       chatId: chatId,
       text: '',
@@ -2918,7 +2929,7 @@ final class TdJsonTelegramClient
           '@type': 'location',
           'latitude': location.latitude,
           'longitude': location.longitude,
-          'horizontal_accuracy': 0,
+          'horizontal_accuracy': horizontalAccuracy ?? 0,
           'live_period': location.livePeriod,
           'heading': 0,
           'proximity_alert_radius': 0,

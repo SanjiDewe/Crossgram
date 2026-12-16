@@ -1013,6 +1013,7 @@ void main() {
       location: const TelegramLocationDraft(
         latitude: -6.2,
         longitude: 106.8,
+        horizontalAccuracy: 12.5,
         livePeriod: 900,
       ),
       idempotencyKey: 'location-test',
@@ -1026,6 +1027,7 @@ void main() {
     expect(locationContent['@type'], 'inputMessageLocation');
     expect(locationContent['location']['latitude'], -6.2);
     expect(locationContent['location']['longitude'], 106.8);
+    expect(locationContent['location']['horizontal_accuracy'], 12.5);
     expect(locationContent['location']['live_period'], 900);
     harness.respond(
       locationRequest,

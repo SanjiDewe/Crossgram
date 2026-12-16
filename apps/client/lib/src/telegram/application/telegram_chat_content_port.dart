@@ -17,11 +17,16 @@ final class TelegramLocationDraft {
   const TelegramLocationDraft({
     required this.latitude,
     required this.longitude,
+    this.horizontalAccuracy,
     this.livePeriod = 0,
   });
 
   final double latitude;
   final double longitude;
+
+  /// Estimated accuracy in meters reported by the device location provider.
+  /// A null value lets TDLib use its default for a manually selected point.
+  final double? horizontalAccuracy;
 
   /// Duration in seconds; zero sends a static location.
   final int livePeriod;

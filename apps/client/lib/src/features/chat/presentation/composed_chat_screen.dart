@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
@@ -99,6 +100,19 @@ final class _CrossgramLocationDialogState
   bool _loadingLocation = true;
   bool _mapReady = false;
 
+  void _safeSetState(VoidCallback update) {
+    if (!mounted) return;
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    if (phase == SchedulerPhase.idle ||
+        phase == SchedulerPhase.postFrameCallbacks) {
+      setState(update);
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(update);
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -127,7 +141,7 @@ final class _CrossgramLocationDialogState
       );
       if (!mounted) return;
       final location = LatLng(position.latitude, position.longitude);
-      setState(() {
+      _safeSetState(() {
         _currentLocation = location;
         _selectedLocation = location;
         _accuracy = position.accuracy;
@@ -136,13 +150,13 @@ final class _CrossgramLocationDialogState
       _moveMap(location);
     } on _LocationUnavailable catch (error) {
       if (!mounted) return;
-      setState(() {
+      _safeSetState(() {
         _locationError = error.message;
         _loadingLocation = false;
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() {
+      _safeSetState(() {
         _locationError = 'Unable to determine the current location.';
         _loadingLocation = false;
       });
@@ -156,13 +170,14 @@ final class _CrossgramLocationDialogState
     return TelegramLocationDraft(
       latitude: location.latitude,
       longitude: location.longitude,
+      horizontalAccuracy: _accuracy,
       livePeriod: period,
     );
   }
 
   void _updateSelectedLocation(MapCamera camera) {
     if (_selectedLocation == camera.center) return;
-    setState(() => _selectedLocation = camera.center);
+    _safeSetState(() => _selectedLocation = camera.center);
   }
 
   void _moveMap(LatLng location) {
@@ -273,7 +288,9 @@ final class _CrossgramLocationDialogState
                 onTap: _currentLocation == null
                     ? _loadCurrentLocation
                     : () {
-                        setState(() => _selectedLocation = _currentLocation);
+                        _safeSetState(
+                          () => _selectedLocation = _currentLocation,
+                        );
                         _moveMap(_currentLocation!);
                       },
                 child: Padding(
@@ -399,6 +416,19 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   bool _showingScheduledMessages = false;
   List<LocalMessageState> _scheduledVisibleMessages = const [];
 
+  void _safeSetState(VoidCallback update) {
+    if (!mounted) return;
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    if (phase == SchedulerPhase.idle ||
+        phase == SchedulerPhase.postFrameCallbacks) {
+      setState(update);
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(update);
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -407,7 +437,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       (update) {
         if (update is TelegramUserPresenceUpdate &&
             update.userId == _presenceUserId) {
-          setState(() => _presence = update.presence);
+          _safeSetState(() => _presence = update.presence);
         }
         if (update is TelegramChatPermissionsChangedUpdate &&
             update.chatId == _chatId) {
@@ -422,7 +452,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
             _activeForumTopicId == null &&
             !_draftEditedLocally &&
             mounted) {
-          setState(() {
+          _safeSetState(() {
             _initialDraft = update.text;
             _pendingDraftText = update.text;
             _draftSavePending = false;
@@ -438,7 +468,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       final peerUserId = widget.initialThread.summary.peerUserId;
       if (peerUserId == null || event.call?.userId != peerUserId) return;
       if (!mounted) return;
-      setState(() => _call = event.call);
+      _safeSetState(() => _call = event.call);
     });
     unawaited(
       _loadUserPresence(
@@ -529,7 +559,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     try {
       final capabilities = await port.getChatSendCapabilities(_chatId);
       if (mounted) {
-        setState(() => _sendCapabilities = capabilities);
+        _safeSetState(() => _sendCapabilities = capabilities);
         if (!capabilities.canSendText && _typingActivityActive) {
           _typingActivityTimer?.cancel();
           _typingActivityActive = false;
@@ -539,7 +569,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     } on Object {
       if (mounted &&
           widget.initialThread.summary.kind != TelegramChatKind.privateChat) {
-        setState(() => _sendCapabilities = null);
+        _safeSetState(() => _sendCapabilities = null);
       }
     }
   }
@@ -557,7 +587,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     try {
       final presence = await presencePort.getUserPresence(userId);
       if (mounted && _presenceUserId == userId) {
-        setState(() => _presence = presence);
+        _safeSetState(() => _presence = presence);
       }
     } on Object {
       // Telegram privacy settings can hide presence; omit it in that case.
@@ -1791,7 +1821,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       );
       if (mounted) {
         final text = draft?.text ?? '';
-        setState(() {
+        _safeSetState(() {
           _initialDraft = text;
           _pendingDraftText = text;
           _draftSavePending = false;
