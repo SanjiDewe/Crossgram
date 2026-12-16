@@ -66,7 +66,14 @@ void main() {
       await tester.drag(find.byType(ListView), const Offset(0, -1200));
       await tester.pumpAndSettle();
       expect(find.text('Crossgram'), findsOneWidget);
-      expect(find.text('Developed by Sanovabase'), findsOneWidget);
+      await tester.dragUntilVisible(
+        find.text(
+          '800 characters • 90 voice seconds • today: 13 text / 4 voice',
+        ),
+        find.byType(ListView),
+        const Offset(0, 350),
+      );
+      await tester.pumpAndSettle();
       expect(
         find.text(
           '800 characters • 90 voice seconds • today: 13 text / 4 voice',

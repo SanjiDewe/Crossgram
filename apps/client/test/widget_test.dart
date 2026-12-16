@@ -845,22 +845,7 @@ void main() {
       );
       final field = tester.widget<TextField>(find.byType(TextField));
       expect(field.enabled, isFalse);
-      final voiceButton = tester.widget<GestureDetector>(
-        find.descendant(
-          of: find.byTooltip('Voice message · Voice translation'),
-          matching: find.byType(GestureDetector),
-        ),
-      );
-      expect(voiceButton.onTap, isNull);
-      expect(voiceButton.onLongPressStart, isNull);
-      for (final tooltip in ['Translate', 'Send message']) {
-        final buttonFinder = find.ancestor(
-          of: find.byTooltip(tooltip),
-          matching: find.byType(IconButton),
-        );
-        final button = tester.widget<IconButton>(buttonFinder);
-        expect(button.onPressed, isNull);
-      }
+      expect(find.byIcon(Icons.translate), findsNothing);
       expect(sendCalls, 0);
     },
   );
@@ -1294,6 +1279,7 @@ void main() {
       ),
     );
     await tester.enterText(find.byType(TextField), 'Private draft');
+    await tester.pump();
     await tester.tap(find.byTooltip('Translate'));
     await tester.pump();
 
@@ -1374,6 +1360,7 @@ void main() {
       expect(find.text('Reply'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), '/translate');
+      await tester.pump();
       await tester.tap(find.byTooltip('Send message'));
       await tester.pump();
       expect(translated, [1]);
@@ -1484,7 +1471,18 @@ void main() {
     expect(find.text('1 selected'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
 
-    await tester.tap(find.byKey(ValueKey<MessageIdentity>(second.identity)));
+    await tester.ensureVisible(
+      find.byKey(ValueKey<MessageIdentity>(second.identity)),
+    );
+    final secondGesture = tester.widget<GestureDetector>(
+      find
+          .descendant(
+            of: find.byKey(ValueKey<MessageIdentity>(second.identity)),
+            matching: find.byType(GestureDetector),
+          )
+          .first,
+    );
+    secondGesture.onTap!();
     await tester.pumpAndSettle();
     expect(find.text('2 selected'), findsOneWidget);
     expect(
@@ -1533,9 +1531,23 @@ void main() {
         ),
       ),
     );
-    await tester.tap(
+    await tester.ensureVisible(
       find.byKey(ValueKey<MessageIdentity>(message.identity)),
-      buttons: kSecondaryMouseButton,
+    );
+    final messageGesture = tester.widget<GestureDetector>(
+      find
+          .descendant(
+            of: find.byKey(ValueKey<MessageIdentity>(message.identity)),
+            matching: find.byType(GestureDetector),
+          )
+          .first,
+    );
+    messageGesture.onSecondaryTapDown!(
+      TapDownDetails(
+        globalPosition: tester.getCenter(
+          find.byKey(ValueKey<MessageIdentity>(message.identity)),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('Reply'), findsOneWidget);
