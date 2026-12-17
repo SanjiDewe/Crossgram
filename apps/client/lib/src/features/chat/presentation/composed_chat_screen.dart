@@ -24,6 +24,7 @@ import '../../../telegram/application/telegram_poll_port.dart';
 import '../../../telegram/application/telegram_forum_topic_port.dart';
 import '../../../telegram/application/telegram_payment_port.dart';
 import '../../../telegram/application/telegram_chat_send_capabilities_port.dart';
+import '../../../telegram/application/telegram_chat_footer_state.dart';
 import '../../../telegram/application/telegram_chat_content_port.dart';
 import '../../../telegram/application/telegram_chat_draft_port.dart';
 import '../../../telegram/application/telegram_scheduled_message_port.dart';
@@ -705,11 +706,18 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       final thread = _findThread(state) ?? widget.initialThread;
       final isSecretChat = thread.summary.kind == TelegramChatKind.secretChat;
       final sendCapabilities = _sendCapabilities;
-      final sendRestricted =
-          sendCapabilities != null &&
-          !sendCapabilities.canSendText &&
-          !sendCapabilities.canSendAnyMedia &&
-          !sendCapabilities.canSendVoiceNote;
+      final requiresSendCapabilities =
+          thread.summary.kind != TelegramChatKind.privateChat;
+      final footerState =
+          !requiresSendCapabilities ||
+              sendCapabilities != null &&
+                  (sendCapabilities.canSendText ||
+                      sendCapabilities.canSendAnyMedia ||
+                      sendCapabilities.canSendVoiceNote)
+          ? TelegramChatFooterState.composer
+          : sendCapabilities == null
+          ? TelegramChatFooterState.loading
+          : TelegramChatFooterState.restricted;
       final l10n = appLocalizationsOf(context);
       final topicMessages = projectForumTopicMessages(
         chatId: _chatId,
@@ -739,7 +747,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         canSendVoiceNote:
             thread.summary.kind == TelegramChatKind.privateChat ||
             (_sendCapabilities?.canSendVoiceNote ?? false),
-        sendRestricted: sendRestricted,
+        footerState: footerState,
         avatarLocalPath: thread.summary.avatarLocalPath,
         presence: _presenceUserId == thread.summary.peerUserId
             ? _presence

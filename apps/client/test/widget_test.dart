@@ -16,6 +16,7 @@ import 'package:sanovabase_client/src/features/subscription/infrastructure/backe
 import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_chat_member_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_message_capabilities_port.dart';
+import 'package:sanovabase_client/src/telegram/application/telegram_chat_footer_state.dart';
 
 final class WidgetUnlink implements AccountUnlinkPort {
   int calls = 0;
@@ -80,6 +81,53 @@ void main() {
         (widget) => widget is Text && widget.data?.startsWith('typing') == true,
       ),
       findsNWidgets(2),
+    );
+  });
+
+  testWidgets('does not render a composer while channel permissions load', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ChatScreen(
+          title: 'Read-only channel',
+          chatKind: TelegramChatKind.channel,
+          connectionState: TelegramConnectionState.ready,
+          messages: [],
+          canSendText: false,
+          canSendMedia: false,
+          canSendVoiceNote: false,
+          footerState: TelegramChatFooterState.loading,
+        ),
+      ),
+    );
+
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('replaces a restricted channel composer with an info bar', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ChatScreen(
+          title: 'Restricted channel',
+          chatKind: TelegramChatKind.channel,
+          connectionState: TelegramConnectionState.ready,
+          messages: [],
+          canSendText: false,
+          canSendMedia: false,
+          canSendVoiceNote: false,
+          footerState: TelegramChatFooterState.restricted,
+        ),
+      ),
+    );
+
+    expect(find.byType(TextField), findsNothing);
+    expect(
+      find.text('Sending messages is disabled by the group administrators.'),
+      findsOneWidget,
     );
   });
 

@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../src/telegram/domain/telegram_models.dart';
 import '../../../../src/telegram/application/telegram_message_capabilities_port.dart';
+import '../../../../src/telegram/application/telegram_chat_footer_state.dart';
 import '../../../../src/telegram/application/telegram_chat_member_port.dart';
 import '../../../../src/telegram/application/telegram_media_port.dart';
 import '../../../../src/telegram/application/telegram_sticker_port.dart';
@@ -104,6 +105,7 @@ class ChatScreen extends StatefulWidget {
     this.canSendMedia = true,
     this.canSendVoiceNote = true,
     this.sendRestricted = false,
+    this.footerState = TelegramChatFooterState.composer,
     this.chatBackground =
         const TelegramChatBackgroundSpec.unigramLightFallback(),
   });
@@ -205,6 +207,7 @@ class ChatScreen extends StatefulWidget {
   final bool canSendMedia;
   final bool canSendVoiceNote;
   final bool sendRestricted;
+  final TelegramChatFooterState footerState;
   final TelegramChatBackgroundSpec chatBackground;
 
   @override
@@ -916,9 +919,16 @@ class _ChatScreenState extends State<ChatScreen> {
                       ),
                     ),
                   ),
-                if (!selectionMode && widget.sendRestricted)
+                if (!selectionMode &&
+                    (widget.sendRestricted ||
+                        widget.footerState ==
+                            TelegramChatFooterState.restricted))
                   const _SendRestrictedBar()
-                else if (!selectionMode)
+                else if (!selectionMode &&
+                    widget.footerState == TelegramChatFooterState.loading)
+                  const _SendCapabilityLoadingBar()
+                else if (!selectionMode &&
+                    widget.footerState == TelegramChatFooterState.composer)
                   _Composer(
                     controller: _draftController,
                     canSend: canSend,
@@ -3164,6 +3174,28 @@ class _SendRestrictedBar extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _SendCapabilityLoadingBar extends StatelessWidget {
+  const _SendCapabilityLoadingBar();
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: SizedBox(
+      height: 48,
+      child: Center(
+        child: SizedBox(
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
       ),
