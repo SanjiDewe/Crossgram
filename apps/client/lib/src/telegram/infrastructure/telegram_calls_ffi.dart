@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:ffi';
 import 'dart:io';
 
 import 'package:ffi/ffi.dart';
 
 import '../domain/telegram_models.dart';
+import 'telegram_calls_signaling_policy.dart';
+import 'windows_native_library_path.dart';
 
 /// Thin Windows binding for the verified `tg_calls_native.dll` artifact.
 ///
@@ -85,7 +88,9 @@ final class TelegramCallsNative {
   static TelegramCallsNative? tryLoad() {
     if (!Platform.isWindows) return null;
     try {
-      final library = DynamicLibrary.open('tg_calls_native.dll');
+      final library = DynamicLibrary.open(
+        packagedWindowsLibraryPath('tg_calls_native.dll'),
+      );
       final native = TelegramCallsNative._(library);
       if (native._engineInit() != 0) return null;
       return native;
@@ -213,6 +218,9 @@ final class TelegramCallsNative {
 
 final class TelegramCallsNativeCall {
   TelegramCallsNativeCall._(this._owner) {
+    _signaling = StreamController<List<int>>.broadcast(
+      onListen: _drainPendingSignaling,
+    );
     _stateCallback = NativeCallable<TgCallsStateCallback>.listener((
       Pointer<Void> _,
       int state,
@@ -265,8 +273,21 @@ final class TelegramCallsNativeCall {
       int size,
     ) {
       if (_disposed) return;
-      if (data == nullptr || size == 0) return;
-      _signaling.add(data.asTypedList(size).toList(growable: false));
+      if (data == nullptr ||
+          size == 0 ||
+          !TelegramCallsSignalingPolicy.acceptsDecodedLength(size)) {
+        return;
+      }
+      final payload = data.asTypedList(size).toList(growable: false);
+      if (_signaling.hasListener) {
+        _signaling.add(payload);
+      } else if (_pendingSignaling.length <
+              TelegramCallsSignalingPolicy.maxPendingMessages &&
+          _pendingSignalingBytes + payload.length <=
+              TelegramCallsSignalingPolicy.maxPendingBytes) {
+        _pendingSignaling.addLast(payload);
+        _pendingSignalingBytes += payload.length;
+      }
     });
     _errorCallback = NativeCallable<TgCallsErrorCallback>.listener((
       Pointer<Void> _,
@@ -301,7 +322,9 @@ final class TelegramCallsNativeCall {
       StreamController<({int audio, int video})>.broadcast();
   final _remoteBatteryLevels = StreamController<bool>.broadcast();
   final _remoteAspectRatios = StreamController<double>.broadcast();
-  final _signaling = StreamController<List<int>>.broadcast();
+  late final StreamController<List<int>> _signaling;
+  final Queue<List<int>> _pendingSignaling = Queue<List<int>>();
+  int _pendingSignalingBytes = 0;
   final _errors = StreamController<String>.broadcast();
   bool _disposed = false;
 
@@ -314,6 +337,14 @@ final class TelegramCallsNativeCall {
   Stream<double> get remoteAspectRatios => _remoteAspectRatios.stream;
   Stream<List<int>> get signalingData => _signaling.stream;
   Stream<String> get errors => _errors.stream;
+
+  void _drainPendingSignaling() {
+    while (_pendingSignaling.isNotEmpty && !_disposed) {
+      final payload = _pendingSignaling.removeFirst();
+      _pendingSignalingBytes -= payload.length;
+      _signaling.add(payload);
+    }
+  }
 
   int setMuted(bool muted) {
     if (_disposed) return -1;
@@ -342,6 +373,9 @@ final class TelegramCallsNativeCall {
 
   int receiveSignalingData(List<int> data) {
     if (_disposed) return -1;
+    if (!TelegramCallsSignalingPolicy.acceptsDecodedLength(data.length)) {
+      return -2;
+    }
     final pointer = calloc<Uint8>(data.length);
     try {
       pointer.asTypedList(data.length).setAll(0, data);
@@ -354,6 +388,8 @@ final class TelegramCallsNativeCall {
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    _pendingSignaling.clear();
+    _pendingSignalingBytes = 0;
     _owner._destroy(_handle);
     _stateCallback.close();
     _signalBarsCallback.close();

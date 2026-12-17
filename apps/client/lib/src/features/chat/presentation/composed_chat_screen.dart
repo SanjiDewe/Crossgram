@@ -481,6 +481,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
       .outgoingFor(_chatId);
   late final VoiceTranslationController _voice = widget.composition.voiceFor(
     _chatId,
+    allowVoiceTranslation: !_isSecretChat,
   );
   bool _operationInProgress = false;
   bool _voiceTranslationRecording = false;
@@ -938,11 +939,15 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         onSendVoiceNote: _operationInProgress
             ? null
             : () => unawaited(_recordAndSendVoiceNote()),
-        onStartVoiceTranslation: _operationInProgress
+        onStartVoiceTranslation: _isSecretChat || _operationInProgress
             ? null
             : () => _voiceTranslationStart = _startVoiceTranslation(),
-        onFinishVoiceTranslation: () => unawaited(_finishVoiceTranslation()),
-        onCancelVoiceTranslation: () => unawaited(_cancelVoiceTranslation()),
+        onFinishVoiceTranslation: _isSecretChat
+            ? null
+            : () => unawaited(_finishVoiceTranslation()),
+        onCancelVoiceTranslation: _isSecretChat
+            ? null
+            : () => unawaited(_cancelVoiceTranslation()),
         voiceTranslationRecording: _voiceTranslationRecording,
         onOpenSettings: () => unawaited(_openPreferences()),
         onOpenNativeFeatures: () => unawaited(_openNativeFeatures()),

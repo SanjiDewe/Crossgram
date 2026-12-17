@@ -8,6 +8,11 @@
 #define TG_CALLS_EXPORT
 #endif
 
+// Signaling is a small control-plane message, not an arbitrary media buffer.
+// Keep this limit at the ABI boundary so direct callers cannot force an
+// unbounded native allocation before tgcalls sees the data.
+#define TG_CALLS_MAX_SIGNALING_BYTES 65536u
+
 #ifdef __cplusplus
 extern "C" {
 #endif

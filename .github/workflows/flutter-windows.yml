@@ -214,6 +214,18 @@ jobs:
             $staged = Join-Path $packageDir $file
             if (-not (Test-Path -LiteralPath $staged -PathType Leaf)) { throw "TDLib runtime staging failed; missing $staged" }
           }
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'artifacts/windows-native-dll-manifest.json'
+          $manifestEntries = @($requiredFiles | ForEach-Object {
+            $staged = Join-Path $packageDir $_
+            @{
+              name = $_
+              sha256 = (Get-FileHash -LiteralPath $staged -Algorithm SHA256).Hash.ToLowerInvariant()
+            }
+          })
+          @{ files = $manifestEntries } |
+            ConvertTo-Json -Depth 4 |
+            Set-Content -LiteralPath $manifestPath -Encoding utf8NoBOM
+          "SANOVABASE_WINDOWS_DLL_MANIFEST=$manifestPath" | Out-File -FilePath $env:GITHUB_ENV -Append
           $validator = Join-Path $env:GITHUB_WORKSPACE 'apps/client/windows/cmake/validate_tdjson_windows.ps1'
           & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $validator `
             -DllPath (Join-Path $packageDir 'tdjson.dll') `
@@ -249,6 +261,7 @@ jobs:
             apps/client/build/windows/x64/runner/Debug/
             apps/client/artifacts/windows-build.log
             apps/client/artifacts/windows-tdlib-ffi-smoke.log
+            artifacts/windows-native-dll-manifest.json
           if-no-files-found: warn
           retention-days: 14
       - name: Upload TDLib Windows evidence

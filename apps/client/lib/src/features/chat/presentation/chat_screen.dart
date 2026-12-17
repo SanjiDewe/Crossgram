@@ -923,7 +923,8 @@ class _ChatScreenState extends State<ChatScreen> {
                     controller: _draftController,
                     canSend: canSend,
                     canSendMedia: canSendMedia,
-                    canSendVoiceTranslation: canSend,
+                    canSendVoiceTranslation:
+                        canSend && widget.onStartVoiceTranslation != null,
                     canSendVoiceNote:
                         widget.connectionState ==
                             TelegramConnectionState.ready &&
@@ -3310,7 +3311,9 @@ class _Composer extends StatelessWidget {
                       builder: (buttonContext) => Tooltip(
                         message: hasText
                             ? l10n.sendMessage
-                            : '${l10n.mediaVoiceMessage} · ${l10n.voiceTranslation}',
+                            : canSendVoiceTranslation
+                            ? '${l10n.mediaVoiceMessage} · ${l10n.voiceTranslation}'
+                            : l10n.mediaVoiceMessage,
                         child: GestureDetector(
                           onLongPress:
                               hasText &&
@@ -3325,7 +3328,9 @@ class _Composer extends StatelessWidget {
                           onLongPressEnd: !hasText && canSendVoiceTranslation
                               ? (_) => onFinishVoiceTranslation?.call()
                               : null,
-                          onLongPressCancel: onCancelVoiceTranslation,
+                          onLongPressCancel: canSendVoiceTranslation
+                              ? onCancelVoiceTranslation
+                              : null,
                           child: IconButton.filled(
                             onPressed: hasText
                                 ? canSend &&

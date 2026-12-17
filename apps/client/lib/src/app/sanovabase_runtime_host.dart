@@ -55,8 +55,11 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
       _accounts = const TelegramAccountRegistrySnapshot.empty();
     }
     _activeAccountKey = accountKey ?? _accounts.activeAccountKey;
+    final storageAccountKey = _activeAccountKey == null
+        ? null
+        : _accounts.storageAccountKeyFor(_activeAccountKey!);
     final generation = ++_sessionGeneration;
-    final session = bootstrap.start(accountKey: _activeAccountKey);
+    final session = bootstrap.start(accountKey: storageAccountKey);
     if (!mounted) {
       unawaited(session.then((value) => value.close()));
       return;
@@ -178,23 +181,22 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
   Future<void> _registerReadyAccount(SanovabaseRuntimeSession session) async {
     try {
       final account = await session.composition.telegramClient.getMe();
+      final accountKey = TelegramAccountRegistry.accountKeyForUserId(
+        account.userId,
+      );
       final profile = TelegramAccountProfile(
-        accountKey:
-            session.accountKey ??
-            TelegramAccountRegistry.accountKeyForUserId(account.userId),
+        accountKey: accountKey,
         userId: account.userId,
         displayName: account.displayName,
+        // A legacy runtime has no account key until getMe() succeeds. Promote
+        // it to the canonical account namespace immediately after discovery.
+        storageAccountKey: accountKey,
         lastUsedAt: DateTime.now().toUtc(),
       );
+      await session.composition.namespacePreferencesForAccount(accountKey);
       final bootstrap = widget.bootstrap ?? SanovabaseRuntimeBootstrap();
-      // The legacy single-account directory cannot be relabeled merely by
-      // writing registry metadata. Keep it active until an explicit,
-      // verified migration moves the data into the account-scoped layout.
-      _accounts = await bootstrap.registerAccount(
-        profile,
-        makeActive: session.accountKey != null,
-      );
-      _activeAccountKey = session.accountKey;
+      _accounts = await bootstrap.registerAccount(profile, makeActive: true);
+      _activeAccountKey = accountKey;
       if (mounted) setState(() {});
     } on Object {
       // Registry metadata must never block the authenticated chat runtime.
@@ -204,7 +206,11 @@ final class _SanovabaseRuntimeHostState extends State<SanovabaseRuntimeHost> {
   Future<bool> _resetLocalTelegramAndRetry() async {
     try {
       await (widget.bootstrap ?? SanovabaseRuntimeBootstrap())
-          .resetLocalTelegramSession(accountKey: _activeAccountKey);
+          .resetLocalTelegramSession(
+            accountKey: _activeAccountKey == null
+                ? null
+                : _accounts.storageAccountKeyFor(_activeAccountKey!),
+          );
       await _retryTelegramRuntime();
       return true;
     } on Object {

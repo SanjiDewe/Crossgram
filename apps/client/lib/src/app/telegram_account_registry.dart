@@ -141,6 +141,18 @@ final class TelegramAccountRegistrySnapshot {
   bool contains(String accountKey) =>
       accounts.any((account) => account.accountKey == accountKey);
 
+  /// Resolves the TDLib storage namespace for an account identity.
+  ///
+  /// A null result deliberately selects the legacy single-account layout.
+  String? storageAccountKeyFor(String accountKey) {
+    final account = accounts.cast<TelegramAccountProfile?>().firstWhere(
+      (item) => item?.accountKey == accountKey,
+      orElse: () => null,
+    );
+    if (account != null) return account.storageAccountKey;
+    return accountKey.startsWith('pending-') ? accountKey : null;
+  }
+
   TelegramAccountRegistrySnapshot copyWith({String? activeAccountKey}) =>
       TelegramAccountRegistrySnapshot(
         accounts: accounts,

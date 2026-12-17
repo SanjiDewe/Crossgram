@@ -6,11 +6,46 @@ import '../application/translation_preferences.dart';
 import '../domain/chat_translation_settings.dart';
 
 final class TranslationPreferencesRepository {
-  TranslationPreferencesRepository(this._storage);
+  TranslationPreferencesRepository(this._storage, {String? accountKey})
+    : _storageKey = accountKey == null
+          ? _legacyStorageKey
+          : _accountStorageKey(accountKey),
+      accountKey = accountKey;
 
-  static const _storageKey = 'sanovabase.translation_preferences.v1';
+  static const _legacyStorageKey = 'sanovabase.translation_preferences.v1';
+  static const _accountKeyPattern =
+      r'^(?:telegram-[1-9][0-9]*|pending-[1-9][0-9]*)$';
   static const _maximumOverrides = 1000;
   final SecureStoragePort _storage;
+  final String? accountKey;
+  final String _storageKey;
+
+  static String _accountStorageKey(String accountKey) {
+    if (!RegExp(_accountKeyPattern).hasMatch(accountKey)) {
+      throw ArgumentError.value(accountKey, 'accountKey');
+    }
+    return 'crossgram.account.$accountKey.translation_preferences.v1';
+  }
+
+  /// Rebinds a legacy runtime to the account that TDLib identified after login.
+  /// The current in-memory value wins only when that account has no namespace
+  /// yet; an existing account namespace is never overwritten.
+  Future<TranslationPreferencesRepository> migrateLegacyToAccount(
+    String accountKey,
+    TranslationPreferences current,
+  ) async {
+    final scoped = TranslationPreferencesRepository(
+      _storage,
+      accountKey: accountKey,
+    );
+    if (await _storage.read(scoped._storageKey) == null) {
+      await scoped.save(current);
+    }
+    if (accountKey.startsWith('telegram-')) {
+      await _storage.delete(_legacyStorageKey);
+    }
+    return scoped;
+  }
 
   Future<TranslationPreferences> load({
     required String defaultTargetLanguage,

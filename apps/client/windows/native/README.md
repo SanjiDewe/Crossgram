@@ -58,6 +58,24 @@ FFI path. See
 [`docs/TELEGRAM_CALLS_WINDOWS_X64_READINESS.md`](../../../docs/TELEGRAM_CALLS_WINDOWS_X64_READINESS.md)
 for the exact archive hashes, build command, and remaining gates.
 
+Windows packaging also requires `SANOVABASE_WINDOWS_DLL_MANIFEST`, an external
+JSON manifest containing SHA-256 values for the packaged native DLLs:
+
+```json
+{
+  "files": [
+    { "name": "tdjson.dll", "sha256": "<64 lowercase hex characters>" },
+    { "name": "tg_calls_native.dll", "sha256": "<64 lowercase hex characters>" }
+  ]
+}
+```
+
+The post-build validator hashes the files after they are copied beside the
+runner and fails on mismatch. A manifest entry may also set
+`"requireAuthenticode": true`; in that case the embedded Windows signature
+must validate. Release builds should use a trusted, externally supplied
+manifest rather than generating expected hashes from the same output directory.
+
 The parent Windows CMake project also exposes the source-driven target
 `sanovabase_telegram_calls`. Set `SANOVABASE_BUILD_CALLS_NATIVE=1` and provide
 the explicit WebRTC, rnnoise, and zlib roots/libraries; the v145 build script

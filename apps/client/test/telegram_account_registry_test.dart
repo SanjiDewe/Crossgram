@@ -57,4 +57,28 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('legacy account identity keeps the legacy storage layout', () async {
+    final registry = TelegramAccountRegistry(_MemoryStorage());
+    await registry.upsert(account('telegram-1', 1), makeActive: true);
+
+    final snapshot = await registry.load();
+    expect(snapshot.storageAccountKeyFor('telegram-1'), isNull);
+  });
+
+  test('canonical account can retain a pending storage namespace', () async {
+    final registry = TelegramAccountRegistry(_MemoryStorage());
+    await registry.upsert(
+      TelegramAccountProfile(
+        accountKey: 'telegram-1',
+        userId: 1,
+        displayName: 'User 1',
+        storageAccountKey: 'pending-123',
+      ),
+      makeActive: true,
+    );
+
+    final snapshot = await registry.load();
+    expect(snapshot.storageAccountKeyFor('telegram-1'), 'pending-123');
+  });
 }

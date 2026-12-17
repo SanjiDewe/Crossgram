@@ -863,6 +863,31 @@ void main() {
     },
   );
 
+  testWidgets(
+    'voice translation affordance is absent when the callback is unavailable',
+    (WidgetTester tester) async {
+      var started = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ChatScreen(
+            title: 'Secret chat',
+            chatKind: TelegramChatKind.secretChat,
+            connectionState: TelegramConnectionState.ready,
+            messages: const [],
+            canSendText: true,
+            onStartVoiceTranslation: null,
+          ),
+        ),
+      );
+
+      expect(find.byTooltip('Voice message · Voice translation'), findsNothing);
+      expect(find.byTooltip('Voice message'), findsOneWidget);
+
+      await tester.longPress(find.byTooltip('Voice message'));
+      expect(started, isFalse);
+    },
+  );
+
   testWidgets('tap records a normal voice message in writable chat', (
     WidgetTester tester,
   ) async {

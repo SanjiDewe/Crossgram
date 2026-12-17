@@ -4,6 +4,7 @@ import '../application/telegram_call_port.dart';
 import '../application/telegram_client_port.dart';
 import '../domain/telegram_models.dart';
 import 'telegram_calls_ffi.dart';
+import 'telegram_calls_signaling_policy.dart';
 
 final class TelegramCallRuntimeEvent {
   const TelegramCallRuntimeEvent({
@@ -71,6 +72,7 @@ final class TelegramCallsCoordinator {
   final TelegramCallsNative? _native;
   final _events = StreamController<TelegramCallRuntimeEvent>.broadcast();
   final _active = <int, _ActiveCall>{};
+  final _signalingBudgets = <int, TelegramCallsSignalingBudget>{};
   StreamSubscription<TelegramUpdate>? _updates;
   bool _started = false;
   bool _closed = false;
@@ -151,29 +153,51 @@ final class TelegramCallsCoordinator {
       await call.close();
     }
     _active.clear();
+    for (final budget in _signalingBudgets.values) {
+      budget.clear();
+    }
+    _signalingBudgets.clear();
     _native?.shutdown();
     await _events.close();
   }
 
   void _onUpdate(TelegramUpdate update) {
+    if (_closed) return;
     if (update is TelegramCallSignalingUpdate) {
-      final active = _active[update.callId];
-      if (active == null) return;
-      final result = active.native.receiveSignalingData(update.data);
-      if (result != 0) {
+      final budget = _signalingBudgets[update.callId];
+      if (budget == null ||
+          !budget.acceptRate(DateTime.now().toUtc()) ||
+          !TelegramCallsSignalingPolicy.acceptsDecodedLength(
+            update.data.length,
+          )) {
         _emit(
           TelegramCallRuntimeEvent(
             callId: update.callId,
-            error: 'Native signaling receive failed: $result',
+            error: 'Inbound signaling rejected by size or rate limit',
           ),
         );
+        return;
       }
+      final active = _active[update.callId];
+      if (active == null) {
+        if (!budget.enqueue(update.data)) {
+          _emit(
+            TelegramCallRuntimeEvent(
+              callId: update.callId,
+              error: 'Inbound signaling queue is full',
+            ),
+          );
+        }
+        return;
+      }
+      _deliverSignaling(update.callId, active, update.data);
       return;
     }
     if (update is! TelegramCallUpdate) return;
     final call = update.call;
     if (_isTerminal(call.state)) {
       final active = _active.remove(call.id);
+      _signalingBudgets.remove(call.id)?.clear();
       if (active != null) unawaited(active.close());
       _emit(
         TelegramCallRuntimeEvent(
@@ -191,6 +215,7 @@ final class TelegramCallsCoordinator {
         state: call.state.index,
       ),
     );
+    _signalingBudgets.putIfAbsent(call.id, TelegramCallsSignalingBudget.new);
     if (call.state == TelegramCallState.ready) {
       unawaited(_ensureNativeCall(call));
     }
@@ -211,6 +236,10 @@ final class TelegramCallsCoordinator {
         enableP2p: call.allowP2p,
         customParameters: call.customParameters ?? '',
       );
+      if (_closed || !_signalingBudgets.containsKey(call.id)) {
+        await nativeCall.dispose();
+        return;
+      }
       final active = _ActiveCall(nativeCall);
       _active[call.id] = active;
       active.stateSubscription = nativeCall.states.listen(
@@ -250,10 +279,39 @@ final class TelegramCallsCoordinator {
             _emit(TelegramCallRuntimeEvent(callId: call.id, error: error)),
       );
       active.signalingSubscription = nativeCall.signalingData.listen((data) {
+        final budget = _signalingBudgets[call.id];
+        if (budget == null ||
+            !budget.acceptRate(DateTime.now().toUtc()) ||
+            !TelegramCallsSignalingPolicy.acceptsDecodedLength(data.length)) {
+          _emit(
+            TelegramCallRuntimeEvent(
+              callId: call.id,
+              error: 'Outbound signaling rejected by size or rate limit',
+            ),
+          );
+          return;
+        }
         unawaited(_sendSignaling(call.id, data));
       });
+      while (true) {
+        final data = _signalingBudgets[call.id]?.take();
+        if (data == null) break;
+        _deliverSignaling(call.id, active, data);
+      }
     } on Object catch (error) {
       _emit(TelegramCallRuntimeEvent(callId: call.id, error: '$error'));
+    }
+  }
+
+  void _deliverSignaling(int callId, _ActiveCall active, List<int> data) {
+    final result = active.native.receiveSignalingData(data);
+    if (result != 0) {
+      _emit(
+        TelegramCallRuntimeEvent(
+          callId: callId,
+          error: 'Native signaling receive failed: $result',
+        ),
+      );
     }
   }
 

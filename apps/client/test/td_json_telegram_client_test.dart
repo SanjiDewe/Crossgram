@@ -3400,6 +3400,56 @@ void main() {
     await harness.close();
   });
 
+  test(
+    'drops malformed and oversized TDLib call signaling before publishing',
+    () async {
+      final harness = _Harness();
+      await harness.start();
+      final updates = <TelegramUpdate>[];
+      final subscription = harness.client.updates.listen(updates.add);
+
+      harness.update({
+        '@type': 'updateNewCallSignalingData',
+        'call_id': 73,
+        'data': 'not-base64',
+      });
+      harness.update({
+        '@type': 'updateNewCallSignalingData',
+        'call_id': 73,
+        'data': base64Encode(List<int>.filled(65537, 1)),
+      });
+
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(updates.whereType<TelegramCallSignalingUpdate>(), isEmpty);
+
+      await subscription.cancel();
+      await harness.close();
+    },
+  );
+
+  test(
+    'rejects oversized outbound signaling before creating a backend request',
+    () async {
+      final harness = _Harness();
+
+      await expectLater(
+        harness.client.sendCallSignalingData(
+          callId: 73,
+          data: List<int>.filled(65537, 1),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        harness.native.sent.where(
+          (item) => item.body['@type'] == 'sendCallSignalingData',
+        ),
+        isEmpty,
+      );
+
+      await harness.close();
+    },
+  );
+
   test('loads and saves chat drafts through TDLib', () async {
     final harness = _Harness();
     await harness.start();

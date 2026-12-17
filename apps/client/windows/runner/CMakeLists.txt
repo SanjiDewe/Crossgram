@@ -45,6 +45,7 @@ add_dependencies(${BINARY_NAME} flutter_assemble)
 # Package the validated TDLib runtime beside the Flutter executable.  The
 # artifact directory is supplied by SANOVABASE_TDLIB_DIR in the parent file.
 set(SANOVABASE_CALLS_PACKAGE_COMMANDS)
+set(SANOVABASE_NATIVE_VERIFY_COMMANDS)
 if(NOT SANOVABASE_DISABLE_CALLS STREQUAL "1")
   list(APPEND SANOVABASE_CALLS_PACKAGE_COMMANDS
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -59,6 +60,20 @@ if(NOT SANOVABASE_DISABLE_CALLS STREQUAL "1")
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
       "${SANOVABASE_CALLS_RUNTIME_DIR}/vcruntime140_1.dll"
       "$<TARGET_FILE_DIR:${BINARY_NAME}>/vcruntime140_1.dll")
+  list(APPEND SANOVABASE_NATIVE_VERIFY_COMMANDS
+    COMMAND ${SANOVABASE_POWERSHELL_EXECUTABLE}
+      -NoProfile -NonInteractive -ExecutionPolicy Bypass
+      -File "${CMAKE_SOURCE_DIR}/cmake/verify_windows_native_bundle.ps1"
+      -BundleDirectory "$<TARGET_FILE_DIR:${BINARY_NAME}>"
+      -ManifestPath "${SANOVABASE_WINDOWS_DLL_MANIFEST}"
+      -RequireCalls)
+else()
+  list(APPEND SANOVABASE_NATIVE_VERIFY_COMMANDS
+    COMMAND ${SANOVABASE_POWERSHELL_EXECUTABLE}
+      -NoProfile -NonInteractive -ExecutionPolicy Bypass
+      -File "${CMAKE_SOURCE_DIR}/cmake/verify_windows_native_bundle.ps1"
+      -BundleDirectory "$<TARGET_FILE_DIR:${BINARY_NAME}>"
+      -ManifestPath "${SANOVABASE_WINDOWS_DLL_MANIFEST}")
 endif()
 
 add_custom_command(TARGET ${BINARY_NAME} POST_BUILD
@@ -74,6 +89,7 @@ add_custom_command(TARGET ${BINARY_NAME} POST_BUILD
     "${SANOVABASE_ZLIB_DLL}"
     "$<TARGET_FILE_DIR:${BINARY_NAME}>/${SANOVABASE_ZLIB_DLL_NAME}"
   ${SANOVABASE_CALLS_PACKAGE_COMMANDS}
+  ${SANOVABASE_NATIVE_VERIFY_COMMANDS}
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
     "$<TARGET_FILE:flutter_local_notifications_windows>"
     "$<TARGET_FILE_DIR:${BINARY_NAME}>/flutter_local_notifications_windows.dll"

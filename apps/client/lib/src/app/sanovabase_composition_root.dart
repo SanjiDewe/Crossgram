@@ -178,7 +178,7 @@ final class SanovabaseCompositionRoot {
   final TelegramClientPort telegramClient;
   final TranslationPreferences preferences;
   final ExternalAuthorizationLauncher _authorizationLauncher;
-  final TranslationPreferencesRepository? _preferencesRepository;
+  TranslationPreferencesRepository? _preferencesRepository;
   late final BackendTranslationApi translationApi;
   late final BackendPaymentOptionsApi paymentOptionsApi;
   late final BackendInvoiceIssuanceApi invoiceIssuanceApi;
@@ -223,7 +223,10 @@ final class SanovabaseCompositionRoot {
         requestKeyFactory: _requestKey,
       );
 
-  VoiceTranslationController voiceFor(ChatId chatId) {
+  VoiceTranslationController voiceFor(
+    ChatId chatId, {
+    bool allowVoiceTranslation = true,
+  }) {
     final voiceRecorder = recorder;
     if (voiceRecorder == null) {
       throw StateError('voice recorder is not configured');
@@ -235,6 +238,7 @@ final class SanovabaseCompositionRoot {
       telegramClient: telegramClient,
       preferences: preferences,
       requestKeyFactory: _requestKey,
+      allowVoiceTranslation: allowVoiceTranslation,
     );
   }
 
@@ -483,6 +487,17 @@ final class SanovabaseCompositionRoot {
     if (repository != null) {
       await repository.save(preferences);
     }
+  }
+
+  Future<void> namespacePreferencesForAccount(String accountKey) async {
+    final repository = _preferencesRepository;
+    if (repository == null || repository.accountKey == accountKey) {
+      return;
+    }
+    _preferencesRepository = await repository.migrateLegacyToAccount(
+      accountKey,
+      preferences,
+    );
   }
 
   Future<bool> openSupportTelegram() =>

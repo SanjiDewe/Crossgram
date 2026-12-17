@@ -101,5 +101,83 @@ void main() {
         ),
       );
     });
+
+    test('keeps preferences isolated between account namespaces', () async {
+      final storage = _MemoryStorage();
+      final first = TranslationPreferencesRepository(
+        storage,
+        accountKey: 'telegram-101',
+      );
+      final second = TranslationPreferencesRepository(
+        storage,
+        accountKey: 'telegram-202',
+      );
+
+      final firstPreferences = await first.load(
+        defaultTargetLanguage: 'English',
+      );
+      firstPreferences
+        ..setDefaultTargetLanguage('Japanese')
+        ..setSendDirectly(true);
+      await first.save(firstPreferences);
+
+      final secondPreferences = await second.load(
+        defaultTargetLanguage: 'English',
+      );
+
+      expect(secondPreferences.defaultTargetLanguage, 'English');
+      expect(secondPreferences.sendDirectly, isFalse);
+      expect(
+        storage.values.keys,
+        contains('crossgram.account.telegram-101.translation_preferences.v1'),
+      );
+      expect(
+        storage.values.keys,
+        isNot(
+          contains('crossgram.account.telegram-202.translation_preferences.v1'),
+        ),
+      );
+    });
+
+    test(
+      'promotes legacy preferences once without leaking to another account',
+      () async {
+        final storage = _MemoryStorage();
+        final legacy = TranslationPreferencesRepository(storage);
+        final legacyPreferences = await legacy.load(
+          defaultTargetLanguage: 'English',
+        );
+        legacyPreferences.setDefaultTargetLanguage('Korean');
+        await legacy.save(legacyPreferences);
+
+        final scoped = await legacy.migrateLegacyToAccount(
+          'telegram-303',
+          legacyPreferences,
+        );
+        final restored = await scoped.load(defaultTargetLanguage: 'ignored');
+        final other = TranslationPreferencesRepository(
+          storage,
+          accountKey: 'telegram-404',
+        );
+        final otherPreferences = await other.load(
+          defaultTargetLanguage: 'English',
+        );
+
+        expect(restored.defaultTargetLanguage, 'Korean');
+        expect(otherPreferences.defaultTargetLanguage, 'English');
+        expect(
+          storage.values,
+          isNot(contains('sanovabase.translation_preferences.v1')),
+        );
+      },
+    );
+
+    test('rejects malformed account namespace keys', () {
+      final storage = _MemoryStorage();
+      expect(
+        () => TranslationPreferencesRepository(storage, accountKey: '../other'),
+        throwsArgumentError,
+      );
+    });
   });
 }

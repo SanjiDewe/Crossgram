@@ -11,6 +11,9 @@ param(
   [Parameter(Mandatory = $true)]
   [string] $CallsRuntimeDirectory,
 
+  [Parameter(Mandatory = $true)]
+  [string] $WindowsDllManifest,
+
   [switch] $BuildNativeCalls,
 
   [string] $CallsSourceDirectory,
@@ -91,6 +94,7 @@ if ($env:UniversalCRTSdkDir -notlike '*Windows Kits\10\') {
 }
 
 RequireFile (Join-Path $TdlibDirectory 'tdjson.dll') 'TDLib runtime'
+RequireFile $WindowsDllManifest 'Windows native DLL hash manifest'
 if ($BuildNativeCalls) {
   foreach ($input in @{
       CallsSourceDirectory = $CallsSourceDirectory
@@ -121,6 +125,7 @@ foreach ($runtime in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
 
 $env:SANOVABASE_TDLIB_DIR = (Resolve-Path -LiteralPath $TdlibDirectory).Path
 $env:SANOVABASE_CALLS_RUNTIME_DIR = (Resolve-Path -LiteralPath $CallsRuntimeDirectory).Path
+$env:SANOVABASE_WINDOWS_DLL_MANIFEST = (Resolve-Path -LiteralPath $WindowsDllManifest).Path
 if (-not $BuildNativeCalls) {
   $env:SANOVABASE_CALLS_NATIVE_DIR = (Resolve-Path -LiteralPath $CallsNativeDirectory).Path
 }

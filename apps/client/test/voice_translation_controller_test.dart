@@ -139,6 +139,7 @@ VoiceTranslationController controller({
   required VoiceTelegramClient telegram,
   required TranslationPreferences preferences,
   ChatId chatId = const ChatId(1),
+  bool allowVoiceTranslation = true,
 }) {
   var sequence = 0;
   return VoiceTranslationController(
@@ -148,10 +149,31 @@ VoiceTranslationController controller({
     telegramClient: telegram,
     preferences: preferences,
     requestKeyFactory: () => 'voice-${++sequence}',
+    allowVoiceTranslation: allowVoiceTranslation,
   );
 }
 
 void main() {
+  test('secret-chat controller rejects voice translation before recording or backend calls', () async {
+    final recorder = FakeVoiceRecorder();
+    final api = FakeVoiceApi();
+    final subject = controller(
+      recorder: recorder,
+      api: api,
+      telegram: VoiceTelegramClient(),
+      preferences: TranslationPreferences(defaultTargetLanguage: 'English'),
+      allowVoiceTranslation: false,
+    );
+
+    await expectLater(subject.pressMic(), throwsStateError);
+    await expectLater(subject.releaseMic(), throwsStateError);
+
+    expect(recorder.starts, 0);
+    expect(recorder.stops, 0);
+    expect(api.calls, isEmpty);
+    expect(subject.state.phase, VoiceTranslationPhase.idle);
+  });
+
   test(
     'release processes audio but sends only edited translated text',
     () async {

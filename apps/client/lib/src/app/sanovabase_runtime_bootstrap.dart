@@ -105,7 +105,10 @@ final class SanovabaseRuntimeBootstrap {
             storage,
             namespace: 'crossgram.account.$accountKey',
           );
-    final preferencesRepository = TranslationPreferencesRepository(storage);
+    final preferencesRepository = TranslationPreferencesRepository(
+      storage,
+      accountKey: accountKey,
+    );
     final preferences = await _withStartupTimeout(
       preferencesRepository.load(
         defaultTargetLanguage: configuration.defaultTargetLanguage,

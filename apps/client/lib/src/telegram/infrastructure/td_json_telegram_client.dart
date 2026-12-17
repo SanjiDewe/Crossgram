@@ -44,6 +44,7 @@ import '../application/telegram_sticker_port.dart';
 import '../application/telegram_scheduled_message_port.dart';
 import '../application/telegram_session_port.dart';
 import '../domain/telegram_models.dart';
+import 'telegram_calls_signaling_policy.dart';
 import '../domain/telegram_story_models.dart';
 import '../domain/telegram_secret_chat_models.dart';
 import '../domain/telegram_payment_models.dart';
@@ -927,7 +928,9 @@ final class TdJsonTelegramClient
     required int callId,
     required List<int> data,
   }) async {
-    if (callId <= 0 || data.any((value) => value < 0 || value > 255)) {
+    if (callId <= 0 ||
+        !TelegramCallsSignalingPolicy.acceptsDecodedLength(data.length) ||
+        data.any((value) => value < 0 || value > 255)) {
       throw ArgumentError('call signaling data contains an invalid value');
     }
     await _request({
@@ -3684,14 +3687,21 @@ final class TdJsonTelegramClient
       case 'updateNewCallSignalingData':
         final callId = _asInt(update['call_id']);
         final encoded = _nonEmptyString(update['data']);
-        if (callId != null && encoded != null) {
+        if (callId != null &&
+            encoded != null &&
+            TelegramCallsSignalingPolicy.acceptsEncodedLength(encoded.length)) {
           try {
-            _updates.add(
-              TelegramCallSignalingUpdate(
-                callId: callId,
-                data: List<int>.unmodifiable(base64Decode(encoded)),
-              ),
-            );
+            final data = base64Decode(encoded);
+            if (TelegramCallsSignalingPolicy.acceptsDecodedLength(
+              data.length,
+            )) {
+              _updates.add(
+                TelegramCallSignalingUpdate(
+                  callId: callId,
+                  data: List<int>.unmodifiable(data),
+                ),
+              );
+            }
           } on FormatException {
             // Ignore malformed signaling from an unsupported update.
           }

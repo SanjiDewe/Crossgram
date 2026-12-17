@@ -1,6 +1,7 @@
 #include "telegram_calls_bridge.h"
 
 #include <algorithm>
+#include <atomic>
 #include <array>
 #include <condition_variable>
 #include <cstring>
@@ -24,6 +25,8 @@ struct BridgeInstance {
   std::unique_ptr<tgcalls::Instance> instance;
   tg_calls_callbacks callbacks{};
   std::mutex callback_mutex;
+  std::mutex instance_mutex;
+  std::atomic_bool stopping{false};
 };
 
 std::string SafeString(const char *value) {
@@ -198,6 +201,11 @@ extern "C" TG_CALLS_EXPORT tg_calls_handle tg_calls_create(
   };
   native_descriptor.signalingDataEmitted =
       [bridge_ptr](const std::vector<uint8_t> &data) {
+        if (bridge_ptr->stopping.load() ||
+            data.size() > TG_CALLS_MAX_SIGNALING_BYTES) {
+          EmitError(bridge_ptr, "native signaling payload exceeds limit");
+          return;
+        }
         if (bridge_ptr->callbacks.signaling_data_emitted != nullptr) {
           bridge_ptr->callbacks.signaling_data_emitted(
               bridge_ptr->callbacks.user_data, data.data(),
@@ -225,10 +233,13 @@ extern "C" TG_CALLS_EXPORT tg_calls_handle tg_calls_create(
 extern "C" TG_CALLS_EXPORT int tg_calls_receive_signaling_data(
     tg_calls_handle handle, const uint8_t *data, uint32_t size) {
   auto *bridge = static_cast<BridgeInstance *>(handle);
-  if (bridge == nullptr || bridge->instance == nullptr ||
+  if (bridge == nullptr || bridge->stopping.load() ||
       (data == nullptr && size != 0)) {
     return -1;
   }
+  if (size > TG_CALLS_MAX_SIGNALING_BYTES) return -2;
+  std::lock_guard<std::mutex> lock(bridge->instance_mutex);
+  if (bridge->stopping.load() || bridge->instance == nullptr) return -1;
   std::vector<uint8_t> signaling_data;
   if (size != 0) {
     signaling_data.assign(data, data + size);
@@ -240,7 +251,9 @@ extern "C" TG_CALLS_EXPORT int tg_calls_receive_signaling_data(
 extern "C" TG_CALLS_EXPORT int tg_calls_set_muted(tg_calls_handle handle,
                                                    int muted) {
   auto *bridge = static_cast<BridgeInstance *>(handle);
-  if (bridge == nullptr || bridge->instance == nullptr) return -1;
+  if (bridge == nullptr) return -1;
+  std::lock_guard<std::mutex> lock(bridge->instance_mutex);
+  if (bridge->stopping.load() || bridge->instance == nullptr) return -1;
   bridge->instance->setMuteMicrophone(muted != 0);
   return 0;
 }
@@ -248,7 +261,9 @@ extern "C" TG_CALLS_EXPORT int tg_calls_set_muted(tg_calls_handle handle,
 extern "C" TG_CALLS_EXPORT int tg_calls_set_audio_input_device(
     tg_calls_handle handle, const char *device_id) {
   auto *bridge = static_cast<BridgeInstance *>(handle);
-  if (bridge == nullptr || bridge->instance == nullptr) return -1;
+  if (bridge == nullptr) return -1;
+  std::lock_guard<std::mutex> lock(bridge->instance_mutex);
+  if (bridge->stopping.load() || bridge->instance == nullptr) return -1;
   bridge->instance->setAudioInputDevice(SafeString(device_id));
   return 0;
 }
@@ -256,7 +271,9 @@ extern "C" TG_CALLS_EXPORT int tg_calls_set_audio_input_device(
 extern "C" TG_CALLS_EXPORT int tg_calls_set_audio_output_device(
     tg_calls_handle handle, const char *device_id) {
   auto *bridge = static_cast<BridgeInstance *>(handle);
-  if (bridge == nullptr || bridge->instance == nullptr) return -1;
+  if (bridge == nullptr) return -1;
+  std::lock_guard<std::mutex> lock(bridge->instance_mutex);
+  if (bridge->stopping.load() || bridge->instance == nullptr) return -1;
   bridge->instance->setAudioOutputDevice(SafeString(device_id));
   return 0;
 }
@@ -264,7 +281,9 @@ extern "C" TG_CALLS_EXPORT int tg_calls_set_audio_output_device(
 extern "C" TG_CALLS_EXPORT int tg_calls_set_output_ducking(
     tg_calls_handle handle, int enabled) {
   auto *bridge = static_cast<BridgeInstance *>(handle);
-  if (bridge == nullptr || bridge->instance == nullptr) return -1;
+  if (bridge == nullptr) return -1;
+  std::lock_guard<std::mutex> lock(bridge->instance_mutex);
+  if (bridge->stopping.load() || bridge->instance == nullptr) return -1;
   bridge->instance->setAudioOutputDuckingEnabled(enabled != 0);
   return 0;
 }
@@ -272,7 +291,9 @@ extern "C" TG_CALLS_EXPORT int tg_calls_set_output_ducking(
 extern "C" TG_CALLS_EXPORT int tg_calls_set_output_gain_control(
     tg_calls_handle handle, int enabled) {
   auto *bridge = static_cast<BridgeInstance *>(handle);
-  if (bridge == nullptr || bridge->instance == nullptr) return -1;
+  if (bridge == nullptr) return -1;
+  std::lock_guard<std::mutex> lock(bridge->instance_mutex);
+  if (bridge->stopping.load() || bridge->instance == nullptr) return -1;
   bridge->instance->setAudioOutputGainControlEnabled(enabled != 0);
   return 0;
 }
@@ -280,14 +301,20 @@ extern "C" TG_CALLS_EXPORT int tg_calls_set_output_gain_control(
 extern "C" TG_CALLS_EXPORT int tg_calls_destroy(tg_calls_handle handle) {
   auto *bridge = static_cast<BridgeInstance *>(handle);
   if (bridge == nullptr) return -1;
-  if (bridge->instance != nullptr) {
+  std::unique_ptr<tgcalls::Instance> instance;
+  {
+    std::lock_guard<std::mutex> lock(bridge->instance_mutex);
+    if (bridge->stopping.exchange(true)) return -1;
+    instance = std::move(bridge->instance);
+  }
+  if (instance != nullptr) {
     // tgcalls stop() reports completion asynchronously. Do not release the
     // Instance before that callback: the worker/network threads may still
     // reference the instance and its callbacks during teardown.
     std::mutex stop_mutex;
     std::condition_variable stop_condition;
     bool stop_complete = false;
-    bridge->instance->stop([&](tgcalls::FinalState) {
+    instance->stop([&](tgcalls::FinalState) {
       {
         std::lock_guard<std::mutex> lock(stop_mutex);
         stop_complete = true;
@@ -296,7 +323,6 @@ extern "C" TG_CALLS_EXPORT int tg_calls_destroy(tg_calls_handle handle) {
     });
     std::unique_lock<std::mutex> lock(stop_mutex);
     stop_condition.wait(lock, [&] { return stop_complete; });
-    bridge->instance.reset();
   }
   delete bridge;
   return 0;
