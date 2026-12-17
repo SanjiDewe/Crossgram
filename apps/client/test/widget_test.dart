@@ -300,6 +300,34 @@ void main() {
     expect(called, 1);
   });
 
+  testWidgets('anchors attachment menu directly above the composer', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'Attachment position',
+          connectionState: TelegramConnectionState.ready,
+          messages: const [],
+          onSendMedia: () {},
+        ),
+      ),
+    );
+
+    final attach = find.byTooltip('Attach media');
+    final attachBox = tester.renderObject<RenderBox>(attach);
+    await tester.tap(attach);
+    await tester.pumpAndSettle();
+
+    final attachTop = attachBox.localToGlobal(Offset.zero).dy;
+    final lastItem = tester.renderObject<RenderBox>(find.text('Wallet'));
+    final menuBottom =
+        lastItem.localToGlobal(Offset.zero).dy + lastItem.size.height;
+
+    expect(menuBottom, lessThanOrEqualTo(attachTop + 2));
+    expect(lastItem.size.width, lessThan(160));
+  });
+
   testWidgets(
     'matches the Unigram attachment menu and keeps sticker beside composer',
     (WidgetTester tester) async {

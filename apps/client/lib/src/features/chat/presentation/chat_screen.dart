@@ -3445,21 +3445,15 @@ class _Composer extends StatelessWidget {
       ancestor: overlay,
     );
     final items = _desktopAttachmentItems(anchorContext);
-    // PopupMenuItem keeps the platform's 48 px touch target even when its
-    // visual child is compact. Reserve the complete menu height so the menu
-    // is anchored above the composer instead of being clamped over it.
-    final menuHeight = items.length * 48.0 + 8.0;
-    final position = RelativeRect.fromRect(
-      // Use the top edge of the attachment button as the popup's lower
-      // anchor. Reserve the composer row itself so the popup grows upward
-      // without covering the paperclip or the composer controls.
-      Rect.fromLTRB(
-        topLeft.dx,
-        topLeft.dy - menuHeight,
-        bottomRight.dx,
-        topLeft.dy - menuHeight,
-      ),
-      Offset.zero & overlay.size,
+    // The desktop Telegram/Unigram footer uses compact 32 px rows. Give
+    // showMenu an explicit top and bottom for the popup: its bottom edge is
+    // the top edge of the composer, so it grows upward without a gap.
+    final menuHeight = items.length * 32.0 + 8.0;
+    final position = RelativeRect.fromLTRB(
+      topLeft.dx,
+      topLeft.dy - menuHeight,
+      overlay.size.width - bottomRight.dx,
+      overlay.size.height - topLeft.dy,
     );
     return showMenu<_AttachmentAction>(
       context: anchorContext,
