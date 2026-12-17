@@ -148,6 +148,40 @@ if ([string]::IsNullOrWhiteSpace($TelegramApiId) -or
   Fail 'Telegram API ID and API Hash are required'
 }
 
+function Add-ManifestEntry(
+  [System.Collections.Generic.List[object]] $Entries,
+  [string] $Directory,
+  [string] $Name
+) {
+  $path = Join-Path $Directory $Name
+  RequireFile $path "Native DLL $Name"
+  $Entries.Add([ordered]@{
+    name = $Name
+    sha256 = (Get-FileHash $path -Algorithm SHA256).Hash.ToLowerInvariant()
+  })
+}
+
+# CMake validates the manifest during the configure/build step. Generate it
+# from the exact source DLLs that the runner copies into the packaged bundle,
+# so the regular launcher remains self-contained and does not require a CI
+# artifact or a manually prepared environment variable.
+$manifestPath = Join-Path $clientRoot 'build\windows-native-dll-manifest.json'
+$manifestEntries = [System.Collections.Generic.List[object]]::new()
+Add-ManifestEntry $manifestEntries $tdlibDirectory 'tdjson.dll'
+Add-ManifestEntry $manifestEntries $tdlibDirectory 'libssl-3-x64.dll'
+Add-ManifestEntry $manifestEntries $tdlibDirectory 'libcrypto-3-x64.dll'
+Add-ManifestEntry $manifestEntries $tdlibDirectory 'libz.dll'
+Add-ManifestEntry $manifestEntries $callsDirectory 'tg_calls_native.dll'
+Add-ManifestEntry $manifestEntries $callsRuntimeDirectory 'msvcp140.dll'
+Add-ManifestEntry $manifestEntries $callsRuntimeDirectory 'vcruntime140.dll'
+Add-ManifestEntry $manifestEntries $callsRuntimeDirectory 'vcruntime140_1.dll'
+
+$manifestDirectory = Split-Path -Parent $manifestPath
+New-Item -ItemType Directory -Force -Path $manifestDirectory | Out-Null
+([ordered]@{ files = @($manifestEntries) } | ConvertTo-Json -Depth 4) |
+  Set-Content -LiteralPath $manifestPath -Encoding UTF8
+$env:SANOVABASE_WINDOWS_DLL_MANIFEST = (Resolve-Path $manifestPath).Path
+
 & flutter.bat pub get --enforce-lockfile
 if ($LASTEXITCODE -ne 0) { Fail "flutter pub get failed with exit code $LASTEXITCODE" }
 
