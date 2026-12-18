@@ -24,6 +24,19 @@ final class TelegramSticker {
   final bool isAnimated;
   final bool isVideo;
   final bool isCustomEmoji;
+
+  TelegramSticker copyWith({String? localPath}) => TelegramSticker(
+    id: id,
+    setId: setId,
+    emoji: emoji,
+    width: width,
+    height: height,
+    fileId: fileId,
+    localPath: localPath ?? this.localPath,
+    isAnimated: isAnimated,
+    isVideo: isVideo,
+    isCustomEmoji: isCustomEmoji,
+  );
 }
 
 final class TelegramStickerSet {

@@ -1,4 +1,5 @@
 import '../../features/chat/domain/chat_id.dart';
+import 'telegram_sticker_models.dart';
 
 final class TelegramAccount {
   const TelegramAccount({required this.userId, required this.displayName});
@@ -30,6 +31,8 @@ final class TelegramChatSummary {
     this.isSavedMessages = false,
     this.peerUserId,
     this.memberCount,
+    this.chatTheme,
+    this.background,
   });
 
   final ChatId chatId;
@@ -53,12 +56,15 @@ final class TelegramChatSummary {
   final bool isSavedMessages;
   final int? peerUserId;
   final int? memberCount;
+  final TelegramChatTheme? chatTheme;
+  final TelegramThemeBackground? background;
 
   TelegramChatSummary copyWith({
     String? avatarLocalPath,
     int? unreadCount,
     int? memberCount,
     String? draftText,
+    TelegramThemeBackground? background,
   }) => TelegramChatSummary(
     chatId: chatId,
     title: title,
@@ -81,7 +87,59 @@ final class TelegramChatSummary {
     isSavedMessages: isSavedMessages,
     peerUserId: peerUserId,
     memberCount: memberCount ?? this.memberCount,
+    chatTheme: chatTheme,
+    background: background ?? this.background,
   );
+}
+
+/// Telegram's chat theme payload, kept independent from Flutter rendering.
+final class TelegramChatTheme {
+  const TelegramChatTheme({required this.name, this.light, this.dark});
+
+  final String name;
+  final TelegramThemeSettings? light;
+  final TelegramThemeSettings? dark;
+}
+
+final class TelegramThemeSettings {
+  const TelegramThemeSettings({
+    this.accentColor,
+    this.outgoingMessageAccentColor,
+    this.background,
+  });
+
+  /// Telegram ARGB color. Theme colors are RGB in some TDLib objects.
+  final int? accentColor;
+  final int? outgoingMessageAccentColor;
+  final TelegramThemeBackground? background;
+}
+
+final class TelegramThemeBackground {
+  const TelegramThemeBackground({
+    required this.kind,
+    required this.colors,
+    this.rotation = 0,
+    this.isInverted = false,
+    this.fileId,
+    this.localPath,
+  });
+
+  final String kind;
+  final List<int> colors;
+  final int rotation;
+  final bool isInverted;
+  final int? fileId;
+  final String? localPath;
+
+  TelegramThemeBackground copyWith({String? localPath}) =>
+      TelegramThemeBackground(
+        kind: kind,
+        colors: colors,
+        rotation: rotation,
+        isInverted: isInverted,
+        fileId: fileId,
+        localPath: localPath ?? this.localPath,
+      );
 }
 
 final class TelegramChatDraftUpdate extends TelegramUpdate {
@@ -779,6 +837,12 @@ final class TelegramSendReconciliation {
 
 abstract class TelegramUpdate {
   const TelegramUpdate();
+}
+
+final class TelegramGreetingStickerUpdate extends TelegramUpdate {
+  const TelegramGreetingStickerUpdate(this.sticker);
+
+  final TelegramSticker sticker;
 }
 
 final class TelegramChatSummaryUpdate extends TelegramUpdate {

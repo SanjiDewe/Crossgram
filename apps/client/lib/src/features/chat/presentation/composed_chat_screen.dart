@@ -48,6 +48,7 @@ import '../../voice_translation/application/voice_translation_controller.dart';
 import '../infrastructure/transient_telegram_voice_note_recorder.dart';
 import '../application/chat_message_reducer.dart';
 import '../application/forum_topic_message_projection.dart';
+import 'telegram_chat_background.dart';
 import '../application/telegram_runtime_controller.dart';
 import '../domain/chat_id.dart';
 import 'chat_list_screen.dart';
@@ -519,6 +520,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
   String? _activeForumTopicName;
   bool _showingScheduledMessages = false;
   List<LocalMessageState> _scheduledVisibleMessages = const [];
+  TelegramSticker? _greetingSticker;
 
   void _safeSetState(VoidCallback update) {
     if (!mounted) return;
@@ -562,6 +564,10 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
             _draftSavePending = false;
           });
         }
+        if (update is TelegramGreetingStickerUpdate &&
+            widget.initialThread.summary.kind == TelegramChatKind.privateChat) {
+          _safeSetState(() => _greetingSticker = update.sticker);
+        }
         if (update is TelegramConnectionUpdate &&
             update.state == TelegramConnectionState.ready) {
           unawaited(_loadSendCapabilities());
@@ -583,6 +589,7 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     );
     unawaited(_loadSendCapabilities());
     unawaited(_loadDraft());
+    unawaited(_loadGreetingSticker());
   }
 
   @override
@@ -678,6 +685,36 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
     }
   }
 
+  Future<void> _loadGreetingSticker() async {
+    if (widget.initialThread.summary.kind != TelegramChatKind.privateChat) {
+      return;
+    }
+    final port = _stickerPort;
+    if (port == null) return;
+    try {
+      final sticker = await port.loadGreetingSticker();
+      if (mounted && sticker != null && _greetingSticker == null) {
+        _safeSetState(() => _greetingSticker = sticker);
+      }
+    } on Object {
+      // Greeting artwork is optional and must not block opening a chat.
+    }
+  }
+
+  Future<void> _sendGreetingSticker() async {
+    final port = _stickerPort;
+    final sticker = _greetingSticker;
+    if (port == null || sticker == null || _operationInProgress) return;
+    await _runOperation(() async {
+      await port.sendSticker(
+        chatId: _chatId,
+        sticker: sticker,
+        idempotencyKey:
+            'greeting:${_chatId.value}:${sticker.fileId}:${DateTime.now().microsecondsSinceEpoch}',
+      );
+    });
+  }
+
   Future<void> _loadUserPresence(int? userId) async {
     _presenceUserId = userId;
     _presence = null;
@@ -765,6 +802,15 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
         initialDraft: _initialDraft,
         initialMessageId: thread.searchResultMessageId,
         historyState: widget.runtime.historyStateFor(_chatId),
+        chatTheme: thread.summary.chatTheme,
+        chatBackground: TelegramChatBackgroundSpec.fromTelegram(
+          thread.summary.background ??
+              (Theme.of(context).brightness == Brightness.dark
+                  ? thread.summary.chatTheme?.dark?.background
+                  : thread.summary.chatTheme?.light?.background),
+        ),
+        emptyGreetingSticker: _greetingSticker,
+        onSendGreetingSticker: _sendGreetingSticker,
         onRetryHistory: () =>
             unawaited(widget.runtime.loadChatHistory(_chatId)),
         onOpenChatProfile: thread.summary.isSavedMessages

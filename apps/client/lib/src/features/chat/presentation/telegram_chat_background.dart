@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
+
+import '../../../../src/telegram/domain/telegram_models.dart';
 
 enum TelegramChatBackgroundKind { solid, gradient, pattern }
 
@@ -11,6 +15,7 @@ final class TelegramChatBackgroundSpec {
     required this.lightColors,
     required this.darkColor,
     this.rotation = 0,
+    this.imagePath,
   });
 
   const TelegramChatBackgroundSpec.unigramLightFallback()
@@ -24,6 +29,31 @@ final class TelegramChatBackgroundSpec {
   final List<Color> lightColors;
   final Color darkColor;
   final double rotation;
+  final String? imagePath;
+
+  factory TelegramChatBackgroundSpec.fromTelegram(
+    TelegramThemeBackground? background,
+  ) {
+    if (background == null) {
+      return const TelegramChatBackgroundSpec.unigramLightFallback();
+    }
+    final colors =
+        (background.colors.isEmpty
+                ? const [0xFF72BE9D, 0xFFF0E58A]
+                : background.colors)
+            .map((value) => Color(0xFF000000 | (value & 0x00FFFFFF)))
+            .toList(growable: false);
+    return TelegramChatBackgroundSpec(
+      kind: switch (background.kind) {
+        'gradient' || 'freeform' => TelegramChatBackgroundKind.gradient,
+        _ => TelegramChatBackgroundKind.solid,
+      },
+      lightColors: colors,
+      darkColor: colors.first,
+      rotation: background.rotation.toDouble(),
+      imagePath: background.localPath,
+    );
+  }
 
   @override
   bool operator ==(Object other) {
@@ -31,6 +61,7 @@ final class TelegramChatBackgroundSpec {
         other.kind == kind &&
         other.darkColor == darkColor &&
         other.rotation == rotation &&
+        other.imagePath == imagePath &&
         other.lightColors.length == lightColors.length &&
         other.lightColors.indexed.every(
           (entry) => entry.$2 == lightColors[entry.$1],
@@ -39,7 +70,7 @@ final class TelegramChatBackgroundSpec {
 
   @override
   int get hashCode =>
-      Object.hashAll([kind, darkColor, rotation, ...lightColors]);
+      Object.hashAll([kind, darkColor, rotation, imagePath, ...lightColors]);
 }
 
 final class TelegramChatBackgroundPainter extends CustomPainter {
@@ -60,6 +91,7 @@ final class TelegramChatBackgroundPainter extends CustomPainter {
       background.shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
+        transform: GradientRotation(spec.rotation * math.pi / 180),
         colors: spec.lightColors,
       ).createShader(Offset.zero & size);
     }

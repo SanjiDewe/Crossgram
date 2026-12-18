@@ -80,7 +80,17 @@ final class ChatListPresentationState {
   final int? loadingFolderId;
 }
 
-enum _TelegramMenuAction { accounts, addAccount, settings }
+enum _TelegramMenuAction {
+  accounts,
+  addAccount,
+  contacts,
+  calls,
+  settings,
+  newStory,
+  newGroup,
+  savedMessages,
+  money,
+}
 
 enum TelegramChatListAction {
   archive,
@@ -126,6 +136,12 @@ class ChatListScreen extends StatelessWidget {
     this.onOpenTelegramSettings,
     this.onOpenAccountSwitcher,
     this.onAddAccount,
+    this.onOpenContacts,
+    this.onOpenCalls,
+    this.onNewStory,
+    this.onNewGroup,
+    this.onOpenSavedMessages,
+    this.onOpenMoney,
     this.accountUnlink,
     this.onUnlinked,
     this.chatBuilder,
@@ -154,6 +170,12 @@ class ChatListScreen extends StatelessWidget {
   final VoidCallback? onOpenTelegramSettings;
   final VoidCallback? onOpenAccountSwitcher;
   final VoidCallback? onAddAccount;
+  final VoidCallback? onOpenContacts;
+  final VoidCallback? onOpenCalls;
+  final VoidCallback? onNewStory;
+  final VoidCallback? onNewGroup;
+  final VoidCallback? onOpenSavedMessages;
+  final VoidCallback? onOpenMoney;
   final AccountUnlinkPort? accountUnlink;
   final VoidCallback? onUnlinked;
   final Widget Function(BuildContext context, ChatThreadPresentation thread)?
@@ -205,6 +227,14 @@ class ChatListScreen extends StatelessWidget {
           itemBuilder: (context) => [
             PopupMenuItem<_TelegramMenuAction>(
               enabled: false,
+              height: 40,
+              child: _TelegramMenuRow(
+                icon: Icons.wb_sunny_outlined,
+                label: 'Day Mode',
+              ),
+            ),
+            PopupMenuItem<_TelegramMenuAction>(
+              enabled: false,
               height: 52,
               child: Row(
                 children: [
@@ -229,7 +259,7 @@ class ChatListScreen extends StatelessWidget {
             ),
             const PopupMenuDivider(height: 1),
             if (onOpenAccountSwitcher != null)
-              const PopupMenuItem<_TelegramMenuAction>(
+              PopupMenuItem<_TelegramMenuAction>(
                 value: _TelegramMenuAction.accounts,
                 child: _TelegramMenuRow(
                   icon: Icons.people_alt_outlined,
@@ -237,23 +267,71 @@ class ChatListScreen extends StatelessWidget {
                 ),
               ),
             if (onAddAccount != null)
-              const PopupMenuItem<_TelegramMenuAction>(
+              PopupMenuItem<_TelegramMenuAction>(
                 value: _TelegramMenuAction.addAccount,
                 child: _TelegramMenuRow(
                   icon: Icons.person_add_alt_1_outlined,
                   label: 'Add Account',
                 ),
               ),
-            if (onOpenTelegramSettings != null) ...[
-              const PopupMenuDivider(height: 1),
-              const PopupMenuItem<_TelegramMenuAction>(
-                value: _TelegramMenuAction.settings,
-                child: _TelegramMenuRow(
-                  icon: Icons.settings_outlined,
-                  label: 'Telegram Settings',
-                ),
+            const PopupMenuDivider(height: 1),
+            PopupMenuItem<_TelegramMenuAction>(
+              enabled: onOpenContacts != null,
+              value: _TelegramMenuAction.contacts,
+              child: _TelegramMenuRow(
+                icon: Icons.person_outline,
+                label: 'Contacts',
               ),
-            ],
+            ),
+            PopupMenuItem<_TelegramMenuAction>(
+              enabled: onOpenCalls != null,
+              value: _TelegramMenuAction.calls,
+              child: _TelegramMenuRow(
+                icon: Icons.phone_outlined,
+                label: 'Calls',
+              ),
+            ),
+            PopupMenuItem<_TelegramMenuAction>(
+              enabled: onOpenTelegramSettings != null,
+              value: _TelegramMenuAction.settings,
+              child: _TelegramMenuRow(
+                icon: Icons.settings_outlined,
+                label: 'Settings',
+              ),
+            ),
+            const PopupMenuDivider(height: 1),
+            PopupMenuItem<_TelegramMenuAction>(
+              enabled: onNewStory != null,
+              value: _TelegramMenuAction.newStory,
+              child: _TelegramMenuRow(
+                icon: Icons.add_circle_outline,
+                label: 'New Story',
+              ),
+            ),
+            PopupMenuItem<_TelegramMenuAction>(
+              enabled: onNewGroup != null,
+              value: _TelegramMenuAction.newGroup,
+              child: _TelegramMenuRow(
+                icon: Icons.group_outlined,
+                label: 'New Group',
+              ),
+            ),
+            PopupMenuItem<_TelegramMenuAction>(
+              enabled: onOpenSavedMessages != null,
+              value: _TelegramMenuAction.savedMessages,
+              child: _TelegramMenuRow(
+                icon: Icons.bookmark_border,
+                label: 'Saved Messages',
+              ),
+            ),
+            PopupMenuItem<_TelegramMenuAction>(
+              enabled: onOpenMoney != null,
+              value: _TelegramMenuAction.money,
+              child: _TelegramMenuRow(
+                icon: Icons.diamond_outlined,
+                label: 'Money',
+              ),
+            ),
           ],
           onSelected: (action) {
             switch (action) {
@@ -261,8 +339,20 @@ class ChatListScreen extends StatelessWidget {
                 onOpenAccountSwitcher?.call();
               case _TelegramMenuAction.addAccount:
                 onAddAccount?.call();
+              case _TelegramMenuAction.contacts:
+                onOpenContacts?.call();
+              case _TelegramMenuAction.calls:
+                onOpenCalls?.call();
               case _TelegramMenuAction.settings:
                 onOpenTelegramSettings?.call();
+              case _TelegramMenuAction.newStory:
+                onNewStory?.call();
+              case _TelegramMenuAction.newGroup:
+                onNewGroup?.call();
+              case _TelegramMenuAction.savedMessages:
+                onOpenSavedMessages?.call();
+              case _TelegramMenuAction.money:
+                onOpenMoney?.call();
             }
           },
         ),
@@ -353,7 +443,11 @@ final class _TelegramMenuRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-    children: [Icon(icon, size: 20), const SizedBox(width: 12), Text(label)],
+    children: [
+      Icon(icon, size: 20),
+      const SizedBox(width: 12),
+      Expanded(child: Text(label, overflow: TextOverflow.ellipsis)),
+    ],
   );
 }
 

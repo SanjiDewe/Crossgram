@@ -1101,6 +1101,49 @@ void main() {
     await harness.close();
   });
 
+  test('loads greeting stickers and emits greeting sticker updates', () async {
+    final harness = _Harness();
+    await harness.start();
+
+    final greetingFuture = harness.client.loadGreetingSticker();
+    final request = await harness.nextRequest('getGreetingStickers');
+    expect(request.body['@type'], 'getGreetingStickers');
+    harness.respond(request, {
+      '@type': 'stickers',
+      'stickers': [
+        {
+          'id': 901,
+          'set_id': 902,
+          'width': 512,
+          'height': 512,
+          'emoji': '👋',
+          'sticker': {'@type': 'file', 'id': 903},
+        },
+      ],
+    });
+    expect((await greetingFuture)?.fileId, 903);
+
+    final updates = <TelegramGreetingStickerUpdate>[];
+    final subscription = harness.client.updates.listen((update) {
+      if (update is TelegramGreetingStickerUpdate) updates.add(update);
+    });
+    harness.update({
+      '@type': 'updateGreetingSticker',
+      'sticker': {
+        'id': 904,
+        'set_id': 905,
+        'width': 512,
+        'height': 512,
+        'emoji': '🙂',
+        'sticker': {'@type': 'file', 'id': 906},
+      },
+    });
+    await _waitUntil(() => updates.length == 1);
+    expect(updates.single.sticker.fileId, 906);
+    await subscription.cancel();
+    await harness.close();
+  });
+
   test(
     'group sender is resolved from TDLib user and profile updates',
     () async {
@@ -1651,6 +1694,23 @@ void main() {
             'order': 123456,
           },
         ],
+        'theme': {
+          '@type': 'chatTheme',
+          'name': '🌿',
+          'light_settings': {
+            'accent_color': 0x2AABEE,
+            'outgoing_message_accent_color': 0x56B4D9,
+            'background': {
+              'fill': {
+                '@type': 'backgroundFillGradient',
+                'top_color': 0x72BE9D,
+                'bottom_color': 0xF0E58A,
+                'rotation_angle': 45,
+              },
+              'type': {'@type': 'backgroundTypeFill'},
+            },
+          },
+        },
       });
       final summary = (await changed).summary;
       expect(summary.isArchived, isTrue);
@@ -1658,6 +1718,12 @@ void main() {
       expect(summary.listOrder, 123456);
       expect(summary.unreadCount, 4);
       expect(summary.title, 'Updated group');
+      expect(summary.chatTheme?.name, '🌿');
+      expect(summary.chatTheme?.light?.accentColor, 0x2AABEE);
+      expect(summary.chatTheme?.light?.background?.colors, [
+        0x72BE9D,
+        0xF0E58A,
+      ]);
       await harness.close();
     },
   );

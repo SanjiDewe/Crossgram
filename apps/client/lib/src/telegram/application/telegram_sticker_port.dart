@@ -2,6 +2,8 @@ import '../../features/chat/domain/chat_id.dart';
 import '../domain/telegram_sticker_models.dart';
 
 abstract interface class TelegramStickerPort {
+  Future<TelegramSticker?> loadGreetingSticker();
+
   Future<List<TelegramStickerSet>> loadInstalledStickerSets();
 
   Future<List<TelegramStickerSet>> searchStickerSets(String query);

@@ -14,6 +14,7 @@ import 'package:sanovabase_client/src/features/chat/presentation/telegram_format
 import 'package:sanovabase_client/src/features/payment/infrastructure/backend_payment_api.dart';
 import 'package:sanovabase_client/src/features/subscription/infrastructure/backend_subscription_api.dart';
 import 'package:sanovabase_client/src/telegram/domain/telegram_models.dart';
+import 'package:sanovabase_client/src/telegram/domain/telegram_sticker_models.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_chat_member_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_message_capabilities_port.dart';
 import 'package:sanovabase_client/src/telegram/application/telegram_chat_footer_state.dart';
@@ -483,6 +484,41 @@ void main() {
     await tester.tap(find.byTooltip('Connect Sanovabase services'));
 
     expect(calls, 1);
+  });
+
+  testWidgets('Telegram menu follows the Unigram section order', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatListScreen(
+          state: const ChatListPresentationState(
+            connectionState: TelegramConnectionState.ready,
+            account: TelegramAccount(userId: 10, displayName: 'QA'),
+          ),
+          onOpenAccountSwitcher: () {},
+          onAddAccount: () {},
+          onOpenTelegramSettings: () {},
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Telegram menu'));
+    await tester.pumpAndSettle();
+    for (final label in [
+      'Day Mode',
+      'QA',
+      'Add Account',
+      'Contacts',
+      'Calls',
+      'Settings',
+      'New Story',
+      'New Group',
+      'Saved Messages',
+      'Money',
+    ]) {
+      expect(find.text(label), findsWidgets);
+    }
   });
 
   testWidgets(
@@ -1102,6 +1138,39 @@ void main() {
     expect(retryCalls, 1);
   });
 
+  testWidgets(
+    'empty private chat shows and sends the Telegram greeting sticker',
+    (WidgetTester tester) async {
+      var greetingSends = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ChatScreen(
+            title: 'Greeting QA',
+            connectionState: TelegramConnectionState.ready,
+            messages: const [],
+            emptyGreetingSticker: const TelegramSticker(
+              id: 1,
+              setId: 2,
+              emoji: '👋',
+              width: 512,
+              height: 512,
+              fileId: 42,
+            ),
+            onSendGreetingSticker: () => greetingSends++,
+          ),
+        ),
+      );
+
+      expect(
+        find.text('Messages from this chat will appear here.'),
+        findsOneWidget,
+      );
+      expect(find.text('👋'), findsOneWidget);
+      await tester.tap(find.text('👋'));
+      expect(greetingSends, 1);
+    },
+  );
+
   testWidgets('renders invoice and paid media message cards', (
     WidgetTester tester,
   ) async {
@@ -1225,6 +1294,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
     expect(find.text('Forum topics'), findsOneWidget);
+    expect(find.text('Telegram features'), findsNothing);
   });
 
   testWidgets('older message pagination control is not shown', (

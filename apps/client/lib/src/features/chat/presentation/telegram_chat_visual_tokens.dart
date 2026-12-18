@@ -7,36 +7,38 @@ import 'package:material_ui/material_ui.dart';
 /// colors and geometry independently.
 @immutable
 final class TelegramChatVisualTokens {
-  const TelegramChatVisualTokens._({required this.isDark});
+  const TelegramChatVisualTokens._({
+    required this.isDark,
+    required this.colors,
+  });
 
   factory TelegramChatVisualTokens.of(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return TelegramChatVisualTokens._(
       isDark: Theme.of(context).brightness == Brightness.dark,
+      colors: colors,
     );
   }
 
   final bool isDark;
+  final ColorScheme colors;
 
   Color get incomingMessageBackground =>
-      isDark ? const Color(0xFF2B2D33) : Colors.white;
+      isDark ? colors.surfaceContainerHighest : colors.surface;
 
-  Color get outgoingMessageBackground =>
-      isDark ? const Color(0xFF315C5A) : const Color(0xFFE1FFC7);
+  Color get outgoingMessageBackground => colors.primaryContainer;
 
-  Color get messageForeground =>
-      isDark ? const Color(0xFFF2F3F5) : const Color(0xFF1E2925);
+  Color get messageForeground => colors.onSurface;
 
-  Color get messageSubtleForeground =>
-      isDark ? const Color(0xFFB6BAC2) : const Color(0xFF71817A);
+  Color get messageSubtleForeground => colors.onSurfaceVariant;
 
-  Color get selectionBorder =>
-      isDark ? const Color(0xFF74B8FF) : const Color(0xFF2388D9);
+  Color get selectionBorder => colors.primary;
 
-  Color get composerBackground =>
-      isDark ? const Color(0xFF282A30) : const Color(0xFFFFFEF7);
+  Color get composerBackground => colors.surface;
 
-  Color get composerBorder =>
-      isDark ? Colors.transparent : const Color(0x18000000);
+  Color get composerBorder => isDark
+      ? Colors.transparent
+      : colors.outlineVariant.withValues(alpha: .45);
 
   double get messageMaxWidth => 480;
   double get mediaMaxWidth => 380;

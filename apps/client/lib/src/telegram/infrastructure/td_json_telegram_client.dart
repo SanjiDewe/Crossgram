@@ -153,6 +153,7 @@ final class TdJsonTelegramClient
   final _senderNames = <(TelegramSenderKind, int), String>{};
   final _senderAvatarFileIds = <int, (TelegramSenderKind, int)>{};
   final _senderAvatarPaths = <(TelegramSenderKind, int), String>{};
+  TelegramSticker? _greetingSticker;
   final _memberCountLookups = <int>{};
   final _senderLookups = <(TelegramSenderKind, int), Future<void>>{};
   final _chatListQueryLimits = <String, int>{};
@@ -324,6 +325,24 @@ final class TdJsonTelegramClient
       if (selected) 'is_big': false,
       if (selected) 'update_recent_reactions': true,
     });
+  }
+
+  @override
+  Future<TelegramSticker?> loadGreetingSticker() async {
+    final response = await _request({'@type': 'getGreetingStickers'});
+    final values = response['stickers'];
+    if (values is! List<Object?>) return null;
+    final stickers = values
+        .whereType<Map<String, dynamic>>()
+        .map(_mapSticker)
+        .where((sticker) => sticker.fileId > 0)
+        .toList(growable: false);
+    if (stickers.isEmpty) return null;
+    final sticker =
+        stickers[DateTime.now().microsecondsSinceEpoch % stickers.length];
+    _greetingSticker = sticker;
+    _downloadFileInBackground(sticker.fileId);
+    return sticker;
   }
 
   @override
@@ -2566,6 +2585,8 @@ final class TdJsonTelegramClient
             avatarLocal['is_downloading_completed'] == true
         ? _nonEmptyString(avatarLocal['path'])
         : null;
+    final chatTheme = _mapChatTheme(chat['theme']);
+    final chatBackground = _mapThemeBackground(chat['background']);
     return TelegramChatSummary(
       chatId: ChatId(chatId),
       title: _asString(chat['title']),
@@ -2595,6 +2616,80 @@ final class TdJsonTelegramClient
           ? _asInt(type['user_id'])
           : null,
       memberCount: _asInt(chat['member_count']),
+      chatTheme: chatTheme,
+      background: chatBackground,
+    );
+  }
+
+  static TelegramChatTheme? _mapChatTheme(Object? raw) {
+    if (raw is! Map<String, dynamic>) return null;
+    final name = _asString(raw['name']);
+    final light = _mapThemeSettings(raw['light_settings']);
+    final dark = _mapThemeSettings(raw['dark_settings']);
+    if (name.isEmpty && light == null && dark == null) return null;
+    return TelegramChatTheme(name: name, light: light, dark: dark);
+  }
+
+  static TelegramThemeSettings? _mapThemeSettings(Object? raw) {
+    if (raw is! Map<String, dynamic>) return null;
+    return TelegramThemeSettings(
+      accentColor: _asInt(raw['accent_color']),
+      outgoingMessageAccentColor: _asInt(raw['outgoing_message_accent_color']),
+      background: _mapThemeBackground(raw['background']),
+    );
+  }
+
+  static TelegramThemeBackground? _mapThemeBackground(Object? raw) {
+    if (raw is! Map<String, dynamic>) return null;
+    final nested = raw['background'];
+    final source = nested is Map<String, dynamic> ? nested : raw;
+    final backgroundType = source['type'];
+    final typeMap = backgroundType is Map<String, dynamic>
+        ? backgroundType
+        : const <String, dynamic>{};
+    final fill = source['fill'] ?? typeMap['fill'];
+    final fillMap = fill is Map<String, dynamic> ? fill : source;
+    final type = _asString(fillMap['@type']);
+    final colors = <int>[];
+    final document = source['document'];
+    final documentMap = document is Map<String, dynamic> ? document : null;
+    final local = documentMap?['local'];
+    final localMap = local is Map<String, dynamic> ? local : null;
+    final localPath = localMap?['is_downloading_completed'] == true
+        ? _nonEmptyString(localMap?['path'])
+        : null;
+    switch (type) {
+      case 'backgroundFillSolid':
+        final color = _asInt(fillMap['color']);
+        if (color != null) colors.add(color);
+      case 'backgroundFillGradient':
+        final top = _asInt(fillMap['top_color']);
+        final bottom = _asInt(fillMap['bottom_color']);
+        if (top != null) colors.add(top);
+        if (bottom != null) colors.add(bottom);
+      case 'backgroundFillFreeformGradient':
+        final values = fillMap['colors'];
+        if (values is List<Object?>) {
+          colors.addAll(values.map(_asInt).whereType<int>());
+        }
+    }
+    if (colors.isEmpty) {
+      final color = _asInt(source['color']);
+      if (color != null) colors.add(color);
+    }
+    if (colors.isEmpty && documentMap == null) return null;
+    return TelegramThemeBackground(
+      kind: switch (type) {
+        'backgroundFillSolid' => 'solid',
+        'backgroundFillFreeformGradient' => 'freeform',
+        'backgroundFillGradient' => 'gradient',
+        _ => 'solid',
+      },
+      colors: List.unmodifiable(colors),
+      rotation: _asInt(fillMap['rotation_angle']) ?? 0,
+      isInverted: fillMap['is_inverted'] == true,
+      fileId: _asInt(documentMap?['id']),
+      localPath: localPath,
     );
   }
 
@@ -2608,6 +2703,10 @@ final class TdJsonTelegramClient
       _scheduleMemberCountLookup(chatId, chat['type']);
       if (summary.avatarFileId != null && summary.avatarLocalPath == null) {
         _downloadFileInBackground(summary.avatarFileId!);
+      }
+      final background = summary.background;
+      if (background?.fileId != null && background?.localPath == null) {
+        _downloadFileInBackground(background!.fileId!);
       }
     } on Object {
       // A later TDLib update or hydration can retry transient metadata failures.
@@ -3598,6 +3697,10 @@ final class TdJsonTelegramClient
         if (chatId != null) {
           _updates.add(TelegramChatPermissionsChangedUpdate(ChatId(chatId)));
         }
+      case 'updateChatTheme':
+      case 'updateChatBackground':
+        final chatId = _asInt(update['chat_id']);
+        if (chatId != null) unawaited(_refreshChatSummary(chatId));
       case 'updateChatDraftMessage':
         final chatId = _asInt(update['chat_id']);
         if (chatId != null) {
@@ -3608,6 +3711,16 @@ final class TdJsonTelegramClient
             ),
           );
           unawaited(_refreshChatSummary(chatId));
+        }
+      case 'updateGreetingSticker':
+        final rawSticker = update['sticker'];
+        if (rawSticker is Map<String, dynamic>) {
+          final sticker = _mapSticker(rawSticker);
+          if (sticker.fileId > 0) {
+            _greetingSticker = sticker;
+            _downloadFileInBackground(sticker.fileId);
+            _updates.add(TelegramGreetingStickerUpdate(sticker));
+          }
         }
       case 'updateChatAction':
         final chatId = _asInt(update['chat_id']);
@@ -4735,6 +4848,25 @@ final class TdJsonTelegramClient
       if (key != null && path != null) {
         _senderAvatarPaths[key] = path;
         _emitSenderProfile(key);
+      }
+      if (path != null) {
+        final greeting = _greetingSticker;
+        if (greeting?.fileId == fileId && greeting?.localPath != path) {
+          final updated = greeting!.copyWith(localPath: path);
+          _greetingSticker = updated;
+          _updates.add(TelegramGreetingStickerUpdate(updated));
+        }
+        for (final entry in _chatSummaries.entries.toList(growable: false)) {
+          final background = entry.value.background;
+          if (background?.fileId != fileId || background?.localPath != null) {
+            continue;
+          }
+          final summary = entry.value.copyWith(
+            background: background!.copyWith(localPath: path),
+          );
+          _chatSummaries[entry.key] = summary;
+          _updates.add(TelegramChatSummaryUpdate(summary));
+        }
       }
     }
   }
