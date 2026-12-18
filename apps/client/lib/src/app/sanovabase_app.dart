@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'sanovabase_composition_root.dart';
 import 'application_language_controller.dart';
-import 'settings_hub_screen.dart';
 
 import 'package:sanovabase_client/src/l10n/app_localizations_context.dart';
 
@@ -187,6 +186,7 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
                       onAuthenticated: null,
                     ),
               onOpenSettings: widget.onOpenSettings,
+              onOpenTelegramSettings: null,
               onOpenAccountSwitcher: widget.onSwitchAccount == null
                   ? null
                   : () => _openAccountSwitcher(context),
@@ -216,10 +216,14 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
                     ),
               onOpenSettings:
                   widget.onOpenSettings ??
-                  () => _openSettingsHub(
+                  () => _openCrossgramSettings(
                     context,
                     state: runtime.presentationState,
                   ),
+              onOpenTelegramSettings: () => _openTelegramSettings(
+                context,
+                state: runtime.presentationState,
+              ),
               onOpenAccountSwitcher: widget.onSwitchAccount == null
                   ? null
                   : () => _openAccountSwitcher(context),
@@ -231,7 +235,7 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
     );
   }
 
-  Future<void> _openSettingsHub(
+  Future<void> _openTelegramSettings(
     BuildContext context, {
     required ChatListPresentationState state,
   }) async {
@@ -239,34 +243,44 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
     if (composition == null) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => SettingsHubScreen(
-          telegramSettingsBuilder: (_) => TelegramSettingsScreen(
-            account: state.account,
-            connectionState: state.connectionState,
-            sessionPort: composition.telegramClient is TelegramSessionPort
-                ? composition.telegramClient as TelegramSessionPort
-                : null,
-            accountProfilePort:
-                composition.telegramClient is TelegramAccountProfilePort
-                ? composition.telegramClient as TelegramAccountProfilePort
-                : null,
-          ),
-          applicationSettingsBuilder: (_) => PreferencesScreen(
-            preferences: composition.preferences,
-            applicationLanguage: widget.applicationLanguage,
-            subscription: state.subscription,
-            onRefreshSubscription: composition.runtime.refreshSubscription,
-            onSave: composition.persistPreferences,
-            onThemeModeChanged: () => setState(() {}),
-            onOpenSupportTelegram: composition.openSupportTelegram,
-            onOpenSupportEmail: composition.openSupportEmail,
-            onOpenPaymentPurchase: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => PaymentPurchaseScreen(
-                  loadOptions: composition.loadPaymentOptions,
-                  issueInvoice: composition.issuePaymentInvoice,
-                  onIssued: composition.runtime.refreshBackendMetadata,
-                ),
+        builder: (_) => TelegramSettingsScreen(
+          account: state.account,
+          connectionState: state.connectionState,
+          sessionPort: composition.telegramClient is TelegramSessionPort
+              ? composition.telegramClient as TelegramSessionPort
+              : null,
+          accountProfilePort:
+              composition.telegramClient is TelegramAccountProfilePort
+              ? composition.telegramClient as TelegramAccountProfilePort
+              : null,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openCrossgramSettings(
+    BuildContext context, {
+    required ChatListPresentationState state,
+  }) async {
+    final composition = widget.composition;
+    if (composition == null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => PreferencesScreen(
+          preferences: composition.preferences,
+          applicationLanguage: widget.applicationLanguage,
+          subscription: state.subscription,
+          onRefreshSubscription: composition.runtime.refreshSubscription,
+          onSave: composition.persistPreferences,
+          onThemeModeChanged: () => setState(() {}),
+          onOpenSupportTelegram: composition.openSupportTelegram,
+          onOpenSupportEmail: composition.openSupportEmail,
+          onOpenPaymentPurchase: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => PaymentPurchaseScreen(
+                loadOptions: composition.loadPaymentOptions,
+                issueInvoice: composition.issuePaymentInvoice,
+                onIssued: composition.runtime.refreshBackendMetadata,
               ),
             ),
           ),
@@ -339,6 +353,7 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
     required AccountUnlinkPort? accountUnlink,
     required VoidCallback? onConnectBackend,
     required VoidCallback? onOpenSettings,
+    required VoidCallback? onOpenTelegramSettings,
     required VoidCallback? onOpenAccountSwitcher,
     required VoidCallback? onAddAccount,
   }) => ChatListScreen(
@@ -346,6 +361,7 @@ final class _SanovabaseAppState extends State<SanovabaseApp> {
     accountUnlink: accountUnlink,
     onConnectBackend: onConnectBackend,
     onOpenSettings: onOpenSettings,
+    onOpenTelegramSettings: onOpenTelegramSettings,
     onOpenAccountSwitcher: onOpenAccountSwitcher,
     onAddAccount: onAddAccount,
     onUnlinked: widget.onUnlinked,

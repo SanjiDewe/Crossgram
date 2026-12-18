@@ -80,6 +80,8 @@ final class ChatListPresentationState {
   final int? loadingFolderId;
 }
 
+enum _TelegramMenuAction { accounts, addAccount, settings }
+
 enum TelegramChatListAction {
   archive,
   unarchive,
@@ -121,6 +123,7 @@ class ChatListScreen extends StatelessWidget {
     this.onReconnect,
     this.onConnectBackend,
     this.onOpenSettings,
+    this.onOpenTelegramSettings,
     this.onOpenAccountSwitcher,
     this.onAddAccount,
     this.accountUnlink,
@@ -148,6 +151,7 @@ class ChatListScreen extends StatelessWidget {
   final VoidCallback? onReconnect;
   final VoidCallback? onConnectBackend;
   final VoidCallback? onOpenSettings;
+  final VoidCallback? onOpenTelegramSettings;
   final VoidCallback? onOpenAccountSwitcher;
   final VoidCallback? onAddAccount;
   final AccountUnlinkPort? accountUnlink;
@@ -189,6 +193,79 @@ class ChatListScreen extends StatelessWidget {
       appBar: AppBar(
         toolbarHeight: 56,
         titleSpacing: 16,
+        leading: PopupMenuButton<_TelegramMenuAction>(
+          tooltip: 'Telegram menu',
+          offset: const Offset(0, 8),
+          constraints: const BoxConstraints.tightFor(width: 248),
+          padding: EdgeInsets.zero,
+          icon: const Icon(Icons.more_horiz),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          itemBuilder: (context) => [
+            PopupMenuItem<_TelegramMenuAction>(
+              enabled: false,
+              height: 52,
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 16,
+                    child: Text(
+                      state.account?.displayName.isNotEmpty == true
+                          ? state.account!.displayName[0].toUpperCase()
+                          : '?',
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      state.account?.displayName ?? 'Telegram',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (state.account != null) const Icon(Icons.check, size: 18),
+                ],
+              ),
+            ),
+            const PopupMenuDivider(height: 1),
+            if (onOpenAccountSwitcher != null)
+              const PopupMenuItem<_TelegramMenuAction>(
+                value: _TelegramMenuAction.accounts,
+                child: _TelegramMenuRow(
+                  icon: Icons.people_alt_outlined,
+                  label: 'Accounts',
+                ),
+              ),
+            if (onAddAccount != null)
+              const PopupMenuItem<_TelegramMenuAction>(
+                value: _TelegramMenuAction.addAccount,
+                child: _TelegramMenuRow(
+                  icon: Icons.person_add_alt_1_outlined,
+                  label: 'Add Account',
+                ),
+              ),
+            if (onOpenTelegramSettings != null) ...[
+              const PopupMenuDivider(height: 1),
+              const PopupMenuItem<_TelegramMenuAction>(
+                value: _TelegramMenuAction.settings,
+                child: _TelegramMenuRow(
+                  icon: Icons.settings_outlined,
+                  label: 'Telegram Settings',
+                ),
+              ),
+            ],
+          ],
+          onSelected: (action) {
+            switch (action) {
+              case _TelegramMenuAction.accounts:
+                onOpenAccountSwitcher?.call();
+              case _TelegramMenuAction.addAccount:
+                onAddAccount?.call();
+              case _TelegramMenuAction.settings:
+                onOpenTelegramSettings?.call();
+            }
+          },
+        ),
         title: Text(l10n.chatListTitle),
         actions: [
           if (state.account != null &&
@@ -219,7 +296,7 @@ class ChatListScreen extends StatelessWidget {
           IconButton(
             onPressed: onOpenSettings,
             tooltip: l10n.settings,
-            icon: const Icon(Icons.settings_outlined),
+            icon: const Icon(Icons.tune_outlined),
           ),
           if (onOpenAccountSwitcher != null)
             IconButton(
@@ -266,6 +343,18 @@ class ChatListScreen extends StatelessWidget {
     );
     if (result?.telegramDeletion?.isComplete ?? false) onUnlinked?.call();
   }
+}
+
+final class _TelegramMenuRow extends StatelessWidget {
+  const _TelegramMenuRow({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [Icon(icon, size: 20), const SizedBox(width: 12), Text(label)],
+  );
 }
 
 class _LoadingAccountState extends StatelessWidget {
