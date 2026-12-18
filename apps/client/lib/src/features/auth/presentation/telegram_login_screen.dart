@@ -5,9 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/security/telegram_login_coordinator.dart';
 import '../../../app/application_language_controller.dart';
 import '../application/telegram_login_presenter.dart';
+import 'telegram_authorization_screen.dart';
 import '../../../l10n/app_localizations_context.dart';
 import '../../../l10n/generated/app_localizations.dart';
 
+/// Crossgram backend OAuth onboarding.
+///
+/// This screen must only be opened after the local Telegram/TDLib
+/// authorization flow has completed. Telegram account onboarding is owned by
+/// [TelegramAuthorizationScreen] and does not depend on this screen.
 class TelegramLoginScreen extends StatefulWidget {
   const TelegramLoginScreen({
     super.key,

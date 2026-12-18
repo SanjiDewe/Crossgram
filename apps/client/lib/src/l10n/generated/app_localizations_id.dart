@@ -10,10 +10,70 @@ class AppLocalizationsId extends AppLocalizations {
   AppLocalizationsId([String locale = 'id']) : super(locale);
 
   @override
-  String get appTitle => 'Sanovabase';
+  String get appTitle => 'Crossgram';
 
   @override
   String get settings => 'Pengaturan';
+
+  @override
+  String get refresh => 'Muat ulang';
+
+  @override
+  String get telegramSettingsTitle => 'Telegram';
+
+  @override
+  String get telegramAccount => 'Akun Telegram';
+
+  @override
+  String get telegramUserId => 'ID pengguna Telegram';
+
+  @override
+  String get telegramSession => 'Sesi Telegram';
+
+  @override
+  String get connectionStatus => 'Status koneksi';
+
+  @override
+  String get connecting => 'Menghubungkan';
+
+  @override
+  String get connected => 'Terhubung';
+
+  @override
+  String get disconnected => 'Terputus';
+
+  @override
+  String get telegramDevices => 'Perangkat';
+
+  @override
+  String get currentSession => 'Sesi saat ini';
+
+  @override
+  String get terminateSession => 'Hentikan sesi';
+
+  @override
+  String get terminateSessionTitle => 'Hentikan sesi ini?';
+
+  @override
+  String terminateSessionBody(String applicationName) {
+    return 'Keluarkan $applicationName dari Telegram?';
+  }
+
+  @override
+  String get sessionLoadFailed => 'Sesi aktif tidak dapat dimuat.';
+
+  @override
+  String get sessionActionFailed => 'Sesi tidak dapat diperbarui.';
+
+  @override
+  String get noActiveSessions => 'Tidak ada sesi aktif.';
+
+  @override
+  String get sessionUnknownDevice => 'Perangkat tidak dikenal';
+
+  @override
+  String get telegramSettingsOwnership =>
+      'Pengaturan ini milik Telegram dan TDLib. Pengaturan Crossgram dan backend dipisahkan.';
 
   @override
   String get languageSection => 'Bahasa';
@@ -22,7 +82,212 @@ class AppLocalizationsId extends AppLocalizations {
   String get appLanguage => 'Bahasa aplikasi';
 
   @override
+  String get appearanceSection => 'Tampilan';
+
+  @override
+  String get themeModeLabel => 'Tema';
+
+  @override
+  String get themeModeSystem => 'Gunakan pengaturan sistem';
+
+  @override
+  String get themeModeLight => 'Terang';
+
+  @override
+  String get themeModeDark => 'Gelap';
+
+  @override
   String get chatListTitle => 'Chat';
+
+  @override
+  String get profileTitle => 'Profil';
+
+  @override
+  String get profileLoadFailed => 'Profil Telegram ini tidak dapat dimuat.';
+
+  @override
+  String get editProfile => 'Edit profil';
+
+  @override
+  String get firstNameLabel => 'Nama depan';
+
+  @override
+  String get lastNameLabel => 'Nama belakang';
+
+  @override
+  String get profileUpdated => 'Profil Telegram diperbarui.';
+
+  @override
+  String get profileUpdateFailed => 'Profil Telegram tidak dapat diperbarui.';
+
+  @override
+  String get members => 'Anggota';
+
+  @override
+  String get membersLoadFailed => 'Anggota tidak dapat dimuat.';
+
+  @override
+  String get noMembers => 'Tidak ada anggota yang tersedia.';
+
+  @override
+  String get banMember => 'Blokir anggota';
+
+  @override
+  String get unbanMember => 'Buka blokir anggota';
+
+  @override
+  String get banMemberTitle => 'Blokir anggota ini?';
+
+  @override
+  String get unbanMemberTitle => 'Buka blokir anggota ini?';
+
+  @override
+  String get banMemberExplanation =>
+      'Anggota ini tidak dapat lagi mengakses chat.';
+
+  @override
+  String get unbanMemberExplanation =>
+      'Anggota ini dapat mengakses chat lagi jika diizinkan Telegram.';
+
+  @override
+  String get memberActionFailed => 'Anggota ini tidak dapat diperbarui.';
+
+  @override
+  String get restrictMember => 'Batasi anggota';
+
+  @override
+  String get unrestrictMember => 'Hapus pembatasan';
+
+  @override
+  String get restrictMemberTitle => 'Batasi anggota ini?';
+
+  @override
+  String get unrestrictMemberTitle => 'Hapus pembatasan anggota ini?';
+
+  @override
+  String get restrictMemberExplanation =>
+      'Anggota ini tetap berada di chat tetapi tidak dapat mengirim pesan sampai pembatasan dihapus.';
+
+  @override
+  String get unrestrictMemberExplanation =>
+      'Anggota ini dapat mengirim pesan lagi jika diizinkan Telegram.';
+
+  @override
+  String get promoteMember => 'Jadikan administrator';
+
+  @override
+  String get demoteMember => 'Turunkan administrator';
+
+  @override
+  String get promoteMemberTitle => 'Jadikan anggota ini administrator?';
+
+  @override
+  String get demoteMemberTitle => 'Turunkan administrator ini?';
+
+  @override
+  String get promoteMemberExplanation =>
+      'Ini memberikan hak administrator konservatif: mengelola chat, mengundang pengguna, dan membatasi anggota.';
+
+  @override
+  String get demoteMemberExplanation =>
+      'Ini menghapus status administrator dan mengembalikan anggota sebagai anggota biasa.';
+
+  @override
+  String get adminRightManageChat => 'Kelola chat';
+
+  @override
+  String get adminRightChangeInfo => 'Ubah info chat';
+
+  @override
+  String get adminRightPostMessages => 'Kirim pesan';
+
+  @override
+  String get adminRightEditMessages => 'Edit pesan';
+
+  @override
+  String get adminRightDeleteMessages => 'Hapus pesan';
+
+  @override
+  String get adminRightInviteUsers => 'Undang pengguna';
+
+  @override
+  String get adminRightRestrictMembers => 'Batasi anggota';
+
+  @override
+  String get adminRightPinMessages => 'Sematkan pesan';
+
+  @override
+  String get adminRightManageVideoChats => 'Kelola video chat';
+
+  @override
+  String get adminRightPromoteMembers => 'Tambah administrator';
+
+  @override
+  String get adminRightManageTopics => 'Kelola topik';
+
+  @override
+  String get inviteLinks => 'Tautan undangan';
+
+  @override
+  String get createInviteLink => 'Buat tautan undangan';
+
+  @override
+  String get inviteLinkName => 'Nama tautan';
+
+  @override
+  String get createJoinRequest => 'Setujui anggota baru';
+
+  @override
+  String get noInviteLinks => 'Tidak ada tautan undangan.';
+
+  @override
+  String get inviteLinkCopied => 'Tautan undangan disalin.';
+
+  @override
+  String get inviteLinkCreated => 'Tautan undangan dibuat.';
+
+  @override
+  String get revokeInviteLink => 'Cabut tautan undangan';
+
+  @override
+  String get revokeInviteLinkTitle => 'Cabut tautan undangan ini?';
+
+  @override
+  String get revokeInviteLinkExplanation =>
+      'Orang yang menggunakan tautan ini tidak dapat lagi bergabung dengannya.';
+
+  @override
+  String get inviteLinkActionFailed =>
+      'Tautan undangan tidak dapat diperbarui.';
+
+  @override
+  String get joinRequests => 'Permintaan bergabung';
+
+  @override
+  String get noJoinRequests => 'Tidak ada permintaan bergabung.';
+
+  @override
+  String get joinRequestsLoadFailed =>
+      'Permintaan bergabung tidak dapat dimuat.';
+
+  @override
+  String get approveJoinRequest => 'Setujui permintaan';
+
+  @override
+  String get rejectJoinRequest => 'Tolak permintaan';
+
+  @override
+  String get joinRequestActionFailed =>
+      'Permintaan bergabung tidak dapat diperbarui.';
+
+  @override
+  String get usernameLabel => 'Nama pengguna';
+
+  @override
+  String get bioLabel => 'Bio';
+
+  @override
+  String get descriptionLabel => 'Deskripsi';
 
   @override
   String get loadingChats => 'Memuat chat Telegram…';
@@ -90,6 +355,30 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get searchChatsHint => 'Cari chat';
+
+  @override
+  String get searchFilter => 'Filter pencarian';
+
+  @override
+  String get searchFilterAll => 'Semua';
+
+  @override
+  String get searchFilterPhotos => 'Foto';
+
+  @override
+  String get searchFilterVideos => 'Video';
+
+  @override
+  String get searchFilterFiles => 'File';
+
+  @override
+  String get searchFilterLinks => 'Tautan';
+
+  @override
+  String get searchChatType => 'Jenis chat';
+
+  @override
+  String get searchChatTypeAll => 'Semua jenis chat';
 
   @override
   String get openChat => 'Buka chat';
@@ -196,6 +485,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get translationSection => 'Terjemahan';
 
   @override
+  String get mediaSection => 'Media';
+
+  @override
   String get targetLanguageLabel => 'Bahasa target default';
 
   @override
@@ -213,6 +505,34 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get autoIncomingHint => 'Hanya berlaku untuk pesan baru di chat ini.';
+
+  @override
+  String get autoplayVideo => 'Autoplay videos';
+
+  @override
+  String get autoplayVideoHint =>
+      'Play videos automatically when they are visible in the chat.';
+
+  @override
+  String get autoDownloadWifi => 'Auto-download media on Wi-Fi';
+
+  @override
+  String get autoDownloadWifiHint =>
+      'Downloads media up to 10 MB per item. Manual download is always available.';
+
+  @override
+  String get autoDownloadCellular => 'Auto-download media on mobile data';
+
+  @override
+  String get autoDownloadCellularHint =>
+      'Keep disabled to avoid unexpected mobile data usage.';
+
+  @override
+  String get autoDownloadLimit => 'Wi-Fi auto-download limit';
+
+  @override
+  String get autoDownloadLimitHint =>
+      'The maximum size per item when Wi-Fi auto-download is enabled.';
 
   @override
   String get saveSettings => 'Simpan pengaturan';
@@ -245,10 +565,23 @@ class AppLocalizationsId extends AppLocalizations {
   String get deleteMessage => 'Hapus';
 
   @override
+  String get pinMessage => 'Sematkan pesan';
+
+  @override
+  String get unpinMessage => 'Lepas sematan pesan';
+
+  @override
   String get messageActions => 'Aksi pesan';
 
   @override
+  String get reactMessage => 'Reaksi';
+
+  @override
   String get sendMessage => 'Kirim pesan';
+
+  @override
+  String get sendMessagesDisabledByAdmins =>
+      'Sending messages is disabled by the group administrators.';
 
   @override
   String get voiceTranslation => 'Terjemahan suara';
@@ -447,7 +780,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get disconnectDeviceDescription =>
-      'Anda akan keluar dari Sanovabase dan menghapus salinan chat serta file sementara dari perangkat ini. Chat cloud, invoice, dan riwayat pembayaran di akun Anda tetap tersimpan. Anda perlu masuk lagi untuk memakai aplikasi.';
+      'Anda akan keluar dari Crossgram dan menghapus salinan chat serta file sementara dari perangkat ini. Chat cloud, invoice, dan riwayat pembayaran di akun Anda tetap tersimpan. Anda perlu masuk lagi untuk memakai aplikasi.';
 
   @override
   String get accountDisconnected => 'Akun terputus.';
@@ -465,7 +798,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get disconnectBackendFailed =>
-      'Sanovabase belum dapat mengonfirmasi proses keluar. Periksa koneksi internet lalu coba lagi.';
+      'Crossgram belum dapat mengonfirmasi proses keluar. Periksa koneksi internet lalu coba lagi.';
 
   @override
   String get disconnectTelegramCleanupFailed =>
@@ -613,6 +946,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get copySelectedMessages => 'Salin pesan yang dipilih';
 
   @override
+  String get deleteSelectedMessages => 'Hapus pesan yang dipilih';
+
+  @override
+  String get deleteSelectedMessagesPrompt => 'Hapus pesan yang dipilih?';
+
+  @override
   String get cancelSelection => 'Batalkan pilihan';
 
   @override
@@ -620,6 +959,12 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get presenceOnline => 'Online';
+
+  @override
+  String get activityTyping => 'sedang mengetik…';
+
+  @override
+  String get activityRecordingVoiceNote => 'sedang merekam pesan suara…';
 
   @override
   String get presenceOffline => 'Offline';
@@ -683,15 +1028,15 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get telegramSessionRecoveryMessage =>
-      'Sanovabase tidak dapat membuka sesi Telegram di perangkat ini. Chat cloud tetap tersimpan di akun Telegram Anda. Anda dapat menyiapkan ulang sesi di perangkat ini; salinan chat dan file sementara lokal akan dihapus. Akun Telegram Anda tidak akan dihapus.';
+      'Crossgram tidak dapat membuka sesi Telegram di perangkat ini. Chat cloud tetap tersimpan di akun Telegram Anda. Anda dapat menyiapkan ulang sesi di perangkat ini; salinan chat dan file sementara lokal akan dihapus. Akun Telegram Anda tidak akan dihapus.';
 
   @override
   String get telegramSessionRecoveryConfirmation =>
-      'Sanovabase akan menghapus salinan data Telegram di perangkat ini dan menyiapkan sesi baru. Anda perlu masuk kembali ke Telegram. Tindakan ini tidak menghapus akun atau chat cloud Anda.';
+      'Crossgram akan menghapus salinan data Telegram di perangkat ini dan menyiapkan sesi baru. Anda perlu masuk kembali ke Telegram. Tindakan ini tidak menghapus akun atau chat cloud Anda.';
 
   @override
   String get telegramSessionRecoveryFailed =>
-      'Sanovabase belum dapat menyiapkan ulang sesi. Tutup jendela Sanovabase lain yang sedang terbuka, lalu coba lagi.';
+      'Crossgram belum dapat menyiapkan ulang sesi. Tutup jendela Crossgram lain yang sedang terbuka, lalu coba lagi.';
 
   @override
   String get reconnectTelegram => 'Hubungkan kembali Telegram';
@@ -733,6 +1078,19 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get clearChatHistoryExplanation =>
       'Riwayat chat ini akan dihapus dari akun Telegram Anda. Tindakan ini tidak dapat dibatalkan.';
+
+  @override
+  String get leaveChat => 'Keluar dari chat';
+
+  @override
+  String get leaveChatTitle => 'Keluar dari chat ini?';
+
+  @override
+  String get leaveChatExplanation =>
+      'Anda akan keluar dari grup atau channel ini dan mungkin memerlukan undangan untuk kembali.';
+
+  @override
+  String get joinChat => 'Gabung ke chat';
 
   @override
   String get uploadingMedia => 'Mengunggah media';
@@ -794,4 +1152,49 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => 'Album media terkirim';
+
+  @override
+  String get searchChatsSection => 'Chat';
+
+  @override
+  String get searchContactsSection => 'Kontak';
+
+  @override
+  String get searchMessagesSection => 'Pesan';
+
+  @override
+  String get profileMedia => 'Media';
+
+  @override
+  String get aboutSection => 'About';
+
+  @override
+  String get developedBySanovabase => 'Developed by Sanovabase';
+
+  @override
+  String get scheduleMessage => 'Jadwalkan pesan';
+
+  @override
+  String get sendWhenOnline => 'Kirim saat online';
+
+  @override
+  String get sendWithoutSound => 'Kirim tanpa suara';
+
+  @override
+  String get scheduledMessages => 'Pesan terjadwal';
+
+  @override
+  String get cancelScheduledMessage => 'Batalkan pesan terjadwal';
+
+  @override
+  String get cancelScheduledMessageTitle => 'Batalkan pesan terjadwal?';
+
+  @override
+  String get moreChatActions => 'Tindakan chat lainnya';
+
+  @override
+  String get telegramFeatures => 'Fitur Telegram';
+
+  @override
+  String get forumTopics => 'Topik forum';
 }

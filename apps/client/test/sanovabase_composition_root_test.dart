@@ -132,6 +132,7 @@ final class _FakeTelegram
     required ChatId chatId,
     required String text,
     required String idempotencyKey,
+    int? messageThreadId,
   }) async => TelegramSendReceipt(
     chatId: chatId,
     messageId: 1,
@@ -144,6 +145,7 @@ final class _FakeTelegram
     required int replyToMessageId,
     required String text,
     required String idempotencyKey,
+    int? messageThreadId,
   }) async {
     repliedTo = replyToMessageId;
     return TelegramSendReceipt(
@@ -161,10 +163,24 @@ final class _FakeTelegram
   }) async {}
 
   @override
+  Future<void> editCaption({
+    required ChatId chatId,
+    required int messageId,
+    required String caption,
+  }) async {}
+
+  @override
   Future<void> deleteMessage({
     required ChatId chatId,
     required int messageId,
     required bool revoke,
+  }) async {}
+
+  @override
+  Future<void> setMessagePinned({
+    required ChatId chatId,
+    required int messageId,
+    required bool pinned,
   }) async {}
 
   @override

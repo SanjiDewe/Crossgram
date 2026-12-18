@@ -10,10 +10,70 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
-  String get appTitle => 'Sanovabase';
+  String get appTitle => 'Crossgram';
 
   @override
   String get settings => '设置';
+
+  @override
+  String get refresh => 'Refresh';
+
+  @override
+  String get telegramSettingsTitle => 'Telegram';
+
+  @override
+  String get telegramAccount => 'Telegram account';
+
+  @override
+  String get telegramUserId => 'Telegram user ID';
+
+  @override
+  String get telegramSession => 'Telegram session';
+
+  @override
+  String get connectionStatus => 'Connection status';
+
+  @override
+  String get connecting => 'Connecting';
+
+  @override
+  String get connected => 'Connected';
+
+  @override
+  String get disconnected => 'Disconnected';
+
+  @override
+  String get telegramDevices => 'Devices';
+
+  @override
+  String get currentSession => 'Current session';
+
+  @override
+  String get terminateSession => 'Terminate session';
+
+  @override
+  String get terminateSessionTitle => 'Terminate this session?';
+
+  @override
+  String terminateSessionBody(String applicationName) {
+    return 'Sign out $applicationName from Telegram?';
+  }
+
+  @override
+  String get sessionLoadFailed => 'Could not load active sessions.';
+
+  @override
+  String get sessionActionFailed => 'Could not update this session.';
+
+  @override
+  String get noActiveSessions => 'No active sessions found.';
+
+  @override
+  String get sessionUnknownDevice => 'Unknown device';
+
+  @override
+  String get telegramSettingsOwnership =>
+      'These settings belong to Telegram and TDLib. Crossgram and backend settings are kept separately.';
 
   @override
   String get languageSection => '语言';
@@ -22,7 +82,209 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appLanguage => '应用语言';
 
   @override
+  String get appearanceSection => 'Appearance';
+
+  @override
+  String get themeModeLabel => 'Theme';
+
+  @override
+  String get themeModeSystem => 'Use system setting';
+
+  @override
+  String get themeModeLight => 'Light';
+
+  @override
+  String get themeModeDark => 'Dark';
+
+  @override
   String get chatListTitle => '聊天';
+
+  @override
+  String get profileTitle => '个人资料';
+
+  @override
+  String get profileLoadFailed => '无法加载此 Telegram 个人资料。';
+
+  @override
+  String get editProfile => 'Edit profile';
+
+  @override
+  String get firstNameLabel => 'First name';
+
+  @override
+  String get lastNameLabel => 'Last name';
+
+  @override
+  String get profileUpdated => 'Telegram profile updated.';
+
+  @override
+  String get profileUpdateFailed => 'Could not update the Telegram profile.';
+
+  @override
+  String get members => 'Members';
+
+  @override
+  String get membersLoadFailed => 'Could not load members.';
+
+  @override
+  String get noMembers => 'No members available.';
+
+  @override
+  String get banMember => 'Ban member';
+
+  @override
+  String get unbanMember => 'Unban member';
+
+  @override
+  String get banMemberTitle => 'Ban this member?';
+
+  @override
+  String get unbanMemberTitle => 'Unban this member?';
+
+  @override
+  String get banMemberExplanation =>
+      'This member will no longer be able to access the chat.';
+
+  @override
+  String get unbanMemberExplanation =>
+      'This member may access the chat again if Telegram permits it.';
+
+  @override
+  String get memberActionFailed => 'Could not update this member.';
+
+  @override
+  String get restrictMember => 'Restrict member';
+
+  @override
+  String get unrestrictMember => 'Remove restrictions';
+
+  @override
+  String get restrictMemberTitle => 'Restrict this member?';
+
+  @override
+  String get unrestrictMemberTitle => 'Remove this member\'s restrictions?';
+
+  @override
+  String get restrictMemberExplanation =>
+      'This member will remain in the chat but cannot send messages until restrictions are removed.';
+
+  @override
+  String get unrestrictMemberExplanation =>
+      'This member will be allowed to send messages again if Telegram permits it.';
+
+  @override
+  String get promoteMember => 'Promote to administrator';
+
+  @override
+  String get demoteMember => 'Demote administrator';
+
+  @override
+  String get promoteMemberTitle => 'Promote this member?';
+
+  @override
+  String get demoteMemberTitle => 'Demote this administrator?';
+
+  @override
+  String get promoteMemberExplanation =>
+      'This grants a conservative set of administrator rights: manage chat, invite users, and restrict members.';
+
+  @override
+  String get demoteMemberExplanation =>
+      'This removes administrator status and returns the member to a regular member.';
+
+  @override
+  String get adminRightManageChat => 'Manage chat';
+
+  @override
+  String get adminRightChangeInfo => 'Change chat info';
+
+  @override
+  String get adminRightPostMessages => 'Post messages';
+
+  @override
+  String get adminRightEditMessages => 'Edit messages';
+
+  @override
+  String get adminRightDeleteMessages => 'Delete messages';
+
+  @override
+  String get adminRightInviteUsers => 'Invite users';
+
+  @override
+  String get adminRightRestrictMembers => 'Restrict members';
+
+  @override
+  String get adminRightPinMessages => 'Pin messages';
+
+  @override
+  String get adminRightManageVideoChats => 'Manage video chats';
+
+  @override
+  String get adminRightPromoteMembers => 'Add administrators';
+
+  @override
+  String get adminRightManageTopics => 'Manage topics';
+
+  @override
+  String get inviteLinks => 'Invite links';
+
+  @override
+  String get createInviteLink => 'Create invite link';
+
+  @override
+  String get inviteLinkName => 'Link name';
+
+  @override
+  String get createJoinRequest => 'Approve new members';
+
+  @override
+  String get noInviteLinks => 'No invite links available.';
+
+  @override
+  String get inviteLinkCopied => 'Invite link copied.';
+
+  @override
+  String get inviteLinkCreated => 'Invite link created.';
+
+  @override
+  String get revokeInviteLink => 'Revoke invite link';
+
+  @override
+  String get revokeInviteLinkTitle => 'Revoke this invite link?';
+
+  @override
+  String get revokeInviteLinkExplanation =>
+      'People using this link will no longer be able to join with it.';
+
+  @override
+  String get inviteLinkActionFailed => 'Could not update invite links.';
+
+  @override
+  String get joinRequests => 'Join requests';
+
+  @override
+  String get noJoinRequests => 'No pending join requests.';
+
+  @override
+  String get joinRequestsLoadFailed => 'Could not load join requests.';
+
+  @override
+  String get approveJoinRequest => 'Approve request';
+
+  @override
+  String get rejectJoinRequest => 'Reject request';
+
+  @override
+  String get joinRequestActionFailed => 'Could not update the join request.';
+
+  @override
+  String get usernameLabel => '用户名';
+
+  @override
+  String get bioLabel => '简介';
+
+  @override
+  String get descriptionLabel => '描述';
 
   @override
   String get loadingChats => '正在加载 Telegram 聊天…';
@@ -89,6 +351,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get searchChatsHint => '搜索聊天';
 
   @override
+  String get searchFilter => '搜索筛选';
+
+  @override
+  String get searchFilterAll => '全部';
+
+  @override
+  String get searchFilterPhotos => '照片';
+
+  @override
+  String get searchFilterVideos => '视频';
+
+  @override
+  String get searchFilterFiles => '文件';
+
+  @override
+  String get searchFilterLinks => '链接';
+
+  @override
+  String get searchChatType => '聊天类型';
+
+  @override
+  String get searchChatTypeAll => '所有聊天类型';
+
+  @override
   String get openChat => '打开聊天';
 
   @override
@@ -192,6 +478,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get translationSection => '翻译';
 
   @override
+  String get mediaSection => 'Media';
+
+  @override
   String get targetLanguageLabel => '默认目标语言';
 
   @override
@@ -208,6 +497,34 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get autoIncomingHint => '仅适用于此聊天的新消息。';
+
+  @override
+  String get autoplayVideo => 'Autoplay videos';
+
+  @override
+  String get autoplayVideoHint =>
+      'Play videos automatically when they are visible in the chat.';
+
+  @override
+  String get autoDownloadWifi => 'Auto-download media on Wi-Fi';
+
+  @override
+  String get autoDownloadWifiHint =>
+      'Downloads media up to 10 MB per item. Manual download is always available.';
+
+  @override
+  String get autoDownloadCellular => 'Auto-download media on mobile data';
+
+  @override
+  String get autoDownloadCellularHint =>
+      'Keep disabled to avoid unexpected mobile data usage.';
+
+  @override
+  String get autoDownloadLimit => 'Wi-Fi auto-download limit';
+
+  @override
+  String get autoDownloadLimitHint =>
+      'The maximum size per item when Wi-Fi auto-download is enabled.';
 
   @override
   String get saveSettings => '保存设置';
@@ -240,10 +557,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deleteMessage => '删除';
 
   @override
+  String get pinMessage => '置顶消息';
+
+  @override
+  String get unpinMessage => '取消置顶消息';
+
+  @override
   String get messageActions => '消息操作';
 
   @override
+  String get reactMessage => '回应';
+
+  @override
   String get sendMessage => '发送消息';
+
+  @override
+  String get sendMessagesDisabledByAdmins =>
+      'Sending messages is disabled by the group administrators.';
 
   @override
   String get voiceTranslation => '语音翻译';
@@ -431,7 +761,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get disconnectDeviceDescription =>
-      '这将撤销 Sanovabase 会话并从该设备中删除本地 Telegram 数据库、加密密钥、缓存和令牌。发票和付款历史记录保留在后端。';
+      '这将撤销 Crossgram 会话并从该设备中删除本地 Telegram 数据库、加密密钥、缓存和令牌。发票和付款历史记录保留在后端。';
 
   @override
   String get accountDisconnected => '帐户已断开连接。';
@@ -448,7 +778,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get disconnectAndDeleteLocalData => '断开连接并删除本地数据';
 
   @override
-  String get disconnectBackendFailed => 'Sanovabase 无法确认已退出登录。请检查网络连接后重试。';
+  String get disconnectBackendFailed => 'Crossgram 无法确认已退出登录。请检查网络连接后重试。';
 
   @override
   String get disconnectTelegramCleanupFailed =>
@@ -587,6 +917,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get copySelectedMessages => '复制所选消息';
 
   @override
+  String get deleteSelectedMessages => 'Delete selected messages';
+
+  @override
+  String get deleteSelectedMessagesPrompt => 'Delete selected messages?';
+
+  @override
   String get cancelSelection => '取消选择';
 
   @override
@@ -594,6 +930,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get presenceOnline => '在线';
+
+  @override
+  String get activityTyping => '正在输入…';
+
+  @override
+  String get activityRecordingVoiceNote => '正在录制语音消息…';
 
   @override
   String get presenceOffline => '离线';
@@ -653,15 +995,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get telegramSessionRecoveryMessage =>
-      'Sanovabase 无法打开此设备上的 Telegram 会话。云端聊天仍保存在你的 Telegram 账号中。你可以在此设置新会话；此设备上的聊天副本和临时文件将被删除。你的 Telegram 账号不会被删除。';
+      'Crossgram 无法打开此设备上的 Telegram 会话。云端聊天仍保存在你的 Telegram 账号中。你可以在此设置新会话；此设备上的聊天副本和临时文件将被删除。你的 Telegram 账号不会被删除。';
 
   @override
   String get telegramSessionRecoveryConfirmation =>
-      'Sanovabase 将删除此设备上保存的 Telegram 副本并准备新会话。你需要重新登录 Telegram。账号和云端聊天不会被删除。';
+      'Crossgram 将删除此设备上保存的 Telegram 副本并准备新会话。你需要重新登录 Telegram。账号和云端聊天不会被删除。';
 
   @override
   String get telegramSessionRecoveryFailed =>
-      'Sanovabase 无法准备新会话。请关闭其他 Sanovabase 窗口后重试。';
+      'Crossgram 无法准备新会话。请关闭其他 Crossgram 窗口后重试。';
 
   @override
   String get reconnectTelegram => '重新连接 Telegram';
@@ -701,6 +1043,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get clearChatHistoryExplanation => '此聊天记录将从你的 Telegram 账户中删除。此操作无法撤销。';
+
+  @override
+  String get leaveChat => 'Leave chat';
+
+  @override
+  String get leaveChatTitle => 'Leave this chat?';
+
+  @override
+  String get leaveChatExplanation =>
+      'You will leave this group or channel and may need an invite to return.';
+
+  @override
+  String get joinChat => 'Join chat';
 
   @override
   String get uploadingMedia => '正在上传媒体';
@@ -760,6 +1115,51 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => '媒体相册已发送';
+
+  @override
+  String get searchChatsSection => '聊天';
+
+  @override
+  String get searchContactsSection => '联系人';
+
+  @override
+  String get searchMessagesSection => '消息';
+
+  @override
+  String get profileMedia => '媒体';
+
+  @override
+  String get aboutSection => 'About';
+
+  @override
+  String get developedBySanovabase => 'Developed by Sanovabase';
+
+  @override
+  String get scheduleMessage => 'Schedule message';
+
+  @override
+  String get sendWhenOnline => 'Send when online';
+
+  @override
+  String get sendWithoutSound => 'Send without sound';
+
+  @override
+  String get scheduledMessages => 'Scheduled messages';
+
+  @override
+  String get cancelScheduledMessage => 'Cancel scheduled message';
+
+  @override
+  String get cancelScheduledMessageTitle => 'Cancel scheduled message?';
+
+  @override
+  String get moreChatActions => 'More chat actions';
+
+  @override
+  String get telegramFeatures => 'Telegram features';
+
+  @override
+  String get forumTopics => 'Forum topics';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -767,7 +1167,7 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   AppLocalizationsZhCn() : super('zh_CN');
 
   @override
-  String get appTitle => 'Sanovabase';
+  String get appTitle => 'Crossgram';
 
   @override
   String get settings => '设置';
@@ -780,6 +1180,21 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get chatListTitle => '聊天';
+
+  @override
+  String get profileTitle => '个人资料';
+
+  @override
+  String get profileLoadFailed => '无法加载此 Telegram 个人资料。';
+
+  @override
+  String get usernameLabel => '用户名';
+
+  @override
+  String get bioLabel => '简介';
+
+  @override
+  String get descriptionLabel => '描述';
 
   @override
   String get loadingChats => '正在加载 Telegram 聊天…';
@@ -846,6 +1261,30 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get searchChatsHint => '搜索聊天';
 
   @override
+  String get searchFilter => '搜索筛选';
+
+  @override
+  String get searchFilterAll => '全部';
+
+  @override
+  String get searchFilterPhotos => '照片';
+
+  @override
+  String get searchFilterVideos => '视频';
+
+  @override
+  String get searchFilterFiles => '文件';
+
+  @override
+  String get searchFilterLinks => '链接';
+
+  @override
+  String get searchChatType => '聊天类型';
+
+  @override
+  String get searchChatTypeAll => '所有聊天类型';
+
+  @override
   String get openChat => '打开聊天';
 
   @override
@@ -997,7 +1436,16 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get deleteMessage => '删除';
 
   @override
+  String get pinMessage => '置顶消息';
+
+  @override
+  String get unpinMessage => '取消置顶消息';
+
+  @override
   String get messageActions => '消息操作';
+
+  @override
+  String get reactMessage => '回应';
 
   @override
   String get sendMessage => '发送消息';
@@ -1188,7 +1636,7 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get disconnectDeviceDescription =>
-      '这将撤销 Sanovabase 会话并从该设备中删除本地 Telegram 数据库、加密密钥、缓存和令牌。发票和付款历史记录保留在后端。';
+      '这将撤销 Crossgram 会话并从该设备中删除本地 Telegram 数据库、加密密钥、缓存和令牌。发票和付款历史记录保留在后端。';
 
   @override
   String get accountDisconnected => '帐户已断开连接。';
@@ -1205,7 +1653,7 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get disconnectAndDeleteLocalData => '断开连接并删除本地数据';
 
   @override
-  String get disconnectBackendFailed => 'Sanovabase 无法确认已退出登录。请检查网络连接后重试。';
+  String get disconnectBackendFailed => 'Crossgram 无法确认已退出登录。请检查网络连接后重试。';
 
   @override
   String get disconnectTelegramCleanupFailed =>
@@ -1353,6 +1801,12 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get presenceOnline => '在线';
 
   @override
+  String get activityTyping => '正在输入…';
+
+  @override
+  String get activityRecordingVoiceNote => '正在录制语音消息…';
+
+  @override
   String get presenceOffline => '离线';
 
   @override
@@ -1410,15 +1864,15 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get telegramSessionRecoveryMessage =>
-      'Sanovabase 无法打开此设备上的 Telegram 会话。云端聊天仍保存在你的 Telegram 账号中。你可以在此设置新会话；此设备上的聊天副本和临时文件将被删除。你的 Telegram 账号不会被删除。';
+      'Crossgram 无法打开此设备上的 Telegram 会话。云端聊天仍保存在你的 Telegram 账号中。你可以在此设置新会话；此设备上的聊天副本和临时文件将被删除。你的 Telegram 账号不会被删除。';
 
   @override
   String get telegramSessionRecoveryConfirmation =>
-      'Sanovabase 将删除此设备上保存的 Telegram 副本并准备新会话。你需要重新登录 Telegram。账号和云端聊天不会被删除。';
+      'Crossgram 将删除此设备上保存的 Telegram 副本并准备新会话。你需要重新登录 Telegram。账号和云端聊天不会被删除。';
 
   @override
   String get telegramSessionRecoveryFailed =>
-      'Sanovabase 无法准备新会话。请关闭其他 Sanovabase 窗口后重试。';
+      'Crossgram 无法准备新会话。请关闭其他 Crossgram 窗口后重试。';
 
   @override
   String get reconnectTelegram => '重新连接 Telegram';
@@ -1517,6 +1971,24 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get mediaAlbumSent => '媒体相册已发送';
+
+  @override
+  String get searchChatsSection => '聊天';
+
+  @override
+  String get searchContactsSection => '联系人';
+
+  @override
+  String get searchMessagesSection => '消息';
+
+  @override
+  String get profileMedia => '媒体';
+
+  @override
+  String get aboutSection => 'About';
+
+  @override
+  String get developedBySanovabase => 'Developed by Sanovabase';
 }
 
 /// The translations for Chinese, as used in Hong Kong (`zh_HK`).
@@ -1524,7 +1996,7 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
   AppLocalizationsZhHk() : super('zh_HK');
 
   @override
-  String get appTitle => 'Sanovabase';
+  String get appTitle => 'Crossgram';
 
   @override
   String get settings => '設定';
@@ -1537,6 +2009,21 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get chatListTitle => '對話';
+
+  @override
+  String get profileTitle => '個人資料';
+
+  @override
+  String get profileLoadFailed => '無法載入此 Telegram 個人資料。';
+
+  @override
+  String get usernameLabel => '使用者名稱';
+
+  @override
+  String get bioLabel => '簡介';
+
+  @override
+  String get descriptionLabel => '描述';
 
   @override
   String get loadingChats => '正在載入 Telegram 對話…';
@@ -1601,6 +2088,30 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get searchChatsHint => '搜尋對話';
+
+  @override
+  String get searchFilter => '搜尋篩選';
+
+  @override
+  String get searchFilterAll => '全部';
+
+  @override
+  String get searchFilterPhotos => '相片';
+
+  @override
+  String get searchFilterVideos => '影片';
+
+  @override
+  String get searchFilterFiles => '檔案';
+
+  @override
+  String get searchFilterLinks => '連結';
+
+  @override
+  String get searchChatType => '對話類型';
+
+  @override
+  String get searchChatTypeAll => '所有對話類型';
 
   @override
   String get openChat => '開啟對話';
@@ -1754,7 +2265,16 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
   String get deleteMessage => '刪除';
 
   @override
+  String get pinMessage => '置頂訊息';
+
+  @override
+  String get unpinMessage => '取消置頂訊息';
+
+  @override
   String get messageActions => '訊息操作';
+
+  @override
+  String get reactMessage => '回應';
 
   @override
   String get sendMessage => '傳送訊息';
@@ -1945,7 +2465,7 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get disconnectDeviceDescription =>
-      '這將撤銷 Sanovabase 會話並從該裝置中刪除本機 Telegram 資料庫、加密金鑰、快取和令牌。發票和付款記錄保留在後端。';
+      '這將撤銷 Crossgram 會話並從該裝置中刪除本機 Telegram 資料庫、加密金鑰、快取和令牌。發票和付款記錄保留在後端。';
 
   @override
   String get accountDisconnected => '帳戶已中斷連線。';
@@ -1962,7 +2482,7 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
   String get disconnectAndDeleteLocalData => '斷開連接並刪除本地數據';
 
   @override
-  String get disconnectBackendFailed => 'Sanovabase 無法確認已登出。請檢查網絡連線後再試。';
+  String get disconnectBackendFailed => 'Crossgram 無法確認已登出。請檢查網絡連線後再試。';
 
   @override
   String get disconnectTelegramCleanupFailed =>
@@ -2110,6 +2630,12 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
   String get presenceOnline => '在線';
 
   @override
+  String get activityTyping => '正在輸入…';
+
+  @override
+  String get activityRecordingVoiceNote => '正在錄製語音訊息…';
+
+  @override
   String get presenceOffline => '離線';
 
   @override
@@ -2167,15 +2693,15 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get telegramSessionRecoveryMessage =>
-      'Sanovabase 無法在此裝置開啟 Telegram 工作階段。雲端聊天仍會保留在你的 Telegram 帳戶。你可以在此設定新工作階段；此裝置上的聊天副本及暫存檔案會被移除。你的 Telegram 帳戶不會被刪除。';
+      'Crossgram 無法在此裝置開啟 Telegram 工作階段。雲端聊天仍會保留在你的 Telegram 帳戶。你可以在此設定新工作階段；此裝置上的聊天副本及暫存檔案會被移除。你的 Telegram 帳戶不會被刪除。';
 
   @override
   String get telegramSessionRecoveryConfirmation =>
-      'Sanovabase 會移除此裝置上儲存的 Telegram 副本，並準備新的工作階段。你需要重新登入 Telegram。帳戶及雲端聊天不會被刪除。';
+      'Crossgram 會移除此裝置上儲存的 Telegram 副本，並準備新的工作階段。你需要重新登入 Telegram。帳戶及雲端聊天不會被刪除。';
 
   @override
   String get telegramSessionRecoveryFailed =>
-      'Sanovabase 無法準備新工作階段。請關閉其他 Sanovabase 視窗後再試。';
+      'Crossgram 無法準備新工作階段。請關閉其他 Crossgram 視窗後再試。';
 
   @override
   String get reconnectTelegram => '重新連接 Telegram';
@@ -2274,6 +2800,24 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get mediaAlbumSent => '媒體相簿已傳送';
+
+  @override
+  String get searchChatsSection => '聊天';
+
+  @override
+  String get searchContactsSection => '聯絡人';
+
+  @override
+  String get searchMessagesSection => '訊息';
+
+  @override
+  String get profileMedia => '媒體';
+
+  @override
+  String get aboutSection => 'About';
+
+  @override
+  String get developedBySanovabase => 'Developed by Sanovabase';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -2281,7 +2825,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   AppLocalizationsZhTw() : super('zh_TW');
 
   @override
-  String get appTitle => 'Sanovabase';
+  String get appTitle => 'Crossgram';
 
   @override
   String get settings => '設定';
@@ -2294,6 +2838,21 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get chatListTitle => '聊天';
+
+  @override
+  String get profileTitle => '個人資料';
+
+  @override
+  String get profileLoadFailed => '無法載入此 Telegram 個人資料。';
+
+  @override
+  String get usernameLabel => '使用者名稱';
+
+  @override
+  String get bioLabel => '簡介';
+
+  @override
+  String get descriptionLabel => '描述';
 
   @override
   String get loadingChats => '正在載入 Telegram 聊天…';
@@ -2358,6 +2917,30 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get searchChatsHint => '搜尋聊天';
+
+  @override
+  String get searchFilter => '搜尋篩選';
+
+  @override
+  String get searchFilterAll => '全部';
+
+  @override
+  String get searchFilterPhotos => '照片';
+
+  @override
+  String get searchFilterVideos => '影片';
+
+  @override
+  String get searchFilterFiles => '檔案';
+
+  @override
+  String get searchFilterLinks => '連結';
+
+  @override
+  String get searchChatType => '聊天類型';
+
+  @override
+  String get searchChatTypeAll => '所有聊天類型';
 
   @override
   String get openChat => '開啟聊天';
@@ -2511,7 +3094,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get deleteMessage => '刪除';
 
   @override
+  String get pinMessage => '置頂訊息';
+
+  @override
+  String get unpinMessage => '取消置頂訊息';
+
+  @override
   String get messageActions => '訊息操作';
+
+  @override
+  String get reactMessage => '回應';
 
   @override
   String get sendMessage => '傳送訊息';
@@ -2702,7 +3294,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get disconnectDeviceDescription =>
-      '這將撤銷 Sanovabase 會話並從該裝置中刪除本機 Telegram 資料庫、加密金鑰、快取和令牌。發票和付款記錄保留在後端。';
+      '這將撤銷 Crossgram 會話並從該裝置中刪除本機 Telegram 資料庫、加密金鑰、快取和令牌。發票和付款記錄保留在後端。';
 
   @override
   String get accountDisconnected => '帳戶已中斷連線。';
@@ -2719,7 +3311,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get disconnectAndDeleteLocalData => '斷開連接並刪除本地數據';
 
   @override
-  String get disconnectBackendFailed => 'Sanovabase 無法確認已登出。請檢查網路連線後再試一次。';
+  String get disconnectBackendFailed => 'Crossgram 無法確認已登出。請檢查網路連線後再試一次。';
 
   @override
   String get disconnectTelegramCleanupFailed =>
@@ -2867,6 +3459,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get presenceOnline => '線上';
 
   @override
+  String get activityTyping => '正在輸入…';
+
+  @override
+  String get activityRecordingVoiceNote => '正在錄製語音訊息…';
+
+  @override
   String get presenceOffline => '離線';
 
   @override
@@ -2924,15 +3522,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get telegramSessionRecoveryMessage =>
-      'Sanovabase 無法在此裝置開啟 Telegram 工作階段。雲端聊天仍會保留在你的 Telegram 帳號中。你可以在此設定新的工作階段；此裝置上的聊天副本和暫存檔案會被移除。你的 Telegram 帳號不會被刪除。';
+      'Crossgram 無法在此裝置開啟 Telegram 工作階段。雲端聊天仍會保留在你的 Telegram 帳號中。你可以在此設定新的工作階段；此裝置上的聊天副本和暫存檔案會被移除。你的 Telegram 帳號不會被刪除。';
 
   @override
   String get telegramSessionRecoveryConfirmation =>
-      'Sanovabase 會移除此裝置上儲存的 Telegram 副本，並準備新的工作階段。你需要重新登入 Telegram。帳號和雲端聊天不會被刪除。';
+      'Crossgram 會移除此裝置上儲存的 Telegram 副本，並準備新的工作階段。你需要重新登入 Telegram。帳號和雲端聊天不會被刪除。';
 
   @override
   String get telegramSessionRecoveryFailed =>
-      'Sanovabase 無法準備新的工作階段。請關閉其他 Sanovabase 視窗後再試一次。';
+      'Crossgram 無法準備新的工作階段。請關閉其他 Crossgram 視窗後再試一次。';
 
   @override
   String get reconnectTelegram => '重新連接 Telegram';
@@ -3031,4 +3629,22 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get mediaAlbumSent => '媒體相簿已傳送';
+
+  @override
+  String get searchChatsSection => '聊天';
+
+  @override
+  String get searchContactsSection => '聯絡人';
+
+  @override
+  String get searchMessagesSection => '訊息';
+
+  @override
+  String get profileMedia => '媒體';
+
+  @override
+  String get aboutSection => 'About';
+
+  @override
+  String get developedBySanovabase => 'Developed by Sanovabase';
 }

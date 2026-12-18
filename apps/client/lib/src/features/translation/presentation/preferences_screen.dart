@@ -18,6 +18,7 @@ final class PreferencesScreen extends StatefulWidget {
     this.subscription,
     this.onRefreshSubscription,
     this.onSave,
+    this.onThemeModeChanged,
     this.onOpenSupportTelegram,
     this.onOpenSupportEmail,
     this.onOpenPaymentPurchase,
@@ -29,6 +30,7 @@ final class PreferencesScreen extends StatefulWidget {
   final SubscriptionOverview? subscription;
   final Future<void> Function()? onRefreshSubscription;
   final Future<void> Function()? onSave;
+  final VoidCallback? onThemeModeChanged;
   final Future<bool> Function()? onOpenSupportTelegram;
   final Future<bool> Function()? onOpenSupportEmail;
   final VoidCallback? onOpenPaymentPurchase;
@@ -40,6 +42,11 @@ final class PreferencesScreen extends StatefulWidget {
 class _PreferencesScreenState extends State<PreferencesScreen> {
   late String _targetLanguage;
   late bool _sendDirectly;
+  late bool _autoplayVideo;
+  late bool _autoDownloadWifi;
+  late bool _autoDownloadCellular;
+  late int _autoDownloadWifiLimitMb;
+  late CrossgramThemeMode _themeMode;
   late bool _autoTranslateIncoming;
   bool _refreshing = false;
   bool _saving = false;
@@ -58,6 +65,11 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       _ => storedLanguage,
     };
     _sendDirectly = widget.preferences.sendDirectly;
+    _autoplayVideo = widget.preferences.autoplayVideo;
+    _autoDownloadWifi = widget.preferences.autoDownloadWifi;
+    _autoDownloadCellular = widget.preferences.autoDownloadCellular;
+    _autoDownloadWifiLimitMb = widget.preferences.autoDownloadWifiLimitMb;
+    _themeMode = widget.preferences.themeMode;
     _autoTranslateIncoming = chatId == null
         ? false
         : widget.preferences.settingsFor(chatId).autoTranslateIncoming;
@@ -159,6 +171,56 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                 ? null
                 : _refreshSubscription,
           ),
+          if (chatId == null) ...[
+            const SizedBox(height: 24),
+            Text(
+              l10n.mediaSection,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.autoplayVideo),
+              subtitle: Text(l10n.autoplayVideoHint),
+              value: _autoplayVideo,
+              onChanged: (value) => setState(() => _autoplayVideo = value),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.autoDownloadWifi),
+              subtitle: Text(l10n.autoDownloadWifiHint),
+              value: _autoDownloadWifi,
+              onChanged: (value) => setState(() => _autoDownloadWifi = value),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.autoDownloadCellular),
+              subtitle: Text(l10n.autoDownloadCellularHint),
+              value: _autoDownloadCellular,
+              onChanged: (value) =>
+                  setState(() => _autoDownloadCellular = value),
+            ),
+            DropdownButtonFormField<int>(
+              decoration: InputDecoration(
+                labelText: l10n.autoDownloadLimit,
+                helperText: l10n.autoDownloadLimitHint,
+              ),
+              initialValue: _autoDownloadWifiLimitMb,
+              items: [5, 10, 25, 50, 100]
+                  .map(
+                    (value) => DropdownMenuItem<int>(
+                      value: value,
+                      child: Text('$value MB'),
+                    ),
+                  )
+                  .toList(growable: false),
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() => _autoDownloadWifiLimitMb = value);
+                }
+              },
+            ),
+          ],
           if (widget.onOpenPaymentPurchase != null) ...[
             const SizedBox(height: 12),
             FilledButton.icon(
@@ -199,6 +261,43 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
               ],
             ),
           ],
+          const SizedBox(height: 28),
+          Text(
+            l10n.appearanceSection,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<CrossgramThemeMode>(
+            key: const ValueKey('crossgram-theme-mode'),
+            decoration: InputDecoration(labelText: l10n.themeModeLabel),
+            initialValue: _themeMode,
+            items: [
+              DropdownMenuItem(
+                value: CrossgramThemeMode.system,
+                child: Text(l10n.themeModeSystem),
+              ),
+              DropdownMenuItem(
+                value: CrossgramThemeMode.light,
+                child: Text(l10n.themeModeLight),
+              ),
+              DropdownMenuItem(
+                value: CrossgramThemeMode.dark,
+                child: Text(l10n.themeModeDark),
+              ),
+            ],
+            onChanged: (value) {
+              if (value != null) setState(() => _themeMode = value);
+            },
+          ),
+          const SizedBox(height: 28),
+          Text(
+            l10n.aboutSection,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          Text(l10n.appTitle, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(l10n.developedBySanovabase),
         ],
       ),
     );
@@ -282,6 +381,14 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       widget.preferences.setChatTargetLanguage(chatId, language);
     }
     widget.preferences.setSendDirectly(_sendDirectly);
+    widget.preferences.setThemeMode(_themeMode);
+    widget.onThemeModeChanged?.call();
+    if (chatId == null) {
+      widget.preferences.setAutoplayVideo(_autoplayVideo);
+      widget.preferences.setAutoDownloadWifi(_autoDownloadWifi);
+      widget.preferences.setAutoDownloadCellular(_autoDownloadCellular);
+      widget.preferences.setAutoDownloadWifiLimitMb(_autoDownloadWifiLimitMb);
+    }
     if (chatId != null) {
       widget.preferences.setAutoTranslateIncoming(
         chatId,

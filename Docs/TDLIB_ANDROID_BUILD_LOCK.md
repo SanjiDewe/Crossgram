@@ -1,6 +1,6 @@
 # TDLib Android CI Build Lock
 
-Updated: 5 December 2026
+Updated: 13 December 2026
 
 The Android TDLib artifact is built only from Telegram's official
 `tdlib/td` repository on an Ubuntu GitHub-hosted runner. No third-party TDLib
@@ -45,6 +45,11 @@ binary is accepted by the workflow.
 7. The final APK must contain `lib/<abi>/libtdjson.so` for every pinned ABI.
 8. Install and boot an Android x86_64 emulator, then load the packaged library
    through Flutter FFI. The hosted Ubuntu runner must have access to `/dev/kvm`.
+9. Preserve the universal Flutter APK before the emulator smoke test; the
+   smoke test must not replace the artifact used for ARM64 validation.
+10. Build and validate a separate Android instrumentation app/test APK pair.
+    The final app and test APKs must identify the same application package and
+    use `AndroidJUnitRunner`.
 
 The generated libraries, OpenSSL build, source checkout, and APK build outputs
 remain CI artifacts. They are not committed to the Sanovabase repository.
@@ -86,8 +91,10 @@ run it independently of path filters.
 
 ## Latest verified result
 
-Run [47539198077](https://github.com/SanjiDewe/TG-Translator/actions/runs/47539198077)
-for commit `c32b6b2` passed OpenSSL, all three ABI builds, APK packaging,
-native-library validation, emulator setup, and the Flutter FFI smoke test in
-11m11s. It populated the expanded emulator SDK cache; warm-cache savings remain
-to be measured on a later successful run.
+Run [49118199168](https://github.com/SanjiDewe/Crossgram/actions/runs/49118199168)
+for commit `79cd1819d3a75d7ebdf76c5c14feb02e049ecb18` passed OpenSSL, all three
+ABI builds, universal APK preservation, APK native-library validation,
+emulator setup, Flutter FFI smoke, and separate instrumentation APK validation.
+The resulting artifact was then executed by Firebase Test Lab matrix
+`matrix-3sx5f1wmkyvcp` on physical Pixel 8a/API 34; its one native-loader test
+passed. This does not imply real-account Telegram E2E or release readiness.

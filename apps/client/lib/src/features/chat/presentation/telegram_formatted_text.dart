@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../src/telegram/domain/telegram_models.dart';
+import '../../../telegram/application/telegram_media_port.dart';
+import '../../../telegram/application/telegram_sticker_port.dart';
+import '../../../telegram/domain/telegram_sticker_models.dart';
 
 /// Displays the plain message text with Telegram's supported formatting and
 /// link entities. Unknown entities are preserved in the model but leave text
@@ -16,6 +20,8 @@ class TelegramFormattedText extends StatefulWidget {
     this.entities = const [],
     this.selectable = true,
     this.onOpenTelegramProfile,
+    this.customEmojiPort,
+    this.customEmojiMediaPort,
   });
 
   final String text;
@@ -23,6 +29,8 @@ class TelegramFormattedText extends StatefulWidget {
   final bool selectable;
   final Future<void> Function({int? userId, String? username})?
   onOpenTelegramProfile;
+  final TelegramStickerPort? customEmojiPort;
+  final TelegramMediaPort? customEmojiMediaPort;
 
   @override
   State<TelegramFormattedText> createState() => _TelegramFormattedTextState();
@@ -31,6 +39,8 @@ class TelegramFormattedText extends StatefulWidget {
 class _TelegramFormattedTextState extends State<TelegramFormattedText> {
   final List<TapGestureRecognizer> _recognizers = [];
   final Set<String> _revealedSpoilers = {};
+  Future<Map<String, TelegramSticker>>? _customEmojiFuture;
+  String? _customEmojiKey;
 
   @override
   void dispose() {
@@ -42,12 +52,34 @@ class _TelegramFormattedTextState extends State<TelegramFormattedText> {
   Widget build(BuildContext context) {
     _disposeRecognizers();
     final baseStyle = DefaultTextStyle.of(context).style;
-    final spans = _buildSpans(context, baseStyle);
+    final customEmojiIds = _customEmojiIds();
+    _prepareCustomEmoji(customEmojiIds);
+    final future = _customEmojiFuture;
+    if (future == null) {
+      return _richText(context, baseStyle, const {});
+    }
+    return FutureBuilder<Map<String, TelegramSticker>>(
+      future: future,
+      builder: (context, snapshot) =>
+          _richText(context, baseStyle, snapshot.data ?? const {}),
+    );
+  }
+
+  Widget _richText(
+    BuildContext context,
+    TextStyle baseStyle,
+    Map<String, TelegramSticker> customEmoji,
+  ) {
+    final spans = _buildSpans(context, baseStyle, customEmoji);
     final text = TextSpan(style: baseStyle, children: spans);
     return widget.selectable ? SelectableText.rich(text) : Text.rich(text);
   }
 
-  List<InlineSpan> _buildSpans(BuildContext context, TextStyle baseStyle) {
+  List<InlineSpan> _buildSpans(
+    BuildContext context,
+    TextStyle baseStyle,
+    Map<String, TelegramSticker> customEmoji,
+  ) {
     final text = widget.text;
     if (text.isEmpty) return const [];
     final entities = widget.entities
@@ -107,15 +139,78 @@ class _TelegramFormattedTextState extends State<TelegramFormattedText> {
           ..onTap = () => setState(() => _revealedSpoilers.addAll(spoilerKeys));
         _recognizers.add(recognizer);
       }
-      spans.add(
-        TextSpan(
-          text: text.substring(start, end),
-          style: style,
-          recognizer: recognizer,
-        ),
+      final customEntity = active.cast<TelegramTextEntity?>().firstWhere(
+        (entity) => entity?.kind == TelegramTextEntityKind.customEmoji,
+        orElse: () => null,
       );
+      final sticker = customEntity == null
+          ? null
+          : customEmoji[customEntity.argument ?? ''];
+      if (sticker?.localPath case final path?) {
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: _CustomEmojiAsset(
+              path: path,
+              fallback: text.substring(start, end),
+              size: (baseStyle.fontSize ?? 14) * 1.35,
+              label: text.substring(start, end),
+            ),
+          ),
+        );
+      } else {
+        spans.add(
+          TextSpan(
+            text: text.substring(start, end),
+            style: style,
+            recognizer: recognizer,
+          ),
+        );
+      }
     }
     return spans;
+  }
+
+  List<String> _customEmojiIds() => widget.entities
+      .where((entity) => entity.kind == TelegramTextEntityKind.customEmoji)
+      .map((entity) => entity.argument ?? '')
+      .where((id) => id.isNotEmpty)
+      .toSet()
+      .toList(growable: false);
+
+  void _prepareCustomEmoji(List<String> ids) {
+    final port = widget.customEmojiPort;
+    final key = ids.join(',');
+    if (port == null || ids.isEmpty) {
+      _customEmojiKey = key;
+      _customEmojiFuture = null;
+      return;
+    }
+    if (_customEmojiKey == key) return;
+    _customEmojiKey = key;
+    _customEmojiFuture = _loadCustomEmoji(port, ids);
+  }
+
+  Future<Map<String, TelegramSticker>> _loadCustomEmoji(
+    TelegramStickerPort port,
+    List<String> ids,
+  ) async {
+    var stickers = await port.loadCustomEmojiStickers(ids);
+    final media = widget.customEmojiMediaPort;
+    final missing = stickers
+        .map((emoji) => emoji.sticker)
+        .where(
+          (sticker) =>
+              sticker.localPath == null && sticker.fileId > 0 && media != null,
+        )
+        .toList(growable: false);
+    if (missing.isNotEmpty && media != null) {
+      await Future.wait(
+        missing.map((sticker) => media.downloadFile(sticker.fileId)),
+      );
+      stickers = await port.loadCustomEmojiStickers(ids);
+    }
+    return {for (final emoji in stickers) emoji.customEmojiId: emoji.sticker};
   }
 
   TextStyle _styleFor(
@@ -151,6 +246,18 @@ class _TelegramFormattedTextState extends State<TelegramFormattedText> {
           backgroundColor: Theme.of(context)
               .colorScheme
               .surfaceContainerHighest,
+        ),
+      );
+    }
+    if (kinds.contains(TelegramTextEntityKind.customEmoji)) {
+      // The custom emoji document is resolved through TelegramStickerPort in
+      // the picker. Until a document is downloaded for an inline entity,
+      // preserve the original Unicode fallback and make the entity explicit
+      // instead of silently treating it as ordinary text.
+      style = style.merge(
+        TextStyle(
+          color: Theme.of(context).colorScheme.primary,
+          fontSize: (baseStyle.fontSize ?? 14) * 1.15,
         ),
       );
     }
@@ -276,4 +383,38 @@ class _TelegramFormattedTextState extends State<TelegramFormattedText> {
     }
     _recognizers.clear();
   }
+}
+
+final class _CustomEmojiAsset extends StatelessWidget {
+  const _CustomEmojiAsset({
+    required this.path,
+    required this.fallback,
+    required this.size,
+    required this.label,
+  });
+
+  final String path;
+  final String fallback;
+  final double size;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: label,
+    image: true,
+    child: Image.file(
+      File(path),
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
+      errorBuilder: (_, _, _) => Text(
+        fallback,
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.primary,
+          fontSize: size * .85,
+        ),
+      ),
+    ),
+  );
 }

@@ -6,11 +6,46 @@ import '../application/translation_preferences.dart';
 import '../domain/chat_translation_settings.dart';
 
 final class TranslationPreferencesRepository {
-  TranslationPreferencesRepository(this._storage);
+  TranslationPreferencesRepository(this._storage, {String? accountKey})
+    : _storageKey = accountKey == null
+          ? _legacyStorageKey
+          : _accountStorageKey(accountKey),
+      accountKey = accountKey;
 
-  static const _storageKey = 'sanovabase.translation_preferences.v1';
+  static const _legacyStorageKey = 'sanovabase.translation_preferences.v1';
+  static const _accountKeyPattern =
+      r'^(?:telegram-[1-9][0-9]*|pending-[1-9][0-9]*)$';
   static const _maximumOverrides = 1000;
   final SecureStoragePort _storage;
+  final String? accountKey;
+  final String _storageKey;
+
+  static String _accountStorageKey(String accountKey) {
+    if (!RegExp(_accountKeyPattern).hasMatch(accountKey)) {
+      throw ArgumentError.value(accountKey, 'accountKey');
+    }
+    return 'crossgram.account.$accountKey.translation_preferences.v1';
+  }
+
+  /// Rebinds a legacy runtime to the account that TDLib identified after login.
+  /// The current in-memory value wins only when that account has no namespace
+  /// yet; an existing account namespace is never overwritten.
+  Future<TranslationPreferencesRepository> migrateLegacyToAccount(
+    String accountKey,
+    TranslationPreferences current,
+  ) async {
+    final scoped = TranslationPreferencesRepository(
+      _storage,
+      accountKey: accountKey,
+    );
+    if (await _storage.read(scoped._storageKey) == null) {
+      await scoped.save(current);
+    }
+    if (accountKey.startsWith('telegram-')) {
+      await _storage.delete(_legacyStorageKey);
+    }
+    return scoped;
+  }
 
   Future<TranslationPreferences> load({
     required String defaultTargetLanguage,
@@ -28,6 +63,11 @@ final class TranslationPreferencesRepository {
       }
       final language = decoded['default_target_language'];
       final sendDirectly = decoded['send_directly'];
+      final autoplayVideo = decoded['autoplay_video'];
+      final autoDownloadWifi = decoded['auto_download_wifi'];
+      final autoDownloadCellular = decoded['auto_download_cellular'];
+      final autoDownloadWifiLimitMb = decoded['auto_download_wifi_limit_mb'];
+      final themeMode = decoded['theme_mode'];
       final overrides = decoded['chat_overrides'];
       if (language is! String ||
           language.trim().isEmpty ||
@@ -56,6 +96,22 @@ final class TranslationPreferencesRepository {
         TranslationPreferencesSnapshot(
           defaultTargetLanguage: language,
           sendDirectly: sendDirectly,
+          autoplayVideo: autoplayVideo is! bool ? true : autoplayVideo,
+          autoDownloadWifi: autoDownloadWifi is! bool
+              ? false
+              : autoDownloadWifi,
+          autoDownloadCellular: autoDownloadCellular is! bool
+              ? false
+              : autoDownloadCellular,
+          autoDownloadWifiLimitMb:
+              const [5, 10, 25, 50, 100].contains(autoDownloadWifiLimitMb)
+              ? autoDownloadWifiLimitMb as int
+              : 10,
+          themeMode: switch (themeMode) {
+            'light' => CrossgramThemeMode.light,
+            'dark' => CrossgramThemeMode.dark,
+            _ => CrossgramThemeMode.system,
+          },
           chatOverrides: parsedOverrides,
         ),
       );
@@ -82,6 +138,11 @@ final class TranslationPreferencesRepository {
       'version': 1,
       'default_target_language': snapshot.defaultTargetLanguage,
       'send_directly': snapshot.sendDirectly,
+      'autoplay_video': snapshot.autoplayVideo,
+      'auto_download_wifi': snapshot.autoDownloadWifi,
+      'auto_download_cellular': snapshot.autoDownloadCellular,
+      'auto_download_wifi_limit_mb': snapshot.autoDownloadWifiLimitMb,
+      'theme_mode': snapshot.themeMode.name,
       'chat_overrides': overrides,
     });
     await _storage.write(_storageKey, encoded);

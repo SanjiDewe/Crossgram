@@ -2,6 +2,7 @@ name: Official TDLib and Flutter Apple integration
 
 on:
   push:
+    branches: [main, Crossgram-AndroidTest-Firebase]
     paths:
       - "apps/client/ios/**"
       - "apps/client/macos/**"
@@ -220,6 +221,59 @@ jobs:
             exit 1
           fi
 
+      - name: Build Firebase XCTest package for physical iOS devices
+        id: firebase-ios-package
+        if: steps.flutter-build.outcome == 'success'
+        working-directory: apps/client
+        run: |
+          set -euo pipefail
+          DERIVED_DATA="$GITHUB_WORKSPACE/apps/client/build/ios/firebase-xctest"
+          mkdir -p artifacts/firebase-ios
+          xcodebuild build-for-testing \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Debug \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$DERIVED_DATA" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            2>&1 | tee artifacts/firebase-ios/xcodebuild.log
+
+          PRODUCTS="$DERIVED_DATA/Build/Products"
+          DEVICE_PRODUCTS="$PRODUCTS/Debug-iphoneos"
+          TEST_RUN="$(find "$DERIVED_DATA" -type f -name '*.xctestrun' -print -quit)"
+          test -d "$DEVICE_PRODUCTS"
+          if [[ -z "$TEST_RUN" || ! -s "$TEST_RUN" ]]; then
+            echo '::error::Xcode did not produce an .xctestrun descriptor under derived data.' >&2
+            find "$DERIVED_DATA" -type f -maxdepth 6 -print >&2
+            exit 1
+          fi
+          test -d "$DEVICE_PRODUCTS/Runner.app"
+          test -d "$DEVICE_PRODUCTS/Runner.app/PlugIns/RunnerTests.xctest"
+
+          TEST_RUN_NAME="$(basename "$TEST_RUN")"
+          if [[ "$TEST_RUN" != "$DEVICE_PRODUCTS/$TEST_RUN_NAME" ]]; then
+            cp "$TEST_RUN" "$DEVICE_PRODUCTS/$TEST_RUN_NAME"
+            TEST_RUN="$DEVICE_PRODUCTS/$TEST_RUN_NAME"
+          fi
+
+          PACKAGE="$GITHUB_WORKSPACE/apps/client/artifacts/firebase-ios/crossgram-ios-xctest.zip"
+          (
+            cd "$DEVICE_PRODUCTS"
+            zip -r "$PACKAGE" \
+              Runner.app \
+              "$(basename "$TEST_RUN")"
+          )
+          printf 'Derived data: %s\nProducts: %s\nTest package: %s\n' \
+            "$DERIVED_DATA" "$PRODUCTS" "$PACKAGE" \
+            | tee artifacts/firebase-ios/package-manifest.txt
+          codesign --verify --deep --verbose "$DEVICE_PRODUCTS/Runner.app" \
+            > artifacts/firebase-ios/codesign-runner.log 2>&1 || {
+              echo 'Runner.app is not signed in this CI artifact; Firebase Test Lab signing is still required.' \
+                | tee artifacts/firebase-ios/codesign-status.txt
+            }
+
       - name: Validate packaged Apple frameworks and runtime loader
         id: validate-apps
         if: steps.flutter-build.outcome == 'success'
@@ -227,30 +281,80 @@ jobs:
           set -euo pipefail
           IOS_SIM_APP=apps/client/build/ios/iphonesimulator/Runner.app
           IOS_DEVICE_APP=apps/client/build/ios/iphoneos/Runner.app
-          MACOS_APP=apps/client/build/macos/Build/Products/Debug/sanovabase_client.app
+          MACOS_PRODUCTS_DIR=apps/client/build/macos/Build/Products/Debug
+          MACOS_APP_COUNT="$(find "$MACOS_PRODUCTS_DIR" -maxdepth 1 -type d -name '*.app' -print | wc -l | tr -d ' ')"
+          if [[ "$MACOS_APP_COUNT" -ne 1 ]]; then
+            echo "::error::Expected exactly one macOS .app bundle under $MACOS_PRODUCTS_DIR; found $MACOS_APP_COUNT" >&2
+            find "$MACOS_PRODUCTS_DIR" -maxdepth 1 -type d -name '*.app' -print >&2
+            exit 1
+          fi
+          MACOS_APP="$(find "$MACOS_PRODUCTS_DIR" -maxdepth 1 -type d -name '*.app' -print -quit)"
+          printf 'iOS simulator app: %s\niOS device app: %s\nmacOS app: %s\n' \
+            "$IOS_SIM_APP" "$IOS_DEVICE_APP" "$MACOS_APP" \
+            | tee artifacts/apple-app-paths.txt
+
+          require_binary() {
+            local label="$1"
+            local binary="$2"
+            if [[ ! -s "$binary" ]]; then
+              echo "::error::Missing $label binary: $binary" >&2
+              exit 1
+            fi
+          }
+
           IOS_FRAMEWORK="$IOS_SIM_APP/Frameworks/libtdjson.framework/libtdjson"
           IOS_DEVICE_FRAMEWORK="$IOS_DEVICE_APP/Frameworks/libtdjson.framework/libtdjson"
           MACOS_FRAMEWORK="$MACOS_APP/Contents/Frameworks/libtdjson.framework/libtdjson"
-          for binary in "$IOS_FRAMEWORK" "$IOS_DEVICE_FRAMEWORK" "$MACOS_FRAMEWORK"; do
-            test -s "$binary"
-          done
+          require_binary "iOS simulator TDLib framework" "$IOS_FRAMEWORK"
+          require_binary "iOS device TDLib framework" "$IOS_DEVICE_FRAMEWORK"
+          require_binary "macOS TDLib framework" "$MACOS_FRAMEWORK"
 
-          # Flutter debug builds split app code into a debug dylib. The main
-          # Runner executable loads that dylib but does not directly link
-          # plugins/frameworks, so inspect the dylibs that contain the app code.
-          IOS_SIM_RUNNER_DYLIB="$IOS_SIM_APP/Runner.debug.dylib"
-          IOS_DEVICE_RUNNER_DYLIB="$IOS_DEVICE_APP/Runner.debug.dylib"
-          MACOS_RUNNER_DYLIB="$MACOS_APP/Contents/MacOS/sanovabase_client.debug.dylib"
-          for binary in "$IOS_SIM_RUNNER_DYLIB" "$IOS_DEVICE_RUNNER_DYLIB" "$MACOS_RUNNER_DYLIB"; do
-            test -s "$binary"
-          done
+          # Inspect both the bundle executable and every Flutter debug dylib.
+          # Flutter debug builds may place the native framework dependency in
+          # either image; requiring one specific image creates a false failure.
+          inspect_linkage() {
+            local label="$1"
+            local app="$2"
+            local contents_dir="$3"
+            local plist="$4"
+            local executable_name
+            executable_name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")"
+            local main_binary="$app/$executable_name"
+            if [[ "$label" == "macos" ]]; then
+              main_binary="$contents_dir/$executable_name"
+            fi
+            local output="artifacts/${label}-linked-libraries.txt"
+            local found=0
+            : > "$output"
+            require_binary "$label app executable" "$main_binary"
+            printf '### %s\n' "$main_binary" >> "$output"
+            otool -L "$main_binary" >> "$output"
+            if grep -F '@rpath/libtdjson.framework/libtdjson' "$output" >/dev/null; then
+              found=1
+            fi
 
-          otool -L "$IOS_SIM_RUNNER_DYLIB" > artifacts/ios-simulator-linked-libraries.txt
-          otool -L "$IOS_DEVICE_RUNNER_DYLIB" > artifacts/ios-device-linked-libraries.txt
-          otool -L "$MACOS_RUNNER_DYLIB" > artifacts/macos-linked-libraries.txt
-          for linkage in artifacts/*-linked-libraries.txt; do
-            grep -F '@rpath/libtdjson.framework/libtdjson' "$linkage" >/dev/null
-          done
+            while IFS= read -r debug_binary; do
+              [[ -n "$debug_binary" ]] || continue
+              require_binary "$label debug dylib" "$debug_binary"
+              printf '\n### %s\n' "$debug_binary" >> "$output"
+              otool -L "$debug_binary" >> "$output"
+              if otool -L "$debug_binary" | grep -F '@rpath/libtdjson.framework/libtdjson' >/dev/null; then
+                found=1
+              fi
+            done < <(find "$contents_dir" -maxdepth 1 -type f -name '*.debug.dylib' -print)
+
+            if [[ $found -ne 1 ]]; then
+              echo "::error::No $label executable or debug dylib links libtdjson; inspect $output" >&2
+              cat "$output" >&2
+              exit 1
+            fi
+            echo "$label TDLib linkage validated in app executable/debug dylib." \
+              | tee -a "$output"
+          }
+
+          inspect_linkage "ios-simulator" "$IOS_SIM_APP" "$IOS_SIM_APP" "$IOS_SIM_APP/Info.plist"
+          inspect_linkage "ios-device" "$IOS_DEVICE_APP" "$IOS_DEVICE_APP" "$IOS_DEVICE_APP/Info.plist"
+          inspect_linkage "macos" "$MACOS_APP" "$MACOS_APP/Contents/MacOS" "$MACOS_APP/Contents/Info.plist"
 
           cat > .ci/tdjson-loader-smoke.swift <<'SWIFT'
           import Darwin
@@ -282,7 +386,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          FRAMEWORK_BINARY="build/macos/Build/Products/Debug/sanovabase_client.app/Contents/Frameworks/libtdjson.framework/libtdjson"
+          MACOS_APP_COUNT="$(find build/macos/Build/Products/Debug -maxdepth 1 -type d -name '*.app' -print | wc -l | tr -d ' ')"
+          if [[ "$MACOS_APP_COUNT" -ne 1 ]]; then
+            echo "Expected exactly one macOS .app bundle for Dart FFI smoke test; found $MACOS_APP_COUNT" >&2
+            find build/macos/Build/Products/Debug -maxdepth 1 -type d -name '*.app' -print >&2
+            exit 1
+          fi
+          MACOS_APP="$(find build/macos/Build/Products/Debug -maxdepth 1 -type d -name '*.app' -print -quit)"
+          FRAMEWORK_BINARY="$MACOS_APP/Contents/Frameworks/libtdjson.framework/libtdjson"
           test -s "$FRAMEWORK_BINARY"
           dart run tool/tdlib_native_loader_smoke.dart "$FRAMEWORK_BINARY" \
             | tee artifacts/macos-tdlib-dart-ffi-smoke.txt
@@ -356,8 +467,9 @@ jobs:
           path: |
             apps/client/build/ios/iphonesimulator/Runner.app/
             apps/client/build/ios/iphoneos/Runner.app/
-            apps/client/build/macos/Build/Products/Debug/sanovabase_client.app/
+            apps/client/build/macos/Build/Products/Debug/*.app/
             apps/client/artifacts/
+            apps/client/artifacts/firebase-ios/
             artifacts/
           if-no-files-found: warn
           retention-days: 14

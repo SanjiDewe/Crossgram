@@ -1,13 +1,16 @@
-import Flutter
-import Testing
-import UIKit
+import Darwin
+import XCTest
 
-struct RunnerTests {
+final class RunnerTests: XCTestCase {
+  func testCrossgramHostLoadsTDLibSymbols() throws {
+    guard let process = dlopen(nil, RTLD_NOW) else {
+      throw XCTSkip("The Runner test host could not be opened by dyld")
+    }
+    defer { dlclose(process) }
 
-  func testExample() {
-    // If you add code to the Runner application, consider adding tests here.
-    // See https://developer.apple.com/xcode/swift-testing/ for more information about using
-    // Swift Testing.
+    for symbol in ["td_create_client_id", "td_send", "td_receive", "td_execute"] {
+      let address = symbol.withCString { dlsym(process, $0) }
+      XCTAssertNotNil(address, "TDLib symbol is not available in the Runner test host: \(symbol)")
+    }
   }
-
 }
