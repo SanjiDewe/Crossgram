@@ -124,14 +124,17 @@ final class RuntimeTelegramClient
       return pending.future;
     }
     if (historyFailure != null) throw historyFailure!;
-    final candidates = history.where((message) => message.chatId == chatId)
-        .where((message) {
-          if (fromMessageId == 0) return true;
-          return direction == TelegramChatHistoryDirection.backward
-              ? message.messageId < fromMessageId
-              : message.messageId > fromMessageId;
-        }).toList(growable: false)
-      ..sort((left, right) => right.messageId.compareTo(left.messageId));
+    final candidates =
+        history
+            .where((message) => message.chatId == chatId)
+            .where((message) {
+              if (fromMessageId == 0) return true;
+              return direction == TelegramChatHistoryDirection.backward
+                  ? message.messageId < fromMessageId
+                  : message.messageId > fromMessageId;
+            })
+            .toList(growable: false)
+          ..sort((left, right) => right.messageId.compareTo(left.messageId));
     return candidates.take(limit).toList().reversed.toList(growable: false);
   }
 
@@ -1030,51 +1033,61 @@ void main() {
     },
   );
 
-  test('loads newer history from an explicit anchor without duplicates', () async {
-    final client = RuntimeTelegramClient()
-      ..history = [
-        for (var id = 1; id <= 5; id++)
-          TelegramMessageUpdate(
-            chatId: const ChatId(9),
-            messageId: id,
-            text: 'message-$id',
-            isOutgoing: false,
-            delivery: TelegramUpdateDelivery.synchronized,
-          ),
-      ];
-    final preferences = TranslationPreferences(defaultTargetLanguage: 'English');
-    final messages = ChatMessageReducer();
-    final runtime = TelegramRuntimeController(
-      telegramClient: client,
-      incomingTranslation: IncomingTranslationController(
-        preferences: preferences,
-        translationApi: NoopTranslationApi(),
+  test(
+    'loads newer history from an explicit anchor without duplicates',
+    () async {
+      final client = RuntimeTelegramClient()
+        ..history = [
+          for (var id = 1; id <= 5; id++)
+            TelegramMessageUpdate(
+              chatId: const ChatId(9),
+              messageId: id,
+              text: 'message-$id',
+              isOutgoing: false,
+              delivery: TelegramUpdateDelivery.synchronized,
+            ),
+        ];
+      final preferences = TranslationPreferences(
+        defaultTargetLanguage: 'English',
+      );
+      final messages = ChatMessageReducer();
+      final runtime = TelegramRuntimeController(
+        telegramClient: client,
+        incomingTranslation: IncomingTranslationController(
+          preferences: preferences,
+          translationApi: NoopTranslationApi(),
+          messages: messages,
+          requestKeyFactory: () => 'forward-pagination-runtime',
+        ),
         messages: messages,
-        requestKeyFactory: () => 'forward-pagination-runtime',
-      ),
-      messages: messages,
-      preferences: preferences,
-    );
-    await runtime.start(configuration());
-    client.updatesController.add(
-      const TelegramConnectionUpdate(TelegramConnectionState.ready),
-    );
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+        preferences: preferences,
+      );
+      await runtime.start(configuration());
+      client.updatesController.add(
+        const TelegramConnectionUpdate(TelegramConnectionState.ready),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
 
-    await runtime.loadChatHistory(const ChatId(9), limit: 2, fromMessageId: 3);
-    expect(runtime.historyStateFor(const ChatId(9)).hasNewerMessages, isTrue);
-    await runtime.loadNewerChatHistory(const ChatId(9), limit: 2);
-    expect(client.historyDirections, [
-      TelegramChatHistoryDirection.backward,
-      TelegramChatHistoryDirection.forward,
-    ]);
-    expect(
-      runtime.presentationState.threads.single.messages
-          .map((message) => message.identity.messageId),
-      [1, 2, 4, 5],
-    );
-    await runtime.close();
-  });
+      await runtime.loadChatHistory(
+        const ChatId(9),
+        limit: 2,
+        fromMessageId: 3,
+      );
+      expect(runtime.historyStateFor(const ChatId(9)).hasNewerMessages, isTrue);
+      await runtime.loadNewerChatHistory(const ChatId(9), limit: 2);
+      expect(client.historyDirections, [
+        TelegramChatHistoryDirection.backward,
+        TelegramChatHistoryDirection.forward,
+      ]);
+      expect(
+        runtime.presentationState.threads.single.messages.map(
+          (message) => message.identity.messageId,
+        ),
+        [1, 2, 4, 5],
+      );
+      await runtime.close();
+    },
+  );
 
   test(
     'late history cannot replace a live update or resurrect a TDLib deletion',

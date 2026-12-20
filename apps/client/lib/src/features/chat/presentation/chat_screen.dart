@@ -143,10 +143,9 @@ class _ChatScreenState extends State<ChatScreen> {
         final position = _messagesController.position;
         final delta = position.maxScrollExtent - oldMax;
         if (delta <= 0) return;
-        final target = (_messagesController.offset + delta).clamp(
-          position.minScrollExtent,
-          position.maxScrollExtent,
-        ).toDouble();
+        final target = (_messagesController.offset + delta)
+            .clamp(position.minScrollExtent, position.maxScrollExtent)
+            .toDouble();
         _messagesController.jumpTo(target);
       });
     } else if (oldWidget.historyState.isLoadingOlder &&
@@ -265,7 +264,8 @@ class _ChatScreenState extends State<ChatScreen> {
                           reverseIndex == 0) {
                         return _newerHistoryControl(l10n);
                       }
-                      final messageIndex = reverseIndex -
+                      final messageIndex =
+                          reverseIndex -
                           (widget.historyState.hasNewerMessages ? 1 : 0);
                       if (messageIndex >= widget.messages.length) {
                         return _olderHistoryControl(l10n);

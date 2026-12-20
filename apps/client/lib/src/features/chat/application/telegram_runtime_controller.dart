@@ -509,7 +509,8 @@ final class TelegramRuntimeController extends ChangeNotifier {
       final newest = _newestMessageId(chatId);
       if (oldest != null) _oldestHistoryCursors[chatId] = oldest;
       if (newest != null) _newestHistoryCursors[chatId] = newest;
-      if (fromMessageId > 0 && direction == TelegramChatHistoryDirection.backward) {
+      if (fromMessageId > 0 &&
+          direction == TelegramChatHistoryDirection.backward) {
         _newestHistoryCursors[chatId] = fromMessageId;
       }
       _historyStates[chatId] = ChatHistoryState(
