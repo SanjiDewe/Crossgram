@@ -171,6 +171,8 @@ final class _ComposedChatScreenState extends State<ComposedChatScreen> {
             unawaited(widget.runtime.loadChatHistory(_chatId)),
         onLoadOlderHistory: () =>
             unawaited(widget.runtime.loadOlderChatHistory(_chatId)),
+        onLoadNewerHistory: () =>
+            unawaited(widget.runtime.loadNewerChatHistory(_chatId)),
         onSendText: _operationInProgress
             ? null
             : (text) => unawaited(_sendPlainText(text)),

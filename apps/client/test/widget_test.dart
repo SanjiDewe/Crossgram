@@ -656,6 +656,36 @@ void main() {
     expect(loadCalls, 1);
   });
 
+  testWidgets('newer messages have an explicit pagination action', (
+    WidgetTester tester,
+  ) async {
+    var loadCalls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          title: 'History QA',
+          connectionState: TelegramConnectionState.ready,
+          messages: [
+            LocalMessageState(
+              identity: const MessageIdentity(chatId: ChatId(55), messageId: 1),
+              originalText: 'anchored message',
+              isOutgoing: false,
+              delivery: TelegramUpdateDelivery.synchronized,
+            ),
+          ],
+          historyState: const ChatHistoryState(
+            phase: ChatHistoryPhase.loaded,
+            hasNewerMessages: true,
+          ),
+          onLoadNewerHistory: () => loadCalls++,
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Load older messages'));
+    expect(loadCalls, 1);
+  });
+
   testWidgets('opens archived chats from a separate archive folder', (
     WidgetTester tester,
   ) async {

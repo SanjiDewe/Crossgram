@@ -58,7 +58,8 @@ final class TelegramRuntimeController extends ChangeNotifier {
   final _threadLoads = <ChatId>{};
   final _historyLoads = <ChatId>{};
   final _historyStates = <ChatId, ChatHistoryState>{};
-  final _historyCursors = <ChatId, int>{};
+  final _oldestHistoryCursors = <ChatId, int>{};
+  final _newestHistoryCursors = <ChatId, int>{};
   StreamSubscription<TelegramUpdate>? _updatesSubscription;
 
   TelegramConnectionState _connectionState = TelegramConnectionState.closed;
@@ -345,7 +346,8 @@ final class TelegramRuntimeController extends ChangeNotifier {
     _historyStates[chatId] = const ChatHistoryState(
       phase: ChatHistoryPhase.loaded,
     );
-    _historyCursors.remove(chatId);
+    _oldestHistoryCursors.remove(chatId);
+    _newestHistoryCursors.remove(chatId);
     _refreshThreadMessages(chatId);
     notifyListeners();
   }
@@ -468,7 +470,13 @@ final class TelegramRuntimeController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loadChatHistory(ChatId chatId, {int limit = 100}) async {
+  Future<void> loadChatHistory(
+    ChatId chatId, {
+    int limit = 100,
+    int fromMessageId = 0,
+    TelegramChatHistoryDirection direction =
+        TelegramChatHistoryDirection.backward,
+  }) async {
     _ensureUsable();
     final history = _telegramClient is TelegramChatHistoryPort
         ? _telegramClient as TelegramChatHistoryPort
@@ -489,14 +497,30 @@ final class TelegramRuntimeController extends ChangeNotifier {
       if (history == null) {
         throw StateError('Telegram history is unavailable');
       }
-      final messages = await history.loadHistory(chatId: chatId, limit: limit);
+      final messages = await history.loadHistory(
+        chatId: chatId,
+        limit: limit,
+        fromMessageId: fromMessageId,
+        direction: direction,
+      );
       if (_disposed) return;
       _applyHistoryPage(chatId, messages);
       final oldest = _oldestMessageId(chatId);
-      if (oldest != null) _historyCursors[chatId] = oldest;
+      final newest = _newestMessageId(chatId);
+      if (oldest != null) _oldestHistoryCursors[chatId] = oldest;
+      if (newest != null) _newestHistoryCursors[chatId] = newest;
+      if (fromMessageId > 0 && direction == TelegramChatHistoryDirection.backward) {
+        _newestHistoryCursors[chatId] = fromMessageId;
+      }
       _historyStates[chatId] = ChatHistoryState(
         phase: ChatHistoryPhase.loaded,
-        hasOlderMessages: oldest != null && messages.isNotEmpty,
+        // A non-empty page means there may be another page. The next empty
+        // response, not a short page, is the authoritative end marker.
+        hasOlderMessages: messages.isNotEmpty,
+        hasNewerMessages:
+            fromMessageId > 0 &&
+            direction == TelegramChatHistoryDirection.backward &&
+            messages.isNotEmpty,
       );
       _refreshThreadMessages(chatId);
       notifyListeners();
@@ -536,7 +560,7 @@ final class TelegramRuntimeController extends ChangeNotifier {
         ? _telegramClient as TelegramChatHistoryPort
         : null;
     final current = historyStateFor(chatId);
-    final cursor = _historyCursors[chatId];
+    final cursor = _oldestHistoryCursors[chatId];
     if (history == null ||
         current.phase != ChatHistoryPhase.loaded ||
         !current.hasOlderMessages ||
@@ -555,15 +579,16 @@ final class TelegramRuntimeController extends ChangeNotifier {
         chatId: chatId,
         limit: limit,
         fromMessageId: cursor,
+        direction: TelegramChatHistoryDirection.backward,
       );
       if (_disposed) return;
       _applyHistoryPage(chatId, messages);
       final newOldest = _oldestMessageId(chatId);
       final madeProgress = newOldest != null && newOldest < cursor;
-      if (madeProgress) _historyCursors[chatId] = newOldest;
-      _historyStates[chatId] = ChatHistoryState(
-        phase: ChatHistoryPhase.loaded,
-        hasOlderMessages: madeProgress,
+      if (madeProgress) _oldestHistoryCursors[chatId] = newOldest;
+      _historyStates[chatId] = current.copyWith(
+        hasOlderMessages: messages.isNotEmpty && madeProgress,
+        isLoadingOlder: false,
       );
       _refreshThreadMessages(chatId);
       notifyListeners();
@@ -572,6 +597,57 @@ final class TelegramRuntimeController extends ChangeNotifier {
         _historyStates[chatId] = current.copyWith(
           isLoadingOlder: false,
           olderLoadFailed: true,
+        );
+        notifyListeners();
+      }
+    } finally {
+      _historyLoads.remove(chatId);
+    }
+  }
+
+  Future<void> loadNewerChatHistory(ChatId chatId, {int limit = 100}) async {
+    _ensureUsable();
+    final history = _telegramClient is TelegramChatHistoryPort
+        ? _telegramClient as TelegramChatHistoryPort
+        : null;
+    final current = historyStateFor(chatId);
+    final cursor = _newestHistoryCursors[chatId];
+    if (history == null ||
+        current.phase != ChatHistoryPhase.loaded ||
+        !current.hasNewerMessages ||
+        current.isLoadingNewer ||
+        cursor == null ||
+        !_historyLoads.add(chatId)) {
+      return;
+    }
+    _historyStates[chatId] = current.copyWith(
+      isLoadingNewer: true,
+      newerLoadFailed: false,
+    );
+    notifyListeners();
+    try {
+      final messages = await history.loadHistory(
+        chatId: chatId,
+        limit: limit,
+        fromMessageId: cursor,
+        direction: TelegramChatHistoryDirection.forward,
+      );
+      if (_disposed) return;
+      _applyHistoryPage(chatId, messages);
+      final newNewest = _newestMessageId(chatId);
+      final madeProgress = newNewest != null && newNewest > cursor;
+      if (madeProgress) _newestHistoryCursors[chatId] = newNewest;
+      _historyStates[chatId] = current.copyWith(
+        hasNewerMessages: messages.isNotEmpty && madeProgress,
+        isLoadingNewer: false,
+      );
+      _refreshThreadMessages(chatId);
+      notifyListeners();
+    } on Object {
+      if (!_disposed) {
+        _historyStates[chatId] = current.copyWith(
+          isLoadingNewer: false,
+          newerLoadFailed: true,
         );
         notifyListeners();
       }
@@ -597,6 +673,15 @@ final class TelegramRuntimeController extends ChangeNotifier {
         .where((id) => id > 0);
     if (ids.isEmpty) return null;
     return ids.reduce((left, right) => left < right ? left : right);
+  }
+
+  int? _newestMessageId(ChatId chatId) {
+    final ids = _messages
+        .messagesFor(chatId)
+        .map((message) => message.identity.messageId)
+        .where((id) => id > 0);
+    if (ids.isEmpty) return null;
+    return ids.reduce((left, right) => left > right ? left : right);
   }
 
   Future<void> downloadMedia(int fileId) async {

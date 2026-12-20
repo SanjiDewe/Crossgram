@@ -30,7 +30,11 @@ final class TelegramChatSendCapabilities {
   final bool canSendVoiceNote;
 
   bool get canSendAnyMedia =>
-      canSendPhoto || canSendVideo || canSendDocument || canSendAudio;
+      canSendPhoto ||
+      canSendVideo ||
+      canSendDocument ||
+      canSendAudio ||
+      canSendVoiceNote;
 
   bool allows(TelegramMediaKind kind) => switch (kind) {
     TelegramMediaKind.photo => canSendPhoto,

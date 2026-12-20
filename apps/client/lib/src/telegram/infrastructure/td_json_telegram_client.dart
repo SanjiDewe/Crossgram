@@ -1071,6 +1071,8 @@ final class TdJsonTelegramClient
     required ChatId chatId,
     required int limit,
     int fromMessageId = 0,
+    TelegramChatHistoryDirection direction =
+        TelegramChatHistoryDirection.backward,
   }) async {
     if (limit <= 0 || limit > 100 || fromMessageId < 0) {
       throw ArgumentError('history limit or pagination cursor is invalid');
@@ -1079,7 +1081,13 @@ final class TdJsonTelegramClient
       '@type': 'getChatHistory',
       'chat_id': chatId.value,
       'from_message_id': fromMessageId,
-      'offset': 0,
+      // TDLib returns reverse chronological pages. Skip the anchor for old
+      // pages; a negative offset asks for the messages newer than the anchor.
+      'offset': fromMessageId == 0
+          ? 0
+          : direction == TelegramChatHistoryDirection.backward
+          ? 1
+          : -limit,
       'limit': limit,
       'only_local': false,
     });
@@ -2186,16 +2194,10 @@ final class TdJsonTelegramClient
       },
       TelegramMediaKind.video when media.isVideoNote => {
         '@type': 'inputMessageVideoNote',
-        'video_note': {
-          '@type': 'inputVideoNote',
-          'video_note': inputFile,
-          'thumbnail': null,
-          'added_sticker_file_ids': <Object?>[],
-          'duration': media.durationSeconds ?? 0,
-          'length': media.videoLength ?? 0,
-        },
-        'caption': caption,
-        'self_destruct_type': null,
+        'video_note': inputFile,
+        'thumbnail': null,
+        'duration': media.durationSeconds ?? 0,
+        'length': media.videoLength ?? 0,
       },
       TelegramMediaKind.video => {
         '@type': 'inputMessageVideo',
@@ -2224,12 +2226,11 @@ final class TdJsonTelegramClient
       },
       TelegramMediaKind.voiceNote => {
         '@type': 'inputMessageVoiceNote',
-        'voice_note': {
-          '@type': 'inputVoiceNote',
-          'voice_note': inputFile,
-          'duration': media.durationSeconds ?? 0,
-          'waveform': '',
-        },
+        'voice_note': inputFile,
+        'duration': media.durationSeconds ?? 0,
+        // TDLib represents bytes as a base64 string in JSON. An empty
+        // waveform is valid when the recorder did not provide one.
+        'waveform': '',
         'caption': caption,
         'self_destruct_type': null,
       },
@@ -2239,8 +2240,6 @@ final class TdJsonTelegramClient
         'thumbnail': null,
         'disable_content_type_detection': false,
         'caption': caption,
-        'self_destruct_type': null,
-        'has_spoiler': false,
       },
     };
   }

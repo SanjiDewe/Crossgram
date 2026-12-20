@@ -1040,14 +1040,12 @@ void main() {
     final content =
         request.body['input_message_content'] as Map<String, dynamic>;
     expect(content['@type'], 'inputMessageVoiceNote');
-    final note = content['voice_note'] as Map<String, dynamic>;
-    expect(note['@type'], 'inputVoiceNote');
     expect(
-      (note['voice_note'] as Map<String, dynamic>)['path'],
+      (content['voice_note'] as Map<String, dynamic>)['path'],
       r'C:\Users\QA\voice.m4a',
     );
-    expect(note['duration'], 8);
-    expect(note['waveform'], '');
+    expect(content['duration'], 8);
+    expect(content['waveform'], '');
     harness.respond(request, {
       '@type': 'message',
       'id': 457,
@@ -1057,6 +1055,43 @@ void main() {
     final receipt = await sendFuture;
     expect(receipt.messageId, 457);
     expect(receipt.idempotencyKey, 'voice-note-send-1');
+    await harness.close();
+  });
+
+  test('sends a round video using TDLib video-note content', () async {
+    final harness = _Harness();
+    await harness.start();
+    final sendFuture = harness.client.sendMedia(
+      chatId: const ChatId(55),
+      media: const TelegramOutgoingMedia(
+        path: r'C:\Users\QA\round.mp4',
+        fileName: 'round.mp4',
+        mimeType: 'video/mp4',
+        kind: TelegramMediaKind.video,
+        isVideoNote: true,
+        durationSeconds: 4,
+        videoLength: 480,
+      ),
+      idempotencyKey: 'video-note-send-1',
+    );
+    final request = await harness.requestAt(0, 'sendMessage');
+    final content =
+        request.body['input_message_content'] as Map<String, dynamic>;
+    expect(content['@type'], 'inputMessageVideoNote');
+    expect(
+      (content['video_note'] as Map<String, dynamic>)['path'],
+      r'C:\Users\QA\round.mp4',
+    );
+    expect(content['duration'], 4);
+    expect(content['length'], 480);
+    harness.respond(request, {
+      '@type': 'message',
+      'id': 458,
+      'chat_id': 55,
+      'sending_state': null,
+    });
+    final receipt = await sendFuture;
+    expect(receipt.messageId, 458);
     await harness.close();
   });
 
@@ -1186,6 +1221,7 @@ void main() {
     final history = await harness.requestAt(0, 'getChatHistory');
     expect(history.body['chat_id'], 55);
     expect(history.body['from_message_id'], 123456);
+    expect(history.body['offset'], 1);
     expect(history.body['limit'], 50);
     harness.respond(history, {
       '@type': 'messages',
@@ -1195,6 +1231,27 @@ void main() {
     final messages = await historyFuture;
     expect(messages.map((message) => message.messageId), [123456]);
     expect(messages.single.delivery, TelegramUpdateDelivery.synchronized);
+    await harness.close();
+  });
+
+  test('uses a negative TDLib offset for newer history', () async {
+    final harness = _Harness();
+    await harness.start();
+    final historyFuture = harness.client.loadHistory(
+      chatId: const ChatId(55),
+      limit: 20,
+      fromMessageId: 123456,
+      direction: TelegramChatHistoryDirection.forward,
+    );
+    final history = await harness.requestAt(0, 'getChatHistory');
+    expect(history.body['from_message_id'], 123456);
+    expect(history.body['offset'], -20);
+    harness.respond(history, {
+      '@type': 'messages',
+      'total_count': 0,
+      'messages': <Object?>[],
+    });
+    expect(await historyFuture, isEmpty);
     await harness.close();
   });
 

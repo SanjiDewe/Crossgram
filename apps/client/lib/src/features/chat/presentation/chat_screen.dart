@@ -55,6 +55,7 @@ class ChatScreen extends StatefulWidget {
     this.onCaptureMedia,
     this.onRetryHistory,
     this.onLoadOlderHistory,
+    this.onLoadNewerHistory,
     this.loadMessageCapabilities,
     this.canSendText = true,
     this.canSendMedia = true,
@@ -96,6 +97,7 @@ class ChatScreen extends StatefulWidget {
   final VoidCallback? onCaptureMedia;
   final VoidCallback? onRetryHistory;
   final VoidCallback? onLoadOlderHistory;
+  final VoidCallback? onLoadNewerHistory;
   final Future<TelegramMessageCapabilities> Function(LocalMessageState)?
   loadMessageCapabilities;
   final bool canSendText;
@@ -109,7 +111,8 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   final _draftController = TextEditingController();
   late final ScrollController _messagesController = ScrollController()
-    ..addListener(_checkOlderHistory);
+    ..addListener(_checkHistoryBoundaries);
+  double? _pendingOlderScrollMax;
   LocalMessageState? _replyingTo;
   final Set<MessageIdentity> _selectedMessages = {};
   final Set<MessageIdentity> _nonCopyableSelectedMessages = {};
@@ -118,7 +121,7 @@ class _ChatScreenState extends State<ChatScreen> {
   void dispose() {
     _draftController.dispose();
     _messagesController
-      ..removeListener(_checkOlderHistory)
+      ..removeListener(_checkHistoryBoundaries)
       ..dispose();
     super.dispose();
   }
@@ -131,6 +134,27 @@ class _ChatScreenState extends State<ChatScreen> {
         .toSet();
     _selectedMessages.retainAll(available);
     _nonCopyableSelectedMessages.retainAll(_selectedMessages);
+    final oldLength = oldWidget.messages.length;
+    if (_pendingOlderScrollMax != null && widget.messages.length > oldLength) {
+      final oldMax = _pendingOlderScrollMax!;
+      _pendingOlderScrollMax = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_messagesController.hasClients) return;
+        final position = _messagesController.position;
+        final delta = position.maxScrollExtent - oldMax;
+        if (delta <= 0) return;
+        final target = (_messagesController.offset + delta).clamp(
+          position.minScrollExtent,
+          position.maxScrollExtent,
+        ).toDouble();
+        _messagesController.jumpTo(target);
+      });
+    } else if (oldWidget.historyState.isLoadingOlder &&
+        !widget.historyState.isLoadingOlder) {
+      // A duplicate/stagnant page must not leave a stale anchor for a later
+      // unrelated rebuild.
+      _pendingOlderScrollMax = null;
+    }
   }
 
   @override
@@ -234,12 +258,19 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                     itemCount:
                         widget.messages.length +
-                        (widget.historyState.hasOlderMessages ? 1 : 0),
+                        (widget.historyState.hasOlderMessages ? 1 : 0) +
+                        (widget.historyState.hasNewerMessages ? 1 : 0),
                     itemBuilder: (context, reverseIndex) {
-                      if (reverseIndex >= widget.messages.length) {
+                      if (widget.historyState.hasNewerMessages &&
+                          reverseIndex == 0) {
+                        return _newerHistoryControl(l10n);
+                      }
+                      final messageIndex = reverseIndex -
+                          (widget.historyState.hasNewerMessages ? 1 : 0);
+                      if (messageIndex >= widget.messages.length) {
                         return _olderHistoryControl(l10n);
                       }
-                      final index = widget.messages.length - reverseIndex - 1;
+                      final index = widget.messages.length - messageIndex - 1;
                       final message = widget.messages[index];
                       final albumId = message.mediaAlbumId;
                       if (albumId != null) {
@@ -475,17 +506,45 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  void _checkOlderHistory() {
-    if (!_messagesController.hasClients ||
-        !widget.historyState.hasOlderMessages ||
-        widget.historyState.isLoadingOlder ||
-        widget.historyState.olderLoadFailed) {
-      return;
+  Widget _newerHistoryControl(AppLocalizations l10n) {
+    if (widget.historyState.isLoadingNewer) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: Center(child: CircularProgressIndicator()),
+      );
     }
+    if (widget.historyState.newerLoadFailed) {
+      return Center(
+        child: TextButton(
+          onPressed: widget.onLoadNewerHistory,
+          child: Text(l10n.chatHistoryLoadFailedRetry),
+        ),
+      );
+    }
+    return Center(
+      child: TextButton(
+        onPressed: widget.onLoadNewerHistory,
+        child: Text(l10n.loadOlderMessages),
+      ),
+    );
+  }
+
+  void _checkHistoryBoundaries() {
+    if (!_messagesController.hasClients) return;
     final position = _messagesController.position;
-    if (position.maxScrollExtent > 0 &&
+    if (widget.historyState.hasOlderMessages &&
+        !widget.historyState.isLoadingOlder &&
+        !widget.historyState.olderLoadFailed &&
+        position.maxScrollExtent > 0 &&
         position.maxScrollExtent - position.pixels < 160) {
+      _pendingOlderScrollMax ??= position.maxScrollExtent;
       widget.onLoadOlderHistory?.call();
+    }
+    if (widget.historyState.hasNewerMessages &&
+        !widget.historyState.isLoadingNewer &&
+        !widget.historyState.newerLoadFailed &&
+        position.pixels < 160) {
+      widget.onLoadNewerHistory?.call();
     }
   }
 
