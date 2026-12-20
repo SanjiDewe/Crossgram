@@ -35,7 +35,7 @@ concurrency:
 
 env:
   TDLIB_COMMIT: d18edaa2992e9caf2968d44b5fb8bec52ebd1e66
-  FLUTTER_VERSION: 3.50.1
+  FLUTTER_VERSION: 3.50.3
 
 jobs:
   native:
@@ -438,19 +438,38 @@ jobs:
               cat artifacts/ios-simulator-bootstatus.log
               exit 1
             }
-          # Simulator boot and first-run Flutter compilation can be slow on a
-          # cold macOS runner. Bound the smoke test, but leave enough time for
-          # those setup costs before declaring the TDLib loader broken.
-          set +e
-          gtimeout --signal=TERM --kill-after=30s 30m \
-            flutter test --verbose --no-pub -d "$SIMULATOR_UDID" \
-            integration_test/tdlib_native_loader_test.dart 2>&1 \
-            | tee artifacts/ios-simulator-tdlib-ffi-smoke.log
-          TEST_STATUS=${PIPESTATUS[0]}
-          set -e
+          # Flutter's iOS simulator log reader has a known startup race: the
+          # app can launch before simctl's log stream is ready, causing the
+          # Dart VM Service URL to be lost. Retry only that discovery failure;
+          # real build/test/FFI failures still fail immediately.
+          TEST_STATUS=1
+          for attempt in 1 2 3; do
+            LOG_FILE="artifacts/ios-simulator-tdlib-ffi-smoke-${attempt}.log"
+            set +e
+            gtimeout --signal=TERM --kill-after=30s 10m \
+              flutter test --verbose --no-pub -d "$SIMULATOR_UDID" \
+              integration_test/tdlib_native_loader_test.dart 2>&1 \
+              | tee "$LOG_FILE"
+            TEST_STATUS=${PIPESTATUS[0]}
+            set -e
+            if [[ $TEST_STATUS -eq 0 ]]; then
+              cp "$LOG_FILE" artifacts/ios-simulator-tdlib-ffi-smoke.log
+              break
+            fi
+            if ! grep -Eq 'Waiting for VM Service port|Dart VM Service was not discovered|log reader failed unexpectedly|exceeded 10 minutes' "$LOG_FILE"; then
+              break
+            fi
+            echo "Retrying iOS Simulator FFI smoke test after VM Service discovery failure (attempt $attempt/3)." \
+              | tee -a artifacts/ios-simulator-retry.log
+            xcrun simctl terminate "$SIMULATOR_UDID" com.sanovabase.sanovabaseClient >/dev/null 2>&1 || true
+            xcrun simctl shutdown "$SIMULATOR_UDID" >/dev/null 2>&1 || true
+            xcrun simctl boot "$SIMULATOR_UDID" >/dev/null 2>&1 || true
+            xcrun simctl bootstatus "$SIMULATOR_UDID" -b \
+              >> artifacts/ios-simulator-retry.log 2>&1 || break
+          done
           if [[ $TEST_STATUS -ne 0 ]]; then
             if [[ $TEST_STATUS -eq 124 ]]; then
-              echo "iOS Simulator FFI smoke test exceeded 30 minutes." \
+              echo "iOS Simulator FFI smoke test exceeded 10 minutes on the final attempt." \
                 | tee artifacts/ios-simulator-timeout.txt
             fi
             gtimeout 45s xcrun simctl spawn "$SIMULATOR_UDID" log show \
