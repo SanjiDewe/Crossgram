@@ -1,6 +1,6 @@
 # ADR 0006: TDLib bridge through Dart FFI
 
-- Status: Accepted. Android and Apple TDLib integration workflows have successful CI evidence; see [`Docs/CODEX_HANDOFF.md`](../CODEX_HANDOFF.md) for exact run IDs, commit SHAs, and the distinction between hosted CI and device E2E. Windows local runtime still requires a TDLib DLL artifact and valid Telegram API ID/hash values.
+- Status: Accepted. Android and Apple TDLib integration workflows have successful CI evidence; see [`CODEX_HANDOFF.md`](../CODEX_HANDOFF.md) for exact run IDs, commit SHAs, and the distinction between hosted CI and device E2E. The current Android checkpoint also passed one native-loader instrumentation test on physical Pixel 8a/API 34. Windows local runtime still requires a TDLib DLL artifact and valid Telegram API ID/hash values.
 - Date: 2026-11-29
 
 ## Context

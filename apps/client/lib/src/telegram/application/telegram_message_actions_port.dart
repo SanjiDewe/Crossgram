@@ -11,6 +11,7 @@ abstract interface class TelegramMessageActionsPort {
     required int replyToMessageId,
     required String text,
     required String idempotencyKey,
+    int? messageThreadId,
   });
 
   Future<void> editText({
@@ -19,10 +20,22 @@ abstract interface class TelegramMessageActionsPort {
     required String text,
   });
 
+  Future<void> editCaption({
+    required ChatId chatId,
+    required int messageId,
+    required String caption,
+  });
+
   Future<void> deleteMessage({
     required ChatId chatId,
     required int messageId,
     required bool revoke,
+  });
+
+  Future<void> setMessagePinned({
+    required ChatId chatId,
+    required int messageId,
+    required bool pinned,
   });
 
   Future<TelegramForwardReceipt> forwardMessage({

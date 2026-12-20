@@ -39,6 +39,9 @@ final class TelegramChatSendCapabilities {
     TelegramMediaKind.audio => canSendAudio,
     TelegramMediaKind.voiceNote => canSendVoiceNote,
     TelegramMediaKind.animation => false,
+    TelegramMediaKind.sticker => false,
+    TelegramMediaKind.contact => false,
+    TelegramMediaKind.location => false,
   };
 }
 

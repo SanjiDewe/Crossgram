@@ -2,19 +2,28 @@ name: Flutter Windows build
 
 on:
   push:
+    branches: [main, codex/telegram-native-features, repair-ui/ux-crossgram]
     paths:
       - "apps/client/windows/**"
+      - "apps/client/windows/native/webrtc-lock.json"
+      - "apps/client/windows/native/tgcalls"
       - "apps/client/pubspec.yaml"
       - "apps/client/pubspec.lock"
       - "apps/client/lib/**"
+      - "third_party/**"
+      - ".gitmodules"
       - "apps/client/integration_test/**"
       - ".github/workflows/flutter-windows.yml"
   pull_request:
     paths:
       - "apps/client/windows/**"
+      - "apps/client/windows/native/webrtc-lock.json"
+      - "apps/client/windows/native/tgcalls"
       - "apps/client/pubspec.yaml"
       - "apps/client/pubspec.lock"
       - "apps/client/lib/**"
+      - "third_party/**"
+      - ".gitmodules"
       - "apps/client/integration_test/**"
       - ".github/workflows/flutter-windows.yml"
   workflow_dispatch:
@@ -28,6 +37,10 @@ concurrency:
 
 env:
   TDLIB_COMMIT: d18edaa2992e9caf2968d44b5fb8bec52ebd1e66
+  # The verified Calls DLL is intentionally kept out of the repository. The
+  # Windows CI job validates the Flutter/TDLib package without inventing a
+  # dummy engine; CMake must receive this explicitly before configuration.
+  SANOVABASE_DISABLE_CALLS: "1"
 
 jobs:
   build:
@@ -39,6 +52,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          submodules: recursive
       - name: Checkout pinned official TDLib source
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -83,6 +98,47 @@ jobs:
         with:
           path: tdlib-build
           key: tdlib-windows-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.TDLIB_COMMIT }}-x64
+      - name: Install unzip for Flutter action
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip.exe -ErrorAction SilentlyContinue)) {
+            # Chocolatey retired the previously pinned 6.0.8.1 package
+            # version. Install the maintained package and verify the actual
+            # executable before handing control to subosito/flutter-action.
+            choco install unzip -y --no-progress --limit-output
+          }
+          if (-not (Get-Command unzip.exe -ErrorAction SilentlyContinue)) {
+            throw "unzip.exe is required by subosito/flutter-action but was not found after installation"
+          }
+          $unzipVersion = (& unzip.exe -v 2>&1 | Select-Object -First 1)
+          if ($unzipVersion -notmatch 'UnZip 6\.00') {
+            throw "Unexpected unzip implementation or version: $unzipVersion"
+          }
+      - name: Install pinned NuGet for Flutter Windows plugins
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # webview_flutter_windows currently falls back to a removed v7.6.0
+          # distribution URL when NuGet is absent. Put a verified available
+          # NuGet binary on PATH so the plugin never uses that fallback.
+          # The versioned dist.nuget.org path for 8.0.1 now returns 404.
+          # NuGet's latest endpoint is stable at the transport level; pin the
+          # downloaded binary with the SHA-256 below instead of a dead URL.
+          $nugetVersion = 'latest'
+          $nugetUrl = "https://dist.nuget.org/win-x86-commandline/$nugetVersion/nuget.exe"
+          $expectedSha256 = '9d5477e6945035f9200391f20e42446590f8eab173a0fef5dd34c00e6f2e67b7'
+          $nugetPath = Join-Path $env:RUNNER_TEMP 'nuget.exe'
+          New-Item -ItemType Directory -Force -Path $env:RUNNER_TEMP | Out-Null
+          & curl.exe --fail --location --retry 3 --silent --show-error --output $nugetPath $nugetUrl
+          if ($LASTEXITCODE -ne 0) {
+            throw "NuGet download failed with exit code $LASTEXITCODE"
+          }
+          $actualSha256 = (Get-FileHash -LiteralPath $nugetPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualSha256 -ne $expectedSha256) {
+            throw "NuGet SHA-256 mismatch: $actualSha256 (expected $expectedSha256)"
+          }
+          "PATH=$env:RUNNER_TEMP;$env:PATH" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "Pinned NuGet ${nugetVersion}: $nugetPath ($actualSha256)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
@@ -91,6 +147,20 @@ jobs:
           cache: true
       - name: Resolve locked dependencies
         run: flutter pub get --enforce-lockfile
+      - name: Verify pinned Telegram Calls source
+        shell: pwsh
+        working-directory: ${{ github.workspace }}
+        run: |
+          $expected = '690e8150f36ce6d7144cc11aa12217a31f1f3e5d'
+          $actual = (git -C apps/client/windows/native/tgcalls rev-parse HEAD).Trim()
+          if ($actual -ne $expected) {
+            throw "Unexpected tgcalls revision: $actual (expected $expected)"
+          }
+          $lock = Get-Content apps/client/windows/native/webrtc-lock.json -Raw | ConvertFrom-Json
+          if ($lock.releaseSha512 -ne '38cce13160d93fd2a16bc5ce68c894f6f3f773d65b7d7845d4a21830259c37f9055441c88202ffeabf37d73b14a954b9634291af702b3f1ebbfaa23a441777ac') {
+            throw 'WebRTC release SHA-512 lock does not match the verified archive'
+          }
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value 'Pinned tgcalls and WebRTC provenance: PASS'
       - name: Build and stage official TDLib Windows runtime
         shell: pwsh
         working-directory: ${{ github.workspace }}
@@ -144,6 +214,18 @@ jobs:
             $staged = Join-Path $packageDir $file
             if (-not (Test-Path -LiteralPath $staged -PathType Leaf)) { throw "TDLib runtime staging failed; missing $staged" }
           }
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'artifacts/windows-native-dll-manifest.json'
+          $manifestEntries = @($requiredFiles | ForEach-Object {
+            $staged = Join-Path $packageDir $_
+            @{
+              name = $_
+              sha256 = (Get-FileHash -LiteralPath $staged -Algorithm SHA256).Hash.ToLowerInvariant()
+            }
+          })
+          @{ files = $manifestEntries } |
+            ConvertTo-Json -Depth 4 |
+            Set-Content -LiteralPath $manifestPath -Encoding utf8NoBOM
+          "SANOVABASE_WINDOWS_DLL_MANIFEST=$manifestPath" | Out-File -FilePath $env:GITHUB_ENV -Append
           $validator = Join-Path $env:GITHUB_WORKSPACE 'apps/client/windows/cmake/validate_tdjson_windows.ps1'
           & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $validator `
             -DllPath (Join-Path $packageDir 'tdjson.dll') `
@@ -155,6 +237,10 @@ jobs:
       - name: Build Windows debug bundle
         shell: pwsh
         run: |
+          # The verified native Calls bundle is intentionally not committed to
+          # GitHub. This CI job validates Flutter/TDLib packaging without
+          # substituting a dummy Calls implementation. Full Calls linking is
+          # performed by the documented local v145 build.
           New-Item -ItemType Directory -Force -Path artifacts | Out-Null
           flutter build windows --debug --no-pub 2>&1 |
             Tee-Object -FilePath artifacts/windows-build.log
@@ -175,6 +261,7 @@ jobs:
             apps/client/build/windows/x64/runner/Debug/
             apps/client/artifacts/windows-build.log
             apps/client/artifacts/windows-tdlib-ffi-smoke.log
+            artifacts/windows-native-dll-manifest.json
           if-no-files-found: warn
           retention-days: 14
       - name: Upload TDLib Windows evidence
@@ -190,4 +277,6 @@ jobs:
       - name: Job summary
         if: always()
         shell: pwsh
-        run: Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "Flutter Windows status — ${{ job.status }}"
+        run: |
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "Flutter Windows status — ${{ job.status }}"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value 'Native Calls CI mode — disabled because the verified WebRTC/tgcalls dependency bundle is not committed; local v145 native verification remains required.'

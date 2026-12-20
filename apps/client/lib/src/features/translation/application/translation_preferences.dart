@@ -11,14 +11,26 @@ final class TranslationPreferences {
 
   String _defaultTargetLanguage;
   bool _sendDirectly = false;
+  bool _autoplayVideo = true;
+  bool _autoDownloadWifi = false;
+  bool _autoDownloadCellular = false;
+  int _autoDownloadWifiLimitMb = 10;
+  CrossgramThemeMode _themeMode = CrossgramThemeMode.system;
   final Map<ChatId, ChatTranslationSettings> _chatOverrides = {};
 
   factory TranslationPreferences.fromSnapshot(
     TranslationPreferencesSnapshot snapshot,
   ) {
-    final preferences = TranslationPreferences(
-      defaultTargetLanguage: snapshot.defaultTargetLanguage,
-    )..setSendDirectly(snapshot.sendDirectly);
+    final preferences =
+        TranslationPreferences(
+            defaultTargetLanguage: snapshot.defaultTargetLanguage,
+          )
+          ..setSendDirectly(snapshot.sendDirectly)
+          ..setAutoplayVideo(snapshot.autoplayVideo)
+          ..setAutoDownloadWifi(snapshot.autoDownloadWifi)
+          ..setAutoDownloadCellular(snapshot.autoDownloadCellular)
+          ..setAutoDownloadWifiLimitMb(snapshot.autoDownloadWifiLimitMb)
+          ..setThemeMode(snapshot.themeMode);
     preferences._chatOverrides.addAll(snapshot.chatOverrides);
     return preferences;
   }
@@ -27,6 +39,18 @@ final class TranslationPreferences {
 
   bool get sendDirectly => _sendDirectly;
 
+  /// Videos may autoplay only when the media widget is visible. Audio and
+  /// voice notes intentionally have no autoplay preference.
+  bool get autoplayVideo => _autoplayVideo;
+
+  bool get autoDownloadWifi => _autoDownloadWifi;
+
+  bool get autoDownloadCellular => _autoDownloadCellular;
+
+  int get autoDownloadWifiLimitMb => _autoDownloadWifiLimitMb;
+
+  CrossgramThemeMode get themeMode => _themeMode;
+
   void setDefaultTargetLanguage(String language) {
     _defaultTargetLanguage = _requireLanguage(language);
   }
@@ -34,6 +58,21 @@ final class TranslationPreferences {
   void setSendDirectly(bool enabled) {
     _sendDirectly = enabled;
   }
+
+  void setAutoplayVideo(bool enabled) => _autoplayVideo = enabled;
+
+  void setAutoDownloadWifi(bool enabled) => _autoDownloadWifi = enabled;
+
+  void setAutoDownloadCellular(bool enabled) => _autoDownloadCellular = enabled;
+
+  void setAutoDownloadWifiLimitMb(int megabytes) {
+    if (![5, 10, 25, 50, 100].contains(megabytes)) {
+      throw ArgumentError.value(megabytes, 'megabytes');
+    }
+    _autoDownloadWifiLimitMb = megabytes;
+  }
+
+  void setThemeMode(CrossgramThemeMode mode) => _themeMode = mode;
 
   ChatTranslationSettings settingsFor(ChatId chatId) {
     return _chatOverrides[chatId] ??
@@ -59,6 +98,11 @@ final class TranslationPreferences {
   TranslationPreferencesSnapshot snapshot() => TranslationPreferencesSnapshot(
     defaultTargetLanguage: _defaultTargetLanguage,
     sendDirectly: _sendDirectly,
+    autoplayVideo: _autoplayVideo,
+    autoDownloadWifi: _autoDownloadWifi,
+    autoDownloadCellular: _autoDownloadCellular,
+    autoDownloadWifiLimitMb: _autoDownloadWifiLimitMb,
+    themeMode: _themeMode,
     chatOverrides: Map<ChatId, ChatTranslationSettings>.unmodifiable(
       _chatOverrides,
     ),
@@ -73,14 +117,26 @@ final class TranslationPreferences {
   }
 }
 
+enum CrossgramThemeMode { system, light, dark }
+
 final class TranslationPreferencesSnapshot {
   const TranslationPreferencesSnapshot({
     required this.defaultTargetLanguage,
     required this.sendDirectly,
+    required this.autoplayVideo,
+    required this.autoDownloadWifi,
+    required this.autoDownloadCellular,
+    required this.autoDownloadWifiLimitMb,
+    this.themeMode = CrossgramThemeMode.system,
     required this.chatOverrides,
   });
 
   final String defaultTargetLanguage;
   final bool sendDirectly;
+  final bool autoplayVideo;
+  final bool autoDownloadWifi;
+  final bool autoDownloadCellular;
+  final int autoDownloadWifiLimitMb;
+  final CrossgramThemeMode themeMode;
   final Map<ChatId, ChatTranslationSettings> chatOverrides;
 }

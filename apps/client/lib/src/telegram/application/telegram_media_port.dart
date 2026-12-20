@@ -11,6 +11,7 @@ final class TelegramOutgoingMedia {
     this.durationSeconds,
     this.isVideoNote = false,
     this.videoLength,
+    this.selfDestructSeconds,
   });
 
   final String path;
@@ -21,6 +22,7 @@ final class TelegramOutgoingMedia {
   final int? durationSeconds;
   final bool isVideoNote;
   final int? videoLength;
+  final int? selfDestructSeconds;
 }
 
 abstract interface class TelegramMediaPort {
@@ -32,10 +34,12 @@ abstract interface class TelegramMediaPort {
     required ChatId chatId,
     required TelegramOutgoingMedia media,
     required String idempotencyKey,
+    int? messageThreadId,
   });
 
   Future<List<int>> sendMediaAlbum({
     required ChatId chatId,
     required List<TelegramOutgoingMedia> media,
+    int? messageThreadId,
   });
 }

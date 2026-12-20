@@ -39,7 +39,7 @@ final class FlutterMessageNotificationPort implements MessageNotificationPort {
         ),
         linux: LinuxInitializationSettings(defaultActionName: 'Open'),
         windows: WindowsInitializationSettings(
-          appName: 'Sanovabase',
+          appName: 'Crossgram',
           appUserModelId: 'com.sanovabase.sanovabase_client',
           guid: '{B68D6D2E-15A6-43B9-B6B5-E4F9FC12C321}',
         ),

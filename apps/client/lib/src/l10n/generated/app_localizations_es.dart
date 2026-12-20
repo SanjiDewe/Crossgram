@@ -10,10 +10,70 @@ class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
-  String get appTitle => 'Sanovabase';
+  String get appTitle => 'Crossgram';
 
   @override
   String get settings => 'Ajustes';
+
+  @override
+  String get refresh => 'Refresh';
+
+  @override
+  String get telegramSettingsTitle => 'Telegram';
+
+  @override
+  String get telegramAccount => 'Telegram account';
+
+  @override
+  String get telegramUserId => 'Telegram user ID';
+
+  @override
+  String get telegramSession => 'Telegram session';
+
+  @override
+  String get connectionStatus => 'Connection status';
+
+  @override
+  String get connecting => 'Connecting';
+
+  @override
+  String get connected => 'Connected';
+
+  @override
+  String get disconnected => 'Disconnected';
+
+  @override
+  String get telegramDevices => 'Devices';
+
+  @override
+  String get currentSession => 'Current session';
+
+  @override
+  String get terminateSession => 'Terminate session';
+
+  @override
+  String get terminateSessionTitle => 'Terminate this session?';
+
+  @override
+  String terminateSessionBody(String applicationName) {
+    return 'Sign out $applicationName from Telegram?';
+  }
+
+  @override
+  String get sessionLoadFailed => 'Could not load active sessions.';
+
+  @override
+  String get sessionActionFailed => 'Could not update this session.';
+
+  @override
+  String get noActiveSessions => 'No active sessions found.';
+
+  @override
+  String get sessionUnknownDevice => 'Unknown device';
+
+  @override
+  String get telegramSettingsOwnership =>
+      'These settings belong to Telegram and TDLib. Crossgram and backend settings are kept separately.';
 
   @override
   String get languageSection => 'Idioma';
@@ -22,7 +82,209 @@ class AppLocalizationsEs extends AppLocalizations {
   String get appLanguage => 'Idioma de la aplicación';
 
   @override
+  String get appearanceSection => 'Appearance';
+
+  @override
+  String get themeModeLabel => 'Theme';
+
+  @override
+  String get themeModeSystem => 'Use system setting';
+
+  @override
+  String get themeModeLight => 'Light';
+
+  @override
+  String get themeModeDark => 'Dark';
+
+  @override
   String get chatListTitle => 'Chats';
+
+  @override
+  String get profileTitle => 'Perfil';
+
+  @override
+  String get profileLoadFailed => 'No se pudo cargar este perfil de Telegram.';
+
+  @override
+  String get editProfile => 'Edit profile';
+
+  @override
+  String get firstNameLabel => 'First name';
+
+  @override
+  String get lastNameLabel => 'Last name';
+
+  @override
+  String get profileUpdated => 'Telegram profile updated.';
+
+  @override
+  String get profileUpdateFailed => 'Could not update the Telegram profile.';
+
+  @override
+  String get members => 'Members';
+
+  @override
+  String get membersLoadFailed => 'Could not load members.';
+
+  @override
+  String get noMembers => 'No members available.';
+
+  @override
+  String get banMember => 'Ban member';
+
+  @override
+  String get unbanMember => 'Unban member';
+
+  @override
+  String get banMemberTitle => 'Ban this member?';
+
+  @override
+  String get unbanMemberTitle => 'Unban this member?';
+
+  @override
+  String get banMemberExplanation =>
+      'This member will no longer be able to access the chat.';
+
+  @override
+  String get unbanMemberExplanation =>
+      'This member may access the chat again if Telegram permits it.';
+
+  @override
+  String get memberActionFailed => 'Could not update this member.';
+
+  @override
+  String get restrictMember => 'Restrict member';
+
+  @override
+  String get unrestrictMember => 'Remove restrictions';
+
+  @override
+  String get restrictMemberTitle => 'Restrict this member?';
+
+  @override
+  String get unrestrictMemberTitle => 'Remove this member\'s restrictions?';
+
+  @override
+  String get restrictMemberExplanation =>
+      'This member will remain in the chat but cannot send messages until restrictions are removed.';
+
+  @override
+  String get unrestrictMemberExplanation =>
+      'This member will be allowed to send messages again if Telegram permits it.';
+
+  @override
+  String get promoteMember => 'Promote to administrator';
+
+  @override
+  String get demoteMember => 'Demote administrator';
+
+  @override
+  String get promoteMemberTitle => 'Promote this member?';
+
+  @override
+  String get demoteMemberTitle => 'Demote this administrator?';
+
+  @override
+  String get promoteMemberExplanation =>
+      'This grants a conservative set of administrator rights: manage chat, invite users, and restrict members.';
+
+  @override
+  String get demoteMemberExplanation =>
+      'This removes administrator status and returns the member to a regular member.';
+
+  @override
+  String get adminRightManageChat => 'Manage chat';
+
+  @override
+  String get adminRightChangeInfo => 'Change chat info';
+
+  @override
+  String get adminRightPostMessages => 'Post messages';
+
+  @override
+  String get adminRightEditMessages => 'Edit messages';
+
+  @override
+  String get adminRightDeleteMessages => 'Delete messages';
+
+  @override
+  String get adminRightInviteUsers => 'Invite users';
+
+  @override
+  String get adminRightRestrictMembers => 'Restrict members';
+
+  @override
+  String get adminRightPinMessages => 'Pin messages';
+
+  @override
+  String get adminRightManageVideoChats => 'Manage video chats';
+
+  @override
+  String get adminRightPromoteMembers => 'Add administrators';
+
+  @override
+  String get adminRightManageTopics => 'Manage topics';
+
+  @override
+  String get inviteLinks => 'Invite links';
+
+  @override
+  String get createInviteLink => 'Create invite link';
+
+  @override
+  String get inviteLinkName => 'Link name';
+
+  @override
+  String get createJoinRequest => 'Approve new members';
+
+  @override
+  String get noInviteLinks => 'No invite links available.';
+
+  @override
+  String get inviteLinkCopied => 'Invite link copied.';
+
+  @override
+  String get inviteLinkCreated => 'Invite link created.';
+
+  @override
+  String get revokeInviteLink => 'Revoke invite link';
+
+  @override
+  String get revokeInviteLinkTitle => 'Revoke this invite link?';
+
+  @override
+  String get revokeInviteLinkExplanation =>
+      'People using this link will no longer be able to join with it.';
+
+  @override
+  String get inviteLinkActionFailed => 'Could not update invite links.';
+
+  @override
+  String get joinRequests => 'Join requests';
+
+  @override
+  String get noJoinRequests => 'No pending join requests.';
+
+  @override
+  String get joinRequestsLoadFailed => 'Could not load join requests.';
+
+  @override
+  String get approveJoinRequest => 'Approve request';
+
+  @override
+  String get rejectJoinRequest => 'Reject request';
+
+  @override
+  String get joinRequestActionFailed => 'Could not update the join request.';
+
+  @override
+  String get usernameLabel => 'Nombre de usuario';
+
+  @override
+  String get bioLabel => 'Biografía';
+
+  @override
+  String get descriptionLabel => 'Descripción';
 
   @override
   String get loadingChats => 'Cargando chats de Telegram…';
@@ -91,6 +353,30 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get searchChatsHint => 'Buscar chats';
+
+  @override
+  String get searchFilter => 'Filtro de búsqueda';
+
+  @override
+  String get searchFilterAll => 'Todos';
+
+  @override
+  String get searchFilterPhotos => 'Fotos';
+
+  @override
+  String get searchFilterVideos => 'Vídeos';
+
+  @override
+  String get searchFilterFiles => 'Archivos';
+
+  @override
+  String get searchFilterLinks => 'Enlaces';
+
+  @override
+  String get searchChatType => 'Tipo de chat';
+
+  @override
+  String get searchChatTypeAll => 'Todos los tipos';
 
   @override
   String get openChat => 'Abrir chat';
@@ -197,6 +483,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get translationSection => 'Traducción';
 
   @override
+  String get mediaSection => 'Media';
+
+  @override
   String get targetLanguageLabel => 'Idioma de destino predeterminado';
 
   @override
@@ -215,6 +504,34 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get autoIncomingHint =>
       'Solo se aplica a los mensajes nuevos de este chat.';
+
+  @override
+  String get autoplayVideo => 'Autoplay videos';
+
+  @override
+  String get autoplayVideoHint =>
+      'Play videos automatically when they are visible in the chat.';
+
+  @override
+  String get autoDownloadWifi => 'Auto-download media on Wi-Fi';
+
+  @override
+  String get autoDownloadWifiHint =>
+      'Downloads media up to 10 MB per item. Manual download is always available.';
+
+  @override
+  String get autoDownloadCellular => 'Auto-download media on mobile data';
+
+  @override
+  String get autoDownloadCellularHint =>
+      'Keep disabled to avoid unexpected mobile data usage.';
+
+  @override
+  String get autoDownloadLimit => 'Wi-Fi auto-download limit';
+
+  @override
+  String get autoDownloadLimitHint =>
+      'The maximum size per item when Wi-Fi auto-download is enabled.';
 
   @override
   String get saveSettings => 'Guardar ajustes';
@@ -247,10 +564,23 @@ class AppLocalizationsEs extends AppLocalizations {
   String get deleteMessage => 'Eliminar';
 
   @override
+  String get pinMessage => 'Fijar mensaje';
+
+  @override
+  String get unpinMessage => 'Desfijar mensaje';
+
+  @override
   String get messageActions => 'Acciones del mensaje';
 
   @override
+  String get reactMessage => 'Reaccionar';
+
+  @override
   String get sendMessage => 'Enviar mensaje';
+
+  @override
+  String get sendMessagesDisabledByAdmins =>
+      'Sending messages is disabled by the group administrators.';
 
   @override
   String get voiceTranslation => 'Traducción de voz';
@@ -448,7 +778,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get disconnectDeviceDescription =>
-      'Esto revoca la sesión de Sanovabase y elimina la base de datos local de Telegram, la clave de cifrado, el caché y los tokens de este dispositivo. El historial de facturas y pagos permanece en el backend.';
+      'Esto revoca la sesión de Crossgram y elimina la base de datos local de Telegram, la clave de cifrado, el caché y los tokens de este dispositivo. El historial de facturas y pagos permanece en el backend.';
 
   @override
   String get accountDisconnected => 'Cuenta desconectada.';
@@ -467,7 +797,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get disconnectBackendFailed =>
-      'Sanovabase no pudo confirmar el cierre de sesión. Comprueba tu conexión a Internet e inténtalo de nuevo.';
+      'Crossgram no pudo confirmar el cierre de sesión. Comprueba tu conexión a Internet e inténtalo de nuevo.';
 
   @override
   String get disconnectTelegramCleanupFailed =>
@@ -616,6 +946,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get copySelectedMessages => 'Copiar mensajes seleccionados';
 
   @override
+  String get deleteSelectedMessages => 'Delete selected messages';
+
+  @override
+  String get deleteSelectedMessagesPrompt => 'Delete selected messages?';
+
+  @override
   String get cancelSelection => 'Cancelar selección';
 
   @override
@@ -623,6 +959,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get presenceOnline => 'En línea';
+
+  @override
+  String get activityTyping => 'escribiendo…';
+
+  @override
+  String get activityRecordingVoiceNote => 'grabando un mensaje de voz…';
 
   @override
   String get presenceOffline => 'Desconectado';
@@ -687,15 +1029,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get telegramSessionRecoveryMessage =>
-      'Sanovabase no puede abrir la sesión de Telegram en este dispositivo. Tus chats en la nube siguen en tu cuenta de Telegram. Puedes configurar una sesión nueva aquí; se eliminarán la copia local de los chats y los archivos temporales de este dispositivo. Tu cuenta de Telegram no se eliminará.';
+      'Crossgram no puede abrir la sesión de Telegram en este dispositivo. Tus chats en la nube siguen en tu cuenta de Telegram. Puedes configurar una sesión nueva aquí; se eliminarán la copia local de los chats y los archivos temporales de este dispositivo. Tu cuenta de Telegram no se eliminará.';
 
   @override
   String get telegramSessionRecoveryConfirmation =>
-      'Sanovabase eliminará la copia de Telegram de este dispositivo y preparará una sesión nueva. Tendrás que volver a iniciar sesión en Telegram. No se eliminarán tu cuenta ni tus chats en la nube.';
+      'Crossgram eliminará la copia de Telegram de este dispositivo y preparará una sesión nueva. Tendrás que volver a iniciar sesión en Telegram. No se eliminarán tu cuenta ni tus chats en la nube.';
 
   @override
   String get telegramSessionRecoveryFailed =>
-      'Sanovabase no pudo preparar una sesión nueva. Cierra las demás ventanas de Sanovabase e inténtalo de nuevo.';
+      'Crossgram no pudo preparar una sesión nueva. Cierra las demás ventanas de Crossgram e inténtalo de nuevo.';
 
   @override
   String get reconnectTelegram => 'Volver a conectar Telegram';
@@ -738,6 +1080,19 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get clearChatHistoryExplanation =>
       'Se borrará el historial de este chat de tu cuenta de Telegram. No se puede deshacer.';
+
+  @override
+  String get leaveChat => 'Leave chat';
+
+  @override
+  String get leaveChatTitle => 'Leave this chat?';
+
+  @override
+  String get leaveChatExplanation =>
+      'You will leave this group or channel and may need an invite to return.';
+
+  @override
+  String get joinChat => 'Join chat';
 
   @override
   String get uploadingMedia => 'Subiendo contenido';
@@ -801,4 +1156,49 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mediaAlbumSent => 'Álbum multimedia enviado';
+
+  @override
+  String get searchChatsSection => 'Chats';
+
+  @override
+  String get searchContactsSection => 'Contactos';
+
+  @override
+  String get searchMessagesSection => 'Mensajes';
+
+  @override
+  String get profileMedia => 'Multimedia';
+
+  @override
+  String get aboutSection => 'About';
+
+  @override
+  String get developedBySanovabase => 'Developed by Sanovabase';
+
+  @override
+  String get scheduleMessage => 'Schedule message';
+
+  @override
+  String get sendWhenOnline => 'Send when online';
+
+  @override
+  String get sendWithoutSound => 'Send without sound';
+
+  @override
+  String get scheduledMessages => 'Scheduled messages';
+
+  @override
+  String get cancelScheduledMessage => 'Cancel scheduled message';
+
+  @override
+  String get cancelScheduledMessageTitle => 'Cancel scheduled message?';
+
+  @override
+  String get moreChatActions => 'More chat actions';
+
+  @override
+  String get telegramFeatures => 'Telegram features';
+
+  @override
+  String get forumTopics => 'Forum topics';
 }

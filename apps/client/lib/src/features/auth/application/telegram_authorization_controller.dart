@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../telegram/application/telegram_authorization_port.dart';
@@ -85,6 +86,13 @@ final class TelegramAuthorizationController extends ChangeNotifier {
       if (!_disposed) {
         _setError('input_invalid');
       }
+    } on TelegramAuthorizationRequestFailure catch (error) {
+      if (!_disposed) {
+        final diagnostic =
+            'tdlib_request_${_safeRequestType(error.requestType)}_${error.code}';
+        debugPrint('[Crossgram authorization] $diagnostic');
+        _setError('authorization_request_failed');
+      }
     } on Object {
       if (!_disposed) {
         _setError('authorization_request_failed');
@@ -114,6 +122,11 @@ final class TelegramAuthorizationController extends ChangeNotifier {
         errorCode: code,
       ),
     );
+  }
+
+  static String _safeRequestType(String value) {
+    final normalized = value.replaceAll(RegExp(r'[^A-Za-z0-9_]'), '_');
+    return normalized.isEmpty ? 'unknown' : normalized;
   }
 
   void _setState(TelegramAuthorizationViewState value) {

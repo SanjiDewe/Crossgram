@@ -1,0 +1,12 @@
+{
+  "source": "https://github.com/UnigramDev/webrtc-uwp",
+  "package": "webrtc",
+  "versionDate": "2026-11-25",
+  "license": "BSD-3-Clause",
+  "target": "windows",
+  "architecture": "x64",
+  "linkage": "static",
+  "headersSha512": "e69645001c76732a44e14a9b16f69980d04f20e8841e7853298f866c74de5ae7cd91ed5496d103fff3c5a6d5323633f8875f7408614b0c594ee23a95d1a108db",
+  "releaseSha512": "38cce13160d93fd2a16bc5ce68c894f6f3f773d65b7d7845d4a21830259c37f9055441c88202ffeabf37d73b14a954b9634291af702b3f1ebbfaa23a441777ac",
+  "archiveBaseUrl": "https://github.com/UnigramDev/deps/releases/download/webrtc-2026-11-25-1"
+}

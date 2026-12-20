@@ -44,6 +44,7 @@ final class FakeTelegramClient implements TelegramClientPort {
     required ChatId chatId,
     required String text,
     required String idempotencyKey,
+    int? messageThreadId,
   }) async {
     sentPayloads.add((
       chatId: chatId,

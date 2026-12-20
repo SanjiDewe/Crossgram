@@ -8,6 +8,7 @@ import 'dart:developer' as developer;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../telegram/application/telegram_chat_history_port.dart';
+import '../../../telegram/application/telegram_chat_pinned_message_port.dart';
 import '../../../telegram/application/telegram_chat_actions_port.dart';
 import '../../../telegram/application/telegram_chat_list_pagination_port.dart';
 import '../../../telegram/application/telegram_chat_folder_port.dart';
@@ -15,6 +16,8 @@ import '../../../telegram/application/telegram_chat_search_port.dart';
 import '../../../telegram/application/telegram_client_port.dart';
 import '../../../telegram/application/telegram_media_port.dart';
 import '../../../telegram/application/telegram_message_view_port.dart';
+import '../../../telegram/application/telegram_public_chat_search_port.dart';
+import '../../../telegram/application/telegram_poll_port.dart';
 import '../../../telegram/domain/telegram_models.dart';
 import '../../payment/infrastructure/backend_payment_api.dart';
 import '../../subscription/infrastructure/backend_subscription_api.dart';
@@ -27,6 +30,7 @@ import 'chat_message_reducer.dart';
 
 typedef SubscriptionOverviewLoader = Future<SubscriptionOverview> Function();
 typedef PaymentHistoryLoader = Future<PaymentHistory> Function();
+typedef BackendSessionAvailabilityLoader = Future<bool> Function();
 
 /// Owns the live projection consumed by the chat list.
 ///
@@ -41,24 +45,28 @@ final class TelegramRuntimeController extends ChangeNotifier {
     required TranslationPreferences preferences,
     SubscriptionOverviewLoader? subscriptionLoader,
     PaymentHistoryLoader? paymentHistoryLoader,
+    BackendSessionAvailabilityLoader? backendSessionAvailabilityLoader,
   }) : _telegramClient = telegramClient,
        _incomingTranslation = incomingTranslation,
        _messages = messages,
        _preferences = preferences,
        _subscriptionLoader = subscriptionLoader,
-       _paymentHistoryLoader = paymentHistoryLoader;
+       _paymentHistoryLoader = paymentHistoryLoader,
+       _backendSessionAvailabilityLoader = backendSessionAvailabilityLoader;
 
   final TelegramClientPort _telegramClient;
   final IncomingTranslationController _incomingTranslation;
   final TranslationPreferences _preferences;
   final SubscriptionOverviewLoader? _subscriptionLoader;
   final PaymentHistoryLoader? _paymentHistoryLoader;
+  final BackendSessionAvailabilityLoader? _backendSessionAvailabilityLoader;
   final ChatMessageReducer _messages;
   final _threads = <ChatId, ChatThreadPresentation>{};
   final _threadLoads = <ChatId>{};
   final _historyLoads = <ChatId>{};
   final _historyStates = <ChatId, ChatHistoryState>{};
-  final _historyCursors = <ChatId, int>{};
+  final _historyRetryTimers = <ChatId, Timer>{};
+  final _historyRetryAttempts = <ChatId, int>{};
   StreamSubscription<TelegramUpdate>? _updatesSubscription;
 
   TelegramConnectionState _connectionState = TelegramConnectionState.closed;
@@ -75,10 +83,22 @@ final class TelegramRuntimeController extends ChangeNotifier {
   bool _chatSearchLoading = false;
   bool _chatSearchFailed = false;
   int _chatSearchGeneration = 0;
+  String _searchQuery = '';
+  TelegramMessageSearchFilter _searchFilter = TelegramMessageSearchFilter.all;
+  TelegramMessageSearchChatType _searchChatType =
+      TelegramMessageSearchChatType.all;
+  DateTime? _searchFromDate;
+  DateTime? _searchToDate;
+  int? _searchSenderUserId;
+  String _searchMainOffset = '';
+  String _searchArchiveOffset = '';
+  bool _hasMoreSearchResults = false;
+  bool _loadingMoreSearchResults = false;
   final _chatFolders = <int, TelegramChatFolder>{};
   final _folderThreads = <int, List<ChatThreadPresentation>>{};
   final _folderHasMore = <int, bool>{};
   final _folderQueryLimits = <int, int>{};
+  final _chatActivities = <ChatId, TelegramChatActivityKind>{};
   int? _loadingFolderId;
 
   ChatListPresentationState get presentationState {
@@ -104,6 +124,8 @@ final class TelegramRuntimeController extends ChangeNotifier {
       searchResults: _chatSearchResults,
       isSearchingChats: _chatSearchLoading,
       chatSearchFailed: _chatSearchFailed,
+      hasMoreSearchResults: _hasMoreSearchResults,
+      loadingMoreSearchResults: _loadingMoreSearchResults,
       subscription: _subscription,
       paymentHistory: _paymentHistory,
       hasMoreChats:
@@ -122,6 +144,9 @@ final class TelegramRuntimeController extends ChangeNotifier {
       loadingFolderId: _loadingFolderId,
     );
   }
+
+  TelegramChatActivityKind? chatActivityFor(ChatId chatId) =>
+      _chatActivities[chatId];
 
   Future<void> loadChatFolder(int folderId) async {
     _ensureUsable();
@@ -236,10 +261,29 @@ final class TelegramRuntimeController extends ChangeNotifier {
     }
   }
 
-  Future<void> searchChats(String query) async {
+  Future<void> searchChats(
+    String query, {
+    TelegramMessageSearchFilter? filter,
+    TelegramMessageSearchChatType? chatType,
+    DateTime? fromDate,
+    DateTime? toDate,
+  }) async {
     _ensureUsable();
     final generation = ++_chatSearchGeneration;
     final normalized = query.trim();
+    _searchQuery = normalized;
+    final effectiveFilter = filter ?? _searchFilter;
+    _searchFilter = effectiveFilter;
+    final effectiveChatType = chatType ?? _searchChatType;
+    _searchChatType = effectiveChatType;
+    if (fromDate != null || toDate != null) {
+      _searchFromDate = fromDate;
+      _searchToDate = toDate;
+    }
+    _searchMainOffset = '';
+    _searchArchiveOffset = '';
+    _hasMoreSearchResults = false;
+    _loadingMoreSearchResults = false;
     if (normalized.isEmpty) {
       _chatSearchResults = const [];
       _chatSearchLoading = false;
@@ -264,9 +308,34 @@ final class TelegramRuntimeController extends ChangeNotifier {
     try {
       final results = await search.searchChats(normalized);
       if (_disposed || generation != _chatSearchGeneration) return;
-      final summaries = <ChatId, TelegramChatSummary>{
-        for (final summary in results) summary.chatId: summary,
-      };
+      final searchResults = <ChatThreadPresentation>[
+        for (final summary in results)
+          ChatThreadPresentation(
+            summary: summary,
+            messages: _messages.messagesFor(summary.chatId),
+            searchResultKind: ChatSearchResultKind.chats,
+          ),
+      ];
+      final publicSearch = _telegramClient is TelegramPublicChatSearchPort
+          ? _telegramClient as TelegramPublicChatSearchPort
+          : null;
+      if (publicSearch != null) {
+        final publicChats = await publicSearch.searchPublicChats(normalized);
+        if (_disposed || generation != _chatSearchGeneration) return;
+        final knownChatIds = searchResults
+            .map((thread) => thread.summary.chatId)
+            .toSet();
+        for (final summary in publicChats) {
+          if (!knownChatIds.add(summary.chatId)) continue;
+          searchResults.add(
+            ChatThreadPresentation(
+              summary: summary,
+              messages: _messages.messagesFor(summary.chatId),
+              searchResultKind: ChatSearchResultKind.chats,
+            ),
+          );
+        }
+      }
       final expanded = _telegramClient is TelegramExpandedSearchPort
           ? _telegramClient as TelegramExpandedSearchPort
           : null;
@@ -274,22 +343,55 @@ final class TelegramRuntimeController extends ChangeNotifier {
         final contacts = await expanded.searchContacts(normalized);
         if (_disposed || generation != _chatSearchGeneration) return;
         for (final summary in contacts) {
-          summaries.putIfAbsent(summary.chatId, () => summary);
+          searchResults.add(
+            ChatThreadPresentation(
+              summary: summary,
+              messages: _messages.messagesFor(summary.chatId),
+              searchResultKind: ChatSearchResultKind.contacts,
+            ),
+          );
         }
-        final messages = await expanded.searchMessages(normalized);
+        final pagePort = _telegramClient is TelegramMessageSearchPaginationPort
+            ? _telegramClient as TelegramMessageSearchPaginationPort
+            : null;
+        final page = pagePort == null
+            ? null
+            : await pagePort.searchMessagesPage(
+                normalized,
+                filter: effectiveFilter,
+                chatType: effectiveChatType,
+                fromDate: _searchFromDate,
+                toDate: _searchToDate,
+                senderUserId: _searchSenderUserId,
+              );
+        _searchMainOffset = page?.mainOffset ?? '';
+        _searchArchiveOffset = page?.archiveOffset ?? '';
+        _hasMoreSearchResults = page?.hasMore ?? false;
+        final messages =
+            page?.results ??
+            await expanded.searchMessages(
+              normalized,
+              filter: effectiveFilter,
+              chatType: effectiveChatType,
+              fromDate: _searchFromDate,
+              toDate: _searchToDate,
+              senderUserId: _searchSenderUserId,
+            );
         if (_disposed || generation != _chatSearchGeneration) return;
         for (final result in messages) {
           _messages.applyHistory(result.message);
-          summaries.putIfAbsent(result.chat.chatId, () => result.chat);
+          searchResults.add(
+            ChatThreadPresentation(
+              summary: result.chat,
+              messages: _messages.messagesFor(result.chat.chatId),
+              searchResultKind: ChatSearchResultKind.messages,
+              searchResultMessageId: result.message.messageId,
+            ),
+          );
         }
       }
       _chatSearchResults = List<ChatThreadPresentation>.unmodifiable(
-        summaries.values.map(
-          (summary) => ChatThreadPresentation(
-            summary: summary,
-            messages: _messages.messagesFor(summary.chatId),
-          ),
-        ),
+        searchResults,
       );
     } on Object catch (error) {
       if (_disposed || generation != _chatSearchGeneration) return;
@@ -302,6 +404,83 @@ final class TelegramRuntimeController extends ChangeNotifier {
     } finally {
       if (!_disposed && generation == _chatSearchGeneration) {
         _chatSearchLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  void setSearchFilter(TelegramMessageSearchFilter filter) {
+    _searchFilter = filter;
+    if (_searchQuery.trim().isNotEmpty) {
+      unawaited(searchChats(_searchQuery, filter: filter));
+    }
+  }
+
+  void setSearchChatType(TelegramMessageSearchChatType chatType) {
+    _searchChatType = chatType;
+    if (_searchQuery.trim().isNotEmpty) {
+      unawaited(searchChats(_searchQuery, chatType: chatType));
+    }
+  }
+
+  void setSearchDateRange(DateTimeRange? range) {
+    _searchFromDate = range?.start;
+    _searchToDate = range?.end;
+    if (_searchQuery.trim().isNotEmpty) {
+      unawaited(searchChats(_searchQuery));
+    }
+  }
+
+  void setSearchSenderUserId(int? userId) {
+    _searchSenderUserId = userId;
+    if (_searchQuery.trim().isNotEmpty) {
+      unawaited(searchChats(_searchQuery));
+    }
+  }
+
+  Future<void> loadMoreSearchResults() async {
+    if (_loadingMoreSearchResults || !_hasMoreSearchResults) return;
+    final port = _telegramClient is TelegramMessageSearchPaginationPort
+        ? _telegramClient as TelegramMessageSearchPaginationPort
+        : null;
+    if (port == null || _searchQuery.isEmpty) return;
+    final generation = _chatSearchGeneration;
+    _loadingMoreSearchResults = true;
+    notifyListeners();
+    try {
+      final page = await port.searchMessagesPage(
+        _searchQuery,
+        mainOffset: _searchMainOffset,
+        archiveOffset: _searchArchiveOffset,
+        filter: _searchFilter,
+        chatType: _searchChatType,
+        fromDate: _searchFromDate,
+        toDate: _searchToDate,
+        senderUserId: _searchSenderUserId,
+      );
+      if (_disposed || generation != _chatSearchGeneration) return;
+      final additions = <ChatThreadPresentation>[];
+      for (final result in page.results) {
+        _messages.applyHistory(result.message);
+        additions.add(
+          ChatThreadPresentation(
+            summary: result.chat,
+            messages: _messages.messagesFor(result.chat.chatId),
+            searchResultKind: ChatSearchResultKind.messages,
+            searchResultMessageId: result.message.messageId,
+          ),
+        );
+      }
+      _chatSearchResults = List.unmodifiable([
+        ..._chatSearchResults,
+        ...additions,
+      ]);
+      _searchMainOffset = page.mainOffset;
+      _searchArchiveOffset = page.archiveOffset;
+      _hasMoreSearchResults = page.hasMore;
+    } finally {
+      if (!_disposed && generation == _chatSearchGeneration) {
+        _loadingMoreSearchResults = false;
         notifyListeners();
       }
     }
@@ -345,7 +524,6 @@ final class TelegramRuntimeController extends ChangeNotifier {
     _historyStates[chatId] = const ChatHistoryState(
       phase: ChatHistoryPhase.loaded,
     );
-    _historyCursors.remove(chatId);
     _refreshThreadMessages(chatId);
     notifyListeners();
   }
@@ -416,6 +594,10 @@ final class TelegramRuntimeController extends ChangeNotifier {
   /// Refreshes independent backend projections without discarding a successful
   /// result when the other endpoint is temporarily unavailable.
   Future<void> refreshBackendMetadata() async {
+    final sessionAvailable = _backendSessionAvailabilityLoader;
+    if (sessionAvailable != null && !await sessionAvailable()) {
+      return;
+    }
     Object? firstError;
     try {
       await refreshSubscription();
@@ -437,6 +619,11 @@ final class TelegramRuntimeController extends ChangeNotifier {
       return;
     }
     _disposed = true;
+    for (final timer in _historyRetryTimers.values) {
+      timer.cancel();
+    }
+    _historyRetryTimers.clear();
+    _historyRetryAttempts.clear();
     await _updatesSubscription?.cancel();
     await _telegramClient.close();
     _connectionState = TelegramConnectionState.closed;
@@ -448,14 +635,29 @@ final class TelegramRuntimeController extends ChangeNotifier {
   Future<void> translateMessage({
     required ChatId chatId,
     required int messageId,
+    String? targetLanguage,
   }) async {
     _ensureUsable();
     await _incomingTranslation.translateManually(
       chatId: chatId,
       messageId: messageId,
+      targetLanguage: targetLanguage,
     );
     _refreshThreadMessages(chatId);
     notifyListeners();
+  }
+
+  Future<String> translateMessagePreview({
+    required ChatId chatId,
+    required int messageId,
+    required String targetLanguage,
+  }) {
+    _ensureUsable();
+    return _incomingTranslation.translatePreview(
+      chatId: chatId,
+      messageId: messageId,
+      targetLanguage: targetLanguage,
+    );
   }
 
   Future<void> cancelMessageTranslation({
@@ -480,6 +682,8 @@ final class TelegramRuntimeController extends ChangeNotifier {
     }
     if (current.phase == ChatHistoryPhase.loaded) {
       _historyLoads.remove(chatId);
+      _historyRetryTimers.remove(chatId)?.cancel();
+      _historyRetryAttempts.remove(chatId);
       unawaited(_markIncomingMessagesViewed(chatId));
       return;
     }
@@ -489,26 +693,84 @@ final class TelegramRuntimeController extends ChangeNotifier {
       if (history == null) {
         throw StateError('Telegram history is unavailable');
       }
-      final messages = await history.loadHistory(chatId: chatId, limit: limit);
-      if (_disposed) return;
-      _applyHistoryPage(chatId, messages);
-      final oldest = _oldestMessageId(chatId);
-      if (oldest != null) _historyCursors[chatId] = oldest;
-      _historyStates[chatId] = ChatHistoryState(
+      var fromMessageId = 0;
+      while (true) {
+        final messages = await history
+            .loadHistory(
+              chatId: chatId,
+              limit: limit,
+              fromMessageId: fromMessageId,
+            )
+            .timeout(const Duration(seconds: 20));
+        if (_disposed) return;
+        if (messages.isEmpty) break;
+
+        _applyHistoryPage(chatId, messages);
+        _refreshThreadMessages(chatId);
+        notifyListeners();
+
+        final oldest = _oldestMessageId(chatId);
+        if (oldest == null || (fromMessageId != 0 && oldest >= fromMessageId)) {
+          break;
+        }
+        // A short page is TDLib's end-of-history signal. An exact page is
+        // followed by one empty request to distinguish a full final page.
+        if (messages.length < limit) break;
+        fromMessageId = oldest;
+      }
+
+      if (_telegramClient is TelegramChatPinnedMessagePort) {
+        // The pinned banner is supplementary. A chat with no pinned message
+        // must still reach the loaded/empty state when this optional request
+        // is unsupported or temporarily rejected by TDLib.
+        try {
+          final pinned =
+              await (_telegramClient as TelegramChatPinnedMessagePort)
+                  .loadPinnedMessage(chatId: chatId)
+                  .timeout(const Duration(seconds: 3));
+          if (pinned != null) {
+            _applyHistoryPage(chatId, [pinned]);
+            _refreshThreadMessages(chatId);
+            notifyListeners();
+          }
+        } on Object {
+          // Keep the authoritative history result; omit only the banner.
+        }
+      }
+
+      _historyStates[chatId] = const ChatHistoryState(
         phase: ChatHistoryPhase.loaded,
-        hasOlderMessages: oldest != null && messages.isNotEmpty,
       );
-      _refreshThreadMessages(chatId);
+      _historyRetryTimers.remove(chatId)?.cancel();
+      _historyRetryAttempts.remove(chatId);
       notifyListeners();
       unawaited(_markIncomingMessagesViewed(chatId));
     } on Object {
       if (!_disposed) {
         _historyStates[chatId] = const ChatHistoryState.failed();
+        _scheduleHistoryRetry(chatId, limit);
         notifyListeners();
       }
     } finally {
       _historyLoads.remove(chatId);
     }
+  }
+
+  void _scheduleHistoryRetry(ChatId chatId, int limit) {
+    _historyRetryTimers.remove(chatId)?.cancel();
+    final attempt = (_historyRetryAttempts[chatId] ?? 0) + 1;
+    _historyRetryAttempts[chatId] = attempt;
+    final delaySeconds = switch (attempt) {
+      1 => 1,
+      2 => 2,
+      3 => 4,
+      4 => 8,
+      _ => 15,
+    };
+    _historyRetryTimers[chatId] = Timer(Duration(seconds: delaySeconds), () {
+      _historyRetryTimers.remove(chatId);
+      if (!_disposed) unawaited(loadChatHistory(chatId, limit: limit));
+    });
   }
 
   Future<void> _markIncomingMessagesViewed(ChatId chatId) async {
@@ -527,56 +789,6 @@ final class TelegramRuntimeController extends ChangeNotifier {
       await viewPort.viewMessages(chatId: chatId, messageIds: messageIds);
     } on Object {
       // Message history remains usable when Telegram read acknowledgement fails.
-    }
-  }
-
-  Future<void> loadOlderChatHistory(ChatId chatId, {int limit = 100}) async {
-    _ensureUsable();
-    final history = _telegramClient is TelegramChatHistoryPort
-        ? _telegramClient as TelegramChatHistoryPort
-        : null;
-    final current = historyStateFor(chatId);
-    final cursor = _historyCursors[chatId];
-    if (history == null ||
-        current.phase != ChatHistoryPhase.loaded ||
-        !current.hasOlderMessages ||
-        current.isLoadingOlder ||
-        cursor == null ||
-        !_historyLoads.add(chatId)) {
-      return;
-    }
-    _historyStates[chatId] = current.copyWith(
-      isLoadingOlder: true,
-      olderLoadFailed: false,
-    );
-    notifyListeners();
-    try {
-      final messages = await history.loadHistory(
-        chatId: chatId,
-        limit: limit,
-        fromMessageId: cursor,
-      );
-      if (_disposed) return;
-      _applyHistoryPage(chatId, messages);
-      final newOldest = _oldestMessageId(chatId);
-      final madeProgress = newOldest != null && newOldest < cursor;
-      if (madeProgress) _historyCursors[chatId] = newOldest;
-      _historyStates[chatId] = ChatHistoryState(
-        phase: ChatHistoryPhase.loaded,
-        hasOlderMessages: madeProgress,
-      );
-      _refreshThreadMessages(chatId);
-      notifyListeners();
-    } on Object {
-      if (!_disposed) {
-        _historyStates[chatId] = current.copyWith(
-          isLoadingOlder: false,
-          olderLoadFailed: true,
-        );
-        notifyListeners();
-      }
-    } finally {
-      _historyLoads.remove(chatId);
     }
   }
 
@@ -749,6 +961,16 @@ final class TelegramRuntimeController extends ChangeNotifier {
       }
       return;
     }
+    if (update is TelegramChatActivityUpdate) {
+      final activity = update.activity;
+      if (activity == null) {
+        _chatActivities.remove(update.chatId);
+      } else {
+        _chatActivities[update.chatId] = activity;
+      }
+      notifyListeners();
+      return;
+    }
     if (update is TelegramMessageUpdate) {
       _messages.apply(update);
       if (_threads.containsKey(update.chatId)) {
@@ -758,6 +980,33 @@ final class TelegramRuntimeController extends ChangeNotifier {
       }
       notifyListeners();
       unawaited(_translateAndNotify(update));
+      return;
+    }
+    if (update is TelegramMessageReactionsUpdate) {
+      if (_messages.applyReactions(update)) {
+        _refreshThreadMessages(update.chatId);
+        notifyListeners();
+      }
+      return;
+    }
+    if (update is TelegramPollUpdate) {
+      if (_messages.applyPoll(update)) {
+        for (final thread in _threads.values.toList(growable: false)) {
+          if (_messages
+              .messagesFor(thread.summary.chatId)
+              .any((message) => message.poll?.id == update.poll.id)) {
+            _refreshThreadMessages(thread.summary.chatId);
+          }
+        }
+        notifyListeners();
+      }
+      return;
+    }
+    if (update is TelegramMessagePinnedUpdate) {
+      if (_messages.applyPinned(update)) {
+        _refreshThreadMessages(update.chatId);
+        notifyListeners();
+      }
       return;
     }
     if (update is TelegramSenderNameUpdate) {
@@ -793,6 +1042,23 @@ final class TelegramRuntimeController extends ChangeNotifier {
     }
   }
 
+  Future<void> setPollAnswer({
+    required ChatId chatId,
+    required int messageId,
+    required List<int> optionIds,
+  }) async {
+    _ensureUsable();
+    final port = _telegramClient is TelegramPollPort
+        ? _telegramClient as TelegramPollPort
+        : null;
+    if (port == null) throw StateError('Telegram polls are unavailable');
+    await port.setPollAnswer(
+      chatId: chatId,
+      messageId: messageId,
+      optionIds: optionIds,
+    );
+  }
+
   Future<void> _loadMissingThread(ChatId chatId) async {
     if (!_threadLoads.add(chatId)) return;
     try {
@@ -815,6 +1081,7 @@ final class TelegramRuntimeController extends ChangeNotifier {
   }
 
   Future<void> _translateAndNotify(TelegramMessageUpdate update) async {
+    if (update.isSecretChat) return;
     await _incomingTranslation.onTelegramMessage(update);
     _refreshThreadMessages(update.chatId);
     notifyListeners();

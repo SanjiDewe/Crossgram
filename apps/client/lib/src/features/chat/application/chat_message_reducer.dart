@@ -33,9 +33,17 @@ final class LocalMessageState {
     this.entities = const [],
     this.unsupportedContentType,
     this.sender,
+    this.dateUnixSeconds,
     this.status = TelegramMessageStatus.sent,
     this.mediaAlbumId,
     this.canRetry = false,
+    this.reactions = const [],
+    this.isPinned = false,
+    this.replyToMessageId,
+    this.poll,
+    this.replyMarkup,
+    this.serviceMessage,
+    this.messageThreadId,
   });
 
   final MessageIdentity identity;
@@ -50,9 +58,17 @@ final class LocalMessageState {
   final List<TelegramTextEntity> entities;
   final String? unsupportedContentType;
   final TelegramMessageSender? sender;
+  final int? dateUnixSeconds;
   final TelegramMessageStatus status;
   final int? mediaAlbumId;
   final bool canRetry;
+  final List<TelegramMessageReaction> reactions;
+  final bool isPinned;
+  final int? replyToMessageId;
+  final TelegramPoll? poll;
+  final TelegramReplyMarkup? replyMarkup;
+  final TelegramServiceMessage? serviceMessage;
+  final int? messageThreadId;
 
   LocalMessageState copyWith({
     String? originalText,
@@ -68,11 +84,19 @@ final class LocalMessageState {
     List<TelegramTextEntity>? entities,
     String? unsupportedContentType,
     TelegramMessageSender? sender,
+    int? dateUnixSeconds,
     bool clearUnsupportedContentType = false,
     bool clearMedia = false,
     TelegramMessageStatus? status,
     int? mediaAlbumId,
     bool? canRetry,
+    List<TelegramMessageReaction>? reactions,
+    bool? isPinned,
+    int? replyToMessageId,
+    TelegramPoll? poll,
+    TelegramReplyMarkup? replyMarkup,
+    TelegramServiceMessage? serviceMessage,
+    int? messageThreadId,
   }) {
     return LocalMessageState(
       identity: identity,
@@ -95,9 +119,17 @@ final class LocalMessageState {
           ? null
           : unsupportedContentType ?? this.unsupportedContentType,
       sender: sender ?? this.sender,
+      dateUnixSeconds: dateUnixSeconds ?? this.dateUnixSeconds,
       status: status ?? this.status,
       mediaAlbumId: mediaAlbumId ?? this.mediaAlbumId,
       canRetry: canRetry ?? this.canRetry,
+      reactions: reactions ?? this.reactions,
+      isPinned: isPinned ?? this.isPinned,
+      replyToMessageId: replyToMessageId ?? this.replyToMessageId,
+      poll: poll ?? this.poll,
+      replyMarkup: replyMarkup ?? this.replyMarkup,
+      serviceMessage: serviceMessage ?? this.serviceMessage,
+      messageThreadId: messageThreadId ?? this.messageThreadId,
     );
   }
 }
@@ -169,9 +201,17 @@ final class ChatMessageReducer {
         entities: update.entities,
         unsupportedContentType: update.unsupportedContentType,
         sender: update.sender,
+        dateUnixSeconds: update.dateUnixSeconds,
         status: update.status,
         mediaAlbumId: update.mediaAlbumId,
         canRetry: update.canRetry,
+        reactions: update.reactions,
+        isPinned: update.isPinned ?? false,
+        replyToMessageId: update.replyToMessageId,
+        poll: update.poll,
+        replyMarkup: update.replyMarkup,
+        serviceMessage: update.serviceMessage,
+        messageThreadId: update.messageThreadId,
       );
       _messages[identity] = inserted;
       return MessageReduction(message: inserted, inserted: true);
@@ -182,18 +222,34 @@ final class ChatMessageReducer {
     final contentUnchanged =
         existing.originalText == update.text &&
         existing.media == update.media &&
-        existing.unsupportedContentType == update.unsupportedContentType;
+        existing.unsupportedContentType == update.unsupportedContentType &&
+        existing.poll == update.poll &&
+        existing.replyMarkup == update.replyMarkup;
     if (contentUnchanged) {
       if ((update.sender == null || existing.sender == update.sender) &&
           (update.mediaAlbumId == null ||
               existing.mediaAlbumId == update.mediaAlbumId) &&
-          _sameEntities(existing.entities, update.entities)) {
+          (update.dateUnixSeconds == null ||
+              existing.dateUnixSeconds == update.dateUnixSeconds) &&
+          _sameEntities(existing.entities, update.entities) &&
+          (update.reactions.isEmpty ||
+              _sameReactions(existing.reactions, update.reactions))) {
         return MessageReduction(message: existing, inserted: false);
       }
       final withMetadata = existing.copyWith(
         sender: update.sender,
         entities: update.entities,
         mediaAlbumId: update.mediaAlbumId,
+        dateUnixSeconds: update.dateUnixSeconds,
+        reactions: update.reactions.isEmpty
+            ? existing.reactions
+            : update.reactions,
+        isPinned: update.isPinned ?? existing.isPinned,
+        replyToMessageId: update.replyToMessageId ?? existing.replyToMessageId,
+        poll: update.poll ?? existing.poll,
+        replyMarkup: update.replyMarkup ?? existing.replyMarkup,
+        serviceMessage: update.serviceMessage ?? existing.serviceMessage,
+        messageThreadId: update.messageThreadId ?? existing.messageThreadId,
       );
       _messages[identity] = withMetadata;
       return MessageReduction(message: withMetadata, inserted: false);
@@ -209,7 +265,17 @@ final class ChatMessageReducer {
       clearMedia: update.media == null,
       status: update.status,
       mediaAlbumId: update.mediaAlbumId,
+      dateUnixSeconds: update.dateUnixSeconds,
       canRetry: update.canRetry,
+      reactions: update.reactions.isEmpty
+          ? existing.reactions
+          : update.reactions,
+      isPinned: update.isPinned ?? existing.isPinned,
+      replyToMessageId: update.replyToMessageId ?? existing.replyToMessageId,
+      poll: update.poll ?? existing.poll,
+      replyMarkup: update.replyMarkup ?? existing.replyMarkup,
+      serviceMessage: update.serviceMessage,
+      messageThreadId: update.messageThreadId,
       translationPhase: LocalTranslationPhase.none,
       clearTranslatedText: true,
       clearRequestKey: true,
@@ -217,6 +283,38 @@ final class ChatMessageReducer {
     );
     _messages[identity] = edited;
     return MessageReduction(message: edited, inserted: false);
+  }
+
+  bool applyReactions(TelegramMessageReactionsUpdate update) {
+    final identity = MessageIdentity(
+      chatId: update.chatId,
+      messageId: update.messageId,
+    );
+    final existing = _messages[identity];
+    if (existing == null) return false;
+    _messages[identity] = existing.copyWith(reactions: update.reactions);
+    return true;
+  }
+
+  bool applyPoll(TelegramPollUpdate update) {
+    var changed = false;
+    for (final entry in _messages.entries.toList(growable: false)) {
+      if (entry.value.poll?.id != update.poll.id) continue;
+      _messages[entry.key] = entry.value.copyWith(poll: update.poll);
+      changed = true;
+    }
+    return changed;
+  }
+
+  bool applyPinned(TelegramMessagePinnedUpdate update) {
+    final identity = MessageIdentity(
+      chatId: update.chatId,
+      messageId: update.messageId,
+    );
+    final existing = _messages[identity];
+    if (existing == null || existing.isPinned == update.isPinned) return false;
+    _messages[identity] = existing.copyWith(isPinned: update.isPinned);
+    return true;
   }
 
   void replace(LocalMessageState message) {
@@ -267,6 +365,7 @@ final class ChatMessageReducer {
       entities: incoming.entities,
       unsupportedContentType: incoming.unsupportedContentType,
       sender: incoming.sender,
+      dateUnixSeconds: incoming.dateUnixSeconds,
       status: incoming.status,
       translationPhase:
           existing != null && existing.originalText == incoming.text
@@ -281,6 +380,8 @@ final class ChatMessageReducer {
       translationError: existing?.originalText == incoming.text
           ? existing?.translationError
           : null,
+      isPinned: incoming.isPinned ?? false,
+      replyToMessageId: incoming.replyToMessageId,
     );
   }
 
@@ -303,6 +404,17 @@ final class ChatMessageReducer {
     List<TelegramTextEntity> right,
   ) {
     if (identical(left, right)) return true;
+    if (left.length != right.length) return false;
+    for (var index = 0; index < left.length; index++) {
+      if (left[index] != right[index]) return false;
+    }
+    return true;
+  }
+
+  static bool _sameReactions(
+    List<TelegramMessageReaction> left,
+    List<TelegramMessageReaction> right,
+  ) {
     if (left.length != right.length) return false;
     for (var index = 0; index < left.length; index++) {
       if (left[index] != right[index]) return false;

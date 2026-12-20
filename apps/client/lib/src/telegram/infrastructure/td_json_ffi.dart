@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:ffi/ffi.dart';
 
+import 'windows_native_library_path.dart';
+
 abstract interface class TdJsonNativePort {
   int createClientId();
 
@@ -100,7 +102,7 @@ final class FfiTdJsonNativePort implements TdJsonNativePort {
       return DynamicLibrary.open('libtdjson.so');
     }
     if (Platform.isWindows) {
-      return DynamicLibrary.open('tdjson.dll');
+      return DynamicLibrary.open(packagedWindowsLibraryPath('tdjson.dll'));
     }
     if (Platform.isMacOS) {
       return DynamicLibrary.process();

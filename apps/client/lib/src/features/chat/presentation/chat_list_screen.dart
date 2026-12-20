@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../src/telegram/domain/telegram_models.dart';
+import '../../../telegram/application/telegram_chat_search_port.dart';
 import '../../auth/application/account_unlink_controller.dart';
 import '../../auth/presentation/account_unlink_dialog.dart';
 import '../../payment/infrastructure/backend_payment_api.dart';
@@ -11,6 +14,7 @@ import '../../payment/presentation/payment_history_screen.dart';
 import '../../subscription/infrastructure/backend_subscription_api.dart';
 import '../application/chat_message_reducer.dart';
 import '../domain/chat_id.dart';
+import '../infrastructure/chat_shell_preferences.dart';
 import 'chat_screen.dart';
 import '../../../l10n/app_localizations_context.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -19,11 +23,17 @@ final class ChatThreadPresentation {
   const ChatThreadPresentation({
     required this.summary,
     this.messages = const <LocalMessageState>[],
+    this.searchResultKind,
+    this.searchResultMessageId,
   });
 
   final TelegramChatSummary summary;
   final List<LocalMessageState> messages;
+  final ChatSearchResultKind? searchResultKind;
+  final int? searchResultMessageId;
 }
+
+enum ChatSearchResultKind { chats, contacts, messages }
 
 final class ChatListPresentationState {
   const ChatListPresentationState({
@@ -33,6 +43,8 @@ final class ChatListPresentationState {
     this.searchResults = const <ChatThreadPresentation>[],
     this.isSearchingChats = false,
     this.chatSearchFailed = false,
+    this.hasMoreSearchResults = false,
+    this.loadingMoreSearchResults = false,
     this.subscription,
     this.paymentHistory,
     this.hasMoreChats = false,
@@ -54,6 +66,8 @@ final class ChatListPresentationState {
   final List<ChatThreadPresentation> searchResults;
   final bool isSearchingChats;
   final bool chatSearchFailed;
+  final bool hasMoreSearchResults;
+  final bool loadingMoreSearchResults;
   final SubscriptionOverview? subscription;
   final PaymentHistory? paymentHistory;
   final bool hasMoreChats;
@@ -66,6 +80,18 @@ final class ChatListPresentationState {
   final int? loadingFolderId;
 }
 
+enum _TelegramMenuAction {
+  accounts,
+  addAccount,
+  contacts,
+  calls,
+  settings,
+  newStory,
+  newGroup,
+  savedMessages,
+  money,
+}
+
 enum TelegramChatListAction {
   archive,
   unarchive,
@@ -76,6 +102,28 @@ enum TelegramChatListAction {
   mute,
   unmute,
   clearHistory,
+  leave,
+  join,
+}
+
+final class _FocusChatSearchIntent extends Intent {
+  const _FocusChatSearchIntent();
+}
+
+final class _ClearChatSearchIntent extends Intent {
+  const _ClearChatSearchIntent();
+}
+
+enum _ChatSearchScope {
+  chats,
+  channels,
+  apps,
+  posts,
+  media,
+  files,
+  links,
+  music,
+  voice,
 }
 
 class ChatListScreen extends StatelessWidget {
@@ -85,11 +133,26 @@ class ChatListScreen extends StatelessWidget {
     this.onReconnect,
     this.onConnectBackend,
     this.onOpenSettings,
+    this.onOpenTelegramSettings,
+    this.onOpenAccountSwitcher,
+    this.onAddAccount,
+    this.onOpenContacts,
+    this.onOpenCalls,
+    this.onNewStory,
+    this.onNewGroup,
+    this.onOpenSavedMessages,
+    this.onOpenMoney,
     this.accountUnlink,
     this.onUnlinked,
     this.chatBuilder,
     this.onLoadMoreChats,
     this.onSearchChats,
+    this.onJoinInviteLink,
+    this.onLoadMoreSearchResults,
+    this.onSearchFilterChanged,
+    this.onSearchChatTypeChanged,
+    this.onSearchDateRangeChanged,
+    this.onSearchSenderChanged,
     this.onChatListAction,
     this.onRetryLoad,
     this.onCreateFolder,
@@ -97,18 +160,34 @@ class ChatListScreen extends StatelessWidget {
     this.onDeleteFolder,
     this.onAddChatToFolder,
     this.onRemoveChatFromFolder,
+    this.shellPreferences,
   });
 
   final ChatListPresentationState state;
   final VoidCallback? onReconnect;
   final VoidCallback? onConnectBackend;
   final VoidCallback? onOpenSettings;
+  final VoidCallback? onOpenTelegramSettings;
+  final VoidCallback? onOpenAccountSwitcher;
+  final VoidCallback? onAddAccount;
+  final VoidCallback? onOpenContacts;
+  final VoidCallback? onOpenCalls;
+  final VoidCallback? onNewStory;
+  final VoidCallback? onNewGroup;
+  final VoidCallback? onOpenSavedMessages;
+  final VoidCallback? onOpenMoney;
   final AccountUnlinkPort? accountUnlink;
   final VoidCallback? onUnlinked;
   final Widget Function(BuildContext context, ChatThreadPresentation thread)?
   chatBuilder;
   final VoidCallback? onLoadMoreChats;
   final ValueChanged<String>? onSearchChats;
+  final Future<void> Function(String inviteLink)? onJoinInviteLink;
+  final ValueChanged<TelegramMessageSearchFilter>? onSearchFilterChanged;
+  final ValueChanged<TelegramMessageSearchChatType>? onSearchChatTypeChanged;
+  final ValueChanged<DateTimeRange?>? onSearchDateRangeChanged;
+  final Future<int?> Function(String? query)? onSearchSenderChanged;
+  final VoidCallback? onLoadMoreSearchResults;
   final Future<void> Function(
     ChatThreadPresentation thread,
     TelegramChatListAction action,
@@ -122,6 +201,7 @@ class ChatListScreen extends StatelessWidget {
   onAddChatToFolder;
   final Future<void> Function(ChatThreadPresentation thread, int folderId)?
   onRemoveChatFromFolder;
+  final ChatShellPreferences? shellPreferences;
 
   @override
   Widget build(BuildContext context) {
@@ -133,6 +213,149 @@ class ChatListScreen extends StatelessWidget {
             state.connectionState == TelegramConnectionState.offline);
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 56,
+        titleSpacing: 16,
+        leading: PopupMenuButton<_TelegramMenuAction>(
+          tooltip: 'Telegram menu',
+          offset: const Offset(0, 8),
+          constraints: const BoxConstraints.tightFor(width: 248),
+          padding: EdgeInsets.zero,
+          icon: const Icon(Icons.more_horiz),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          itemBuilder: (context) => [
+            PopupMenuItem<_TelegramMenuAction>(
+              enabled: false,
+              height: 40,
+              child: _TelegramMenuRow(
+                icon: Icons.wb_sunny_outlined,
+                label: 'Day Mode',
+              ),
+            ),
+            PopupMenuItem<_TelegramMenuAction>(
+              enabled: false,
+              height: 52,
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 16,
+                    child: Text(
+                      state.account?.displayName.isNotEmpty == true
+                          ? state.account!.displayName[0].toUpperCase()
+                          : '?',
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      state.account?.displayName ?? 'Telegram',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (state.account != null) const Icon(Icons.check, size: 18),
+                ],
+              ),
+            ),
+            const PopupMenuDivider(height: 1),
+            if (onOpenAccountSwitcher != null)
+              PopupMenuItem<_TelegramMenuAction>(
+                value: _TelegramMenuAction.accounts,
+                child: _TelegramMenuRow(
+                  icon: Icons.people_alt_outlined,
+                  label: 'Accounts',
+                ),
+              ),
+            if (onAddAccount != null)
+              PopupMenuItem<_TelegramMenuAction>(
+                value: _TelegramMenuAction.addAccount,
+                child: _TelegramMenuRow(
+                  icon: Icons.person_add_alt_1_outlined,
+                  label: 'Add Account',
+                ),
+              ),
+            const PopupMenuDivider(height: 1),
+            PopupMenuItem<_TelegramMenuAction>(
+              enabled: onOpenContacts != null,
+              value: _TelegramMenuAction.contacts,
+              child: _TelegramMenuRow(
+                icon: Icons.person_outline,
+                label: 'Contacts',
+              ),
+            ),
+            PopupMenuItem<_TelegramMenuAction>(
+              enabled: onOpenCalls != null,
+              value: _TelegramMenuAction.calls,
+              child: _TelegramMenuRow(
+                icon: Icons.phone_outlined,
+                label: 'Calls',
+              ),
+            ),
+            PopupMenuItem<_TelegramMenuAction>(
+              enabled: onOpenTelegramSettings != null,
+              value: _TelegramMenuAction.settings,
+              child: _TelegramMenuRow(
+                icon: Icons.settings_outlined,
+                label: 'Settings',
+              ),
+            ),
+            const PopupMenuDivider(height: 1),
+            PopupMenuItem<_TelegramMenuAction>(
+              enabled: onNewStory != null,
+              value: _TelegramMenuAction.newStory,
+              child: _TelegramMenuRow(
+                icon: Icons.add_circle_outline,
+                label: 'New Story',
+              ),
+            ),
+            PopupMenuItem<_TelegramMenuAction>(
+              enabled: onNewGroup != null,
+              value: _TelegramMenuAction.newGroup,
+              child: _TelegramMenuRow(
+                icon: Icons.group_outlined,
+                label: 'New Group',
+              ),
+            ),
+            PopupMenuItem<_TelegramMenuAction>(
+              enabled: onOpenSavedMessages != null,
+              value: _TelegramMenuAction.savedMessages,
+              child: _TelegramMenuRow(
+                icon: Icons.bookmark_border,
+                label: 'Saved Messages',
+              ),
+            ),
+            PopupMenuItem<_TelegramMenuAction>(
+              enabled: onOpenMoney != null,
+              value: _TelegramMenuAction.money,
+              child: _TelegramMenuRow(
+                icon: Icons.diamond_outlined,
+                label: 'Money',
+              ),
+            ),
+          ],
+          onSelected: (action) {
+            switch (action) {
+              case _TelegramMenuAction.accounts:
+                onOpenAccountSwitcher?.call();
+              case _TelegramMenuAction.addAccount:
+                onAddAccount?.call();
+              case _TelegramMenuAction.contacts:
+                onOpenContacts?.call();
+              case _TelegramMenuAction.calls:
+                onOpenCalls?.call();
+              case _TelegramMenuAction.settings:
+                onOpenTelegramSettings?.call();
+              case _TelegramMenuAction.newStory:
+                onNewStory?.call();
+              case _TelegramMenuAction.newGroup:
+                onNewGroup?.call();
+              case _TelegramMenuAction.savedMessages:
+                onOpenSavedMessages?.call();
+              case _TelegramMenuAction.money:
+                onOpenMoney?.call();
+            }
+          },
+        ),
         title: Text(l10n.chatListTitle),
         actions: [
           if (state.account != null &&
@@ -163,8 +386,14 @@ class ChatListScreen extends StatelessWidget {
           IconButton(
             onPressed: onOpenSettings,
             tooltip: l10n.settings,
-            icon: const Icon(Icons.settings_outlined),
+            icon: const Icon(Icons.tune_outlined),
           ),
+          if (onOpenAccountSwitcher != null)
+            IconButton(
+              onPressed: onOpenAccountSwitcher,
+              tooltip: 'Telegram accounts',
+              icon: const Icon(Icons.account_circle_outlined),
+            ),
         ],
       ),
       body: isDisconnected
@@ -179,6 +408,12 @@ class ChatListScreen extends StatelessWidget {
               chatBuilder: chatBuilder,
               onLoadMoreChats: onLoadMoreChats,
               onSearchChats: onSearchChats,
+              onJoinInviteLink: onJoinInviteLink,
+              onSearchFilterChanged: onSearchFilterChanged,
+              onSearchChatTypeChanged: onSearchChatTypeChanged,
+              onSearchDateRangeChanged: onSearchDateRangeChanged,
+              onSearchSenderChanged: onSearchSenderChanged,
+              onLoadMoreSearchResults: onLoadMoreSearchResults,
               onChatListAction: onChatListAction,
               onRetryLoad: onRetryLoad,
               onCreateFolder: onCreateFolder,
@@ -186,6 +421,7 @@ class ChatListScreen extends StatelessWidget {
               onDeleteFolder: onDeleteFolder,
               onAddChatToFolder: onAddChatToFolder,
               onRemoveChatFromFolder: onRemoveChatFromFolder,
+              shellPreferences: shellPreferences,
             ),
     );
   }
@@ -197,6 +433,22 @@ class ChatListScreen extends StatelessWidget {
     );
     if (result?.telegramDeletion?.isComplete ?? false) onUnlinked?.call();
   }
+}
+
+final class _TelegramMenuRow extends StatelessWidget {
+  const _TelegramMenuRow({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Icon(icon, size: 20),
+      const SizedBox(width: 12),
+      Expanded(child: Text(label, overflow: TextOverflow.ellipsis)),
+    ],
+  );
 }
 
 class _LoadingAccountState extends StatelessWidget {
@@ -269,6 +521,12 @@ class _ConnectedChatList extends StatefulWidget {
     this.chatBuilder,
     this.onLoadMoreChats,
     this.onSearchChats,
+    this.onJoinInviteLink,
+    this.onSearchFilterChanged,
+    this.onSearchChatTypeChanged,
+    this.onSearchDateRangeChanged,
+    this.onSearchSenderChanged,
+    this.onLoadMoreSearchResults,
     this.onChatListAction,
     this.onRetryLoad,
     this.onCreateFolder,
@@ -276,6 +534,7 @@ class _ConnectedChatList extends StatefulWidget {
     this.onDeleteFolder,
     this.onAddChatToFolder,
     this.onRemoveChatFromFolder,
+    this.shellPreferences,
   });
 
   final ChatListPresentationState state;
@@ -283,6 +542,12 @@ class _ConnectedChatList extends StatefulWidget {
   chatBuilder;
   final VoidCallback? onLoadMoreChats;
   final ValueChanged<String>? onSearchChats;
+  final Future<void> Function(String inviteLink)? onJoinInviteLink;
+  final ValueChanged<TelegramMessageSearchFilter>? onSearchFilterChanged;
+  final ValueChanged<TelegramMessageSearchChatType>? onSearchChatTypeChanged;
+  final ValueChanged<DateTimeRange?>? onSearchDateRangeChanged;
+  final Future<int?> Function(String? query)? onSearchSenderChanged;
+  final VoidCallback? onLoadMoreSearchResults;
   final Future<void> Function(
     ChatThreadPresentation thread,
     TelegramChatListAction action,
@@ -296,6 +561,7 @@ class _ConnectedChatList extends StatefulWidget {
   onAddChatToFolder;
   final Future<void> Function(ChatThreadPresentation thread, int folderId)?
   onRemoveChatFromFolder;
+  final ChatShellPreferences? shellPreferences;
 
   @override
   State<_ConnectedChatList> createState() => _ConnectedChatListState();
@@ -307,10 +573,82 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
   static const double _minimumConversationWidth = 400;
 
   double _chatListWidth = 360;
+  Timer? _widthSaveTimer;
+  bool _hasUserResized = false;
+  late final ChatShellPreferences _shellPreferences =
+      widget.shellPreferences ?? FileChatShellPreferences();
   bool _showArchived = false;
   int? _selectedFolderId;
   ChatId? _selectedChatId;
   String _searchQuery = '';
+  _ChatSearchScope _searchScope = _ChatSearchScope.chats;
+  DateTimeRange? _searchDateRange;
+  String? _searchSenderQuery;
+  late final ScrollController _chatScrollController = ScrollController(
+    onAttach: (_) => _chatScrollController.addListener(_maybeLoadMoreChats),
+  );
+  late final TextEditingController _searchController = TextEditingController();
+  late final FocusNode _searchFocusNode = FocusNode(debugLabel: 'chat-search');
+
+  @override
+  void initState() {
+    super.initState();
+    _searchFocusNode.addListener(_handleSearchFocusChange);
+    unawaited(_restoreChatListWidth());
+  }
+
+  @override
+  void dispose() {
+    _widthSaveTimer?.cancel();
+    _searchFocusNode.removeListener(_handleSearchFocusChange);
+    _chatScrollController
+      ..removeListener(_maybeLoadMoreChats)
+      ..dispose();
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
+
+  void _handleSearchFocusChange() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _showSearchFilters =>
+      _searchFocusNode.hasFocus || _searchQuery.trim().isNotEmpty;
+
+  void _maybeLoadMoreChats() {
+    if (!_chatScrollController.hasClients ||
+        widget.onLoadMoreChats == null ||
+        widget.state.loadingMoreChats ||
+        !widget.state.hasMoreChats ||
+        _showArchived ||
+        _selectedFolderId != null ||
+        _searchQuery.trim().isNotEmpty) {
+      return;
+    }
+    final position = _chatScrollController.position;
+    if (position.maxScrollExtent - position.pixels <= 240) {
+      widget.onLoadMoreChats!();
+    }
+  }
+
+  Future<void> _restoreChatListWidth() async {
+    final stored = await _shellPreferences.readChatListWidth();
+    if (!mounted || _hasUserResized || stored == null || !stored.isFinite) {
+      return;
+    }
+    setState(
+      () =>
+          _chatListWidth = stored.clamp(_minimumChatListWidth, 720).toDouble(),
+    );
+  }
+
+  void _scheduleWidthSave() {
+    _widthSaveTimer?.cancel();
+    _widthSaveTimer = Timer(const Duration(milliseconds: 250), () {
+      unawaited(_shellPreferences.writeChatListWidth(_chatListWidth));
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -338,91 +676,140 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                 ? folderThreads
                 : (_showArchived ? archivedThreads : activeThreads))
             .where((thread) => !thread.summary.isSavedMessages)
-            .where((thread) => searching || _matchesSearch(thread))
+            .where(
+              (thread) => searching
+                  ? _matchesSearchScope(thread)
+                  : _matchesSearch(thread),
+            )
             .toList(growable: false);
     final selectedThread = _selectedThread(activeThreads);
     final isOffline = state.connectionState == TelegramConnectionState.offline;
-    return Column(
-      children: [
-        if (state.connectionState == TelegramConnectionState.connecting)
-          const LinearProgressIndicator(),
-        if (isOffline)
-          MaterialBanner(
-            content: Text(l10n.offline),
-            actions: const [SizedBox.shrink()],
-          ),
-        if (state.initialChatsLoading) const LinearProgressIndicator(),
-        if (state.initialChatsFailed)
-          MaterialBanner(
-            content: Text(l10n.chatListLoadFailed),
-            actions: [
-              TextButton.icon(
-                onPressed: widget.onRetryLoad,
-                icon: const Icon(Icons.refresh),
-                label: Text(l10n.retry),
-              ),
-            ],
-          ),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final isDesktop = constraints.maxWidth >= _desktopSplitBreakpoint;
-              final chatPane = _buildChatPane(context, selectedThread, l10n);
-              final listPane = _buildListPane(
-                context,
-                displayedThreads: displayedThreads,
-                archivedCount: archivedThreads.length,
-                selectedThread: selectedThread,
-                savedMessagesThread:
-                    _showArchived ||
-                        savedMessagesThread == null ||
-                        !_matchesSearch(savedMessagesThread)
-                    ? null
-                    : savedMessagesThread,
-                isDesktop: isDesktop,
-                onSearchChats: widget.onSearchChats,
-                l10n: l10n,
-                selectedFolder: selectedFolder == null
-                    ? null
-                    : state.chatFolders
-                          .where((folder) => folder.id == selectedFolder)
-                          .firstOrNull,
-                onCreateFolder: widget.onCreateFolder,
-                onLoadFolder: widget.onLoadFolder,
-                onDeleteFolder: widget.onDeleteFolder,
-                onAddChatToFolder: widget.onAddChatToFolder,
-                onRemoveChatFromFolder: widget.onRemoveChatFromFolder,
-              );
-              if (!isDesktop) return listPane;
-              return Row(
-                children: [
-                  SizedBox(width: _chatListWidth, child: listPane),
-                  GestureDetector(
-                    key: const ValueKey<String>('chat-list-resize-handle'),
-                    behavior: HitTestBehavior.opaque,
-                    onHorizontalDragUpdate: (details) {
-                      final maximum =
-                          constraints.maxWidth - _minimumConversationWidth;
-                      setState(() {
-                        _chatListWidth = (_chatListWidth + details.delta.dx)
-                            .clamp(_minimumChatListWidth, maximum)
-                            .toDouble();
-                      });
-                    },
-                    child: MouseRegion(
-                      cursor: SystemMouseCursors.resizeColumn,
-                      child: SizedBox(width: 12, height: double.infinity),
+    return _buildKeyboardShell(
+      Column(
+        children: [
+          if (state.connectionState == TelegramConnectionState.connecting)
+            const LinearProgressIndicator(),
+          if (isOffline)
+            MaterialBanner(
+              content: Text(l10n.offline),
+              actions: const [SizedBox.shrink()],
+            ),
+          if (state.initialChatsLoading) const LinearProgressIndicator(),
+          if (state.initialChatsFailed)
+            MaterialBanner(
+              content: Text(l10n.chatListLoadFailed),
+              actions: [
+                TextButton.icon(
+                  onPressed: widget.onRetryLoad,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(l10n.retry),
+                ),
+              ],
+            ),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isDesktop =
+                    constraints.maxWidth >= _desktopSplitBreakpoint;
+                final maximumChatListWidth = math.max(
+                  _minimumChatListWidth,
+                  constraints.maxWidth - _minimumConversationWidth,
+                );
+                final effectiveChatListWidth = _chatListWidth
+                    .clamp(_minimumChatListWidth, maximumChatListWidth)
+                    .toDouble();
+                final chatPane = _buildChatPane(context, selectedThread, l10n);
+                final listPane = _buildListPane(
+                  context,
+                  displayedThreads: displayedThreads,
+                  archivedCount: archivedThreads.length,
+                  selectedThread: selectedThread,
+                  savedMessagesThread:
+                      _showArchived ||
+                          savedMessagesThread == null ||
+                          !_matchesSearch(savedMessagesThread)
+                      ? null
+                      : savedMessagesThread,
+                  isDesktop: isDesktop,
+                  onSearchChats: widget.onSearchChats,
+                  onSearchFilterChanged: widget.onSearchFilterChanged,
+                  onSearchChatTypeChanged: widget.onSearchChatTypeChanged,
+                  onLoadMoreSearchResults: widget.onLoadMoreSearchResults,
+                  l10n: l10n,
+                  selectedFolder: selectedFolder == null
+                      ? null
+                      : state.chatFolders
+                            .where((folder) => folder.id == selectedFolder)
+                            .firstOrNull,
+                  onCreateFolder: widget.onCreateFolder,
+                  onLoadFolder: widget.onLoadFolder,
+                  onDeleteFolder: widget.onDeleteFolder,
+                  onAddChatToFolder: widget.onAddChatToFolder,
+                  onRemoveChatFromFolder: widget.onRemoveChatFromFolder,
+                );
+                if (!isDesktop) return listPane;
+                return Row(
+                  children: [
+                    SizedBox(width: effectiveChatListWidth, child: listPane),
+                    GestureDetector(
+                      key: const ValueKey<String>('chat-list-resize-handle'),
+                      behavior: HitTestBehavior.opaque,
+                      onHorizontalDragUpdate: (details) {
+                        final maximum =
+                            constraints.maxWidth - _minimumConversationWidth;
+                        setState(() {
+                          _hasUserResized = true;
+                          _chatListWidth = (_chatListWidth + details.delta.dx)
+                              .clamp(_minimumChatListWidth, maximum)
+                              .toDouble();
+                        });
+                        _scheduleWidthSave();
+                      },
+                      child: MouseRegion(
+                        cursor: SystemMouseCursors.resizeColumn,
+                        child: SizedBox(width: 12, height: double.infinity),
+                      ),
                     ),
-                  ),
-                  Expanded(child: chatPane),
-                ],
-              );
-            },
+                    Expanded(child: chatPane),
+                  ],
+                );
+              },
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
+
+  Widget _buildKeyboardShell(Widget child) => Shortcuts(
+    shortcuts: const <ShortcutActivator, Intent>{
+      SingleActivator(LogicalKeyboardKey.keyF, control: true):
+          _FocusChatSearchIntent(),
+      SingleActivator(LogicalKeyboardKey.keyF, meta: true):
+          _FocusChatSearchIntent(),
+      SingleActivator(LogicalKeyboardKey.escape): _ClearChatSearchIntent(),
+    },
+    child: Actions(
+      actions: <Type, Action<Intent>>{
+        _FocusChatSearchIntent: CallbackAction<_FocusChatSearchIntent>(
+          onInvoke: (_) {
+            _searchFocusNode.requestFocus();
+            return null;
+          },
+        ),
+        _ClearChatSearchIntent: CallbackAction<_ClearChatSearchIntent>(
+          onInvoke: (_) {
+            if (_searchQuery.isEmpty) return null;
+            _searchController.clear();
+            setState(() => _searchQuery = '');
+            widget.onSearchChats?.call('');
+            return null;
+          },
+        ),
+      },
+      child: Focus(autofocus: true, child: FocusTraversalGroup(child: child)),
+    ),
+  );
 
   bool _matchesSearch(ChatThreadPresentation thread) {
     final query = _searchQuery.trim().toLowerCase();
@@ -437,6 +824,162 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
       appLocalizationsOf(context),
     ).toLowerCase();
     return title.contains(query) || preview.contains(query);
+  }
+
+  bool _matchesSearchScope(ChatThreadPresentation thread) {
+    final kind = thread.searchResultKind;
+    return switch (_searchScope) {
+      _ChatSearchScope.chats =>
+        (kind == ChatSearchResultKind.chats ||
+                kind == ChatSearchResultKind.contacts) &&
+            thread.summary.kind != TelegramChatKind.channel,
+      _ChatSearchScope.channels =>
+        kind == ChatSearchResultKind.chats &&
+            thread.summary.kind == TelegramChatKind.channel,
+      _ChatSearchScope.apps =>
+        kind == ChatSearchResultKind.chats &&
+            thread.summary.kind == TelegramChatKind.privateChat,
+      _ChatSearchScope.posts =>
+        kind == ChatSearchResultKind.messages &&
+            thread.summary.kind == TelegramChatKind.channel,
+      _ChatSearchScope.media ||
+      _ChatSearchScope.files ||
+      _ChatSearchScope.links ||
+      _ChatSearchScope.music ||
+      _ChatSearchScope.voice => kind == ChatSearchResultKind.messages,
+    };
+  }
+
+  void _selectSearchScope(_ChatSearchScope scope) {
+    setState(() => _searchScope = scope);
+    final configuration = switch (scope) {
+      _ChatSearchScope.chats => (
+        filter: TelegramMessageSearchFilter.all,
+        chatType: TelegramMessageSearchChatType.all,
+      ),
+      _ChatSearchScope.channels => (
+        filter: TelegramMessageSearchFilter.all,
+        chatType: TelegramMessageSearchChatType.channel,
+      ),
+      _ChatSearchScope.apps => (
+        filter: TelegramMessageSearchFilter.all,
+        chatType: TelegramMessageSearchChatType.privateChat,
+      ),
+      _ChatSearchScope.posts => (
+        filter: TelegramMessageSearchFilter.all,
+        chatType: TelegramMessageSearchChatType.channel,
+      ),
+      _ChatSearchScope.media => (
+        filter: TelegramMessageSearchFilter.photoAndVideo,
+        chatType: TelegramMessageSearchChatType.all,
+      ),
+      _ChatSearchScope.files => (
+        filter: TelegramMessageSearchFilter.document,
+        chatType: TelegramMessageSearchChatType.all,
+      ),
+      _ChatSearchScope.links => (
+        filter: TelegramMessageSearchFilter.url,
+        chatType: TelegramMessageSearchChatType.all,
+      ),
+      _ChatSearchScope.music => (
+        filter: TelegramMessageSearchFilter.audio,
+        chatType: TelegramMessageSearchChatType.all,
+      ),
+      _ChatSearchScope.voice => (
+        filter: TelegramMessageSearchFilter.voiceNote,
+        chatType: TelegramMessageSearchChatType.all,
+      ),
+    };
+    widget.onSearchFilterChanged?.call(configuration.filter);
+    widget.onSearchChatTypeChanged?.call(configuration.chatType);
+  }
+
+  String _searchScopeLabel(_ChatSearchScope scope) => switch (scope) {
+    _ChatSearchScope.chats => 'Chats',
+    _ChatSearchScope.channels => 'Channels',
+    _ChatSearchScope.apps => 'Apps',
+    _ChatSearchScope.posts => 'Posts',
+    _ChatSearchScope.media => 'Media',
+    _ChatSearchScope.files => 'Files',
+    _ChatSearchScope.links => 'Links',
+    _ChatSearchScope.music => 'Music',
+    _ChatSearchScope.voice => 'Voice',
+  };
+
+  Future<void> _joinInviteLink(String rawInviteLink) async {
+    final callback = widget.onJoinInviteLink;
+    if (callback == null) return;
+    try {
+      await callback(rawInviteLink.trim());
+      if (mounted) {
+        _searchController.clear();
+        setState(() => _searchQuery = '');
+      }
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(appLocalizationsOf(context).chatActionFailed)),
+        );
+      }
+    }
+  }
+
+  static bool _looksLikeInviteLink(String value) {
+    final normalized = value.trim().toLowerCase();
+    return normalized.startsWith('https://t.me/+') ||
+        normalized.startsWith('https://t.me/joinchat/') ||
+        normalized.startsWith('t.me/+') ||
+        normalized.startsWith('t.me/joinchat/');
+  }
+
+  Future<void> _openSearchSenderFilter(AppLocalizations l10n) async {
+    final controller = TextEditingController(text: _searchSenderQuery ?? '');
+    final value = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.usernameLabel),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(labelText: l10n.usernameLabel),
+          onSubmitted: (_) =>
+              Navigator.of(dialogContext).pop(controller.text.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(controller.text.trim()),
+            child: Text(l10n.continueButton),
+          ),
+        ],
+      ),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => controller.dispose());
+    if (!mounted || value == null || widget.onSearchSenderChanged == null) {
+      return;
+    }
+    final normalized = value.trim();
+    final resolved = await widget.onSearchSenderChanged!(
+      normalized.isEmpty ? null : normalized,
+    );
+    if (!mounted) return;
+    setState(() => _searchSenderQuery = resolved == null ? null : normalized);
+  }
+
+  Future<void> _openSearchDateFilter() async {
+    final range = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2013),
+      lastDate: DateTime.now(),
+      initialDateRange: _searchDateRange,
+    );
+    if (!mounted) return;
+    setState(() => _searchDateRange = range);
+    widget.onSearchDateRangeChanged?.call(range);
   }
 
   ChatThreadPresentation? _selectedThread(
@@ -456,6 +999,10 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     required ChatThreadPresentation? savedMessagesThread,
     required bool isDesktop,
     required ValueChanged<String>? onSearchChats,
+    required ValueChanged<TelegramMessageSearchFilter>? onSearchFilterChanged,
+    required ValueChanged<TelegramMessageSearchChatType>?
+    onSearchChatTypeChanged,
+    required VoidCallback? onLoadMoreSearchResults,
     required AppLocalizations l10n,
     required TelegramChatFolder? selectedFolder,
     required Future<void> Function(String name)? onCreateFolder,
@@ -466,8 +1013,93 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     required Future<void> Function(ChatThreadPresentation thread, int folderId)?
     onRemoveChatFromFolder,
   }) {
+    final colors = Theme.of(context).colorScheme;
     final state = widget.state;
     final searching = _searchQuery.trim().isNotEmpty;
+    Widget buildThreadRow(ChatThreadPresentation thread) {
+      final hasDraft = thread.summary.draftText?.trim().isNotEmpty ?? false;
+      final selected =
+          isDesktop && thread.summary.chatId == selectedThread?.summary.chatId;
+      return _ChatListRow(
+        key: ValueKey<String>(
+          'chat-row-${thread.searchResultKind?.name ?? 'normal'}-${thread.summary.chatId.value}-${thread.searchResultMessageId ?? ''}',
+        ),
+        selected: selected,
+        onSecondaryTapDown: (details) => _showChatContextMenu(
+          context,
+          thread,
+          isDesktop,
+          details.globalPosition,
+          folderId: selectedFolder?.id,
+        ),
+        child: ListTile(
+          dense: true,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 3,
+          ),
+          minVerticalPadding: 4,
+          leading: _ConnectedChatListState._chatAvatar(thread.summary),
+          title: Text(
+            thread.summary.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: Text(
+            _threadPreview(thread, l10n),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: hasDraft
+                ? TextStyle(color: colors.error, fontWeight: FontWeight.w600)
+                : null,
+          ),
+          trailing: _chatRowTrailing(context, thread.summary),
+          onTap: () => _openThread(context, thread, isDesktop),
+        ),
+      );
+    }
+
+    final searchRows = <Widget>[];
+    if (searching) {
+      ChatSearchResultKind? previousKind;
+      for (final thread in displayedThreads) {
+        final kind = thread.searchResultKind;
+        if (kind != null && kind != previousKind) {
+          final label = switch (kind) {
+            ChatSearchResultKind.chats => l10n.searchChatsSection,
+            ChatSearchResultKind.contacts => l10n.searchContactsSection,
+            ChatSearchResultKind.messages => l10n.searchMessagesSection,
+          };
+          searchRows.add(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 12, 4),
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(color: Theme.of(context).colorScheme.primary),
+              ),
+            ),
+          );
+          previousKind = kind;
+        }
+        searchRows.add(buildThreadRow(thread));
+      }
+      if (state.hasMoreSearchResults && onLoadMoreSearchResults != null) {
+        searchRows.add(
+          TextButton(
+            key: const ValueKey<String>('load-more-search-results'),
+            onPressed: state.loadingMoreSearchResults
+                ? null
+                : onLoadMoreSearchResults,
+            child: Text(
+              state.loadingMoreSearchResults
+                  ? l10n.loadingChats
+                  : l10n.loadMoreChats,
+            ),
+          ),
+        );
+      }
+    }
     return Column(
       children: [
         if (_showArchived)
@@ -527,6 +1159,8 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
           child: TextField(
             key: const ValueKey<String>('chat-search-field'),
+            controller: _searchController,
+            focusNode: _searchFocusNode,
             onChanged: (value) {
               setState(() => _searchQuery = value);
               onSearchChats?.call(value);
@@ -534,13 +1168,103 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
             decoration: InputDecoration(
               hintText: l10n.searchChatsHint,
               prefixIcon: const Icon(Icons.search),
+              suffixIcon: _searchQuery.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: l10n.cancel,
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                        onSearchChats?.call('');
+                      },
+                    ),
               isDense: true,
+              filled: true,
+              fillColor: colors.surfaceContainerHighest,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(24),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(24),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(24),
+                borderSide: BorderSide(color: colors.primary, width: 1.2),
               ),
             ),
           ),
         ),
+        if (_looksLikeInviteLink(_searchQuery) &&
+            widget.onJoinInviteLink != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: TextButton.icon(
+                key: const ValueKey<String>('join-invite-link'),
+                onPressed: () => _joinInviteLink(_searchQuery),
+                icon: const Icon(Icons.group_add_outlined),
+                label: Text(l10n.joinChat),
+              ),
+            ),
+          ),
+        if (_showSearchFilters)
+          SizedBox(
+            height: 38,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final scope in _ChatSearchScope.values) ...[
+                    if (scope != _ChatSearchScope.chats)
+                      const SizedBox(width: 6),
+                    ChoiceChip(
+                      label: Text(_searchScopeLabel(scope)),
+                      selected: _searchScope == scope,
+                      showCheckmark: false,
+                      selectedColor: colors.primary,
+                      backgroundColor: colors.surfaceContainerHighest,
+                      labelStyle: TextStyle(
+                        color: _searchScope == scope
+                            ? colors.onPrimary
+                            : colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      onSelected: (_) => _selectSearchScope(scope),
+                    ),
+                  ],
+                  if (widget.onSearchDateRangeChanged != null ||
+                      widget.onSearchSenderChanged != null) ...[
+                    const SizedBox(width: 6),
+                    if (widget.onSearchDateRangeChanged != null)
+                      IconButton(
+                        tooltip: l10n.searchFilter,
+                        color: _searchDateRange == null
+                            ? null
+                            : Theme.of(context).colorScheme.primary,
+                        icon: const Icon(Icons.date_range_outlined),
+                        onPressed: _openSearchDateFilter,
+                      ),
+                    if (widget.onSearchSenderChanged != null)
+                      IconButton(
+                        tooltip: l10n.usernameLabel,
+                        color: _searchSenderQuery == null
+                            ? null
+                            : Theme.of(context).colorScheme.primary,
+                        icon: const Icon(Icons.person_search_outlined),
+                        onPressed: () => _openSearchSenderFilter(l10n),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ),
         if (!_showArchived && selectedFolder == null && !searching)
           Wrap(
             alignment: WrapAlignment.start,
@@ -605,7 +1329,10 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
               : displayedThreads.isEmpty &&
                     (searching ? !state.isSearchingChats : !state.hasMoreChats)
               ? Center(child: Text(l10n.noChats))
+              : searching
+              ? ListView(children: searchRows)
               : ListView.builder(
+                  controller: _chatScrollController,
                   itemCount:
                       displayedThreads.length +
                       (!searching &&
@@ -628,45 +1355,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                       );
                     }
                     final thread = displayedThreads[index];
-                    final selected =
-                        isDesktop &&
-                        thread.summary.chatId == selectedThread?.summary.chatId;
-                    return GestureDetector(
-                      onSecondaryTapDown: (details) => _showChatContextMenu(
-                        context,
-                        thread,
-                        isDesktop,
-                        details.globalPosition,
-                        folderId: selectedFolder?.id,
-                      ),
-                      child: ListTile(
-                        key: ValueKey<ChatId>(thread.summary.chatId),
-                        selected: selected,
-                        leading: _ConnectedChatListState._chatAvatar(
-                          thread.summary,
-                        ),
-                        title: Text(
-                          thread.summary.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(
-                          _threadPreview(thread, l10n),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: thread.summary.unreadCount > 0
-                            ? CircleAvatar(
-                                radius: 12,
-                                child: Text(
-                                  '${thread.summary.unreadCount}',
-                                  style: const TextStyle(fontSize: 11),
-                                ),
-                              )
-                            : null,
-                        onTap: () => _openThread(context, thread, isDesktop),
-                      ),
-                    );
+                    return buildThreadRow(thread);
                   },
                 ),
         ),
@@ -705,6 +1394,77 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
             messages: thread.messages,
           ),
     );
+  }
+
+  Widget? _chatRowTrailing(BuildContext context, TelegramChatSummary summary) {
+    final hasBadge = summary.unreadCount > 0;
+    final hasStateIcon = summary.isPinned || summary.isMuted;
+    final timestamp = summary.lastActivityUnixMilliseconds > 0
+        ? DateTime.fromMillisecondsSinceEpoch(
+            summary.lastActivityUnixMilliseconds,
+          )
+        : null;
+    if (!hasBadge && !hasStateIcon && timestamp == null) {
+      return null;
+    }
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        if (timestamp != null)
+          Text(
+            _formatChatTime(context, timestamp),
+            style: Theme.of(context).textTheme.labelSmall,
+          ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (summary.isPinned)
+              Icon(
+                Icons.push_pin,
+                size: 14,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            if (summary.isMuted)
+              Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: Icon(
+                  Icons.notifications_off_outlined,
+                  size: 14,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            if (hasBadge)
+              Padding(
+                padding: const EdgeInsets.only(left: 5),
+                child: CircleAvatar(
+                  radius: 11,
+                  child: Text(
+                    summary.unreadCount > 99 ? '99+' : '${summary.unreadCount}',
+                    style: const TextStyle(fontSize: 10),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  static String _formatChatTime(BuildContext context, DateTime timestamp) {
+    final now = DateTime.now();
+    if (timestamp.year == now.year &&
+        timestamp.month == now.month &&
+        timestamp.day == now.day) {
+      return MaterialLocalizations.of(context).formatTimeOfDay(
+        TimeOfDay.fromDateTime(timestamp),
+        alwaysUse24HourFormat: true,
+      );
+    }
+    if (timestamp.year == now.year) {
+      return '${timestamp.day.toString().padLeft(2, '0')}/${timestamp.month.toString().padLeft(2, '0')}';
+    }
+    return '${timestamp.year}';
   }
 
   void _openThread(
@@ -759,6 +1519,14 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
                 ? TelegramChatListAction.unmute
                 : TelegramChatListAction.mute,
             TelegramChatListAction.clearHistory,
+            if (thread.summary.kind == TelegramChatKind.basicGroup ||
+                thread.summary.kind == TelegramChatKind.supergroup ||
+                thread.summary.kind == TelegramChatKind.channel)
+              if (thread.searchResultKind == ChatSearchResultKind.chats &&
+                  !thread.summary.isInChatList)
+                TelegramChatListAction.join
+              else
+                TelegramChatListAction.leave,
           ];
     final action = await showMenu<Object>(
       context: context,
@@ -896,6 +1664,28 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
         thread,
         TelegramChatListAction.clearHistory,
       );
+    } else if (action == TelegramChatListAction.leave) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(appLocalizationsOf(context).leaveChatTitle),
+          content: Text(appLocalizationsOf(context).leaveChatExplanation),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(appLocalizationsOf(context).cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(appLocalizationsOf(context).leaveChat),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
+      await _runListAction(context, thread, TelegramChatListAction.leave);
+    } else if (action == TelegramChatListAction.join) {
+      await _runListAction(context, thread, TelegramChatListAction.join);
     } else if (action is TelegramChatListAction) {
       await _runListAction(context, thread, action);
     }
@@ -1008,6 +1798,8 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     TelegramChatListAction.mute => l10n.muteChat,
     TelegramChatListAction.unmute => l10n.unmuteChat,
     TelegramChatListAction.clearHistory => l10n.clearChatHistory,
+    TelegramChatListAction.leave => l10n.leaveChat,
+    TelegramChatListAction.join => l10n.joinChat,
   };
 
   static IconData _chatActionIcon(TelegramChatListAction action) =>
@@ -1021,6 +1813,8 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
         TelegramChatListAction.mute => Icons.notifications_off_outlined,
         TelegramChatListAction.unmute => Icons.notifications_active_outlined,
         TelegramChatListAction.clearHistory => Icons.delete_sweep_outlined,
+        TelegramChatListAction.leave => Icons.exit_to_app_outlined,
+        TelegramChatListAction.join => Icons.group_add_outlined,
       };
 
   static String _initials(String title) {
@@ -1035,10 +1829,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     }
     final path = summary.avatarLocalPath;
     if (path != null && path.isNotEmpty) {
-      return CircleAvatar(
-        backgroundImage: FileImage(File(path)),
-        onBackgroundImageError: (_, _) {},
-      );
+      return CircleAvatar(backgroundImage: FileImage(File(path)));
     }
     return CircleAvatar(
       child: summary.kind == TelegramChatKind.privateChat
@@ -1049,6 +1840,7 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
 
   static IconData _chatIcon(TelegramChatKind kind) => switch (kind) {
     TelegramChatKind.privateChat => Icons.person_outline,
+    TelegramChatKind.secretChat => Icons.lock_outline,
     TelegramChatKind.basicGroup => Icons.group_outlined,
     TelegramChatKind.supergroup => Icons.groups_outlined,
     TelegramChatKind.channel => Icons.campaign_outlined,
@@ -1068,6 +1860,9 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
       TelegramMediaKind.audio => l10n.mediaAudio,
       TelegramMediaKind.voiceNote => l10n.mediaVoiceMessage,
       TelegramMediaKind.animation => l10n.mediaAnimation,
+      TelegramMediaKind.sticker => 'Sticker',
+      TelegramMediaKind.contact => 'Contact',
+      TelegramMediaKind.location => 'Location',
     };
   }
 
@@ -1076,6 +1871,9 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
     AppLocalizations l10n,
   ) {
     final summary = thread.summary;
+    if (summary.draftText case final draft? when draft.trim().isNotEmpty) {
+      return 'Draft: ${draft.trim()}';
+    }
     if (thread.messages.isNotEmpty &&
         (summary.lastMessageId == null ||
             thread.messages.last.identity.messageId == summary.lastMessageId)) {
@@ -1092,8 +1890,62 @@ class _ConnectedChatListState extends State<_ConnectedChatList> {
       TelegramMediaKind.audio => l10n.mediaAudio,
       TelegramMediaKind.voiceNote => l10n.mediaVoiceMessage,
       TelegramMediaKind.animation => l10n.mediaAnimation,
+      TelegramMediaKind.sticker => 'Sticker',
+      TelegramMediaKind.contact => 'Contact',
+      TelegramMediaKind.location => 'Location',
       null => l10n.noMessages,
     };
+  }
+}
+
+final class _ChatListRow extends StatefulWidget {
+  const _ChatListRow({
+    super.key,
+    required this.child,
+    required this.selected,
+    required this.onSecondaryTapDown,
+  });
+
+  final Widget child;
+  final bool selected;
+  final GestureTapDownCallback onSecondaryTapDown;
+
+  @override
+  State<_ChatListRow> createState() => _ChatListRowState();
+}
+
+final class _ChatListRowState extends State<_ChatListRow> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final background = widget.selected
+        ? colors.primaryContainer
+        : _hovered
+        ? colors.surfaceContainerHighest
+        : colors.surface;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onSecondaryTapDown: widget.onSecondaryTapDown,
+        child: AnimatedContainer(
+          margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Material(color: Colors.transparent, child: widget.child),
+          ),
+        ),
+      ),
+    );
   }
 }
 

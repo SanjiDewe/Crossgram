@@ -83,6 +83,7 @@ final class UnlinkTelegram implements TelegramClientPort {
     required ChatId chatId,
     required String text,
     required String idempotencyKey,
+    int? messageThreadId,
   }) => throw UnimplementedError();
 
   @override

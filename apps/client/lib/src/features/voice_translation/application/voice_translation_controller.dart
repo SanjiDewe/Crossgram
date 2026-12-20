@@ -47,6 +47,7 @@ final class VoiceTranslationController {
     required TelegramClientPort telegramClient,
     required TranslationPreferences preferences,
     required String Function() requestKeyFactory,
+    this.allowVoiceTranslation = true,
   }) : _recorder = recorder,
        _voiceApi = voiceApi,
        _telegramClient = telegramClient,
@@ -59,6 +60,7 @@ final class VoiceTranslationController {
   final TelegramClientPort _telegramClient;
   final TranslationPreferences _preferences;
   final String Function() _requestKeyFactory;
+  final bool allowVoiceTranslation;
 
   VoiceTranslationState _state = const VoiceTranslationState.idle();
   int _operationVersion = 0;
@@ -66,6 +68,7 @@ final class VoiceTranslationController {
   VoiceTranslationState get state => _state;
 
   Future<void> pressMic() async {
+    _ensureVoiceTranslationAvailable();
     if (_state.phase == VoiceTranslationPhase.recording ||
         _state.phase == VoiceTranslationPhase.processing ||
         _state.phase == VoiceTranslationPhase.sending ||
@@ -88,6 +91,7 @@ final class VoiceTranslationController {
   }
 
   Future<void> releaseMic() async {
+    _ensureVoiceTranslationAvailable();
     if (_state.phase != VoiceTranslationPhase.recording) {
       throw StateError('voice recording is not active');
     }
@@ -134,6 +138,7 @@ final class VoiceTranslationController {
   }
 
   void editTranslation(String value) {
+    _ensureVoiceTranslationAvailable();
     if (_state.phase != VoiceTranslationPhase.preview) {
       throw StateError('voice translation is not awaiting preview');
     }
@@ -149,6 +154,7 @@ final class VoiceTranslationController {
   }
 
   Future<void> sendTranslation() async {
+    _ensureVoiceTranslationAvailable();
     final translatedText = _state.translatedText;
     final requestKey = _state.requestKey;
     if (_state.phase != VoiceTranslationPhase.preview ||
@@ -189,6 +195,7 @@ final class VoiceTranslationController {
   }
 
   Future<void> reconcileSend() async {
+    _ensureVoiceTranslationAvailable();
     if (_state.phase != VoiceTranslationPhase.sendUncertain ||
         _state.requestKey == null ||
         _state.translatedText == null) {
@@ -249,6 +256,12 @@ final class VoiceTranslationController {
           errorCode: 'telegram_send_outcome_unknown',
         );
         return;
+    }
+  }
+
+  void _ensureVoiceTranslationAvailable() {
+    if (!allowVoiceTranslation) {
+      throw StateError('voice translation is unavailable for this chat');
     }
   }
 
